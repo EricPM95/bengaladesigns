@@ -7,7 +7,7 @@ import { diaEntero } from '../../../lib/billete'
 import type { BilleteGuardado, CodigoDelBillete } from '../../../store/useBilleteStore'
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
-import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
+import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio, type SoloLoMio } from './BotonesDeReserva'
 import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, resumenDeFilas, textoAnadir, type CajaGrande, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
@@ -191,9 +191,12 @@ export function TarjetaBillete({
   clave,
   precio,
   enGrupo,
+  papelera,
 }: {
   /** (V113t) Billetes en grupo: «3 de 4» en la fila cerrada, la lista fina plegada («Más datos») con 2 o más personas y, debajo, «Los de cada uno» y «Cambiar mi billete». */
   enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; lista: ReactNode }
+  /** (V119b §2) En grupo: la pregunta «¿solo tu billete o para todos?», quitar solo el mío (quien no administra) o ninguna papelera (no administra y no tiene nada suyo). */
+  papelera?: { oculta?: boolean; onClick?: () => void; que?: string; soloLoMio?: SoloLoMio }
   /** (V113p) La fila del PRECIO (siempre la última de la lista fina): solo la lleva la mitad que guarda el precio. */
   precio?: FilaFina | null
   /** (V76) Un tramo de un vuelo con escala: «IDA · 1 DE 2» y la clave de sus iconos. */
@@ -278,7 +281,9 @@ export function TarjetaBillete({
             )}
             {abierto && (
               <div data-reserva-abierta={`vuelo-${clave ?? leg.kind}`} className="flex flex-col gap-3 px-4 pb-4 pt-1">
-                <CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} />
+                {/* (V119b §1) Cada bloque entre su raya de arriba y la de abajo: las 3 cajas · «Más datos» · los de cada uno. El botón de añadir, fuera. */}
+                <div className="bloques-del-billete" data-bloques-del-billete>
+                <div><CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} /></div>
                 {filasFinas.length > 0 && (
                   <div data-billete-datos>
                     {enGrupo?.plegarDatos ? (
@@ -291,6 +296,7 @@ export function TarjetaBillete({
                   </div>
                 )}
                 {enGrupo?.lista}
+                </div>
                 {!conCodigo && <BotonAnadirDocumento estilo="fila" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />}
               </div>
             )}
@@ -304,7 +310,7 @@ export function TarjetaBillete({
           <span className="-mr-3 -mt-2 flex flex-none items-center">
             <IconoDeDocumento hay={conCodigo} onAbrir={onAmpliar} onAnadir={() => setAbierto(true)} datos={`vuelo-${clave ?? leg.kind}`} />
             <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
-            <PapeleraRoja onClick={onQuitar} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda)} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />
+            {!papelera?.oculta && <PapeleraRoja onClick={papelera?.onClick ?? onQuitar} soloLoMio={papelera?.soloLoMio} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={papelera?.que ?? (rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda))} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />}
           </span>
         </div>
         {/* El día entero para quien lee con el lector de pantalla y para las pruebas: el talón lo dice con letras pequeñas. */}

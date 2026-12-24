@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { Avatar } from '../../ajustes/Avatar'
-import { HojaOpciones, OpcionTarjeta, ICONOS_OPCION } from '../../ui/HojaOpciones'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { ESTILO_TARJETA } from '../../ui/marmol'
 import { HojaAbajo } from './HojaAbajo'
@@ -15,8 +14,8 @@ import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
  * (V113t; Design «Reservas en grupo · todos con la app» A a N, X e Y; capturas 03 y 04) LO QUE LLEVA UN BILLETE EN GRUPO por dentro:
  *   · `ChapitaDelGrupo` («3 de 4», solo con más de una persona en ESE tramo);
  *   · `MasDatosPlegable` (con 2 o más personas la lista fina va plegada en «Más datos · Localizador, equipaje…» para que se vea enseguida «Los de cada uno»);
- *   · `LosDeCadaUno` (los demás, nunca tú: ✓ y asiento, o «+ Añadir el de Marta» (V116b: sin texto gris); la línea naranja si el nombre del billete no cuadra) y «Cambiar mi billete» en gris;
- *   · `HojaCambiarMiBillete` (H) y `HojaAnadirElDe` (subir o escribir el billete de otra persona);
+ *   · `LosDeCadaUno` (los demás, nunca tú: asiento o «—» y ✓, o «+ Añadir el de Marta»; la línea naranja si el nombre del billete no cuadra). V119b: sin título y sin «Cambiar mi billete» (la papelera pregunta);
+ *   · `HojaAnadirElDe` (subir o escribir el billete de otra persona);
  *   · `BloquesDeOtrosVuelos` (el vuelo de quien va en otro: su propio bloque «VUELO DE ANA», sin franja azul ni «no vas en este vuelo»).
  * Todo el viaje ve todos los billetes; lo personal (asiento, QR, localizador) manda su dueño. Escribir los datos es gratis; subir el documento es del pase.
  */
@@ -49,8 +48,7 @@ export function MasDatosPlegable({ resumen, children }: { resumen: string; child
   const [abierto, setAbierto] = useState(false)
   return (
     <div data-mas-datos-grupo={abierto ? 'abierto' : 'cerrado'}>
-      {/* (V116b, Design «El billete abierto» 8.2) Un bloque aparte: raya fina encima y debajo de la fila. */}
-      <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} className="flex w-full items-center gap-2.5 bg-transparent py-3 text-left" style={{ borderWidth: '1px 0', borderStyle: 'solid', borderColor: 'rgba(181,138,46,.4)' }} data-mas-datos-fila>
+      <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} className="flex w-full items-center gap-2.5 border-none bg-transparent py-3 text-left" data-mas-datos-fila>
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="flex-none">
           <path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01" />
         </svg>
@@ -62,7 +60,8 @@ export function MasDatosPlegable({ resumen, children }: { resumen: string; child
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      {abierto && children}
+      {/* (V119b §1) Abierto: línea de puntos entre «Más datos» y sus filas; las rayas del bloque las pone `.bloques-del-billete`. */}
+      {abierto && <div style={{ borderTop: '1px dotted rgba(181,138,46,.35)' }}>{children}</div>}
     </div>
   )
 }
@@ -97,21 +96,16 @@ function LineaNaranjaDeNombre({ fila, onEsCorrecto, onCambiar }: { fila: FilaDeL
   )
 }
 
-/** «LOS DE CADA UNO»: los demás del tramo (nunca tú). Con ✓ y asiento, o «+ Añadir el de Marta» (V116b: sin texto gris). */
-export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onCambiarMio, hayMio }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onCambiarMio: () => void; hayMio: boolean }) {
-  if (!grupo.hayGrupo && grupo.losDemas.length === 0) return null
+/** Los de cada uno (V119b §1: sin título): los demás del tramo (nunca tú), una fila por persona con su asiento (o «—») y ✓, o «+ Añadir el de Marta». */
+export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void }) {
+  if (grupo.losDemas.length === 0) return null
   return (
     <div data-los-de-cada-uno={datos} className="flex flex-col">
-      {grupo.losDemas.length > 0 && (
-        <>
-          <span className="mt-1" style={{ font: MONO, letterSpacing: '.18em', color: '#8E6820' }}>
-            LOS DE CADA UNO
-          </span>
           {grupo.losDemas.map((f, i) => {
             const pila = nombreDePila(f.persona) || 'esa persona'
             const revisar = f.tiene && f.doc && f.doc.datos?.nombreEnDocumento && !f.doc.datos.revisado && nombreNoCuadra(f.doc.datos.nombreEnDocumento, f.persona)
             return (
-              <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="py-2.5" style={{ borderTop: i === 0 ? '1px dotted rgba(181,138,46,.35)' : '1px dotted rgba(181,138,46,.35)' }}>
+              <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
                 <div className="flex items-center gap-3">
                   <AvatarDe f={f} />
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -121,7 +115,7 @@ export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onCam
                   </span>
                   {f.tiene ? (
                     <button type="button" onClick={() => onCambiarDe(f.persona.id)} className="flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>
-                      {f.asiento && <span style={{ font: "400 22px/1 'Instrument Serif',serif", color: '#1C2230' }}>{f.asiento}</span>}
+                      <span data-de-cada-uno-asiento style={{ font: "400 22px/1 'Instrument Serif',serif", color: f.asiento ? '#1C2230' : 'rgba(28,34,48,.4)' }}>{f.asiento || '—'}</span>
                       <Check />
                     </button>
                   ) : (
@@ -144,29 +138,7 @@ export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onCam
               </div>
             )
           })}
-        </>
-      )}
-      {hayMio && (
-        <button type="button" onClick={onCambiarMio} data-cambiar-mi-billete className="mt-2 flex items-center justify-center gap-1.5 border-none bg-transparent py-2" style={{ font: "600 13.5px 'Geist'", color: 'rgba(28,34,48,.5)' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
-          </svg>
-          Cambiar mi billete
-        </button>
-      )}
     </div>
-  )
-}
-
-/** (H) «Cambiar mi billete»: [Subir otro billete], [Corregir los datos] y «Quitar mi billete» en rojo. MANDAN mis datos, diga lo que diga quien lo subió. */
-export function HojaCambiarMiBillete({ palabra, subtitulo, titulo = 'Cambiar mi billete', textoSubir = 'Subir otro billete', textoQuitar = 'Quitar mi billete', onSubir, onCorregir, onQuitar, onClose }: { palabra: 'billete' | 'tarjeta'; subtitulo: string; /** (V113x) Las entradas y excursiones: «Cambiar mi entrada», «Subir otra entrada», «Quitar mi entrada». */ titulo?: string; textoSubir?: string; textoQuitar?: string; onSubir: () => void; onCorregir: () => void; onQuitar: () => void; onClose: () => void }) {
-  void palabra
-  return (
-    <HojaOpciones etiqueta={subtitulo} titulo={titulo} onCerrar={onClose} z={118} datos="cambiar-mi-billete">
-      <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.cambiar} titulo={textoSubir} linea="El QR correcto, PDF, foto o captura" flecha onClick={() => { onClose(); onSubir() }} datos="cambiar-subir" />
-      <OpcionTarjeta tono="arena" icono="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" titulo="Corregir los datos" linea="Asiento, embarque, terminal…" flecha onClick={() => { onClose(); onCorregir() }} datos="cambiar-corregir" />
-      <OpcionTarjeta tono="rojo" icono={ICONOS_OPCION.papelera} titulo={textoQuitar} linea="Se borra de tu móvil y de los de los demás" peligro onClick={() => { onClose(); onQuitar() }} datos="cambiar-quitar" />
-    </HojaOpciones>
   )
 }
 

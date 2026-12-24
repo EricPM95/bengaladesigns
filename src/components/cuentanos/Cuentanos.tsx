@@ -27,6 +27,7 @@ import { capturarPantalla, contextoDelAviso, enviarAviso, erroresRecientes, hayC
 import { MapaDelAviso, direccionDe } from './MapaDelAviso'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
 import { BOTON_ORO } from '../ui/botonesOro'
+import { Asterisco } from '../ui/MarcaDeCampo'
 
 /**
  * (V20) «CUÉNTANOS» (Design «Cuentanos Boton», U1 a U4): el menú de 8 botones, los formularios, «Buscar en el mapa» (U2h) y el gracias (U3). Un solo componente montado una vez en App.
@@ -77,12 +78,12 @@ function Hoja({ titulo, subtitulo, tipo, onCerrar, children, dato }: { titulo: s
 /* ───────── Piezas de formulario ───────── */
 const caja = { borderRadius: 14, background: '#fff', border: '1px solid rgba(28,34,48,.14)', font: `400 14px ${SANS}`, color: '#1C2230' } as const
 
-function Campo({ etiqueta, opcional = false, children }: { etiqueta: string; opcional?: boolean; children: ReactNode }): ReactNode {
+function Campo({ etiqueta, obligatorio = false, children }: { etiqueta: string; obligatorio?: boolean; children: ReactNode }): ReactNode {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
       <span style={{ font: `600 13px ${SANS}`, color: '#1C2A52' }}>
         {etiqueta}
-        {opcional && <span style={{ fontWeight: 400, color: 'rgba(28,34,48,.45)' }}> · opcional</span>}
+        {obligatorio && <Asterisco />}
       </span>
       {children}
     </div>
@@ -326,26 +327,26 @@ function Formulario({ tipo }: { tipo: TipoAviso }): ReactNode {
       case 'restaurante':
         return (
           <>
-            <Campo etiqueta="Nombre"><Linea valor={b.nombre} onCambia={(v) => cambiar({ nombre: v })} ph="Ej.: Trattoria da Enzo" dato="nombre" /></Campo>
+            <Campo etiqueta="Nombre" obligatorio><Linea valor={b.nombre} onCambia={(v) => cambiar({ nombre: v })} ph="Ej.: Trattoria da Enzo" dato="nombre" /></Campo>
             <DondeEsta tipo={tipo} />
             <Campo etiqueta="Precio"><Fichas opciones={PRECIOS.map((p) => ({ id: p, texto: p }))} valor={b.precio} onElige={(p) => cambiar({ precio: p })} ancho={64} dato="precio" /></Campo>
-            <Campo etiqueta="¿Qué tiene de bueno?" opcional><Area valor={b.bueno} onCambia={(v) => cambiar({ bueno: v })} ph="Cuéntanos qué pedirías" alto={64} dato="bueno" /></Campo>
-            <Campo etiqueta="Foto" opcional><SelectorDeFoto archivos={fotos} onCambia={setFotos} /></Campo>
+            <Campo etiqueta="¿Qué tiene de bueno?"><Area valor={b.bueno} onCambia={(v) => cambiar({ bueno: v })} ph="Cuéntanos qué pedirías" alto={64} dato="bueno" /></Campo>
+            <Campo etiqueta="Foto"><SelectorDeFoto archivos={fotos} onCambia={setFotos} /></Campo>
           </>
         )
       case 'lugar':
         return (
           <>
-            <Campo etiqueta="Nombre"><Linea valor={b.nombre} onCambia={(v) => cambiar({ nombre: v })} ph="Ej.: Mirador del Gianicolo" dato="nombre" /></Campo>
+            <Campo etiqueta="Nombre" obligatorio><Linea valor={b.nombre} onCambia={(v) => cambiar({ nombre: v })} ph="Ej.: Mirador del Gianicolo" dato="nombre" /></Campo>
             <DondeEsta tipo={tipo} />
-            <Campo etiqueta="¿Por qué merece la pena?" opcional><Area valor={b.porque} onCambia={(v) => cambiar({ porque: v })} ph="Cuéntanos qué lo hace especial" alto={64} dato="porque" /></Campo>
-            <Campo etiqueta="Foto" opcional><SelectorDeFoto archivos={fotos} onCambia={setFotos} /></Campo>
+            <Campo etiqueta="¿Por qué merece la pena?"><Area valor={b.porque} onCambia={(v) => cambiar({ porque: v })} ph="Cuéntanos qué lo hace especial" alto={64} dato="porque" /></Campo>
+            <Campo etiqueta="Foto"><SelectorDeFoto archivos={fotos} onCambia={setFotos} /></Campo>
           </>
         )
       case 'dato_mal':
         return (
           <>
-            <Campo etiqueta="¿De qué sitio?">
+            <Campo etiqueta="¿De qué sitio?" obligatorio>
               {apertura.sitio ? (
                 <div data-sitio-puesto style={{ height: 46, borderRadius: 14, background: '#F7F1E4', border: '1px solid rgba(28,34,48,.1)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', font: `600 14px ${SANS}` }}>
                   <Trazo d={ICONOS_CUENTANOS.pin} tam={16} color="#7A5A1E" />
@@ -355,15 +356,15 @@ function Formulario({ tipo }: { tipo: TipoAviso }): ReactNode {
                 <BuscadorDeSitio valor={b.sitio} onElige={(s) => cambiar({ sitio: s })} />
               )}
             </Campo>
-            <Campo etiqueta="¿Qué falla?"><Fichas opciones={FALLOS} valor={b.falla} onElige={(f) => cambiar({ falla: f })} dato="falla" /></Campo>
-            <Campo etiqueta="Cuéntanos más" opcional><Area valor={b.mas} onCambia={(v) => cambiar({ mas: v })} ph="Ej.: Ahora cierra a las 18:00" alto={64} dato="mas" /></Campo>
-            <Campo etiqueta="Foto" opcional><SelectorDeFoto archivos={fotos} onCambia={setFotos} /></Campo>
+            <Campo etiqueta="¿Qué falla?" obligatorio><Fichas opciones={FALLOS} valor={b.falla} onElige={(f) => cambiar({ falla: f })} dato="falla" /></Campo>
+            <Campo etiqueta="Cuéntanos más"><Area valor={b.mas} onCambia={(v) => cambiar({ mas: v })} ph="Ej.: Ahora cierra a las 18:00" alto={64} dato="mas" /></Campo>
+            <Campo etiqueta="Foto"><SelectorDeFoto archivos={fotos} onCambia={setFotos} /></Campo>
           </>
         )
       case 'consejo':
         return (
           <>
-            <Campo etiqueta="¿De qué sitio?">
+            <Campo etiqueta="¿De qué sitio?" obligatorio>
               {apertura.sitio ? (
                 <div data-sitio-puesto style={{ height: 46, borderRadius: 14, background: '#F7F1E4', border: '1px solid rgba(28,34,48,.1)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', font: `600 14px ${SANS}` }}>
                   <Trazo d={ICONOS_CUENTANOS.pin} tam={16} color="#7A5A1E" />
@@ -373,14 +374,14 @@ function Formulario({ tipo }: { tipo: TipoAviso }): ReactNode {
                 <BuscadorDeSitio valor={b.sitio} onElige={(s) => cambiar({ sitio: s })} />
               )}
             </Campo>
-            <Campo etiqueta="Tu consejo"><Area valor={b.consejo} onCambia={(v) => cambiar({ consejo: v })} ph="Ej.: Llega antes de las 9, después hay cola" alto={96} dato="consejo" /></Campo>
+            <Campo etiqueta="Tu consejo" obligatorio><Area valor={b.consejo} onCambia={(v) => cambiar({ consejo: v })} ph="Ej.: Llega antes de las 9, después hay cola" alto={96} dato="consejo" /></Campo>
           </>
         )
       case 'no_funciona':
         return (
           <>
-            <Campo etiqueta="¿Qué tocaste y qué pasó?"><Area valor={b.que} onCambia={(v) => cambiar({ que: v })} ph="Cuéntanos qué hacías y qué ha pasado" alto={96} dato="que" /></Campo>
-            <Campo etiqueta="Captura" opcional>
+            <Campo etiqueta="¿Qué tocaste y qué pasó?" obligatorio><Area valor={b.que} onCambia={(v) => cambiar({ que: v })} ph="Cuéntanos qué hacías y qué ha pasado" alto={96} dato="que" /></Campo>
+            <Campo etiqueta="Captura">
               {urlCaptura ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span data-captura style={{ position: 'relative', width: 62, height: 92, borderRadius: 12, background: `url(${urlCaptura}) center/cover`, border: '1px solid rgba(28,34,48,.14)', boxShadow: '0 8px 14px -8px rgba(28,34,48,.4)' }}>
@@ -395,19 +396,19 @@ function Formulario({ tipo }: { tipo: TipoAviso }): ReactNode {
           </>
         )
       case 'idea':
-        return <Campo etiqueta="Tu idea"><Area valor={b.texto} onCambia={(v) => cambiar({ texto: v })} ph="Cuéntanos qué mejorarías" alto={120} dato="texto" /></Campo>
+        return <Campo etiqueta="Tu idea" obligatorio><Area valor={b.texto} onCambia={(v) => cambiar({ texto: v })} ph="Cuéntanos qué mejorarías" alto={120} dato="texto" /></Campo>
       case 'destino':
         return (
           <>
-            <Campo etiqueta="¿Qué destino?"><BuscadorDeDestino valor={b.destino} onCambia={(v) => cambiar({ destino: v })} /></Campo>
-            <Campo etiqueta="¿Cuándo te gustaría ir?"><Fichas opciones={CUANDOS} valor={b.cuando} onElige={(c) => cambiar({ cuando: c })} dato="cuando" /></Campo>
-            <Campo etiqueta="¿Algo más?" opcional><Area valor={b.mas} onCambia={(v) => cambiar({ mas: v })} ph="Cuéntanos qué te atrae" alto={64} dato="mas" /></Campo>
+            <Campo etiqueta="¿Qué destino?" obligatorio><BuscadorDeDestino valor={b.destino} onCambia={(v) => cambiar({ destino: v })} /></Campo>
+            <Campo etiqueta="¿Cuándo te gustaría ir?" obligatorio><Fichas opciones={CUANDOS} valor={b.cuando} onElige={(c) => cambiar({ cuando: c })} dato="cuando" /></Campo>
+            <Campo etiqueta="¿Algo más?"><Area valor={b.mas} onCambia={(v) => cambiar({ mas: v })} ph="Cuéntanos qué te atrae" alto={64} dato="mas" /></Campo>
           </>
         )
       case 'foto':
         return (
           <>
-            <Campo etiqueta="¿De qué sitio?">
+            <Campo etiqueta="¿De qué sitio?" obligatorio>
               {apertura.sitio ? (
                 <div data-sitio-puesto style={{ height: 46, borderRadius: 14, background: '#F7F1E4', border: '1px solid rgba(28,34,48,.1)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', font: `600 14px ${SANS}` }}>
                   <Trazo d={ICONOS_CUENTANOS.pin} tam={16} color="#7A5A1E" />
@@ -417,10 +418,10 @@ function Formulario({ tipo }: { tipo: TipoAviso }): ReactNode {
                 <BuscadorDeSitio valor={b.sitio} onElige={(s) => cambiar({ sitio: s })} />
               )}
             </Campo>
-            <Campo etiqueta="Tu foto"><SelectorDeFoto archivos={fotos} onCambia={setFotos} grande /></Campo>
+            <Campo etiqueta="Tu foto" obligatorio><SelectorDeFoto archivos={fotos} onCambia={setFotos} grande /></Campo>
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer' }}>
               <input data-casilla-permiso type="checkbox" checked={b.acepta} onChange={(e) => cambiar({ acepta: e.target.checked })} style={{ flex: 'none', width: 26, height: 26, accentColor: '#1C2230' }} />
-              <span style={{ font: `400 13.5px/1.4 ${SANS}` }}>{TEXTO_PERMISO_FOTO}</span>
+              <span style={{ font: `400 13.5px/1.4 ${SANS}` }}>{TEXTO_PERMISO_FOTO}<Asterisco /></span>
             </label>
             <Campo etiqueta="Tu nombre en la foto"><Linea valor={b.nombreEnFoto} onCambia={(v) => cambiar({ nombreEnFoto: v })} ph="Foto: Laura G." dato="nombre_en_foto" /></Campo>
           </>

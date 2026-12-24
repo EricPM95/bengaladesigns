@@ -23,7 +23,7 @@ const TEXTOS: Record<ClaveDocumento, { titulo: string; subir: string; escribir: 
 
 const CAPTION = { margin: 0, padding: '0 6px', textAlign: 'center', font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' } as const
 
-export function HojaAnadirDocumento({ clave, titulo, onSubir, onEscribir, onClose }: { clave: ClaveDocumento; /** (V65) Otro título (p. ej. «La entrada de Alicia», al subir el documento de otra persona). */ titulo?: string; /** Abre el selector de archivos (la hoja se cierra antes). */ onSubir: () => void; onEscribir: () => void; onClose: () => void }) {
+export function HojaAnadirDocumento({ clave, titulo, onSubir, onEscribir, onClose }: { clave: ClaveDocumento; /** (V65) Otro título (p. ej. «La entrada de Alicia», al subir el documento de otra persona). (V119b §3) Con él, la hoja es de OTRA persona: solo los dos botones, sin los textos pequeños de debajo. */ titulo?: string; /** Abre el selector de archivos (la hoja se cierra antes). */ onSubir: () => void; onEscribir: () => void; onClose: () => void }) {
   const t = TEXTOS[clave]
   // (V113p) [Subir…] es del pase (con su candado sin pase: abre la página del pase); [Escribir los datos] es GRATIS, sin candado.
   const sinPase = usePaseParaDocumentos() === 'sin'
@@ -53,9 +53,11 @@ export function HojaAnadirDocumento({ clave, titulo, onSubir, onEscribir, onClos
           Subir foto o archivo
           {sinPase && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
         </button>
-        <p data-anadir-doc-subir-ayuda style={{ ...CAPTION, marginTop: -4 }}>
-          {t.subir}
-        </p>
+        {!titulo && (
+          <p data-anadir-doc-subir-ayuda style={{ ...CAPTION, marginTop: -4 }}>
+            {t.subir}
+          </p>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -71,9 +73,11 @@ export function HojaAnadirDocumento({ clave, titulo, onSubir, onEscribir, onClos
           </svg>
           Escribir los datos
         </button>
-        <p data-anadir-doc-escribir-ayuda style={{ ...CAPTION, marginTop: -4 }}>
-          {t.escribir}
-        </p>
+        {!titulo && (
+          <p data-anadir-doc-escribir-ayuda style={{ ...CAPTION, marginTop: -4 }}>
+            {t.escribir}
+          </p>
+        )}
       </div>
     </HojaAbajo>
   )

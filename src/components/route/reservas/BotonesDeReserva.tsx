@@ -109,7 +109,7 @@ export const SoloParaMirarLaReserva = createContext(false)
  * Al tocarla sale la hoja de abajo de D1: «¿Seguro que quieres eliminar {que}?», «Se borrará de tus reservas y no se puede deshacer.» y [Cancelar] / [Sí, eliminar] lado a lado; solo [Sí, eliminar] llama a `onClick` (lo que hacía la papelera de antes).
  * `etiqueta` es lo que lee el lector de pantalla («Quitar la ida»); `que` es la frase del título, ya con su artículo («tu vuelo de ida», «tu entrada del Coliseo», «tu ferry a La Graciosa»).
  */
-export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false }: { onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
+export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false, soloLoMio }: { /** (V119b §2) Con 2 personas o más y algo mío que quitar: la hoja pregunta «¿Quitar solo tu billete o el vuelo para todos?»; [Para todos] hace `onClick`. */ soloLoMio?: SoloLoMio; onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
   const [abierta, setAbierta] = useState(false)
   const soloMirar = useContext(SoloParaMirarLaReserva)
   if (soloMirar) return null
@@ -131,7 +131,22 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
           <Icono nombre="papelera" size={16} />
         </span>
       </button>
-      {abierta && (
+      {abierta && soloLoMio && (
+        <HojaSoloLoMio
+          {...soloLoMio}
+          datos={datos}
+          onCerrar={() => setAbierta(false)}
+          onSolo={() => {
+            setAbierta(false)
+            soloLoMio.onSolo()
+          }}
+          onTodos={() => {
+            setAbierta(false)
+            onClick()
+          }}
+        />
+      )}
+      {abierta && !soloLoMio && (
         <HojaEliminarReserva
           que={que}
           datos={datos}
@@ -143,6 +158,37 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
         />
       )}
     </>
+  )
+}
+
+/** (V119b §2) Lo que pregunta la papelera cuando hay 2 personas o más: la frase, el botón de lo mío («Solo el mío» / «Solo la mía») y qué quita. */
+export interface SoloLoMio {
+  pregunta: string
+  boton: 'Solo el mío' | 'Solo la mía'
+  onSolo: () => void
+}
+
+/** (V119b §2) La hoja de la papelera en grupo: la pregunta y [Solo el mío] / [Para todos] lado a lado (se cierra con la cruz o tocando fuera). Es la confirmación: no hay otra detrás. */
+function HojaSoloLoMio({ pregunta, boton, datos, onSolo, onTodos, onCerrar }: { pregunta: string; boton: string; datos: string; onSolo: () => void; onTodos: () => void; onCerrar: () => void }) {
+  return (
+    <Hoja onCerrar={onCerrar} titulo={pregunta} datos={`solo-o-todos-${datos}`}>
+      <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
+        Lo que quites no se puede recuperar.
+      </span>
+      <DosBotonesHoja>
+        <BotonHoja tipo="secundario" onClick={onSolo} datos="eliminar-solo-lo-mio">
+          {boton}
+        </BotonHoja>
+        <button
+          type="button"
+          onClick={onTodos}
+          data-boton-hoja="eliminar-para-todos"
+          style={{ minHeight: 52, padding: '0 12px', borderRadius: 16, width: '100%', border: 'none', background: '#B83A3A', color: '#fff', font: "700 15px 'Geist'", boxShadow: '0 10px 16px -12px rgba(120,20,20,.8)', cursor: 'pointer' }}
+        >
+          Para todos
+        </button>
+      </DosBotonesHoja>
+    </Hoja>
   )
 }
 

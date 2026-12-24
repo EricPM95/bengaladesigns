@@ -27,3 +27,9 @@ export const queEliminarTransporteNuevo = (tipo: 'ferry' | 'tren' | 'bus' | 'otr
   const palabra = tipo === 'bus' ? 'autobús' : tipo
   return d ? `tu ${palabra} ${lugarCon('a', d)}` : `tu ${palabra}`
 }
+/**
+ * (V119b §2) La papelera con 2 personas o más pregunta antes: «¿Quitar solo tu billete o el vuelo para todos?» ([Solo el mío] / [Para todos]). Quien no es el administrador solo puede quitar lo suyo (sin pregunta).
+ */
+export const preguntaQuitarTramo = (modo: string): string => `¿Quitar solo tu billete o el ${modo === 'tren' ? 'tren' : modo === 'bus' ? 'autobús' : modo === 'ferry' ? 'ferry' : 'vuelo'} para todos?`
+export const preguntaQuitarEntrada = (freeTour = false): string => `¿Quitar solo tu entrada o ${freeTour ? 'el Free Tour' : 'la entrada'} para todos?`
+export const preguntaQuitarExcursion = (): string => '¿Quitar solo tu reserva o la excursión para todos?'

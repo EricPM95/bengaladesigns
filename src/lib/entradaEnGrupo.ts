@@ -3,7 +3,7 @@ import type { ModoDeQr } from './entradasPorPersona'
 /**
  * (V113x; Design «Reservas en grupo · entradas y excursiones» A a H) LAS ENTRADAS, LAS EXCURSIONES Y EL FREE TOUR EN GRUPO. Funciones puras, sin React ni red.
  * Las tres funcionan IGUAL; depende del documento:
- *   · un QR por persona (lo normal en Coliseo y Vaticano): «✓ Tu entrada · 3 de 4», «Los de cada uno» y «Cambiar mi entrada»;
+ *   · un QR por persona (lo normal en Coliseo y Vaticano): «✓ Tu entrada · 3 de 4», los de cada uno;
  *   · un QR para todos (excursión de un proveedor, free tour) o sin documento: «✓ Tu reserva · 4 personas», «Más datos» plegado y las caras («EN ESTA EXCURSIÓN»).
  * Quien no va no sale (la cuenta baja: «3 de 3»). Quien va a otra hora tiene SU PROPIO BLOQUE («ENTRADA DE MARTA»). Sin migración: todo sale de `paraQuien` y de los documentos que ya existen.
  */

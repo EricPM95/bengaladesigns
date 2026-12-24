@@ -11,7 +11,7 @@ import { escalaVacia, MAX_ESCALAS, type TramoDeEscala } from '../../../lib/escal
 import { ciudadSola, vueloQueNoCuadra } from '../../../lib/vuelosConEscala'
 import { PapeleraRoja } from './BotonesDeReserva'
 import { FilaQueNoCuadra } from './HojaRevisaLasHoras'
-import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 
 /**
@@ -351,7 +351,6 @@ export function HojaDelVuelo({
       <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>
         {texto}
         {nota === 'obligatoria' && <Asterisco />}
-        {nota === 'opcional' && <Opcional />}
       </span>
     </div>
   )
@@ -618,7 +617,7 @@ export function HojaDelVuelo({
             </span>
           )}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
+            <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos</span>
             {!masAbierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, asiento, embarque, localizador...' : conCocheMas ? 'Coche, asiento, andén, nº de reserva...' : 'Asiento, andén, nº de reserva...'}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
@@ -763,7 +762,7 @@ export function HojaDelVuelo({
           </div>
         ) : l.puntoLibre ? (
           <label className="mt-5 flex flex-col gap-1.5">
-            <span style={ESTILO_PREGUNTA}>{`${l.etiquetaPunto} de ${lado === 'ida' ? 'llegada' : 'salida'}`}<Opcional /></span>
+            <span style={ESTILO_PREGUNTA}>{`${l.etiquetaPunto} de ${lado === 'ida' ? 'llegada' : 'salida'}`}</span>
             <input value={b.punto ?? ''} onChange={(e) => cambia(lado, { punto: e.target.value })} maxLength={40} placeholder={`Aeropuerto de ${nombreDelDestino.split(',')[0]!.trim()}`} autoComplete="off" data-mi-vuelo-punto className={campo} />
           </label>
         ) : null}

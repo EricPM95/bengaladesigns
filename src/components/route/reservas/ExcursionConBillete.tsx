@@ -8,7 +8,7 @@ import { abrirAvisoPase } from '../../../lib/avisoPase'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
-import { queEliminarExcursion } from '../../../lib/queEliminar'
+import { preguntaQuitarExcursion, queEliminarExcursion } from '../../../lib/queEliminar'
 import { Trazo } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
 import { CoincideDeReserva } from './CoincideConTuVisita'
@@ -84,6 +84,7 @@ export function TarjetaExcursionDesign({
   paraTodos,
   reserva,
   compradorId,
+  deOtro = false,
   foto = null,
 }: {
   /** (V106a §2) La foto pequeña de la tarjeta cerrada: la de la excursión en el carrusel. Sin ella, el icono. */
@@ -120,6 +121,8 @@ export function TarjetaExcursionDesign({
   /** (V65 §2) La reserva: de ella salen los documentos de cada persona (el hook de la V65). Sin ella, solo el billete guardado. */
   reserva?: Pick<Reservation, 'refId' | 'paraQuien'> & Partial<Pick<Reservation, 'dateIso' | 'dayNumber' | 'returnTime' | 'incluye'>>
   compradorId?: string | null
+  /** (V119b §2) La puso otra persona (quien mira no administra): la papelera solo quita lo suyo. */
+  deOtro?: boolean
 }) {
   const uso = useDocumentosDeLaEntrada(reserva ?? null, 'excursion', compradorId)
   const conDoc = uso.lista.filter((x) => docConCodigo(x.doc))
@@ -152,6 +155,16 @@ export function TarjetaExcursionDesign({
   const personasEscritas = billete?.personas ?? null
   // (V113x) En grupo: «Tu reserva · 4 personas» y las caras («EN ESTA EXCURSIÓN»), o «Los de cada uno» si hay un QR por persona; «Más datos» plegado; quien va a otra hora, su propio bloque.
   const textos = useTextosEnGrupo('excursion', uso, gente, conCodigo)
+  // (V119b §2) Sin «Cambiar mi reserva»: la papelera. Con 2 personas o más y la mía subida, pregunta «solo la mía o para todos»; quien no la puso (no administra) solo puede quitar la suya.
+  const miDoc = uso.lista.find((x) => x.esMio) ?? null
+  const tengoLaMia = textos.enGrupo && textos.porPersona && Boolean(miDoc && docConCodigo(miDoc.doc))
+  const quitarLaMia = () => { if (uso.yoId) uso.quitar(uso.yoId) }
+  const papelera =
+    onQuitar && !deOtro ? (
+      <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" soloLoMio={tengoLaMia && gente.length >= 2 ? { pregunta: preguntaQuitarExcursion(), boton: 'Solo la mía', onSolo: quitarLaMia } : undefined} />
+    ) : tengoLaMia ? (
+      <PapeleraRoja onClick={quitarLaMia} etiqueta="Quitar mi reserva" que="tu reserva" datos="excursion" />
+    ) : null
   const personas = textos.enGrupo ? null : personasEscritas
   const incluyeVisto = Array.isArray(reserva?.incluye) ? reserva.incluye.join(', ') : (reserva?.incluye ?? null)
   return (
@@ -169,9 +182,11 @@ export function TarjetaExcursionDesign({
           <>
             <IconoDeDocumento hay={conCodigo} tipo="reserva" onAbrir={() => setAmpliado(docs[0] ?? null)} onAnadir={abrir} datos="excursion" />
             <LapizDeReserva onClick={onLapizArriba} etiqueta="Cambiar la excursión, el día y la hora" datos="excursion-arriba" />
-            {onQuitar && <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" />}
+            {papelera}
           </>
-        ) : null
+        ) : (
+          papelera
+        )
       }
       abiertaAlInicio={textos.enGrupo && !textos.voy}
       siempre={
@@ -193,8 +208,8 @@ export function TarjetaExcursionDesign({
           {nota}
         </span>
       )}
-      <div className="relative flex flex-col gap-2" data-seccion-datos="excursion">
-        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="excursion" palabra="reserva" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} onSubirOtra={pedirOtra} onEscribir={onLapizDatos} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} puntoEncuentro={puntoEncuentro} horaVuelta={reserva?.returnTime ?? null} incluye={incluyeVisto} rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
+      <div className="bloques-del-billete relative" data-seccion-datos="excursion">
+        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="excursion" palabra="reserva" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} puntoEncuentro={puntoEncuentro} horaVuelta={reserva?.returnTime ?? null} incluye={incluyeVisto} rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
         {/* (V49; V113p) El punto de encuentro solo sale si es verdad: va como una fila de la lista fina. */}
       </div>
       <div data-excursion-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">

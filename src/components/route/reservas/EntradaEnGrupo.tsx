@@ -1,4 +1,4 @@
-import { isValidElement, useState, type ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { resumenDeFilas } from './FilasDeDatos'
 import { datosDeLaEntradaEnFilas } from './DatosDeLaEntrada'
 import type { Persona } from '../../../store/useViajeCompartido'
@@ -8,7 +8,7 @@ import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import { pieDelQrGrande, rotuloDelBloqueDeOtro, textosDeLaEntradaEnGrupo, tituloDelQrGrande, type TextosDeLaEntradaEnGrupo, type TipoDeReservaEnGrupo } from '../../../lib/entradaEnGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
-import { HojaCambiarMiBillete, MasDatosPlegable } from './BilletesEnGrupo'
+import { MasDatosPlegable } from './BilletesEnGrupo'
 import { CarasDeLaReserva, LosDeCadaUnoDeLaEntrada } from './ReservaEnGrupo'
 import type { DocumentoDelBloque } from './DatosDeLaEntrada'
 
@@ -32,8 +32,8 @@ export function useTextosEnGrupo(tipo: TipoDeReservaEnGrupo, uso: UsoDeDocumento
 }
 
 /**
- * Lo que va dentro de la tarjeta abierta. Viajando solo: la lista de siempre. En grupo: «Más datos» plegado y, debajo, «Los de cada uno» (un QR por persona; los demás con ✓ o «+ Añadir la de Leo»;
- * «Cambiar mi entrada») o las caras («EN ESTA EXCURSIÓN») si es un solo QR para todos o aún no hay documento.
+ * Lo que va dentro de la tarjeta abierta (cada hijo es un bloque de `.bloques-del-billete`, V119b). Viajando solo: la lista de siempre. En grupo: «Más datos» plegado y, debajo, los de cada uno (un QR por persona; los demás con ✓ o «+ Añadir la de Leo»)
+ * o las caras («EN ESTA EXCURSIÓN») si es un solo QR para todos o aún no hay documento.
  */
 export function CuerpoEnGrupo({
   textos,
@@ -44,8 +44,6 @@ export function CuerpoEnGrupo({
   palabra,
   onAbrirQr,
   onSubirVarias,
-  onSubirOtra,
-  onEscribir,
 }: {
   textos: TextosDeLaEntradaEnGrupo
   uso: UsoDeDocumentos
@@ -56,12 +54,8 @@ export function CuerpoEnGrupo({
   palabra: 'entrada' | 'reserva'
   onAbrirQr: (personaId: string) => void
   onSubirVarias?: () => void
-  onSubirOtra: () => void
-  onEscribir?: () => void
 }) {
-  const [cambiando, setCambiando] = useState(false)
-  if (!textos.enGrupo) return <>{lista}</>
-  const mia = uso.lista.find((x) => x.esMio) ?? null
+   if (!textos.enGrupo) return <>{lista}</>
   const filas = uso.lista
     .filter((x) => !x.esMio)
     .map((x) => ({ persona: gente.find((p) => p.id === x.personaId) ?? ({ id: x.personaId, nombre: x.nombre, foto: null, esAdmin: false } as Persona), tiene: docConCodigo(x.doc), puedo: uso.puedeSubir(x.personaId) }))
@@ -73,22 +67,9 @@ export function CuerpoEnGrupo({
         </div>
       )}
       {textos.porPersona ? (
-        <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={() => onSubirVarias?.()} onCambiarMia={mia && docConCodigo(mia.doc) ? () => setCambiando(true) : undefined} />
+        <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={() => onSubirVarias?.()} />
       ) : (
         gente.length > 0 && <CarasDeLaReserva gente={gente} titulo={textos.tituloDeCaras} datos="entrada" />
-      )}
-      {cambiando && (
-        <HojaCambiarMiBillete
-          palabra="billete"
-          subtitulo={palabra === 'entrada' ? 'Tu entrada' : 'Tu reserva'}
-          titulo={`Cambiar mi ${palabra}`}
-          textoSubir={`Subir otra ${palabra}`}
-          textoQuitar={`Quitar mi ${palabra}`}
-          onSubir={onSubirOtra}
-          onCorregir={() => onEscribir?.()}
-          onQuitar={() => uso.yoId && uso.quitar(uso.yoId)}
-          onClose={() => setCambiando(false)}
-        />
       )}
     </>
   )

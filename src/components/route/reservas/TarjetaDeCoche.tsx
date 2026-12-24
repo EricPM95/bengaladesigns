@@ -106,6 +106,7 @@ export function TarjetaDeCoche({
       {!propio && coche && (
         <>
           {/* (V113v) Las fechas y las horas ya se ven en grande: la lista NO las repite. Lugar, localizador y, el último, el precio («Tu parte · 60 €» en grupo); con 2 o más personas, plegada en «Más datos». */}
+          <div className="bloques-del-billete">
           {(() => {
             const mismoLugar = !coche.lugarDevolucion || coche.lugarDevolucion === coche.lugarRecogida
             const filas: (FilaFina | null)[] = [
@@ -120,6 +121,7 @@ export function TarjetaDeCoche({
             return <div data-coche-tu-reserva data-rejilla-datos="coche">{hayGrupo ? <MasDatosPlegable resumen={resumenDeFilas(filas)}>{lista}</MasDatosPlegable> : lista}</div>
           })()}
           {hayGrupo && quienes.length > 0 && <CarasDeLaReserva gente={quienes} titulo={textos.mia ? 'EN ESTE COCHE' : null} datos="coche" />}
+          </div>
           {!hayReserva && (
             <BotonAnadirReservaCoche
               año={Number(inicio?.slice(0, 4)) || undefined}

@@ -247,6 +247,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
               <RotuloDeBloqueDeOtro tipo="excursion" gente={gente} />
               <TarjetaExcursionDesign
                 reservaId={reserva.id}
+                deOtro={grupo.esInvitado && !grupo.mias.some((m) => m.id === reserva.id)}
                 chip={reserva.noMueve ? '' : 'Excursión'}
                 nombre={reserva.name}
                 diaRotulo={fecha.rotulo}

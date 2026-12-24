@@ -1,13 +1,13 @@
 import type { OpcionMoneda } from '../../lib/useMoneda'
-import { Opcional } from './MarcaDeCampo'
+import { ESTILO_PREGUNTA } from './PersonasCuadradas'
 
 /**
- * El campo «Precio (opcional)» de todo lo que se añade al viaje (Tanda 6z2): el total de todas las personas, en la moneda del viajero, y al lado la moneda, que se cambia con un toque a la
+ * El campo «Precio» (V119b §5: sin «opcional»; la pregunta, con el MISMO tamaño y peso que las demás de la hoja) de todo lo que se añade al viaje (Tanda 6z2): el total de todas las personas, en la moneda del viajero, y al lado la moneda, que se cambia con un toque a la
  * del destino o a otra (por si se pagó allí). Nunca lo rellena la app. `estado` es lo que devuelve `usePrecioEditable`.
  */
 export function CampoPrecio({
   estado,
-  etiqueta = 'Precio (opcional)',
+  etiqueta = 'Precio',
   ayuda,
 }: {
   estado: { texto: string; setTexto: (texto: string) => void; moneda: string; setMoneda: (moneda: string) => void; opciones: OpcionMoneda[] }
@@ -16,10 +16,7 @@ export function CampoPrecio({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span style={{ font: "700 14.5px 'Geist'", color: "#1C2230" }}>
-        {etiqueta.replace(/\s*\(opcional\)$/, '')}
-        <Opcional />
-      </span>
+      <span style={ESTILO_PREGUNTA} data-pregunta-precio>{etiqueta}</span>
       {ayuda && <span className="-mt-1 text-[12px] text-text/55">{ayuda}</span>}
       <div className="flex gap-2">
         <input

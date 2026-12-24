@@ -313,6 +313,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
           >
             <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida && !esExtra ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
               {/* (V113v) Las fechas, las horas y las noches ya se ven en grande: la lista NO las repite. Dirección, localizador, teléfono y, la última, el precio («Tu parte · 120 €» en grupo). Con 2 o más personas va plegada en «Más datos»; solo, abierta. */}
+              <div className="bloques-del-billete">
               {(() => {
                 const filas: (FilaFina | null)[] = [
                   dirTexto ? { clave: 'direccion', rotulo: 'Dirección', valor: dirTexto, d: D_FILAS.estacion } : null,
@@ -329,13 +330,14 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
               })()}
               {/* (V113v) «EN ESTE ALOJAMIENTO» con las caras (también quien no usa Jutrip); en el bloque de otra persona, solo las caras. */}
               {hayGrupo && quienes.length > 0 && (
-                <span data-en-este-alojamiento>
+                <div data-en-este-alojamiento>
                   <CarasDeLaReserva gente={quienes} titulo={textos.mia ? 'EN ESTE ALOJAMIENTO' : null} datos="aloj" />
                   <span hidden data-en-este-alojamiento-nombres>
                     {nombresQuienes}
                   </span>
-                </span>
+                </div>
               )}
+              </div>
               {/* (V109b §1) El mapa pequeño y la dirección, gratis: con o sin pase. */}
               {punto && (
                 <div data-alojamiento-mapa-tarjeta>

@@ -19,7 +19,7 @@ import { DateField } from '../../ui/DateField'
 import { TimeField } from '../../ui/TimeField'
 import { CampoDeHora, RuedaDeHoraEnLinea } from '../../ui/HojaDeHora'
 import { BORDE_DE_CAMPO_ABIERTO, PanelEnLinea } from '../../ui/PanelEnLinea'
-import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar } from '../../ui/Formulario'
 import { CirculoMarmol } from '../../ui/marmol'
 import { Icono } from '../../ui/Icono'
@@ -966,7 +966,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               </div>
               <p className="mt-7 text-center text-text/50" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
                 {isExcursion ? 'Hora de recogida' : isFreeTour ? 'Hora de inicio' : 'Hora de entrada'}
-                {isExcursion ? <Opcional /> : <Asterisco />}
+                {!isExcursion && <Asterisco />}
               </p>
 
               {conBotones && (
@@ -1066,7 +1066,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 <div ref={masRef} className="mt-5 flex flex-col gap-3" data-entrada-billete-hoja data-mas-datos={masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos ? 'abierto' : 'cerrado'}>
                   {/* (V113q) «Más datos · opcional», plegable (cerrado si está vacío; sin candados: escribir es gratis). */}
                   <button type="button" onClick={() => setMasAbierta((a) => !a)} aria-expanded={masAbierta} data-mas-datos-boton className="zona-toque flex w-full items-center justify-between rounded-[18px] border-none px-4 py-3 text-left" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
-                    <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
+                    <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Más datos</span>
                     <span aria-hidden="true" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierta ? 'rotate(180deg)' : undefined }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
                     </span>
@@ -1076,7 +1076,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     <div className="flex flex-col gap-2.5" data-entrada-billete-datos>
                       <div className="flex gap-2">
                         <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>
-                          <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>Nº de reserva<Opcional /></span>
+                          <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>Nº de reserva</span>
                           <input value={localizadorDeEntrada} onChange={(e) => { setBilleteTocado(true); setLocalizadorDeEntrada(e.target.value) }} maxLength={30} placeholder="ABC123" autoComplete="off" autoCapitalize="characters" data-entrada-dato="localizador" className="w-full min-w-0 bg-transparent text-[15px] font-medium uppercase outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40" />
                         </label>
                       </div>
@@ -1354,7 +1354,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               )}
               <div className="mt-3 flex gap-2">
                 <div className="flex-1" data-campo-hora>
-                  <span className="text-[12px] font-medium text-text-soft">{isExcursion ? 'Hora de recogida' : 'Hora de entrada'}{isExcursion ? <Opcional /> : <Asterisco />}</span>
+                  <span className="text-[12px] font-medium text-text-soft">{isExcursion ? 'Hora de recogida' : 'Hora de entrada'}{!isExcursion && <Asterisco />}</span>
                   <TimeField
                     value={fields.time}
                     onChange={(hhmm) => set({ time: hhmm })}
@@ -1367,19 +1367,19 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 </div>
                 {isExcursion && (
                   <div className="flex-1">
-                    <span className="text-[12px] font-medium text-text-soft">Hora de vuelta<Opcional /></span>
+                    <span className="text-[12px] font-medium text-text-soft">Hora de vuelta</span>
                     <TimeField value={fields.returnTime} onChange={(hhmm) => set({ returnTime: hhmm })} title="Hora de vuelta" placeholder="Sin hora" quitable />
                   </div>
                 )}
               </div>
               {isExcursion && (
                 <label className="mt-3 block">
-                  <span className="text-[12px] font-medium text-text-soft">Punto de encuentro<Opcional /></span>
+                  <span className="text-[12px] font-medium text-text-soft">Punto de encuentro</span>
                   <input value={fields.meetingPoint} onChange={(event) => set({ meetingPoint: event.target.value })} className={inputClass} />
                 </label>
               )}
               <label className="mt-3 block">
-                <span className="text-[12px] font-medium text-text-soft">N.º de reserva<Opcional /></span>
+                <span className="text-[12px] font-medium text-text-soft">N.º de reserva</span>
                 <input value={fields.locator} onChange={(event) => set({ locator: event.target.value })} className={inputClass} />
               </label>
             </div>

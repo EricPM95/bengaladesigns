@@ -699,3 +699,15 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
 .ubicacion-aro-2 { animation-delay: 1.3s; }
 @keyframes ubicacion-late { from { transform: scale(1); opacity: .9; } to { transform: scale(1.75); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ubicacion-aro { animation: none; } .ubicacion-aro-2 { transform: scale(1.6); opacity: .3; } }
+
+/*
+ * (V119b §1; Design «El billete abierto · rayas») EL BILLETE ABIERTO POR BLOQUES: cada hijo directo es un bloque (las 3 cajas · «Más datos» · los de cada uno o las caras) con su raya fina dorada arriba y abajo.
+ * La de abajo de un bloque es la de arriba del siguiente (nunca dos rayas). Un bloque vacío no se ve. Dentro de un bloque, las filas se separan con la línea de puntos.
+ */
+.bloques-del-billete { display: flex; flex-direction: column; border-top: 1px solid rgba(181, 138, 46, 0.4); }
+.bloques-del-billete > * { border-bottom: 1px solid rgba(181, 138, 46, 0.4); padding-top: 4px; padding-bottom: 4px; }
+.bloques-del-billete > :empty { display: none; }
+.bloques-del-billete:not(:has(> :not(:empty))) { display: none; }
+.bloques-del-billete [data-cajas-grandes] { padding-top: 8px; padding-bottom: 8px; }
+.bloques-del-billete [data-cajas-grandes] + [data-lista-fina] { border-top: 1px solid rgba(181, 138, 46, 0.4); }
+.bloques-del-billete [data-rejilla-datos] { gap: 0; }

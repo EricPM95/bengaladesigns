@@ -189,8 +189,10 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
         </span>
       </div>
       {/* (V116b) Los tres datos grandes, siempre; debajo, la lista fina con lo demás que haya. */}
-      <CajasGrandes cajas={tres} datos={clave ?? 'principal'} />
+      <div className="bloques-del-billete">
+      <div><CajasGrandes cajas={tres} datos={clave ?? 'principal'} /></div>
       <ListaFinaDeDatos filas={cajas.map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d }))} datos={clave ?? 'principal'} />
+      </div>
       {v.principal && aviso && <LineaNaranjaDeDocumento texto={aviso} onCorrecta={() => quitarAvisoDeDocumento(tripId, leg.kind)} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onEscribir} />}
       {codigo ? (
         <div className="flex items-center gap-1.5">

@@ -6,17 +6,12 @@ import type { CambioDeVuelo, EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { legLine, legOf, legWord, legsTag, type LegKind, type LegState } from '../../../lib/reservasLegs'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { useLoSuyo } from '../../../store/useLoSuyo'
-import { nombreDe } from '../../../store/useViajeCompartido'
-import { entreEfectivo, idsConLoSuyo } from '../../../lib/loSuyo'
-import { BloqueShell, CabeceraBloque, CambiarBoton, iconoDeMedio, INK } from './BloqueReservas'
+import { BloqueShell, CabeceraBloque, iconoDeMedio, INK } from './BloqueReservas'
 import { leerImporte } from '../../../lib/dinero'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
 import { fechaLarga } from '../../../lib/fechaLarga'
 import { HojaDelVuelo, type LadoDeHoja } from './HojaDelVuelo'
 import { useDineroDeReserva } from './DineroDeReserva'
-import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
-import { EnEsteChips } from './EnEsteChips'
 import { Icono } from '../../ui/Icono'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -25,7 +20,7 @@ import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useBillete } from '../../../hooks/useBillete'
 import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 import { chapitaDelGrupo, nombreDePila } from '../../../lib/billetesDelGrupo'
-import { HojaCambiarMiBillete, LosDeCadaUno } from './BilletesEnGrupo'
+import { LosDeCadaUno } from './BilletesEnGrupo'
 import { useSubirBilleteDeOtro } from './SubirBilleteDeOtro'
 import { useDuracionBillete } from '../../../hooks/useDuracionBillete'
 import { ciudadDeSalida, diaEntero, trayectoDeLaMitad } from '../../../lib/billete'
@@ -34,6 +29,7 @@ import { ladoDesdeBillete } from '../../../lib/billeteAplicar'
 import { etiquetaDeCiudadConEstacion, etiquetaDeCiudadConPunto, ejemploDeCiudadConAeropuerto, ejemploDeCiudadConEstacionEjemplo } from '../../../lib/aeropuertosCiudad'
 import { CabeceraDeMitad, CodigoPantallaCompleta, TarjetaBillete, filasDelBillete } from './TarjetaBillete'
 import { alCambiarElVuelo } from '../../../lib/adaptarVuelos'
+import { preguntaQuitarTramo } from '../../../lib/queEliminar'
 import { LapizDeReserva, SoloParaMirarLaReserva } from './BotonesDeReserva'
 import { useArrivalInfo } from '../../../lib/arrivalReturn'
 import { useFlujoDelBillete } from './FlujoDelBillete'
@@ -303,7 +299,6 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V113t) Billetes en grupo: los de cada uno de ESTE tramo (no en las escalas, que llevan su rótulo).
   const uso = useBilletesDelTramo(route, leg.kind)
   const sub = useSubirBilleteDeOtro({ route, leg, uso })
-  const [cambiandoMio, setCambiandoMio] = useState(false)
   const grupoActivo = !rotulo && Boolean(uso.tipo)
   const [ampliado, setAmpliado] = useState(false)
   const [plegadaAbierta, setPlegadaAbierta] = useState(false)
@@ -322,7 +317,11 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
   const hayMio = Boolean(billete && (billete.asiento || billete.localizador || billete.terminal || billete.coche || billete.embarque || billete.puerta || billete.equipaje || billete.codigo))
-  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} hayMio={hayMio} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onCambiarMio={() => setCambiandoMio(true)} /> } : undefined
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} /> } : undefined
+  // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
+  const soyAdmin = uso.gente.find((p) => p.esYo)?.esAdmin ?? true
+  const quitarLoMio = () => { if (uso.yoId) uso.quitar(uso.yoId) }
+  const papelera = !grupoActivo || !uso.grupo.hayGrupo ? undefined : soyAdmin ? (hayMio ? { soloLoMio: { pregunta: preguntaQuitarTramo(leg.mode), boton: 'Solo el mío' as const, onSolo: quitarLoMio } } : undefined) : hayMio ? { onClick: quitarLoMio, que: 'tu billete' } : { oculta: true }
   return (
     <>
       {plegada ? (
@@ -330,20 +329,10 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
           <CabeceraDeMitad leg={leg} fecha={diaEntero(leg.dateIso) || fecha} resto={[leg.time, leg.point ? puntoCorto(leg.point) : ''].filter(Boolean).join(' · ')} onCambiar={onCambiar} onToggle={() => setPlegadaAbierta(true)} pasada />
         </div>
       ) : (
-        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => onEscribir(leg.kind)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} />
+        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => onEscribir(leg.kind)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} papelera={papelera} />
       )}
       {/* (V113z) CADA UNO VE SOLO LO SUYO: el vuelo de quien va en otro ya no sale en ningún bloque. */}
       {grupoActivo && sub.nodos}
-      {grupoActivo && cambiandoMio && (
-        <HojaCambiarMiBillete
-          palabra={leg.mode === 'avion' ? 'tarjeta' : 'billete'}
-          subtitulo={`${leg.mode === 'avion' ? (esIda ? 'IDA' : 'VUELTA') : esIda ? 'IDA' : 'VUELTA'} · ${leg.codigo?.toUpperCase() ?? ''}${billete?.asiento ? ` · ASIENTO ${billete.asiento.replace(/^asiento\s*/i, '').toUpperCase()}` : ''}`}
-          onSubir={() => onAnadirTarjeta(leg.kind)}
-          onCorregir={() => onEscribir(leg.kind)}
-          onQuitar={() => (uso.yoId ? uso.quitar(uso.yoId) : onQuitar())}
-          onClose={() => setCambiandoMio(false)}
-        />
-      )}
       {ampliado && billete?.codigo && (
         <CodigoPantallaCompleta otros={grupoActivo ? uso.grupo.losDemas.filter((f) => f.doc?.codigo && (f.doc.codigo.dibujo || f.doc.codigo.imagen)).map((f) => ({ nombre: nombreDePila(f.persona) || 'Alguien del viaje', codigo: f.doc!.codigo!, pie: f.asiento ? `Asiento ${f.asiento}` : '', personaId: f.persona.id })) : undefined} rotulo={leg.mode === 'avion' ? 'Tu tarjeta de embarque' : 'Tu billete'} codigo={billete.codigo} titulo={esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`} cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')} pie={pie} onClose={() => setAmpliado(false)} />
       )}
@@ -363,7 +352,7 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
   const leg = legOf(route, info, kind)
   const ciudad = route.days[0]?.city ?? route.destination
   const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
-  // Los gestos que solo salen dentro de la tarjeta de un viaje en grupo («Cambiar mi billete») llevan a las mismas hojas que en RESERVAS.
+  // Los gestos que solo salen dentro de la tarjeta de un viaje en grupo llevan a las mismas hojas que en RESERVAS.
   const quitar = () => {
     const teniaHora = Boolean(leg.time)
     quitarConDeshacer(`${leg.kind === 'arrival' ? 'Ida' : 'Vuelta'} quitada del viaje`, () => removeLeg(leg.kind))
@@ -429,7 +418,7 @@ function FilaPrecio({ texto, onCambiar }: { texto: string; onCambiar: () => void
 
 /**
  * El bloque «Llegada y vuelta» de RESERVAS (Tanda 10N10 §7; `Piezas/Vuelo Reservas` 01 y 06). Sin nada hecho, una tarjeta con «Falta» que abre la hoja del vuelo. Con algo hecho, la ida y la vuelta con su hora grande,
- * [Cambiar] en cada una (abre la misma hoja) y, dentro de la MISMA tarjeta, «En este vuelo · Tú y Viajes» (en redondo) con [Cambiar]. Fuera la caja del pase «Tu primer y tu último día» y el bloque suelto «En este vuelo».
+ * [Cambiar] en cada una (abre la misma hoja) y, debajo, [Buscar vuelos] y el aviso del pase (V119b §4: sin «En este vuelo»).
  */
 export function LlegadaYVuelta({
   route,
@@ -460,8 +449,6 @@ export function LlegadaYVuelta({
   const guardarVueloDelAdmin = useRouteStore((state) => state.guardarVueloDelAdmin)
   const removeLeg = useRouteStore((state) => state.removeFlightLeg)
   const marcarVueltaVista = useRouteStore((state) => state.marcarVueltaVista)
-  const grupoLoSuyo = useLoSuyo((s) => s.grupo)
-  const g = useEntradasDelGrupo()
   // La hoja del vuelo: la ida y la vuelta juntas y UN solo botón «Guardar el vuelo». `vueloAbierto` es la pestaña con la que se abre.
   const [vueloAbierto, setVueloAbierto] = useState<LegKind | null>(null)
   // (V113q) [Escribir los datos]: la misma hoja, bajada a «Más datos» y con el bloque abierto.
@@ -485,6 +472,8 @@ export function LlegadaYVuelta({
   const algoHecho = ida.done || vuelta.done
   // (6-nov) [Buscar vuelos]: mientras falte una mitad que se hace en avión, el botón del buscador (origen, destino y fechas del viaje).
   const faltaAvion = [ida, vuelta].some((l) => !l.done && l.mode === 'avion')
+  // (V119b §4) Con los vuelos puestos, [Buscar vuelos] sigue debajo (para las demás personas del viaje).
+  const vaEnAvion = [ida, vuelta].some((l) => l.mode === 'avion')
   // (10S4 §2) Listo = plegado (se abre al tocar la cabecera); mientras falta algo, abierto. Al quedar listo se vuelve a plegar solo.
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   // (10S10 §5, decisión de Eric, 1-nov) Cerrado al entrar SIEMPRE, falte lo que falte; solo se abre si el viajero toca la cabecera o el panel lo pide.
@@ -528,16 +517,6 @@ export function LlegadaYVuelta({
   }, [puertaPedida])
   const primeraLibre: LegKind = !ida.done && ida.mode !== 'coche' ? 'arrival' : !vuelta.done && vuelta.mode !== 'coche' ? 'departure' : ida.mode !== 'coche' ? 'arrival' : 'departure'
 
-  // «En este vuelo · Tú y Viajes»: a quién cubre (en un viaje con más gente).
-  const adminId = g.gente.find((p) => p.esAdmin)?.id ?? null
-  const todos = g.gente.map((p) => p.id)
-  const declarado = route.cuentasEntre?.llegada ?? route.cuentasEntre?.vuelta ?? null
-  const efectivo = entreEfectivo(declarado, todos, idsConLoSuyo(grupoLoSuyo, 'vuelo'), adminId)
-  const quienes = g.gente.filter((p) => efectivo.includes(p.id))
-  const nombresQuienes = (() => {
-    const n = quienes.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien'))
-    return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
-  })()
   // (V105a) Con escalas, UNA tarjeta para todo el vuelo (cerrada; al tocarla, cada vuelo con su tarjeta de embarque). Sin escalas, la tarjeta de siempre.
   const mitadConEscalas = (leg: LegState) => {
     const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
@@ -598,21 +577,9 @@ export function LlegadaYVuelta({
             {unidasA(reservasDeMiViaje, 'arrival').map((r) => unida(r, 'arrival'))}
             {mitadConEscalas(vuelta)}
             {unidasA(reservasDeMiViaje, 'departure').map((r) => unida(r, 'departure'))}
-            {hayVuelo && g.gente.length >= 2 && g.esAdmin && (
-              <div className="flex flex-col gap-2.5 px-4 pb-3 pt-1" data-en-este-vuelo>
-                <span className="flex items-center justify-between text-text/55" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
-                  En este vuelo
-                  <CambiarBoton onClick={() => abrirHoja(primeraLibre)} />
-                </span>
-                <EnEsteChips gente={quienes} datos="vuelo" />
-                <span hidden data-en-este-vuelo-nombres>
-                  {nombresQuienes}
-                </span>
-              </div>
-            )}
-            {/* (V64 §4) El orden: los vuelos, el precio y [Buscar vuelos] abajo del todo. */}
+            {/* (V64 §4; V119b §4) El orden: los vuelos, el precio (solo si no cabe en un billete), [Buscar vuelos] SIEMPRE (en un viaje en avión) y el aviso del pase. Sin «En este vuelo»: quién va se elige en la hoja del vuelo. */}
             {hayVuelo && kindDelPrecio === null && <FilaPrecio texto={precioTotal ? precioEnVista(precioTotal) : 'Sin poner'} onCambiar={() => setPrecioAbierto(true)} />}
-            {faltaAvion && <BuscarVuelos route={route} className="mx-4 mb-4 w-[calc(100%-2rem)]" />}
+            {vaEnAvion && <BuscarVuelos route={route} className="mx-4 mb-4 w-[calc(100%-2rem)]" />}
             {/* (V113p) Sin pase, el aviso del pase va AQUÍ, lo último del bloque (ya no dentro de la hoja «Tu vuelo»). */}
             {hayVuelo && <AvisoDelPaseEnBloque />}
               </>

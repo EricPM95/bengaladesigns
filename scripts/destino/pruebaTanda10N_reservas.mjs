@@ -154,7 +154,7 @@ try {
     return { paraQuien: Boolean(hoja.querySelector('[data-para-quien], [data-siguiente-paso]')), pagaste: /Lo que pagaste en total/.test(hoja.textContent || ''), precio: /Precio/.test(hoja.textContent || ''), fondo: est?.backgroundImage ?? '', color: est?.color ?? '' }
   })()`)
   debe(sinCompartir && sinCompartir.paraQuien === false, 'sin_compartir', 'en un viaje sin compartir NO sale «¿Para quién es?»')
-  debe(sinCompartir && sinCompartir.pagaste === false && sinCompartir.precio === true, 'sin_compartir', 'sin «Lo que pagaste en total, todas las personas.» pero con «Precio (opcional)»')
+  debe(sinCompartir && sinCompartir.pagaste === false && sinCompartir.precio === true, 'sin_compartir', 'sin «Lo que pagaste en total, todas las personas.» pero con «Precio»')
   debe(sinCompartir && /linear-gradient/.test(sinCompartir.fondo) && /(111, 78, 55|74, 53, 16)/.test(sinCompartir.color), 'champan', `el botón Guardar está en el dorado (V43: texto #4A3510) (${sinCompartir?.fondo?.slice(0, 40)} · ${sinCompartir?.color})`)
   await a.captura(path.join(SALIDA, '10n_reservas_dueno_sin_compartir.jpg'))
   await a.evaluar("document.querySelector('[aria-labelledby=\"add-reservation-heading\"] button[aria-label=\"Cerrar\"]')?.click(); true")

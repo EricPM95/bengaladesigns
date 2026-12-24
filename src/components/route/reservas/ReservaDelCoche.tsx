@@ -12,6 +12,7 @@ import { BotonAnadirDocumento } from './BotonesDeReserva'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
+import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
@@ -375,7 +376,7 @@ export function HojaReservaCoche({
               {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
               {hayParaQuien && (
                 <div className="flex flex-col gap-2.5" data-coche-fila="para-quien">
-                  <span style={ROTULO_DE_TRAMO}>¿Para quién es?</span>
+                  <span style={ESTILO_PREGUNTA}>¿Para quién es?</span>
                   <div className="flex flex-wrap gap-2">
                     {personas.map((p) => {
                       const on = marcadas.includes(p.id)

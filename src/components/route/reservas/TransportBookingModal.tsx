@@ -50,7 +50,7 @@ export function TransportBookingModal({ open, label, itemLabel, initial, onSave,
           </label>
           <CampoPrecio estado={precio} />
           <label className="block space-y-1.5">
-            <span className="text-small font-medium text-text">Código del vuelo, tren o autobús (opcional)</span>
+            <span className="text-small font-medium text-text">Código del vuelo, tren o autobús</span>
             <input value={codigo} onChange={(event) => setCodigo(event.target.value)} maxLength={20} placeholder="AB 1234" aria-label="Código del servicio" className={inputClasses} />
           </label>
           <label className="block space-y-1.5">

@@ -197,11 +197,9 @@ try {
   await a.esp(600)
   const tarjeta = await ev("document.querySelector('[data-blk=\"llegada\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
   debe(/ida/i.test(tarjeta) && /vuelta/i.test(tarjeta) && /Cambiar/.test(tarjeta), '7b', 'la tarjeta guardada trae la ida y la vuelta con [Cambiar]')
-  debe(/En este vuelo/i.test(tarjeta) && /Tú/.test(tarjeta) && /Ana/.test(tarjeta), '7b', `«En este vuelo» con Tú y Ana dentro de la misma tarjeta (${tarjeta.slice(-80)})`)
+  debe(!/En este vuelo/i.test(tarjeta) && /Buscar vuelos/.test(tarjeta), '7b', `(V119b §4) sin «En este vuelo» y con [Buscar vuelos] debajo (${tarjeta.slice(-80)})`)
   const fuera = await ev("({ caja: Boolean(document.querySelector('[data-candado=\"llegada-ajuste\"]')), suelto: Boolean(document.querySelector('[data-lo-de-cada-uno=\"admin\"][data-que=\"vuelo\"]')) })")
   debe(!fuera.caja && !fuera.suelto, '7b', 'fuera la caja «Tu primer y tu último día» y el bloque suelto «En este vuelo»')
-  const redondos = await ev("(() => { const c = document.querySelector('[data-blk=\"llegada\"] [data-en-este-chips] span'); return Boolean(c) && parseInt(getComputedStyle(c).borderRadius) >= 15 })()")
-  debe(redondos, '7b', 'las personas de la tarjeta, en redondo (se enseñan, no se eligen)')
   await a.captura(foto('05_vuelo_tarjeta'))
 
   /* ═══ 7b · viajando solo (05b) ═══ */

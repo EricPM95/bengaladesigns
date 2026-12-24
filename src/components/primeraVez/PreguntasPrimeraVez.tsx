@@ -252,7 +252,7 @@ export function PreguntasPrimeraVez({ onTerminar }: { onTerminar: () => void }):
         {id === 'pais' && (
           <>
             <ListaDePaises valor={pais} onElegir={setPais} delMovil={delMovil} />
-            <span data-pais-nota className="flex-none" style={{ textAlign: 'center', font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.5)' }}>Opcional. Nos ayuda a saber desde dónde viaja la gente; nunca lo enseñamos. Lo puedes cambiar en Ajustes</span>
+            <span data-pais-nota className="flex-none" style={{ textAlign: 'center', font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.5)' }}>Nos ayuda a saber desde dónde viaja la gente; nunca lo enseñamos. Lo puedes cambiar en Ajustes</span>
           </>
         )}
       </div>

@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Opcional } from '../../ui/MarcaDeCampo'
 
 /**
  * (V114d) «MÁS DATOS · opcional» de TODA hoja de reserva (excursión, alojamiento, coche y «otra»; el vuelo y la entrada llevan la suya desde la V113q con este mismo aspecto).
@@ -54,7 +53,7 @@ export function MasDatosDeHoja({ abierto, onToggle, resumen, datos, children, co
             </span>
           )}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
+            <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos</span>
             {!abierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{resumen}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: abierto ? 'rotate(180deg)' : undefined }}>

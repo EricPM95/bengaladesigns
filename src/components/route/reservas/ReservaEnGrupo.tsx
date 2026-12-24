@@ -14,7 +14,7 @@ import { Check } from './BilletesEnGrupo'
 export function CarasDeLaReserva({ gente, titulo, datos }: { gente: Persona[]; titulo: string | null; datos: 'aloj' | 'coche' | 'entrada' }) {
   if (gente.length === 0) return null
   return (
-    <div className="flex flex-col gap-2.5" data-caras-de-la-reserva={datos}>
+    <div className="flex flex-col gap-2.5 py-2" data-caras-de-la-reserva={datos}>
       {titulo && (
         <span data-en-este-titulo style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#8E6820' }}>
           {titulo}
@@ -87,22 +87,17 @@ export interface FilaDeEntradaDeOtro {
 }
 
 /**
- * (V113x, A) «LOS DE CADA UNO» de una entrada (o excursión) con un QR por persona: los demás (nunca tú), con ✓ si ya tienen la suya o «+ Añadir la de Leo» (V116b: sin texto gris). Toda la fila con ✓ abre su QR en grande.
- * Debajo, en gris, «Cambiar mi entrada» (solo si ya tengo la mía). Mismo aspecto que «Los de cada uno» del billete (V113t).
+ * (V113x, A) Los de cada uno de una entrada (o excursión) con un QR por persona: los demás (nunca tú), con ✓ si ya tienen la suya o «+ Añadir la de Leo» (V116b: sin texto gris). Toda la fila con ✓ abre su QR en grande.
+ * V119b: sin título y sin «Cambiar mi entrada» (la papelera pregunta «¿solo la tuya o para todos?»). Mismo aspecto que los del billete (V113t).
  */
-export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnadir, onCambiarMia }: { filas: FilaDeEntradaDeOtro[]; palabra: 'entrada' | 'reserva'; datos: string; onAbrir: (personaId: string) => void; onAnadir: () => void; onCambiarMia?: () => void }) {
-  if (filas.length === 0 && !onCambiarMia) return null
+export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnadir }: { filas: FilaDeEntradaDeOtro[]; palabra: 'entrada' | 'reserva'; datos: string; onAbrir: (personaId: string) => void; onAnadir: () => void }) {
+  if (filas.length === 0) return null
   return (
     <div data-los-de-cada-uno={datos} className="flex flex-col">
-      {filas.length > 0 && (
-        <span className="mt-1" style={{ font: "700 10px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#8E6820' }}>
-          LOS DE CADA UNO
-        </span>
-      )}
-      {filas.map((f) => {
+      {filas.map((f, i) => {
         const pila = nombreDe(f.persona).trim().split(/\s+/)[0] || 'esa persona'
         return (
-          <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="flex items-center gap-3 py-2.5" style={{ borderTop: '1px dotted rgba(181,138,46,.35)' }}>
+          <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="flex items-center gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
             <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona) || '·'} tam={36} encuadre={f.persona.encuadre ?? null} fondo="#F3E7CF" color="#6E5018" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
@@ -121,14 +116,6 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
           </div>
         )
       })}
-      {onCambiarMia && (
-        <button type="button" onClick={onCambiarMia} data-cambiar-mi-entrada className="mt-2 flex items-center justify-center gap-1.5 border-none bg-transparent py-2" style={{ font: "600 13.5px 'Geist'", color: 'rgba(28,34,48,.5)' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
-          </svg>
-          Cambiar mi {palabra}
-        </button>
-      )}
     </div>
   )
 }

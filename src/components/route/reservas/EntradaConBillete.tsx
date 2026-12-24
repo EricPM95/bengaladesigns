@@ -3,7 +3,7 @@ import { leerEntrada, type DatosEntradaLeida } from '../../../lib/billeteLeer'
 import type { BilleteDeEntrada } from '../../../store/useBilleteStore'
 import { entradaConCodigo } from '../../../store/useBilleteStore'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
-import { queEliminarEntrada } from '../../../lib/queEliminar'
+import { preguntaQuitarEntrada, queEliminarEntrada } from '../../../lib/queEliminar'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { Trazo } from './PiezasDesignReservas'
@@ -191,6 +191,16 @@ export function TarjetaEntradaDesign({
   const localizador = billete?.localizador ? billete.localizador.toUpperCase() : null
   // (V113x) En grupo: «Tu entrada · 3 de 4», «Los de cada uno» o las caras, «Más datos» plegado; quien va a otra hora, su propio bloque. Quien no va no sale (no está en `gente`).
   const textos = useTextosEnGrupo(freeTour ? 'free' : 'entrada', uso, gente, conCodigo)
+  // (V119b §2) Sin «Cambiar mi entrada»: la papelera. Con 2 personas o más y la mía subida, pregunta «solo la mía o para todos»; quien no la puso (no administra) solo puede quitar la suya.
+  const miDoc = uso.lista.find((x) => x.esMio) ?? null
+  const tengoLaMia = textos.enGrupo && textos.porPersona && Boolean(miDoc && docConCodigo(miDoc.doc))
+  const quitarLaMia = () => { if (uso.yoId) uso.quitar(uso.yoId) }
+  const papelera =
+    onQuitar && !soloVer ? (
+      <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la entrada" que={queEliminarEntrada(nombre)} datos="entrada" soloLoMio={tengoLaMia && gente.length >= 2 ? { pregunta: preguntaQuitarEntrada(freeTour), boton: 'Solo la mía', onSolo: quitarLaMia } : undefined} />
+    ) : tengoLaMia ? (
+      <PapeleraRoja onClick={quitarLaMia} etiqueta="Quitar mi entrada" que="tu entrada" datos="entrada" />
+    ) : null
   // (V65 §1) «PERSONAS»: cuántas y quiénes (solo en un viaje en grupo); sin grupo, las que dice el documento.
   const personas = textos.enGrupo ? null : (billete?.personas ?? null)
   // (V115a) El punto de encuentro: lo que escribió el viajero manda; si no, el nuestro del destino (Free Tour). Dato ya cargado: sin consultas nuevas.
@@ -212,9 +222,11 @@ export function TarjetaEntradaDesign({
             {/* (V45 §1) El icono del documento junto al lápiz: el QR gris con «+» si falta, dorado si está (al tocarlo, en grande, directamente). */}
             <IconoDeDocumento hay={conCodigo} onAbrir={() => setAmpliado(docs[0] ?? null)} onAnadir={abrir} datos="entrada" />
             <LapizDeReserva onClick={onLapizArriba} etiqueta="Cambiar el sitio, el día y la hora" datos="entrada-arriba" />
-            {onQuitar && <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la entrada" que={queEliminarEntrada(nombre)} datos="entrada" />}
+            {papelera}
           </>
-        ) : null
+        ) : (
+          papelera
+        )
       }
       abiertaAlInicio={textos.enGrupo && !textos.voy}
       siempre={
@@ -232,8 +244,8 @@ export function TarjetaEntradaDesign({
           {nota}
         </span>
       )}
-      <div className="relative" data-seccion-datos="entrada">
-        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="entrada" palabra="entrada" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} onSubirOtra={pedirOtra} onEscribir={onLapizDatos} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} datos="entrada" puntoEncuentro={puntoEncuentro} precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
+      <div className="bloques-del-billete relative" data-seccion-datos="entrada">
+        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="entrada" palabra="entrada" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} datos="entrada" puntoEncuentro={puntoEncuentro} precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
       </div>
       <div data-entrada-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
         {/* (V113p) Un solo documento: solo el QR de arriba lo abre en grande (nada de [Ampliar] abajo). Con varias personas, el bloque que se desliza se queda. */}

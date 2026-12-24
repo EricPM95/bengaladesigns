@@ -27,11 +27,11 @@ function parteCodigo() {
   const l = leer('src/lib/alojamientosDelViaje.ts')
   debe(/se quedan\} sin hotel\. Toca \+ Otro hotel para completar el viaje|sin hotel\. Toca \+ Otro hotel para completar el viaje/.test(l), 'p1-texto-a2', 'el texto de A2')
   debe(/usePaseParaLaZona/.test(h) && /estadoDelPaseParaLaZona/.test(leer('src/lib/pago.ts')), 'p1-candado-por-defecto', 'la zona sale con candado hasta saber si hay pase')
-  for (const f of ['HojaDelVuelo', 'HojaReservaExtra', 'ReservaDelCoche', 'AddReservationSheet']) debe(/Asterisco/.test(leer(`src/components/route/reservas/${f}.tsx`)) && /Opcional/.test(leer(`src/components/route/reservas/${f}.tsx`)), `p1-marcas-${f}`, `${f} lleva * y «· opcional»`)
+  for (const f of ['HojaDelVuelo', 'HojaReservaExtra', 'ReservaDelCoche', 'AddReservationSheet']) debe(/Asterisco/.test(leer(`src/components/route/reservas/${f}.tsx`)) && !/<Opcional|· opcional/.test(leer(`src/components/route/reservas/${f}.tsx`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')), `p1-marcas-${f}`, `${f} lleva * y (V119b) ya no dice «· opcional»`)
   debe(/sinMiniatura/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), 'p2-sin-cuadro', 'la tarjeta del hotel va sin el cuadro de la cama')
   debe(/data-alojamiento-aviso-buscar/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), 'p2-buscar-en-aviso', 'el aviso de noches lleva «Buscar alojamiento»')
   const pu = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
-  debe(/faltaAvion && <BuscarVuelos/.test(pu), 'p2-vuelta-se-busca', 'con solo la ida guardada se sigue pudiendo buscar la vuelta')
+  debe(/vaEnAvion && <BuscarVuelos/.test(pu), 'p2-vuelta-se-busca', 'con solo la ida guardada se sigue pudiendo buscar la vuelta')
 }
 
 async function parteDestino(lanza, aMano) {
@@ -73,7 +73,7 @@ async function parteDestino(lanza, aMano) {
       debe(!(await hay('[data-alojamiento-buscar]')), `${NOM}-${P}-a1-sin-buscar`, 'no hay [Buscar alojamiento] dentro de la ficha')
       debe(await hay('[data-alojamiento-otro-hotel]'), `${NOM}-${P}-a1-otro-hotel`, 'hay «+ Otro hotel»')
       debe((await ev("document.querySelectorAll('[data-obligatorio]').length")) >= 2, `${NOM}-${P}-a1-asteriscos`, 'Nombre y Noches llevan *')
-      debe((await ev("document.querySelectorAll('[data-opcional]').length")) >= 3, `${NOM}-${P}-a1-opcional`, '«· opcional» en zona, dirección y precio')
+      debe((await ev("document.querySelectorAll('[data-opcional]').length")) === 0, `${NOM}-${P}-a1-opcional`, '(V119b) sin «· opcional»')
       if (p === 'gratis') debe(await hay('[data-alojamiento-candado="zona"]'), `${NOM}-${P}-a1-candado`, 'sin pase la zona lleva candado y su bloque del pase')
       else debe(!(await hay('[data-alojamiento-candado="zona"]')), `${NOM}-${P}-a1-sin-candado`, 'con pase la zona no lleva candado')
       await foto(`a1_${p}`)
@@ -153,7 +153,7 @@ async function parteDestino(lanza, aMano) {
       await a.esp(1500)
       const ast = await ev("document.querySelectorAll('[data-hoja-reserva-extra] [data-obligatorio]').length")
       const opc = await ev("document.querySelectorAll('[data-hoja-reserva-extra] [data-opcional]').length")
-      debe(ast >= 3 && opc >= 2, `${NOM}-asteriscos-${tipo}`, `${tipo}: ${ast} obligatorios con *, ${opc} «opcional»`)
+      debe(ast >= 3 && opc === 0, `${NOM}-asteriscos-${tipo}`, `${tipo}: ${ast} obligatorios con *, ${opc} «opcional»`)
       await foto(`asteriscos_${tipo}`)
       await ev(`(async () => { (await import('/src/store/useAnadirReservaStore.ts')).useAnadirReservaStore.getState().cerrar(); return true })()`)
       await a.esp(500)

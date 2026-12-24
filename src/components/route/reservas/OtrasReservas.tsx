@@ -134,13 +134,15 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   const detalleCerrado = [reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(', ') || null
   const datosYDocumento = (
     <>
-      <CajasGrandes cajas={cajasGrandes} datos={`extra-${tipo}`} />
+      <div className="bloques-del-billete">
+      <div><CajasGrandes cajas={cajasGrandes} datos={`extra-${tipo}`} /></div>
       {filasExtra.length > 0 && (
         <div data-extra-datos>
           {/* (V114d) Con 2 o más personas en el viaje, la lista va plegada en «Más datos» (como el vuelo, el alojamiento y el coche); solo, abierta. */}
           {hayGrupoExtra ? <MasDatosPlegable resumen={resumenDeFilas(filasExtra)}><ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} /></MasDatosPlegable> : <ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} />}
         </div>
       )}
+      </div>
       {!conCodigo && (
         <div className="flex flex-col gap-2">
           <BotonAnadirDocumento estilo="fila" texto={leyendo ? (esOtra ? 'Leyendo tu reserva…' : 'Leyendo tu billete…') : textoAnadir(tipoDoc)} clave={claveDelDocumento(tipo)} datos={`extra-${tipo}`} onAnadir={() => !leyendo && archivo.current?.click()} aMano={() => abrirFormulario(tipo, reserva.id)} />

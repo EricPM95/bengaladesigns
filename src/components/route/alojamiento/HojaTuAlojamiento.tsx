@@ -17,7 +17,7 @@ import { Icono } from '../../ui/Icono'
 import { useDineroDeReserva } from '../reservas/DineroDeReserva'
 import type { Importe } from '../../../lib/dinero'
 import { usePaseParaLaZona } from '../../../lib/pago'
-import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { nochesSinHotelConEste, primerTramoSeguido, textoNochesSinHotel, type RangoDelViaje } from '../../../lib/alojamientosDelViaje'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
@@ -60,7 +60,6 @@ function CasillaConCandado({ rotulo, ejemplo, dato }: { rotulo: string; ejemplo:
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span style={ETIQUETA}>
           {rotulo}
-          <Opcional />
         </span>
         <span className="text-[15px] text-text/35">{ejemplo}</span>
       </span>
@@ -368,7 +367,6 @@ export function HojaTuAlojamiento({
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span style={ETIQUETA}>
                   ¿Dónde te alojas?
-                  <Opcional />
                 </span>
                 <span className={`text-[15px] ${elegida ? 'font-semibold text-text' : 'text-text/35'}`} data-zona-elegida>
                   {elegida ? elegida.nombre : 'Elige tu zona'}
@@ -406,7 +404,6 @@ export function HojaTuAlojamiento({
         <div className="flex flex-col gap-[7px]" data-alojamiento-punto-bloque>
           <span style={{ font: "700 14.5px 'Geist'" }}>
             Dirección
-            <Opcional />
           </span>
           {punto ? (
             <MapaPequenoDelAlojamiento punto={punto} onCambiar={() => setMapaAbierto(true)} />

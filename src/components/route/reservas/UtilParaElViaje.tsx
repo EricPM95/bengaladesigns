@@ -63,7 +63,7 @@ function HojaYaLoTengo({ tarjeta, onClose }: { tarjeta: Tarjeta | null; onClose:
         <span className="h-[5px] w-[42px] self-center rounded bg-text/20" />
         <span className="text-[26px] leading-[1.05]" style={{ fontFamily: "'Instrument Serif',serif" }}>{tarjeta.yaLoTengo.texto}</span>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold">¿Cuál? <span className="font-normal text-text/45">· opcional</span></span>
+          <span className="text-[13px] font-semibold">¿Cuál?</span>
           <input data-campo-cual value={cual} onChange={(e) => setCual(e.target.value)} placeholder="Ej.: el de mi tarjeta" maxLength={80} className="h-[46px] rounded-[14px] border border-text/15 bg-white px-3.5 text-[14px]" />
         </label>
         <button type="button" data-guardar-ya-lo-tengo onClick={guardar} className="zona-toque h-[52px] rounded-2xl btn-champan text-[15.5px] font-bold">Guardar</button>

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { CampoPrecio } from '../../ui/CampoPrecio'
+import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { usePrecioEditable } from '../../../lib/useMoneda'
 import type { Importe } from '../../../lib/dinero'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
 
 /**
- * La hoja pequeña de «Precio (opcional)» (Tanda 6z2) para lo que ya está añadido y solo falta ponerle su precio o cambiárselo: el seguro, la eSIM, el coche de alquiler, un billete…
+ * La hoja pequeña de «Precio» (Tanda 6z2) para lo que ya está añadido y solo falta ponerle su precio o cambiárselo: el seguro, la eSIM, el coche de alquiler, un billete…
  * Total de todas las personas, en la moneda del viajero (o la que se elija). Sin precio escrito, [Guardar] lo deja vacío: nunca lo rellena la app.
  * Tanda 6y4: con `conDonde`, un campo opcional «¿Dónde lo has comprado?» (texto libre que escribe el viajero; nosotros nunca ponemos un nombre) y, con `sinPrecio`, la hoja es solo ese campo (la tarjeta sin comisiones no lleva precio).
  */
@@ -39,7 +40,7 @@ export function HojaPrecio({
   dondeInicial?: string
   /** La frase de ayuda bajo «Precio» (por defecto, que es el total de todas las personas). */
   ayuda?: string
-  /** (10S8) La pregunta sobre el campo (por defecto, «Precio (opcional)»): «¿Cuánto ha costado en total?» en el vuelo. */
+  /** (10S8) La pregunta sobre el campo (por defecto, «Precio»): «¿Cuánto ha costado en total?» en el vuelo. */
   etiqueta?: string
 }) {
   const precio = usePrecioEditable(inicial)
@@ -59,7 +60,7 @@ export function HojaPrecio({
       )}
       {conDonde && (
         <label className="mt-4 block">
-          <span className="text-[13px] font-medium text-text">¿Dónde lo has comprado? (opcional)</span>
+          <span style={ESTILO_PREGUNTA}>¿Dónde lo has comprado?</span>
           <input
             value={donde}
             onChange={(event) => setDonde(event.target.value)}
