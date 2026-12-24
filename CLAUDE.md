@@ -910,3 +910,12 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Quién va en cada mitad** lo dice `lib/vuelosDelGrupo.ts` (`esDelVuelo`): manda lo último entre la respuesta de la persona (su fila de `documentos_de_entrada`, `datos.respuesta`) y lo marcado por el administrador (`route.quienVaEn`). La lista `cuentasEntre.llegada/vuelta` se guarda entera. Ida y vuelta son independientes. Sin migración.
 - **Las tarjetas, líneas, hojas y avisos** de quien no va en el vuelo del grupo, en `reservas/VuelosDelGrupo.tsx`; vale igual para tren, bus y ferry. Ningún botón fijo «+ Otro vuelo».
 - **Dinero:** quien compró aparte no se mezcla (su gasto sale de su fila); «Sí, lo pagué yo» lo marca `sumado` y se suma al precio del grupo (`lib/precioSumado.ts`); el precio guardado en la ruta no lleva lo sumado. `pruebaV120c` lo vigila.
+
+## V120b (Eric, 24-dic): compartido, las reglas de base y el vuelo
+- Todos ven la MISMA RESERVAS. Suben y cambian el administrador y quien tiene «Editar»; con «Recomendar», solo lo suyo. Una reserva se ve si VAS en ella o si la PUSISTE.
+- Los nombres de personas, siempre en MAYÚSCULA (`nombreVisible`); las caras con una inicial o dos (`lib/iniciales.ts`).
+- «¿Quién va…?» (textos y ayuda en `lib/quienVa.ts`, `AyudaQuienVa`): todos marcados; los niños (17 o menos) van pero no pagan ni cuentan al repartir.
+- Lo de cada persona (asiento, equipaje, tarjeta) va en «TU BILLETE» (`BloqueTuBillete`); el billete, una fila por persona, TÚ primero, «Billetes · N de M».
+- Sacar el QR es GRATIS y se hace en el móvil (`leerTarjetaEnElMovil`); leer con IA es del pase. Toda hoja de añadir lleva `BotonesDeAnadir`.
+- «Va sin la app» (`sinApp`, menores de 15 por defecto): no se pide invitarlos.
+- La migración 0102 (quien tiene «Puede editar» cambia el vuelo y el alojamiento) ya está aplicada.
