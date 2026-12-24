@@ -892,3 +892,10 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Rueda de hora y calendario: en un campo OBLIGATORIO (*) no hay papelera** (`quitable={false}`; `CampoDeHora` la trae por defecto: ponlo); en uno opcional, sí.
 - **El mordisco de los billetes:** el filo dorado es un SVG con la forma real (`recorridoDelBillete`, `BilleteMarmol.tsx`); la sombra del rectángulo solo asoma por debajo. Nunca un anillo, borde o `filter` que cruce el hueco.
 - **Free tour y cualquier tour gratis, sin precio** (hoja, datos y presupuesto): una sola regla, `esTourGratis` (`src/lib/tourGratis.ts`). `pruebaV119a` lo vigila (`… app` para la parte con Chrome).
+
+## V119b (Eric, 24-dic): el billete abierto, la papelera en grupo y las hojas sin «opcional»
+- **El billete abierto son BLOQUES entre rayas finas doradas** (clase `.bloques-del-billete`, `index.css`): cajas, «Más datos», los de cada uno (o las caras). Una raya nunca se duplica; dentro de un bloque, línea de puntos y la última fila sin ella. Un billete nuevo usa esta clase.
+- **No existe «Cambiar mi billete / entrada».** Corregir: el lápiz. Subir: «+ Añade…» / «+ Añadir el de …». Quitar: la papelera, que con 2 personas o más y algo mío pregunta «solo lo mío o para todos» (`PapeleraRoja soloLoMio`); quien no administra solo quita lo suyo.
+- La hoja de añadir el billete o la entrada de OTRA persona: solo los dos botones, sin textos pequeños.
+- Llegada y vuelta: sin «En este vuelo»; [Buscar vuelos] siempre debajo (en avión) y después el aviso del pase.
+- **Ningún título ni campo dice «opcional»** (lo que no lleva * lo es). Todas las preguntas de una hoja, con el mismo tamaño (`ESTILO_PREGUNTA`).
