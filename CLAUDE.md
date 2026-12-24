@@ -927,3 +927,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Coche:** sin tarjetas de «no tiene coche», sin plazas ni conductores; el segundo coche viene marcado con quien no va en ninguno.
 - **Con un cambio de hotel, esos días salen del hotel de esa noche** (`src/lib/hotelDelDia.ts`: hora de salir, minutos y «Volver»). El orden de las paradas sigue por la zona del primer hotel. `pruebaV120d` lo vigila.
 
+## V120e (Eric, 24-dic): entradas compartidas, seguro y «Útil para el viaje»
+- **Entradas en grupo:** un QR por persona → fila «Entradas · 2 de 3» (✓ solo si están todas) y una fila por persona, TÚ primero, con «+ Añadir la de ALI» y la etiqueta «Niño». Un papel para todos → «✓ Tu reserva» con las caras y UN desplegable. «Las entradas» [+ Foto o archivo] es gratis (`reservas/LasEntradas.tsx`); con un solo QR y varios marcados se pregunta «¿Esta entrada vale para los N?».
+- **Sin perseguir a nadie:** a quien le falta, «(caras) Ya entran a las 09:00» dentro de su «Por reservar»; quien va a otra hora sale de la otra (calculado, `yaNoEstan` / `aOtraHora`, `lib/entradasDelGrupo.ts`) y bajo la tarjeta «Va a otra hora · 12:00».
+- **El seguro es una reserva más, por grupo cubierto** (`lib/seguros.ts`, `HojaSeguro`, `TarjetaDeSeguro`): el primero en `insuranceBooking`, los demás en `insuranceBooking.otros`; a quién cubre, `cuentasEntre['seguro…']`. El ✓ del progreso va por persona.
+- **eSIM, tarjeta y «Ya tengo seguro» son de CADA UNO** (`hooks/useLoUtilDeCadaUno.ts`): quien va invitado, en sus documentos (tipos 'util' y 'seguro', migración 0104, que se pega DESPUÉS de la 0103; la app no falla sin ella). `pruebaV120e` lo vigila.
