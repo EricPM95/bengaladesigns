@@ -226,6 +226,9 @@ export function hechosQueCuentan(hechos, viajes, datos) {
  * (V97a) Los viajes que cuentan para los logros DE VIAJE («Viajes», «con quién», «Escapada», «Gran viaje», «Nunca es la última vez», «Tres viajes en un año») y para los km de «La vuelta al mundo»:
  * solo los viajes ACABADOS (su último día ya pasó; sin reloj no se mira) y con al menos 3 paradas distintas vistas «de verdad» (ubicación cerca o foto válida, como la gema). Devuelve el Set de trip_id.
  */
+/** (V117b §2) ¿Ha terminado el viaje en ese instante? Su último día ya pasó o ya llegó de la vuelta (`v.llegada`, ver shared/viaje/finDelViaje.js). `partes` = `parteLocal(ahora, zona)`. */
+export const viajeTerminadoEn = (v, partes, fin = v?.fin) => Boolean(partes && fin && (partes.fecha > fin || (v?.llegada && (partes.fecha > v.llegada.fecha || (partes.fecha === v.llegada.fecha && partes.minutos >= v.llegada.min)))))
+
 export function viajesQueCuentan({ datos, cuentan, viajes, ahora }) {
   const minimas = datos.exp?.viaje_acabado?.paradas_minimas ?? 3
   const paradas = new Map()
@@ -242,8 +245,7 @@ export function viajesQueCuentan({ datos, cuentan, viajes, ahora }) {
     if (ahora) {
       const destino = viajes?.[trip]?.destino ?? cuentan.find((h) => h.trip_id === trip)?.destino
       const tz = datos.destinos[destino]?.timezone ?? 'UTC'
-      const hoy = parteLocal(ahora, tz)?.fecha
-      if (!hoy || !fin.get(trip) || !(hoy > fin.get(trip))) continue
+      if (!viajeTerminadoEn(viajes?.[trip], parteLocal(ahora, tz), fin.get(trip))) continue
     }
     salida.add(trip)
   }

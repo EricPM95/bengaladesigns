@@ -1,6 +1,5 @@
+import { useBotonDelPase } from '../../../lib/botonDelPase'
 import type { FilaDeHoy } from '../../../lib/diaDePrueba'
-import { abrirPase } from '../../../lib/pago'
-import { nombreDelPase } from '../../../lib/nombrePase'
 import { TextoConPase } from '../../cuenta/TextoConPase'
 import { TarjetaOscura, botonOro, ojoMono } from './piezas'
 import { D_AVISO, FilaDeAviso } from './v2/AvisosHoy'
@@ -28,11 +27,12 @@ export function FranjaDiaDePrueba({ fila, onCerrar }: { fila: FilaDeHoy; onCerra
  * El destino y el pase salen siempre de los datos; «HOY» y «Pase X» van en oro (`TextoConPase`).
  */
 export function TarjetaDeLaPrueba({ fila, destino, enOscuro = false }: { fila: FilaDeHoy; destino: string; enOscuro?: boolean }) {
+  const botonPase = useBotonDelPase(destino)
   if (!fila.texto || fila.tipo === 'hoy_es_prueba') return null
   const etiqueta = CON_ETIQUETA.has(fila.tipo) ? ETIQUETA_DE_PRUEBA : null
   const boton = fila.verElPase && (
-    <button type="button" onClick={abrirPase} data-hoy-ver-pase className="relative mt-3 flex h-[54px] items-center justify-center rounded-full text-[15px] font-bold" style={botonOro()}>
-      {`Ver el ${nombreDelPase(destino)}`}
+    <button type="button" onClick={botonPase.abrir} data-hoy-ver-pase className="relative mt-3 flex h-[54px] items-center justify-center rounded-full text-[15px] font-bold" style={botonOro()}>
+      {botonPase.texto}
     </button>
   )
   if (enOscuro) {

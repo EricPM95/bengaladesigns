@@ -1,6 +1,7 @@
 import { cambianLasFechas, faseDelViaje, fechasBloqueadas, inicioFijo, MENSAJE_FECHAS_BLOQUEADAS, MENSAJE_INICIO_FIJO, puedeAnadirDia, puedeGuardarFechas, puedeQuitarDia } from '../../shared/viaje/fechasDelViaje.js'
 import { fechaDelDia, hoyDelViaje } from './diasPasados'
 import { resumenYaSalio, viajeCerrado } from './marcasDeCierre'
+import { yaLlegoACasa } from './finDelViaje'
 import { modoPruebasActivo } from '../store/useModoPruebas'
 import type { DateRange, Route } from './types'
 
@@ -12,7 +13,7 @@ import type { DateRange, Route } from './types'
 export { cambianLasFechas, MENSAJE_FECHAS_BLOQUEADAS, MENSAJE_INICIO_FIJO, puedeGuardarFechas }
 
 function datos(route: Route, simuladaIso?: string | null) {
-  return { inicio: route.answers?.dateRange?.start, fin: route.answers?.dateRange?.end, hoy: hoyDelViaje(route, simuladaIso), cerrado: viajeCerrado(route.id) || resumenYaSalio(route.id) }
+  return { inicio: route.answers?.dateRange?.start, fin: route.answers?.dateRange?.end, hoy: hoyDelViaje(route, simuladaIso), cerrado: viajeCerrado(route.id) || resumenYaSalio(route.id) || yaLlegoACasa(route, simuladaIso) }
 }
 
 export type FaseDelViaje = 'sin_fechas' | 'antes' | 'durante' | 'acabado'

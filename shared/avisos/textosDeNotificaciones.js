@@ -175,10 +175,12 @@ const listaCorta = (n) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(',
 export const ESPERA = {
   resumenDia: (loGanado) => ({ titulo: 'Ya tienes el resumen de tu día', cuerpo: cabe(loGanado ? `Hoy has conseguido ${loGanado}. ¿Lo vemos?` : null, 'Hoy has conseguido cosas nuevas. ¿Lo vemos?') }),
   /** (V113k) «📖 Tu resumen del viaje está listo» (una de las 6 notificaciones que salen al móvil). */
-  resumenViaje: (grupo, { dias }) => ({
-    titulo: `📖 ${g(grupo, 'Vuestro', 'Tu')} resumen del viaje está listo`,
-    cuerpo: cabe(dias > 1 ? `Todo lo que ${g(grupo, 'habéis', 'has')} conseguido en ${dias} días, en una sola pantalla.` : null, `Todo lo que ${g(grupo, 'habéis', 'has')} conseguido, en una sola pantalla.`),
+  resumenViaje: (grupo, { dias, destino }) => ({
+    titulo: `${g(grupo, 'Vuestro', 'Tu')} resumen de ${destino} está listo ✨`,
+    cuerpo: cabe(dias > 1 ? `Todo lo que ${g(grupo, 'habéis', 'has')} vivido en ${dias} días, en una sola pantalla.` : null, `Todo lo que ${g(grupo, 'habéis', 'has')} vivido, en una sola pantalla.`),
   }),
+  // (V117b §2b) 24 h después del resumen: solo el título.
+  libro: (destino) => ({ titulo: `Tu viaje a ${destino} merece un libro 📖`, cuerpo: '' }),
   sorpresas: ({ n, destino, quedan }) => ({
     titulo: n === 1 ? `Te queda 1 sorpresa por reclamar en ${destino}` : `Te quedan ${n} sorpresas por reclamar en ${destino}`,
     cuerpo: `Con tus fotos del viaje, en un momento. Quedan ${quedan} días.`,

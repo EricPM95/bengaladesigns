@@ -9,7 +9,7 @@ import { MiniMapa } from './MiniMapa'
 const MapaDelViaje = lazy(() => import('./MapaDelViaje').then((m) => ({ default: m.MapaDelViaje })))
 
 /** (V115b §4 y §5) El bloque «Tu viaje en el mapa · 4 días · 18 paradas» con su miniatura; abre el mapa a pantalla completa. Sin nada hecho todavía, solo sale con `siempre`. */
-export function BloqueMapa({ route, siempre = false, enTarjeta = false }: { route: Route; siempre?: boolean; /** (V116a, Design D1) En vertical y a lo ancho de media pantalla (junto al «Álbum»). */ enTarjeta?: boolean }) {
+export function BloqueMapa({ route, siempre = false, enTarjeta = false, encima = false }: { route: Route; siempre?: boolean; /** (V117b) Se abre por encima del resumen del viaje. */ encima?: boolean; /** (V116a, Design D1) En vertical y a lo ancho de media pantalla (junto al «Álbum»). */ enTarjeta?: boolean }) {
   const { fotos } = useFotosViaje(route.id)
   const conPase = usePagoActivo()
   const hoy = useRouteStore((s) => s.dev_simulated_today_iso)
@@ -48,7 +48,7 @@ export function BloqueMapa({ route, siempre = false, enTarjeta = false }: { rout
       )}
       {abierto && (
         <Suspense fallback={null}>
-          <MapaDelViaje route={route} onCerrar={() => setAbierto(false)} />
+          <MapaDelViaje route={route} encima={encima} onCerrar={() => setAbierto(false)} />
         </Suspense>
       )}
     </>

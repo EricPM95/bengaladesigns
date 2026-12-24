@@ -1,6 +1,7 @@
+import { useBotonDelPase } from '../../../lib/botonDelPase'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Insignia } from '../dibujos'
-import { abrirPase, usePasePintableEnHoy } from '../../../lib/pago'
+import { usePasePintableEnHoy } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { estadoGuardado, pedirEstado, type EstadoLogros } from '../momentos/api'
 import { mismaRespuesta } from '../../../lib/logrosEnCache'
@@ -81,6 +82,7 @@ const ICONOS_DEL_PASE: ReactNode[] = [
 /** Sin pase (con el cobro encendido): lo que se gana con él y [Ver el Pase X], que lleva a la página del pase. Azul, no dorado (no es una acción de la ficha). */
 function TarjetaDelPase({ ciudad }: { ciudad: string }): ReactNode {
   const pase = nombreDelPase(ciudad)
+  const boton = useBotonDelPase(ciudad, ciudad)
   return (
     <div data-logros-pase style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, background: 'radial-gradient(120% 90% at 100% 0%,#FFF6DC 0%,#F6E8BE 45%,#EBD29A 100%)', boxShadow: 'inset 0 0 0 1.5px rgba(181,138,46,.75),0 20px 34px -22px rgba(110,80,24,.8)', padding: '20px 18px 18px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -95,7 +97,7 @@ function TarjetaDelPase({ ciudad }: { ciudad: string }): ReactNode {
           </span>
         ))}
       </div>
-      <button type="button" data-logros-ver-el-pase onClick={() => abrirPase(ciudad)} style={{ height: 54, borderRadius: 16, border: 'none', background: '#1C2230', color: '#F3D88F', boxShadow: 'inset 0 0 0 1.3px rgba(243,216,143,.6),0 12px 22px -12px rgba(14,21,48,.8)', font: "700 16px 'Geist'", cursor: 'pointer' }}>{`Ver el ${pase}`}</button>
+      <button type="button" data-logros-ver-el-pase onClick={boton.abrir} style={{ height: 54, borderRadius: 16, border: 'none', background: '#1C2230', color: '#F3D88F', boxShadow: 'inset 0 0 0 1.3px rgba(243,216,143,.6),0 12px 22px -12px rgba(14,21,48,.8)', font: "700 16px 'Geist'", cursor: 'pointer' }}>{boton.texto}</button>
     </div>
   )
 }

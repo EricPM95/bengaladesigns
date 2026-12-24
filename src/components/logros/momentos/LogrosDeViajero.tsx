@@ -1,3 +1,4 @@
+import { yaLlegoACasa } from '../../../lib/finDelViaje'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Momento } from '../../../lib/logros'
 import { llamar } from '../../../lib/logros'
@@ -102,7 +103,7 @@ export default function LogrosDeViajero({ viaje }: { viaje: string }): ReactNode
       let vuelta: FilaDeColeccion | null = null
       try {
         const ruta = useRouteStore.getState().route
-        const todos = viajesDelPerfil(useSyncStore.getState().savedTrips ?? [], ruta).map((v) => ({ id: v.id, route: v.route, cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) }))
+        const todos = viajesDelPerfil(useSyncStore.getState().savedTrips ?? [], ruta).map((v) => ({ id: v.id, route: v.route, cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) || yaLlegoACasa(v.route) }))
         vuelta = filaDeLaVuelta(kmGuardadosDe(viaje) ?? kmAlCerrar(todos, viaje, todayIso()))
       } catch {
         vuelta = null

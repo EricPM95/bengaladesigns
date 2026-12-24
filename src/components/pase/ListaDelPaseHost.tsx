@@ -1,3 +1,4 @@
+import { anotarLibroDelPaseVisto } from '../../lib/botonDelPase'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { EVENTO_PAGAR } from '../../lib/pago'
 import { usePaseEstado } from '../../lib/paseEstado'
@@ -13,7 +14,7 @@ const ListaDelPase = lazy(() => import('./ListaDelPase').then((m) => ({ default:
 export function ListaDelPaseHost() {
   // (Tanda 10N5 §0.2) El guardián del pase: siempre montado, pregunta al servidor si el viaje abierto tiene pase para que TODA la app (candados, cajas, RESERVAS, DÍAS…) lo sepa aunque no esté RUTA ni HOY a la vista.
   usePaseEstado(useSyncStore((st) => st.activeTripId))
-  const [abierta, setAbierta] = useState<{ destino: string; tripId: string | null } | null>(null)
+  const [abierta, setAbierta] = useState<{ destino: string; tripId: string | null; comprar: boolean } | null>(null)
 
   useEffect(() => {
     const alPedir = (e: Event) => {
@@ -21,7 +22,10 @@ export function ListaDelPaseHost() {
       const destino = (e as CustomEvent<{ destino?: string }>).detail?.destino || (useRouteStore.getState().route?.destination ?? null)
       if (!destino) return
       const tripId = useSyncStore.getState().activeTripId
-      setAbierta((ya) => ya ?? { destino, tripId })
+      // (V117b §3) Desde un [Comprar el Pase X] va directo a los precios; en todos los casos queda apuntado que ya se ha abierto el libro.
+      const comprar = (e as CustomEvent<{ comprar?: boolean }>).detail?.comprar === true
+      anotarLibroDelPaseVisto(destino)
+      setAbierta((ya) => ya ?? { destino, tripId, comprar })
     }
     window.addEventListener(EVENTO_PAGAR, alPedir)
     return () => window.removeEventListener(EVENTO_PAGAR, alPedir)
@@ -30,7 +34,7 @@ export function ListaDelPaseHost() {
   if (!abierta) return null
   return (
     <Suspense fallback={null}>
-      <ListaDelPase destino={abierta.destino} tripId={abierta.tripId} desde="lista" onCerrar={() => setAbierta(null)} />
+      <ListaDelPase destino={abierta.destino} tripId={abierta.tripId} desde={abierta.comprar ? 'compra' : 'lista'} onCerrar={() => setAbierta(null)} />
     </Suspense>
   )
 }

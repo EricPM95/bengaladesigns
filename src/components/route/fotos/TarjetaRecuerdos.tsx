@@ -1,3 +1,9 @@
+import { useEffect, useState } from 'react'
+import { todayIso } from '../../../lib/dateRange'
+import { logrosActivos } from '../../../lib/logros'
+import { diasQueQuedanParaReclamar, faseDeReclamo } from '../../../lib/reclamar'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { estadoGuardado, pedirEstado } from '../../logros/momentos/api'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
@@ -40,6 +46,7 @@ const RAYAS = 'repeating-linear-gradient(135deg,#EFE7D6 0 10px,#EAE1CE 10px 20px
 export function TarjetaRecuerdos({ route, onSubir, dentro = false }: { route: Route; onSubir?: () => void; /** (V115b §5) Dentro del bloque del destino de RUTA: sin su caja blanca. */ dentro?: boolean }) {
   const abrirAlbum = usePerfilUi((state) => state.abrirAlbum)
   const { fotos } = useFotosViaje(route.id)
+  const porReclamar = usePorReclamar(route)
   const ultimas = ultimasCuatroFotos(fotos)
   const subir = onSubir ?? (() => abrirAlbum(route.id, 'album'))
   // Las fotos de aquí se SUBEN desde aquí mismo (6y4: el álbum de la gratis ya no lleva [Añadir fotos]), al mismo viaje y sin parada: al día que toque (ver diaParaFotoSuelta).
@@ -81,6 +88,11 @@ export function TarjetaRecuerdos({ route, onSubir, dentro = false }: { route: Ro
         })}
       </div>
       <span className="text-[13px] leading-[1.45] text-text-soft">Sube tus fotos del viaje y guarda tus recuerdos.</span>
+      {porReclamar && (
+        <span data-por-reclamar className="text-[13px] font-semibold leading-[1.45]" style={{ color: '#9A7228' }}>
+          {`Aún puedes ganar ${porReclamar.cuantas} ${porReclamar.cuantas === 1 ? 'recompensa' : 'recompensas'} con tus fotos · ${porReclamar.dias === 1 ? 'queda 1 día' : `quedan ${porReclamar.dias} días`}`}
+        </span>
+      )}
       {subirFotos(
         'Subir mis fotos del viaje',
         'flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold transition-transform active:scale-[.98]',
@@ -92,6 +104,36 @@ export function TarjetaRecuerdos({ route, onSubir, dentro = false }: { route: Ro
       )}
     </Caja>
   )
+}
+
+/**
+ * (V117b §1) «Aún puedes ganar N recompensas con tus fotos · quedan X días»: solo con pase, con el viaje terminado y dentro de los 30 días, y solo si queda algo por ganar en su ruta.
+ * La cuenta es la de `estado.esperan`. CADA CUÁNTO: nada si el estado del viaje ya está guardado en el móvil; si no, UNA vez al pintar la tarjeta. CUÁNTO BAJA: ~15 KB (el estado del viaje, el mismo del resumen).
+ */
+function usePorReclamar(route: Route): { cuantas: number; dias: number } | null {
+  const conPase = usePagoActivo()
+  const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
+  const hoy = simulada ?? todayIso()
+  const toca = conPase && faseDeReclamo(route, hoy) === 'despues'
+  const tripId = useSyncStore((st) => st.activeTripId)
+  const [cuantas, setCuantas] = useState(() => estadoGuardado(tripId)?.esperan?.total ?? 0)
+  useEffect(() => {
+    if (!toca || !tripId || !logrosActivos()) return
+    const guardado = estadoGuardado(tripId)?.esperan?.total
+    if (guardado != null) {
+      setCuantas(guardado)
+      return
+    }
+    let vivo = true
+    void pedirEstado(tripId).then((e) => {
+      if (vivo) setCuantas(e?.esperan?.total ?? 0)
+    })
+    return () => {
+      vivo = false
+    }
+  }, [toca, tripId])
+  const dias = toca ? diasQueQuedanParaReclamar(route, hoy) : null
+  return toca && cuantas > 0 && dias ? { cuantas, dias } : null
 }
 
 function SinCaja({ children }: { children: React.ReactNode }) {

@@ -1,6 +1,6 @@
+import { useBotonDelPase } from '../../../../lib/botonDelPase'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { CuadradoFecha } from '../../../ui/CuadradoFecha'
-import { abrirPase } from '../../../../lib/pago'
 import { nombreDelPase } from '../../../../lib/nombrePase'
 import type { FilaDeHoy } from '../../../../lib/diaDePrueba'
 import { Icono } from '../../../ui/Icono'
@@ -10,14 +10,15 @@ const BORDE_ORO = 'linear-gradient(120deg,oklch(0.72 0.13 65),oklch(0.92 0.1 90)
 
 /** P3 (App · Pase y cuenta): el día de llegada sin pase. La misma pieza que en RESERVAS, aquí en HOY. «Ver el pase» abre la compra (el evento de pago de la app). */
 export function TarjetaP3({ etiqueta, destino }: { etiqueta: string; destino: string }) {
+  const botonPase = useBotonDelPase(destino)
   return (
     <div data-hoy-p3="1" className="flex flex-none flex-col gap-3 rounded-[22px] bg-[#FFFDF8] p-[18px]" style={{ border: '1px solid rgba(28,34,48,.07)' }}>
       <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgb(var(--accent-hover))' }}>{etiqueta}</span>
       <span style={{ font: "400 24px/1.15 'Instrument Serif',serif", textWrap: 'balance' as never }}>
         <TextoConPase texto={`¿Acabas de llegar? Con el ${nombreDelPase(destino)}, tu primer día se ajusta a tu vuelo.`} grande />
       </span>
-      <button type="button" onClick={abrirPase} className="h-[54px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-        {`Ver el ${nombreDelPase(destino)}`}
+      <button type="button" onClick={botonPase.abrir} className="h-[54px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+        {botonPase.texto}
       </button>
     </div>
   )
@@ -25,6 +26,7 @@ export function TarjetaP3({ etiqueta, destino }: { etiqueta: string; destino: st
 
 /** La pantalla 12: al terminar el día de prueba (o si la prueba ya se gastó). «¿Te ha gustado HOY?» con los días que quedan y [Seguir con HOY]. */
 export function TarjetaDiaDePrueba({ dias, fila = null, destino }: { dias: { w: string; n: number }[]; fila?: FilaDeHoy | null; destino: string }) {
+  const botonPase = useBotonDelPase(destino)
   // (Tanda 10H) El texto sale de la tabla del día de prueba (src/lib/diaDePrueba.ts): «¿Qué tal ayer con HOY?» + lo que sigue, o «Tu modo Hoy es parte del Pase Roma.».
   const texto = fila?.texto ?? `Tu modo Hoy es parte del ${nombreDelPase(destino)}.`
   const corte = fila?.tipo === 'tras_prueba' ? texto.indexOf('? ') : -1
@@ -54,8 +56,8 @@ export function TarjetaDiaDePrueba({ dias, fila = null, destino }: { dias: { w: 
             ))}
           </div>
         )}
-        <button type="button" onClick={abrirPase} className="relative mt-1.5 flex h-[54px] items-center justify-center gap-2 rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-          {`Ver el ${nombreDelPase(destino)}`}
+        <button type="button" onClick={botonPase.abrir} className="relative mt-1.5 flex h-[54px] items-center justify-center gap-2 rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+          {botonPase.texto}
           <Icono nombre="flecha" size={15} grosor={2.2} />
         </button>
       </div>

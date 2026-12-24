@@ -8,14 +8,12 @@
  * No cuentan para el tope de 4 avisos del viaje al día ni para las horas de silencio (las horas las dice la guía). Nunca más de una de estas al día (lo aplica el servidor).
  */
 import { arrivalModeOf } from '../arrival/arrivalRules.js'
+import { momentoDeLaNotificacionDelResumen, momentoDelLibro } from '../viaje/finDelViaje.js'
 import { addDias, instanteDe, localDe, paradasDelDia, sitioDicho, tituloDelDia, ZONA_POR_DEFECTO } from './avisosDelViaje.js'
 
 export const RESUMEN_DIA_MIN = 22 * 60
 /** Con el día ya acabado (todo visto o saltado), el aviso sale este rato después de la última parada, nunca más tarde de las 22:00. */
 export const DESPUES_DEL_DIA_MIN = 30
-export const RESUMEN_VIAJE_TRAS_EL_VUELO_MIN = 120
-/** Sin hora de vuelta, el resumen del viaje se avisa al día siguiente. */
-export const RESUMEN_VIAJE_SIN_VUELO_MIN = 11 * 60
 export const PLAZO_DE_RECLAMAR_DIAS = 30
 export const SORPRESAS_ANTES_DIAS = 5
 export const SORPRESAS_MIN = 10 * 60
@@ -34,13 +32,13 @@ export const BILLETE_MIN = 18 * 60
 /** (V113k) El regalo, el emblema exclusivo ganado y el plazo de reclamar (a los 15 días y a los 5 que quedan de los 30). */
 export const EXCLUSIVO_ANTES_MIN = 20
 export const PLAZO_AVISOS_QUEDAN = [15, 5]
-export const TIPOS_DE_ESPERA = ['espera_dia', 'espera_viaje', 'espera_sorpresas', 'espera_vispera', 'espera_vuelo', 'espera_entradas', 'espera_aniversario', 'espera_regalo', 'espera_exclusivo', 'espera_billete', 'espera_plazo15', 'espera_plazo5']
+export const TIPOS_DE_ESPERA = ['espera_dia', 'espera_viaje', 'espera_sorpresas', 'espera_vispera', 'espera_vuelo', 'espera_entradas', 'espera_aniversario', 'espera_regalo', 'espera_exclusivo', 'espera_billete', 'espera_plazo15', 'espera_plazo5', 'espera_libro']
 /**
- * (V113k, Eric) CON LA APP CERRADA SOLO SALEN ESTAS 6 NOTIFICACIONES: 1) el regalo del día de prueba · 2) «Has ganado un emblema exclusivo» · 3) «Tu resumen del viaje está listo» · 4) el plazo de reclamar (a los 15 y a los 5 días que quedan)
+ * (V113k, Eric) CON LA APP CERRADA SOLO SALEN ESTAS NOTIFICACIONES (V117b añade «Tu viaje a Roma merece un libro», 24 h después del resumen): 1) el regalo del día de prueba · 2) «Has ganado un emblema exclusivo» · 3) «Tu resumen del viaje está listo» · 4) el plazo de reclamar (a los 15 y a los 5 días que quedan)
  * · 5) «Buenos días» · 6) «Sal ya para llegar a tu entrada de las 17:00…» (solo una entrada con hora y si se va justo). Es la ÚNICA lista: lo demás se sigue calculando (el código no se borra) pero no se manda ni se guarda para mandar.
  * «¿Qué te ha parecido…?» ya no va al móvil (solo dentro de la app) y el resumen del día tampoco (se ve al entrar).
  */
-export const TIPOS_AL_MOVIL = ['manana', 'turno', 'espera_regalo', 'espera_exclusivo', 'espera_viaje', 'espera_plazo15', 'espera_plazo5', 'espera_billete']
+export const TIPOS_AL_MOVIL = ['manana', 'turno', 'espera_regalo', 'espera_exclusivo', 'espera_viaje', 'espera_plazo15', 'espera_plazo5', 'espera_billete', 'espera_libro']
 export const quedaAlMovil = (tipo) => TIPOS_AL_MOVIL.includes(tipo)
 export const esDeEspera = (tipo) => TIPOS_DE_ESPERA.includes(tipo)
 
@@ -53,11 +51,6 @@ const unAnioDespues = (iso) => {
   const d = new Date(`${iso}T12:00:00Z`)
   d.setUTCFullYear(d.getUTCFullYear() + 1)
   return d.toISOString().slice(0, 10)
-}
-
-const aMin = (hhmm) => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm ?? ''))
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null
 }
 
 /** A qué minuto se avisa del resumen de un día: las 22:00, o antes si ya se ha visto (o saltado) todo. */
@@ -74,7 +67,7 @@ function minutoDelResumen(day, fecha, tz) {
  * Los disparos de un viaje que aún valen. `ahora` = instante: lo que ya quedó atrás (más de 30 min) no se programa.
  * @returns {{ clave: string, tipo: string, fecha: string, min: number, instante: Date, diaFecha: string, texto: string }[]}
  */
-export function planDeEspera({ route, zona, ahora }) {
+export function planDeEspera({ route, zona, ahora, zonaPersona = null }) {
   const inicio = route?.answers?.dateRange?.start
   const dias = [...(route?.days ?? [])].sort((a, b) => a.dayNumber - b.dayNumber)
   if (!inicio || !dias.length) return []
@@ -83,8 +76,8 @@ export function planDeEspera({ route, zona, ahora }) {
   const fin = addDias(inicio, ultimo.dayNumber - 1)
   const hayVuelta = Boolean(ultimo.isReturnLeg === true || route.departureFlightTime || ultimo.coche?.vuelta?.limite_t1)
   const filas = []
-  const poner = (tipo, fecha, min, diaFecha, extra = '') => {
-    const instante = instanteDe(fecha, min, tz)
+  const poner = (tipo, fecha, min, diaFecha, extra = '', zonaDeLaHora = tz) => {
+    const instante = instanteDe(fecha, min, zonaDeLaHora)
     filas.push({ clave: `${tipo}:${diaFecha}${extra ? `:${extra}` : ''}`, tipo, fecha, min, instante, diaFecha, texto: '' })
   }
   for (const day of dias) {
@@ -95,11 +88,8 @@ export function planDeEspera({ route, zona, ahora }) {
     // (V113k) «Has ganado un emblema exclusivo»: un poco antes de la hora del resumen del día (solo sale si hay uno por ver).
     poner('espera_exclusivo', fecha, Math.max(0, minResumen - EXCLUSIVO_ANTES_MIN), fecha)
   }
-  const vuelo = aMin(route.departureFlightTime)
-  if (vuelo != null) {
-    const sale = localDe(instanteDe(fin, vuelo + RESUMEN_VIAJE_TRAS_EL_VUELO_MIN, tz), tz)
-    poner('espera_viaje', sale.fecha, sale.min, fin)
-  } else poner('espera_viaje', addDias(fin, 1), RESUMEN_VIAJE_SIN_VUELO_MIN, fin)
+  // (V117b §2) El resumen del viaje: 60 min después de llegar (sin vuelta, al día siguiente); 24 h después, el libro. Nunca de noche (a las 9:00) y con la hora del MÓVIL de la persona (`travelers.zona`).
+  for (const [tipo, m] of [['espera_viaje', momentoDeLaNotificacionDelResumen(route)], ['espera_libro', momentoDelLibro(route)]]) if (m) poner(tipo, m.fecha, m.min, fin, '', zonaPersona || tz)
   poner('espera_sorpresas', addDias(fin, PLAZO_DE_RECLAMAR_DIAS - SORPRESAS_ANTES_DIAS), SORPRESAS_MIN, fin)
   // (V113k) El plazo de reclamar son los 30 días de después del viaje: a los 15 días que quedan y a los 5.
   for (const quedan of PLAZO_AVISOS_QUEDAN) poner(`espera_plazo${quedan}`, addDias(fin, PLAZO_DE_RECLAMAR_DIAS - quedan), SORPRESAS_MIN, fin)

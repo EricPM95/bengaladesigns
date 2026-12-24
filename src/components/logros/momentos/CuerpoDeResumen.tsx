@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, type CSSProperties, type KeyboardEvent as Tec
 import { Sello, type GradoDeSello } from '../dibujos'
 import { SimboloDorado } from '../dorados/Escudo'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
-import { BOTON_GRANATE, BOTON_ORO } from '../../ui/botonesOro'
+import { BOTON_CLARO, BOTON_GRANATE, BOTON_ORO } from '../../ui/botonesOro'
 import './momentos.css'
 import { ESTILO_TARJETA } from '../../ui/marmol'
 import { Repeticion } from './Repeticion'
@@ -122,6 +122,10 @@ export interface DatosDelCuerpo {
   flojo?: { dibujo: ReactNode; texto: string; manana: string | null } | null
   compartir?: BotonDeResumen | null
   granate?: BotonDeResumen | null
+  /** (V117b §2) En la secuencia del final del viaje: [Seguir] es el único dorado (compartir pasa a claro y no hay pasaporte). */
+  seguir?: BotonDeResumen | null
+  /** (V117b §2f) Lo que va justo debajo de las fotos («Tu viaje en el mapa»). */
+  trasLasFotos?: ReactNode
   enlaces: BotonDeResumen[]
   alCerrar: () => void
   /** Lo que sube de 0 a su valor (0 a 1); 1 = ya puesto. */
@@ -424,6 +428,7 @@ function ResumenSinLogros(d: DatosDelCuerpo & { vacio: NonNullable<DatosDelCuerp
               ))}
             </div>
           )}
+          {d.trasLasFotos}
           {v.sorpresas && (
             <button type="button" data-sorpresas-por-reclamar onClick={v.sorpresas.alTocar} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px 12px 14px', borderRadius: 22, background: '#FFFDF8', border: '1.5px solid #E6A9BA', boxShadow: '0 10px 18px -14px rgba(160,48,76,.55)', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
               <span style={{ flex: 'none', width: 50, height: 50, borderRadius: '50%', background: '#F6E1E6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -444,8 +449,13 @@ function ResumenSinLogros(d: DatosDelCuerpo & { vacio: NonNullable<DatosDelCuerp
           </div>
           {d.secretos && <span data-secretos="" data-resumen-secretos style={{ textAlign: 'center', font: `italic 400 19px/1.3 ${SERIF}`, color: '#6F4E37', textWrap: 'balance' as never, padding: '0 6px' }}>{d.secretos}</span>}
           <div data-resumen-pie style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {d.seguir && (
+              <button type="button" {...d.seguir.datos} onClick={d.seguir.alTocar} style={{ ...BOTON_ORO, height: 54, border: 'none', borderRadius: 17, font: "700 15.5px 'Geist'", cursor: 'pointer' }}>
+                {d.seguir.texto}
+              </button>
+            )}
             {d.compartir && (
-              <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...BOTON_ORO, height: 54, border: 'none', borderRadius: 17, font: "700 15.5px 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
+              <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...(d.seguir ? BOTON_CLARO : BOTON_ORO), height: 54, border: d.seguir ? BOTON_CLARO.border : 'none', borderRadius: 17, font: "700 15.5px 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
                 {d.compartir.texto}
               </button>
@@ -497,6 +507,7 @@ export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: portada ? '0 18px' : 0 }}>
             {!d.flojo && !portada && d.medallas.map((m, i) => <TarjetaDeMedalla key={`${m.id}-${i}`} m={m} />)}
             {hayFotos && <MosaicoDeFotos urls={d.fotos} total={d.fotosTotal ?? d.fotos.length} alTocar={d.alTocarFotos} />}
+            {d.trasLasFotos}
             {d.flojo && (
               <div data-resumen-flojo style={{ ...TARJETA_BLANCA, flex: 'none', minHeight: 250, borderRadius: 28, background: 'radial-gradient(90% 80% at 50% 38%,#FFF6DA,#F2E2B8 70%,#EBD9A6)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '18px 10px 14px' }}>
                 {d.flojo.dibujo}
@@ -526,8 +537,13 @@ export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
         </div>
         {portada && <CruzDeHoja onCerrar={d.alCerrar} sobreFoto estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />}
         <div data-resumen-pie style={{ flex: 'none', padding: '8px 18px calc(env(safe-area-inset-bottom,0px) + 8px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {d.seguir && (
+            <button type="button" {...d.seguir.datos} onClick={d.seguir.alTocar} style={{ ...BOTON_ORO, height: 48, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
+              {d.seguir.texto}
+            </button>
+          )}
           {d.compartir && (
-            <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...BOTON_ORO, height: 48, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...(d.seguir ? BOTON_CLARO : BOTON_ORO), height: 48, border: d.seguir ? BOTON_CLARO.border : 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
               {d.compartir.texto}
             </button>

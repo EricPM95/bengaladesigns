@@ -1,0 +1,5 @@
+{
+  "_nota": "La imagen del libro de cada destino (V117b §2b), en public/libro/. Un destino sin imagen propia usa la de por_defecto.",
+  "por_defecto": "/libro/roma.webp",
+  "imagenes": { "roma": "/libro/roma.webp", "lanzarote": "/libro/lanzarote.webp" }
+}

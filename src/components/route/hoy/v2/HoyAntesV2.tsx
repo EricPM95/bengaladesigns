@@ -1,8 +1,8 @@
+import { useBotonDelPase } from '../../../../lib/botonDelPase'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import type { Route } from '../../../../lib/types'
 import { addDaysToIso, formatHeaderDateRangeShortEs, formatWeekdayAbbrEs, isoToLocalDate, todayIso } from '../../../../lib/dateRange'
 import { logrosActivos } from '../../../../lib/logros'
-import { pedirPago } from '../../../../lib/pago'
 import { nombreDelPase } from '../../../../lib/nombrePase'
 import { Marca } from '../../../pase/Marca'
 import { Icono } from '../../../ui/Icono'
@@ -31,6 +31,7 @@ function diasHasta(startIso: string, hoyIso: string): number {
  * la tarjeta del Pase Roma con [Ver el pase]. Con el cobro apagado, lo mismo sin la insignia del pase ni el botón.
  */
 export function HoyAntesV2({ startIso, simulada, pase, destino, onPonFechas }: { startIso: string | null; simulada: string | null; pase: EstadoPase; destino: string; onPonFechas: () => void }) {
+  const botonPase = useBotonDelPase(destino)
   const verPase = pase.cobro && !pase.conPase
   const faltan = startIso ? Math.max(0, diasHasta(startIso, simulada ?? todayIso())) : 0
   return (
@@ -109,8 +110,8 @@ export function HoyAntesV2({ startIso, simulada, pase, destino, onPonFechas }: {
           </div>
         )}
         {verPase && (
-          <button type="button" onClick={pedirPago} className="relative flex h-[52px] items-center justify-center gap-2 rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-            {`Ver el ${nombreDelPase(destino)}`}
+          <button type="button" onClick={botonPase.abrir} className="relative flex h-[52px] items-center justify-center gap-2 rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+            {botonPase.texto}
             <Icono nombre="flecha" size={15} grosor={2.2} />
           </button>
         )}

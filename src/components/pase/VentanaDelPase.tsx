@@ -1,3 +1,4 @@
+import { useBotonDelPase } from '../../lib/botonDelPase'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { BOTON_ORO } from '../ui/botonesOro'
@@ -208,6 +209,7 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
     irA(pagina + (dx < 0 ? 1 : -1))
   }
   const pase = nombreDelPase(datos.ciudad)
+  const botonPase = useBotonDelPase(datos.ciudad)
   const esquema = esquemaDelDia(datos)
   const frases = frasesDelEsquema(esquema)
   const titulo = pagina === 0 ? 'Así está tu día' : pagina === 1 ? `Con el ${pase}, tu día se ordena solo` : 'Y no solo hoy'
@@ -331,7 +333,7 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
           ))}
         </div>
         <button type="button" data-ver-el-pase onClick={onVerPase} className="h-14 shrink-0 rounded-[18px] text-[16.5px] font-bold transition-transform active:scale-[.98]" style={{ ...BOTON_ORO, border: 'none' }}>
-          {`Ver el ${pase}`}
+          {botonPase.texto}
         </button>
       </div>
     </div>

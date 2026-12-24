@@ -1,3 +1,5 @@
+import { viajeTerminado } from '../../lib/finDelViaje'
+import VentanaDelLibro from '../libro/VentanaDelLibro'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Map as MapaGl, Marker } from 'mapbox-gl'
@@ -13,7 +15,7 @@ import { celdaDeFechas } from '../route/TarjetaDeDestino'
 import type { Route } from '../../lib/types'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { ESTILO_FLECHA_NOCHE, ESTILO_TARJETA } from '../ui/marmol'
-import { BOTON_CLARO } from '../ui/botonesOro'
+import { BOTON_CLARO, BOTON_ORO } from '../ui/botonesOro'
 import { BotonFoto } from '../route/fotos/BotonFoto'
 import { MiniMapa } from './MiniMapa'
 
@@ -49,7 +51,10 @@ function elementoDePin(p: ParadaDelMapa, color: string, numero: number | null, m
 }
 
 /** (V115b §4) «Tu viaje en el mapa», a pantalla completa. La primera vez caen los pins día a día (con [Saltar]); después sale ya hecho. */
-export function MapaDelViaje({ route, onCerrar }: { route: Route; onCerrar: () => void }) {
+export function MapaDelViaje({ route, onCerrar, encima = false }: { route: Route; onCerrar: () => void; /** (V117b) Por encima del resumen del viaje (9000). */ encima?: boolean }) {
+  // (V117b §2b) El botón del libro (con el viaje terminado) abre la misma ventana que sale sola.
+  const [libro, setLibro] = useState(false)
+  const simuladaDelViaje = useRouteStore((s) => s.dev_simulated_today_iso)
   const { fotos, cargando } = useFotosViaje(route.id)
   const conPase = usePagoActivo()
   const hoy = useRouteStore((s) => s.dev_simulated_today_iso)
@@ -200,7 +205,7 @@ export function MapaDelViaje({ route, onCerrar }: { route: Route; onCerrar: () =
   const enCurso = dias.find((d) => !d.acabado)
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Tu viaje en el mapa" data-mapa-del-viaje data-animando={enMarcha ? '1' : '0'} className="bg-marmol fixed inset-0 z-[85] flex flex-col text-text">
+    <div role="dialog" aria-modal="true" aria-label="Tu viaje en el mapa" data-mapa-del-viaje data-animando={enMarcha ? '1' : '0'} className={`bg-marmol fixed inset-0 ${encima ? 'z-[9200]' : 'z-[85]'} flex flex-col text-text`}>
       <style>{'@keyframes pinCae{from{transform:translateY(-26px) scale(.6);opacity:0}to{transform:none;opacity:1}}'}</style>
       {!enMarcha && (
         <header className="flex flex-none items-center gap-3 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">
@@ -291,6 +296,12 @@ export function MapaDelViaje({ route, onCerrar }: { route: Route; onCerrar: () =
               ▶ Ver otra vez
             </button>
           )}
+          {viajeTerminado(route, simuladaDelViaje) && conParadas.length > 0 && (
+            <button type="button" data-crear-libro onClick={() => setLibro(true)} className="mt-3 flex h-12 w-full items-center justify-center rounded-2xl border-0 text-[15px] font-bold" style={BOTON_ORO}>
+              Crea tu libro de viaje
+            </button>
+          )}
+          {libro && <VentanaDelLibro viaje={route.id} destino={route.destination} onCerrar={() => setLibro(false)} />}
         </div>
       )}
       {enMarcha && (

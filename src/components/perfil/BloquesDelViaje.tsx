@@ -1,6 +1,8 @@
+import { BotonFoto } from '../route/fotos/BotonFoto'
+import { BOTON_ORO } from '../ui/botonesOro'
 import { useFotosViaje } from '../../lib/useFotosViaje'
 import { urlParaMostrar } from '../../lib/fotosViaje'
-import { puedeAnadirFotos } from '../../lib/viajesPerfil'
+import { diaParaFotoSuelta, puedeAnadirFotos } from '../../lib/viajesPerfil'
 import { todayIso } from '../../lib/dateRange'
 import { useRouteStore } from '../../store/useRouteStore'
 import type { ResumenViaje } from '../../lib/viajesPerfil'
@@ -15,9 +17,11 @@ export function BloquesDelViaje({ viaje, onAlbum }: { viaje: ResumenViaje; onAlb
   // Las fotos del viaje: la misma consulta del álbum (una al abrir la página; una fila y una firma por foto).
   const { fotos } = useFotosViaje(viaje.id)
   const hoy = useRouteStore((s) => s.dev_simulated_today_iso) ?? todayIso()
+  const dia = diaParaFotoSuelta(viaje.route, fotos, true)
   return (
     <div className="grid grid-cols-2 items-start gap-3" data-bloques-del-viaje>
-      <button type="button" data-bloque-album onClick={onAlbum} className="flex min-w-0 flex-col gap-2 rounded-[22px] p-2.5 text-left" style={ESTILO_TARJETA}>
+      <div className="relative min-w-0">
+      <button type="button" data-bloque-album onClick={onAlbum} className="flex w-full min-w-0 flex-col gap-2 rounded-[22px] p-2.5 text-left" style={ESTILO_TARJETA}>
         <span className="grid w-full grid-cols-2 gap-1">
           {[0, 1, 2, 3].map((i) =>
             fotos[i] ? (
@@ -37,6 +41,15 @@ export function BloquesDelViaje({ viaje, onAlbum }: { viaje: ResumenViaje; onAlb
           <span aria-hidden="true" className="text-[20px] text-text-soft">›</span>
         </span>
       </button>
+      {/* (V117b §4b) Con fotos ya puestas, el «+» dorado de la esquina (como en la tarjeta del viaje) abre directo «Añadir fotos». */}
+      {fotos.length > 0 && dia && puedeAnadirFotos(viaje.inicioIso, hoy) && (
+        <span className="absolute right-1 top-1">
+          <BotonFoto tripId={viaje.id} ruta={viaje.route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta="Añadir fotos" multiple claseContenedor="flex flex-col items-end" className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-[22px] font-semibold leading-none" style={BOTON_ORO}>
+            +
+          </BotonFoto>
+        </span>
+      )}
+      </div>
       <div className="min-w-0 rounded-[22px] p-2.5" style={ESTILO_TARJETA}>
         <BloqueMapa route={viaje.route} siempre enTarjeta />
       </div>

@@ -212,8 +212,7 @@ async function parteNavegador(lanza) {
     debe(!(await hay('[data-resumen-del-viaje]')) && (await hay('[data-hoy-vuelta-tarjeta]')), 'solo-no-antes-de-2h', 'a las 17:59 (1 h 59 min después de llegar al aeropuerto) NO sale el resumen y sigue la tarjeta de la vuelta')
     await montar({ ...base, enElSitio: 16 * 60, min: 18 * 60 + 5 })
     await a.esp(3500)
-    debe(await hastaElResumen(), 'solo-a-las-2h', 'a las 18:05 (más de 2 h después) el resumen sale solo')
-    debe((await flag(`trazo:hoy:resumen-salio:${rid}`)) === 'si' && (await flag(`trazo:hoy:viaje-cerrado:${rid}`)) === null, 'solo-se-apunta', 'se apunta que el resumen ya salió (sin marcar el viaje como cerrado a mano)')
+    debe(!(await hay('[data-resumen-del-viaje]')), 'solo-ya-no-a-las-2h', '(V117b) 2 h después del aeropuerto el resumen ya NO sale: sale 60 min después de la llegada (sin ella, a las 9:00 del día siguiente; ver pruebaV117b)')
     await cerrarResumen()
     await ev(`${R}.getState().setMode('explore')`)
     await a.esp(800)
@@ -223,7 +222,7 @@ async function parteNavegador(lanza) {
     // Sin pasar por el aeropuerto: 2 h después de la hora del vuelo.
     await montar({ ...base, min: (lanza ? 19 * 60 + 40 : 19 * 60 + 30) + 130, salio: null })
     await a.esp(3500)
-    debe(await hastaElResumen(), 'solo-a-las-2h-del-vuelo', 'sin pasar por el aeropuerto, 2 h después de la hora del vuelo el resumen sale solo')
+    debe(!(await hay('[data-resumen-del-viaje]')), 'solo-ya-no-a-las-2h-del-vuelo', '(V117b) 2 h después de la hora del vuelo tampoco')
     await cerrarResumen()
   } finally {
     a.cerrar()

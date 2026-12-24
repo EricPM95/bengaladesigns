@@ -1,3 +1,4 @@
+import { yaLlegoACasa } from '../../../lib/finDelViaje'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { logrosActivos } from '../../../lib/logros'
 import { useLogrosStore } from '../../../store/useLogrosStore'
@@ -80,6 +81,8 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
   const ronda = useMomentosUI((s) => s.ronda)
   const [estado, setEstado] = useState<EstadoLogros | null>(null)
   const cerradoAMano = useViajeCerrado(tripId ?? '')
+  const rutaDelViaje = useRouteStore((s) => s.route)
+  const fechaSimulada = useRouteStore((s) => s.dev_simulated_today_iso)
   useEffect(() => {
     let vivo = true
     void pedirEstado(tripId).then((e) => vivo && setEstado(e))
@@ -98,7 +101,7 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
   const sello = estado?.sellos[0]
   const grado = (sello?.grado ?? null) as GradoDeSello | null
   // (V86d) El viaje ha acabado: su último día ya pasó (la fecha de hoy en el destino la da el servidor) o la persona lo cerró a mano.
-  const acabado = faseDelViaje(estado?.viaje) === 'despues' || (Boolean(tripId) && cerradoAMano)
+  const acabado = faseDelViaje(estado?.viaje) === 'despues' || (Boolean(tripId) && cerradoAMano) || yaLlegoACasa(rutaDelViaje, fechaSimulada)
   const abrir = () => {
     if (!acabado) return useMomentosUI.getState().abrirHojaLogros()
     // Si el resumen aún no había salido, sale como siempre la primera vez (cuenta los km de «La vuelta al mundo»); si no, se abre sin más.

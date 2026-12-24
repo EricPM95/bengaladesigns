@@ -170,6 +170,21 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
    * (V1, 15-nov) Rehace el plan de los viajes que lo necesitan: los que han cambiado (huella distinta), los que no tienen plan y los que lo tienen de hace más de 6 h (el tiempo). Es lo ÚNICO que baja la ruta entera,
    * y solo la de ese viaje. El plan se guarda en `avisos_programados` (migración 0077): una fila pequeña por aviso, con su texto ya hecho (incluida la frase del tiempo de hoy y de mañana).
    */
+  /**
+   * (V117b §2) La zona del MÓVIL de quien hizo el viaje (`travelers.zona`, la guarda la app): para las horas del resumen y del libro. Sin ella, la del destino.
+   * CADA CUÁNTO: solo al rehacer el plan de un viaje (cuando cambia). CUÁNTO BAJA: 2 filas de 1 columna (menos de 0,2 KB).
+   */
+  async function zonaDelMovil(tripId) {
+    try {
+      const { data: viaje } = await admin.from('trips').select('traveler_id').eq('id', tripId).maybeSingle()
+      if (!viaje) return null
+      const { data } = await admin.from('travelers').select('zona').eq('id', viaje.traveler_id).maybeSingle()
+      return data?.zona || null
+    } catch {
+      return null
+    }
+  }
+
   async function planificar(instante, desdeDias = -1, hastaDias = 1) {
     const hoyUtc = instante.toISOString().slice(0, 10)
     const lista = (await rpc('avisos_viajes_por_planificar', { p_desde: addDias(hoyUtc, desdeDias), p_hasta: addDias(hoyUtc, hastaDias) })) ?? []
@@ -182,6 +197,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
         if (route?.answers?.dateRange?.start) {
           const zona = route.days?.find((d) => d.zonaHorariaDia)?.zonaHorariaDia ?? zonaDelDestino(route.destination) ?? ZONA_POR_DEFECTO
           const entrada = { route, reservations: viaje.bookings?.reservations ?? [], zona, datos }
+          const zonaPersona = await zonaDelMovil(item.trip_id)
           // La previsión del tiempo de hoy y de mañana (hora del destino), una sola vez por plan.
           const local = localDe(instante, zona)
           const previsiones = new Map()
@@ -190,7 +206,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
             const coords = dia ? coordenadasDelDia(dia, route.destination) : null
             if (coords) previsiones.set(fecha, (await tiempo(coords, fecha).catch(() => null))?.value ?? null)
           }
-          filas = [...planDelViaje({ ...entrada, meteo: (f) => previsiones.get(f) ?? null }), ...planDeEspera({ route, zona, ahora: instante })].filter((a) => quedaAlMovil(a.tipo)).map((a) => ({ clave: a.clave, tipo: a.tipo, para: a.instante.toISOString(), dia_fecha: a.diaFecha, texto: a.texto }))
+          filas = [...planDelViaje({ ...entrada, meteo: (f) => previsiones.get(f) ?? null }), ...planDeEspera({ route, zona, ahora: instante, zonaPersona })].filter((a) => quedaAlMovil(a.tipo)).map((a) => ({ clave: a.clave, tipo: a.tipo, para: a.instante.toISOString(), dia_fecha: a.diaFecha, texto: a.texto }))
         }
         await rpc('avisos_programados_guardar', { p_trip: item.trip_id, p_huella: viaje?.huella ?? item.huella, p_filas: filas })
         replanificados++
@@ -221,7 +237,8 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     const diaFecha = String(aviso.dia_fecha).slice(0, 10)
     const hoy = localDe(instante, zona).fecha
     const faltan = Math.round((Date.parse(`${inicio}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 86400000)
-    if (aviso.tipo === 'espera_viaje') return ESPERA.resumenViaje(grupo, { dias: route.days?.length ?? 0 })
+    if (aviso.tipo === 'espera_viaje') return ESPERA.resumenViaje(grupo, { dias: route.days?.length ?? 0, destino })
+    if (aviso.tipo === 'espera_libro') return ESPERA.libro(destino)
     // (V113k) «🏅 Has ganado un emblema exclusivo»: un poco antes de la hora del resumen del día, SOLO con pase (sin pase no hay exclusivos, tampoco el día de prueba) y solo si hay alguno ganado que aún no se ha visto en la app.
     // CADA CUÁNTO: solo cuando toca mandarlo (una vez por viaje y persona). CUÁNTO BAJA: la carga de logros de esa persona (30-60 KB), solo al ir a mandarlo.
     if (aviso.tipo === 'espera_exclusivo') {
@@ -309,7 +326,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
 
   /** (V94b) La app ha enseñado un resumen: su notificación ya no sale. Solo del viaje propio o de uno compartido. CADA CUÁNTO: una vez por resumen visto. CUÁNTO BAJA: 2 filas de 1 columna como mucho (menos de 0,1 KB). */
   async function visto(uid, tripId, que, fecha = null) {
-    const tipo = que === 'viaje' ? 'espera_viaje' : que === 'dia' && /^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) ? 'espera_dia' : null
+    const tipo = que === 'viaje' ? 'espera_viaje' : que === 'libro' ? 'espera_libro' : que === 'dia' && /^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) ? 'espera_dia' : null
     if (!tipo || !tripId) return { ok: false }
     const { data: viaje } = await admin.from('trips').select('traveler_id').eq('id', tripId).maybeSingle()
     if (!viaje) return { ok: false }

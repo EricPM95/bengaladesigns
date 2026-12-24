@@ -1,9 +1,9 @@
+import { useBotonDelPase } from '../../../lib/botonDelPase'
 import { useRef, type CSSProperties } from 'react'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import type { Route } from '../../../lib/types'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { usePaseEstado } from '../../../lib/paseEstado'
-import { abrirPase } from '../../../lib/pago'
 import { todayIso } from '../../../lib/dateRange'
 import { diasEntre, diaYNumero, filaDeHoySinPase } from '../../../lib/diaDePrueba'
 import { nombreDelPase } from '../../../lib/nombrePase'
@@ -49,6 +49,7 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
   // (10N12 §3) Arriba de «HOY, tu guía del día»: sin fechas «Pon tus fechas»; antes, la cuenta atrás; después, «Tu viaje ha terminado»; y los avisos del día de prueba cuando tocan.
   const hoyIso = simulada ?? todayIso()
   const conFechas = Boolean(startIso) && fase !== null
+  const botonPase = useBotonDelPase(destino)
   const fila = filaDeHoySinPase({ fase: startIso ? fase : null, hoyIso, inicioIso: startIso, prueba: pase.prueba ?? { estado: pase.pruebaGastada ? 'gastada' : 'pendiente' }, tripId, destino })
   const faltan = conFechas && startIso ? Math.max(0, diasEntre(hoyIso, startIso)) : 0
   const antes = conFechas && fase === 'before'
@@ -169,8 +170,8 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
         </div>
       )}
       <BarraFijaDeAbajo fondo="noche" suelto={suelta} barraRef={barra} datos={{ 'data-hoy-barra-abajo': suelta ? 'suelta' : 'fija' }}>
-        <button type="button" onClick={abrirPase} data-hoy-ver-pase className="flex h-[52px] items-center justify-center text-[16px] font-bold" style={{ ...BOTON_ORO, borderRadius: 18 }}>
-          {`Ver el Pase ${destino}`}
+        <button type="button" onClick={botonPase.abrir} data-hoy-ver-pase className="flex h-[52px] items-center justify-center text-[16px] font-bold" style={{ ...BOTON_ORO, borderRadius: 18 }}>
+          {botonPase.texto}
         </button>
       </BarraFijaDeAbajo>
     </div>

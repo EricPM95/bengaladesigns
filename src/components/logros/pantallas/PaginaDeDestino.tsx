@@ -1,3 +1,4 @@
+import { yaLlegoACasa } from '../../../lib/finDelViaje'
 import { BloqueDorados } from '../dorados/BloqueDorados'
 import { useEffect, useState, type ReactNode } from 'react'
 import { EsperaCompleta } from '../../ui/EsperaCompleta'
@@ -144,7 +145,7 @@ function EntradaAlMapa({ datos }: { datos: PaginaDeDestinoDatos }): ReactNode {
   const tripId = useSyncStore((s) => s.activeTripId) ?? null
   const cerrado = useViajeCerrado(tripId ?? '')
   const normal = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-  const enViaje = Boolean(ruta && !cerrado && normal(ruta.destination ?? '') === normal(datos.ciudad) && getTodayTripContext(ruta, simulado ?? undefined))
+  const enViaje = Boolean(ruta && !cerrado && !yaLlegoACasa(ruta, simulado) && normal(ruta.destination ?? '') === normal(datos.ciudad) && getTodayTripContext(ruta, simulado ?? undefined))
   const algo = datos.sellos.some((s) => s.n > 0) || datos.colecciones.some((c) => c.n > 0) || datos.emblemas.encontrados > 0
   if (enViaje || !algo) return null
   return (

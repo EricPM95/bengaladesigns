@@ -1,3 +1,4 @@
+import { yaLlegoACasa } from './finDelViaje'
 import { create } from 'zustand'
 import { enLista } from './nombresCortos'
 import { datosDeFotoDeLaGaleria, enviarFotoDeGaleria, llamar, pedirUnirFotos, type Momento, type RespuestaDeHecho } from './logros'
@@ -62,7 +63,8 @@ export function faseDeReclamo(route: Route | null | undefined, hoy = hoyIso()): 
   const f = fechasDe(route)
   if (!f) return 'sin_fechas'
   if (hoy < f.inicio) return 'antes'
-  if (hoy <= f.fin) return 'durante'
+  // (V117b §2) Ya en casa (llegó la vuelta): el viaje ha terminado aunque siga siendo el último día.
+  if (hoy <= f.fin && !(route && yaLlegoACasa(route, hoy))) return 'durante'
   const ultimo = ultimoDiaDeReclamo(route)
   return ultimo == null || hoy <= ultimo ? 'despues' : 'cerrado'
 }

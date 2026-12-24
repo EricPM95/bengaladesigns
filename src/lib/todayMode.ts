@@ -3,6 +3,7 @@ import { addDaysToIso, todayIso } from './dateRange'
 import { parseTimeToMinutes } from './time'
 import { seedStopsFromTemplate } from './mockDayDetail'
 import { zonaDelDestino } from './zonaHoraria'
+import { llegadaDeLaVuelta, yaPaso } from '../../shared/viaje/finDelViaje.js'
 import { COMIDA_HASTA_MIN } from '../../shared/routeEngine/comida.js'
 
 /**
@@ -95,7 +96,13 @@ export function getTodayTripStatus(route: Route, todayIsoOverride?: string): Tod
   const currentIso = todayIsoOverride ?? todayIso(zonaDelDestino(route.destination))
 
   if (currentIso < startIso) return { phase: 'before', startIso, endIso }
-  if (currentIso > endIso) return { phase: 'after', startIso, endIso }
+  // (V117b §2) Con la hora de llegada de la vuelta, el viaje termina al llegar (reloj del móvil); si llega después del último día, hasta entonces sigue en el último.
+  const llegada = llegadaDeLaVuelta(route)
+  if (llegada) {
+    const reloj = new Date()
+    if (yaPaso(llegada, todayIsoOverride ?? todayIso(), reloj.getHours() * 60 + reloj.getMinutes())) return { phase: 'after', startIso, endIso }
+    if (currentIso > endIso) return { phase: 'during', startIso, endIso, context: { day: lastDay, dayIndex: route.days.length - 1, dateIso: endIso } }
+  } else if (currentIso > endIso) return { phase: 'after', startIso, endIso }
 
   const dayIndex = route.days.findIndex((day) => addDaysToIso(startIso, day.dayNumber - 1) === currentIso)
   const day = route.days[dayIndex]

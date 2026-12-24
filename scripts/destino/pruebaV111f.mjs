@@ -219,6 +219,8 @@ async function parteApp(lanza, version, aMano, indice) {
       await a.esp(500)
       const q = await ev("(() => ({ resumen: Boolean(document.querySelector('[data-resumen-del-viaje]:not([data-resumen-cargando])')), vuelta: Boolean(document.querySelector('[data-vuelta-del-viaje]')), crece: Boolean(document.querySelector('[data-coleccion-crece]')) }))()")
       const ahora = q.resumen ? 'resumen' : q.vuelta ? 'vuelta' : q.crece ? 'crece' : null
+      // (V117b) Sin pase no sale «¡Tu colección crece!»: tras la vuelta, 10 miradas más y se acaba.
+      if (sin && visto.includes('vuelta') && ++esperando > 10) break
       if (!ahora) continue
       if (visto.at(-1) !== ahora) {
         visto.push(ahora)
@@ -226,8 +228,11 @@ async function parteApp(lanza, version, aMano, indice) {
         if (ahora === 'vuelta') { await a.esp(4500); await foto('cierre_2_vuelta_al_mundo_grande') }
         if (ahora === 'crece') break
         await ev(cerrarLo[ahora])
-        esperando = 0
       }
+    }
+    if (sin) {
+      debe(visto.join(' → ') === 'resumen → vuelta', `${NOM}·orden-al-cerrar-sin-pase`, `(V117b) sin pase, sin «crece»: ${visto.join(' → ')}`)
+      return
     }
     debe(visto.join(' → ') === 'resumen → vuelta → crece', `${NOM}·orden-al-cerrar-el-viaje`, `salieron: ${visto.join(' → ')}`)
     await a.esp(1500 + 700 * (filas.length + 2))

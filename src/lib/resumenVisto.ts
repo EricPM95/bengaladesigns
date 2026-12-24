@@ -5,7 +5,7 @@ import { llamar } from './logros'
  * CADA CUÁNTO: una vez por resumen visto y móvil (se apunta en el móvil). CUÁNTO BAJA: menos de 0,1 KB (`{ok}`); el servidor lee 1 o 2 filas de una columna y guarda una marca.
  * Si falla (sin cobertura), se vuelve a intentar la próxima vez que se abra.
  */
-export function anotarResumenVisto(tripId: string | null | undefined, que: 'dia' | 'viaje', fecha: string | null = null): void {
+export function anotarResumenVisto(tripId: string | null | undefined, que: 'dia' | 'viaje' | 'libro', fecha: string | null = null): void {
   if (!tripId || (que === 'dia' && !fecha)) return
   const clave = `trazo:resumen-visto:${tripId}:${que}${fecha ? `:${fecha}` : ''}`
   try {

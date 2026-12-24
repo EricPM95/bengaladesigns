@@ -4,6 +4,7 @@ import { hasRealCoordinates } from './distanceMock'
 import { kmAPie } from './kmAPie'
 import { numberedStopsOf } from './stopKind'
 import { todayIso } from './dateRange'
+import { yaLlegoACasa } from './finDelViaje'
 import type { DayPlan, Route } from './types'
 import type { FotoViaje } from './fotosViaje'
 
@@ -65,7 +66,7 @@ export function diasDelMapa(route: Route, fotos: readonly FotoViaje[], conPase: 
     .filter((d) => !d.isReturnLeg || numberedStopsOf(d).length > 0)
     .map((plan, i) => {
       const fecha = fechaDelDia(route, plan.dayNumber)
-      const acabado = Boolean(fecha && fecha < hoy)
+      const acabado = Boolean(fecha && fecha < hoy) || yaLlegoACasa(route, hoy) // (V117b §2) con el viaje terminado, también el último día
       const paradas = !acabado
         ? []
         : numberedStopsOf(plan)

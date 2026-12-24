@@ -37,7 +37,7 @@ function parteCodigo() {
   const pant = sinComentarios(leer('src/components/logros/momentos/RecompensasTeEsperan.tsx'))
   debe(/pase === 'con'/.test(pant) && /pase !== 'pendiente'/.test(pant) && /hay\(claveRecompensasVista/.test(pant) && /poner\(claveRecompensasVista/.test(pant), 'solo-sin-pase-y-una-vez', 'con pase no sale; sin saber si hay pase espera; una vez por viaje')
   debe(/BOTON_ORO/.test(pant) && (pant.match(/\.\.\.BOTON_ORO/g) ?? []).length === 1 && /CruzDeHoja/.test(pant) && /ESTILO_TARJETA/.test(pant) && /bg-marmol/.test(pant), 'piezas', 'un solo botón dorado, la cruz de siempre, la tarjeta blanca y el mármol')
-  debe(/abrirPase\(\)/.test(pant) && /nombreDelPase\(destino\)/.test(pant), 'ver-el-pase', '[Ver el Pase …] abre el pase con el nombre del destino (no escrito a mano)')
+  debe(/abrirPase\(undefined, \{ comprar: true \}\)/.test(pant) && /nombreDelPase\(destino\)/.test(pant), 'ver-el-pase', '[Ver el Pase …] abre el pase con el nombre del destino (no escrito a mano)')
   debe(!/Roma|Lanzarote|Booking|Civitatis|Stay22|\bsello\b|pedazo|trozo/i.test(pant.replace(/\bRoma\b(?=['"])/g, '')), 'sin-palabras-ni-destinos-a-mano', 'sin destino escrito a mano ni palabras prohibidas')
   debe(!/supabase\.from|\.rpc\(|fetch\(/.test(pant), 'sin-supabase-nuevo', 'ninguna consulta nueva en el móvil (usa el estado que ya bajó el resumen)')
   const vistas = leer('server/logros/vistas.js')
@@ -185,7 +185,7 @@ async function parteNavegador(lanza) {
       } else {
         debe(sale, `${nombre}-${caso}-sale`, `salieron: ${visto.join(' → ')}`)
         const antesDe = visto.filter((x) => x !== 'crece-cerrada')
-        debe(antesDe.at(-1) === 'recompensas' && antesDe.includes('crece') && antesDe.indexOf('crece') < antesDe.indexOf('recompensas'), `${nombre}-${caso}-la-ultima`, `orden: ${antesDe.join(' → ')}`)
+        debe(antesDe.at(-1) === 'recompensas' && !antesDe.includes('crece') /* (V117b) sin pase no sale «¡Tu colección crece!» */, `${nombre}-${caso}-la-ultima`, `orden: ${antesDe.join(' → ')}`)
         const info = JSON.parse(await ev(`JSON.stringify((() => { const r = document.querySelector('[data-recompensas-esperan]'); if (!r) return null; const fichas = [...r.querySelectorAll('[data-ficha-recompensa]')].map((f) => [f.getAttribute('data-ficha-recompensa'), f.querySelector('[data-ficha-n]')?.textContent, f.querySelector('[data-ficha-texto]')?.textContent ?? 'más']); return { etiqueta: r.querySelector('[data-recompensas-etiqueta]')?.textContent, titulo: r.querySelector('[data-recompensas-titulo]')?.innerText.replace(/\\s+/g, ' '), n: r.querySelector('[data-recompensas-n]')?.textContent, nColor: getComputedStyle(r.querySelector('[data-recompensas-n]')).color, fichas, texto: r.querySelector('[data-recompensas-texto]')?.innerText.replace(/\\s+/g, ' '), dias: r.querySelector('[data-recompensas-dias]')?.innerText.trim(), boton: r.querySelector('[data-recompensas-ver-pase]')?.innerText.trim(), ahoraNo: r.querySelector('[data-recompensas-ahora-no]')?.innerText.trim(), marmol: getComputedStyle(r).backgroundImage.includes('marmol-fondo'), cruz: Boolean(r.querySelector('[data-recompensas-cruz]')), dorados: [...r.querySelectorAll('button')].filter((b) => /gradient/.test(getComputedStyle(b).backgroundImage) && /rgb\\(2(2|3|4)\\d/.test(getComputedStyle(b).backgroundImage)).length, botonesAlto: r.querySelector('[data-recompensas-ver-pase]').getBoundingClientRect().bottom, alto: innerHeight } })())`))
         debe(info.etiqueta === `Lo que te espera en ${ciudad}` && info.marmol && info.cruz, `${nombre}-${caso}-cabecera`, `${info.etiqueta} · mármol ${info.marmol} · cruz ${info.cruz}`)
         debe(info.titulo === `Hasta ${esperan.total} recompensas te esperan` && info.n === String(esperan.total) && info.nColor !== 'rgb(42, 35, 24)', `${nombre}-${caso}-titulo`, `${info.titulo} · N en ${info.nColor}`)
@@ -194,7 +194,7 @@ async function parteNavegador(lanza) {
         else debe(f === '3 gemas | 1 emblema oculto', `${nombre}-${caso}-fichas`, f)
         debe(info.texto === `Sube tus fotos del viaje y consíguelas con el Pase ${ciudad}.`, `${nombre}-${caso}-texto`, info.texto)
         debe(info.dias === 'Tienes 30 días', `${nombre}-${caso}-dias`, info.dias)
-        debe(info.boton === `Ver el Pase ${ciudad}` && info.ahoraNo === 'Ahora no' && info.botonesAlto <= info.alto, `${nombre}-${caso}-botones`, `${info.boton} · ${info.ahoraNo} · fondo del botón a ${Math.round(info.botonesAlto)} de ${info.alto}`)
+        debe(info.boton === `Comprar el Pase ${ciudad}` && !info.ahoraNo /* (V114a, V117b) */ && info.botonesAlto <= info.alto, `${nombre}-${caso}-botones`, `${info.boton} · ${info.ahoraNo} · fondo del botón a ${Math.round(info.botonesAlto)} de ${info.alto}`)
         if (CAPTURAS) await a.captura(`${DIR}/${nombre}_${mano ? 'mano' : 'ruta'}_${caso}.jpg`, 85)
         // [Ver el Pase] cierra y abre el pase
         await ev("(() => { document.querySelector('[data-recompensas-ver-pase]')?.click(); return true })()")

@@ -1,3 +1,4 @@
+import { yaLlegoACasa } from './finDelViaje'
 import { useMemo } from 'react'
 import lugaresDeExcursion from '../../data/destinos/lugares_de_excursion.json'
 import { useRouteStore } from '../store/useRouteStore'
@@ -86,5 +87,5 @@ export function useLaVuelta(viajes?: ResumenViaje[]): LaVuelta {
   const rutaAbierta = useRouteStore((s) => s.route)
   const guardados = useSyncStore((s) => s.savedTrips)
   // (V86b) Cuentan los viajes ACABADOS: su último día ya pasó o la persona los cerró (o salió su resumen).
-  return useMemo(() => vueltaDeLosViajes((viajes ?? viajesDelPerfil(guardados ?? [], rutaAbierta)).map((v) => ({ id: v.id, route: v.route, paises: 'paises' in v ? (v as ResumenViaje).paises : [], cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) }))), [viajes, guardados, rutaAbierta])
+  return useMemo(() => vueltaDeLosViajes((viajes ?? viajesDelPerfil(guardados ?? [], rutaAbierta)).map((v) => ({ id: v.id, route: v.route, paises: 'paises' in v ? (v as ResumenViaje).paises : [], cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) || yaLlegoACasa(v.route) }))), [viajes, guardados, rutaAbierta])
 }

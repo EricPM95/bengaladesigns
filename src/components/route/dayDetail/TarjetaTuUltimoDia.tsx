@@ -1,3 +1,4 @@
+import { useBotonDelPase } from '../../../lib/botonDelPase'
 import { clasesBotonBorde } from '../hoy/piezas'
 import type { MedioDeLaVuelta, TextosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
 import { usePasePintable } from '../../../lib/pago'
@@ -39,6 +40,7 @@ function BloqueATuManera({ texto, esTextoDelVuelo = false, destino, dorado, onAn
 }
 
 function BloqueDelPaseNoche({ destino, lineas, onVerPase }: { destino: string; lineas: string[]; onVerPase: () => void }) {
+  const botonPase = useBotonDelPase(destino)
   return (
     <div data-ultimo-dia-pase-bloque className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] p-4" style={{ background: AZUL_PASE, boxShadow: SOMBRA_PASE, color: '#FBF3E2' }}>
       <div className="flex items-center gap-3">
@@ -56,8 +58,8 @@ function BloqueDelPaseNoche({ destino, lineas, onVerPase }: { destino: string; l
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onVerPase} data-ultimo-dia-pase="sin-pase" className="zona-toque flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-bold text-[#F3D88F]" style={{ background: 'rgba(255,255,255,.06)', boxShadow: 'inset 0 0 0 1.3px rgba(233,199,122,.6)' }}>
-        {`Ver el ${nombreDelPase(destino)}`}
+      <button type="button" onClick={botonPase.visto ? botonPase.abrir : onVerPase} data-ultimo-dia-pase="sin-pase" className="zona-toque flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-bold text-[#F3D88F]" style={{ background: 'rgba(255,255,255,.06)', boxShadow: 'inset 0 0 0 1.3px rgba(233,199,122,.6)' }}>
+        {botonPase.texto}
         <Icono nombre="adelante" size={16} />
       </button>
     </div>
