@@ -83,7 +83,11 @@ function ChipDeViaje({ texto, icono, separador }: { texto: string; icono: 'dias'
   )
 }
 
-const ARO_DE_FOTO = '0 0 0 2.5px #FFFEFB,0 6px 12px -6px rgba(70,50,15,.6)'
+/** (V118a §2) Los dos botones «hermanos» de la tarjeta (álbum y copa): mismo tamaño, fondo champán, contorno dorado y color del icono. */
+const SOMBRA_DEL_CIRCULO = '0 8px 14px -8px rgba(110,80,24,.7)'
+const CONTORNO_DE_FOTO = `0 0 0 1.5px #D9BC7C,${SOMBRA_DEL_CIRCULO}`
+const CIRCULO_DE_LA_TARJETA = { width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#FFF6DC,#F3E2B4)', boxShadow: `inset 0 0 0 1.5px #D9BC7C,${SOMBRA_DEL_CIRCULO}`, display: 'flex', alignItems: 'center', justifyContent: 'center' } as const
+const COLOR_DEL_ICONO = '#8E6820'
 
 /** El «+» dorado pequeño de la esquina del álbum. */
 function MasDorado(): ReactNode {
@@ -95,17 +99,16 @@ function MasDorado(): ReactNode {
 }
 
 /**
- * (V113l, Design «Mis viajes · Tus fotos» A, B y C) El álbum del viaje, a la derecha de la fila de cifras. UNA pieza con tres formas: sin fotos, el icono de la galería en un círculo champán con un «+» dorado (se nota que se toca);
- * con 1 foto, esa foto en redondo y la flechita; con varias, hasta 3 fotos redondas una encima de otra (como en las excursiones) y la flechita. Sin la palabra «galería». Mientras se cuenta (cuenta null) solo ocupa su hueco.
- * Las fotos son las copias ligeras (`_min`, ~40 KB), hasta 3 por viaje; el hueco de una foto que aún no ha llegado es del color de fondo.
+ * (V113l; V118a §2) El álbum del viaje, a la derecha de la fila de cifras: sin fotos, el icono de la galería en un círculo champán con un «+» dorado; con fotos, la última en redondo con el mismo «+».
+ * Sin la palabra «galería». Mientras se cuenta (cuenta null) solo ocupa su hueco. La foto es la copia ligera (`_min`, ~40 KB).
  */
 export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, conMas = true }: { id: string; destino: string; cuenta: number | null; urls: string[]; onAbrir: () => void; editando: boolean; /** (V116a) El «+» dorado: desde el primer día del viaje (antes aún no hay fotos que añadir). */ conMas?: boolean }): ReactNode {
   const base = { flex: 'none' as const, border: 'none', padding: 0, cursor: 'pointer', opacity: editando ? 0.45 : 1 }
   if (cuenta === null) return <span aria-hidden="true" data-album-del-viaje="cargando" style={{ flex: 'none', width: 36, height: 36 }} />
   if (cuenta === 0) {
     return (
-      <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje="vacio" className="zona-toque" aria-label={conMas ? `Las fotos del viaje a ${destino}: añade la primera` : `Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, position: 'relative', width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#FFF6DC,#F3E2B4)', boxShadow: 'inset 0 0 0 1.5px #D9BC7C,0 8px 14px -8px rgba(110,80,24,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+      <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje="vacio" className="zona-toque" aria-label={conMas ? `Las fotos del viaje a ${destino}: añade la primera` : `Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, ...CIRCULO_DE_LA_TARJETA, position: 'relative' }}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={COLOR_DEL_ICONO} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
           <rect x="3" y="5" width="18" height="15" rx="2.5" />
           <circle cx="8.5" cy="10" r="1.8" />
           <path d="m21 16-5-5-9 9" />
@@ -114,20 +117,13 @@ export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, co
       </button>
     )
   }
-  const n = Math.min(2, cuenta)
-  const huecos = Array.from({ length: n }, (_, i) => urls[i] ?? '')
-  const lados = n === 1 ? [36] : [28, 32]
+  // (V118a §2) Con 1 foto o más, UNA sola (la última), en redondo y con el MISMO «+» dorado: así caben el álbum y la medalla o la copa.
   return (
-    <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje={n === 1 ? 'una' : 'varias'} data-album-fotos={n} className="zona-toque" aria-label={`Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, minHeight: 40, background: 'transparent', display: 'flex', alignItems: 'center' }}>
-      <span style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
-        {huecos.map((u, i) => (
-          <span key={i} data-album-foto style={{ position: 'relative', zIndex: i + 1, width: lados[i], height: lados[i], flex: 'none', marginLeft: i === 0 ? 0 : -10, borderRadius: '50%', overflow: 'hidden', background: '#EADFC8', boxShadow: ARO_DE_FOTO }}>
-            {u && <img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-          </span>
-        ))}
-        {/* (V116a §1) Con 1 o 2 fotos, el MISMO «+» dorado, en el mismo sitio y tamaño, encima: se ve que se puede tocar. */}
-        {conMas && <MasDorado />}
+    <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje={cuenta === 1 ? 'una' : 'varias'} data-album-fotos={1} className="zona-toque" aria-label={`Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, position: 'relative', width: 36, height: 36, borderRadius: '50%', background: 'transparent' }}>
+      <span data-album-foto style={{ display: 'block', width: 36, height: 36, borderRadius: '50%', overflow: 'hidden', background: '#EADFC8', boxShadow: CONTORNO_DE_FOTO }}>
+        {urls[0] && <img src={urls[0]} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
       </span>
+      {conMas && <MasDorado />}
     </button>
   )
 }
@@ -202,11 +198,11 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
         </button>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', marginLeft: 'auto' }}>
         {iconoDeLogros && onLogros && (
-          <button type="button" onClick={onLogros} disabled={editando} data-logros-del-viaje={viaje.id} data-logros-del-viaje-icono={iconoDeLogros.tipo === 'medalla' ? iconoDeLogros.grado : 'copa'} className="zona-toque" aria-label={`Resumen del viaje a ${viaje.destino}`} title="Resumen del viaje" style={{ flex: 'none', width: 32, height: 32, borderRadius: '50%', border: 'none', padding: 0, background: '#F3E6C8', color: '#6E5018', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: editando ? 0.45 : 1, marginRight: -2 }}>
+          <button type="button" onClick={onLogros} disabled={editando} data-logros-del-viaje={viaje.id} data-logros-del-viaje-icono={iconoDeLogros.tipo === 'medalla' ? iconoDeLogros.grado : 'copa'} className="zona-toque" aria-label={`Resumen del viaje a ${viaje.destino}`} title="Resumen del viaje" style={{ ...CIRCULO_DE_LA_TARJETA, flex: 'none', border: 'none', padding: 0, color: COLOR_DEL_ICONO, cursor: 'pointer', opacity: editando ? 0.45 : 1 }}>
             {iconoDeLogros.tipo === 'medalla' && iconoDeLogros.sello && iconoDeLogros.grado ? (
               <Sello id={iconoDeLogros.sello} grado={iconoDeLogros.grado as GradoDeSello} tam={26} animado={false} etiqueta={false} />
             ) : (
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-logros-del-viaje-copa="1">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-logros-del-viaje-copa="1">
                 <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
               </svg>
             )}

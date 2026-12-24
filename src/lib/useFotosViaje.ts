@@ -10,11 +10,12 @@ const REFRESCO_MS = 6 * 60 * 60 * 1000 // (V26) las direcciones firmadas ya dura
  * una foto en cualquier parte de la app (alCambiarFotos) y cada 45 minutos para renovar las URLs.
  * Sin Supabase o sin la migración: lista vacía, sin errores.
  */
-export function useFotosViaje(tripIdPedido?: string | null): { fotos: FotoViaje[]; cargando: boolean; refrescar: () => Promise<void> } {
+export function useFotosViaje(tripIdPedido?: string | null): { fotos: FotoViaje[]; cargando: boolean; /** (V118a) Ya se sabe qué fotos hay de ESTE viaje. */ cargadas: boolean; refrescar: () => Promise<void> } {
   const tripIdActual = useRouteStore((state) => state.route?.id ?? null)
   const tripId = tripIdPedido === undefined ? tripIdActual : tripIdPedido
   const [fotos, setFotos] = useState<FotoViaje[]>([])
   const [cargando, setCargando] = useState(false)
+  const [cargadasDe, setCargadasDe] = useState<string | null | undefined>(undefined)
 
   const refrescar = useCallback(async () => {
     setFotos(tripId ? await listarFotos(tripId) : [])
@@ -24,7 +25,9 @@ export function useFotosViaje(tripIdPedido?: string | null): { fotos: FotoViaje[
     let vivo = true
     const cargar = async () => {
       const lista = tripId ? await listarFotos(tripId) : []
-      if (vivo) setFotos(lista)
+      if (!vivo) return
+      setFotos(lista)
+      setCargadasDe(tripId)
     }
     setCargando(true)
     void cargar().finally(() => {
@@ -39,5 +42,5 @@ export function useFotosViaje(tripIdPedido?: string | null): { fotos: FotoViaje[
     }
   }, [tripId])
 
-  return { fotos, cargando, refrescar }
+  return { fotos, cargando, cargadas: cargadasDe === tripId, refrescar }
 }

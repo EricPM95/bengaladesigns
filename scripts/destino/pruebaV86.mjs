@@ -135,14 +135,14 @@ console.log('5. El día de vuelta')
 
 console.log('6. Los recuerdos de un viaje')
 {
-  const vg = codigo('src/components/logros/pantallas/ViajeGuardado.tsx')
-  const iAbrir = vg.indexOf('data-abrir-el-viaje')
+  // (V118a) La página es PaginaDelViaje: el resumen solo con el viaje acabado y fuera «Lo que ganaste en este viaje».
+  const vg = codigo('src/components/perfil/PaginaDelViaje.tsx')
   const iResumen = vg.indexOf('data-ver-resumen-del-viaje')
-  const iMedalla = vg.indexOf('<TarjetaDeLaMedalla ganado')
+  const iBloques = vg.indexOf('<AlbumYMapa viaje')
   const iDias = vg.indexOf('data-titulo-tus-dias')
-  debe(iAbrir > 0 && iResumen > iAbrir && iMedalla > iResumen && iDias > iMedalla, 'recuerdos', 'orden: [Abrir el viaje], [Ver el resumen del viaje], la medalla, Tus días')
-  debe(/ganado\.length > 0 && <TarjetaDeLaMedalla/.test(vg) && /abrirResumenViaje\(\{ tripId: viaje\.guardado\?\.id \?\? viaje\.id, route: viaje\.route \}\)/.test(vg), 'recuerdos', 'el botón del resumen sale SIEMPRE; la tarjeta de la medalla solo si ganó algo; el resumen es el de ESE viaje')
-  debe(/t: 'destino', destino: destinoClave/.test(vg), 'recuerdos', 'al tocar la tarjeta, la página del destino')
+  debe(iResumen > 0 && iBloques > iResumen && iDias > iBloques, 'recuerdos', 'orden: [Ver el resumen del viaje], «Álbum» y «En el mapa», Tus días')
+  debe(/momento === 'despues' \? \(/.test(vg) && /abrirResumenViaje\(\{ tripId: viaje\.guardado\?\.id \?\? viaje\.id, route: viaje\.route \}\)/.test(vg), 'recuerdos', 'el botón del resumen solo con el viaje acabado; el resumen es el de ESE viaje')
+  debe(!/Lo que ganaste/.test(codigo('src/components/logros/pantallas/ViajeGuardado.tsx')), 'recuerdos', 'fuera «Lo que ganaste en este viaje»')
   debe(/resumenViajeDe/.test(codigo('src/components/logros/momentos/ResumenViaje.tsx')), 'recuerdos', 'el resumen abre el viaje que se le pide, no solo el abierto')
 }
 

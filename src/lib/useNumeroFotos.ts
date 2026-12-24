@@ -27,12 +27,12 @@ export function useNumeroFotos(tripIds: string[]): Map<string, number> | null {
 }
 
 /**
- * (V113l) Las direcciones de las últimas fotos de cada viaje (hasta 3, copias ligeras) para el álbum redondo de «Mis viajes». Solo se piden de los viajes que tienen fotos (`cuentas`, de `useNumeroFotos`);
+ * (V113l; V118a) La dirección de la última foto de cada viaje (una copia ligera) para el álbum redondo de «Mis viajes». Solo se piden de los viajes que tienen fotos (`cuentas`, de `useNumeroFotos`);
  * se vuelve a pedir cuando cambian las fotos. Detalle de lo que baja: `ultimasFotosDeViajes`.
  */
 export function useUltimasFotos(tripIds: string[], cuentas: Map<string, number> | null): Map<string, string[]> {
   const [urls, setUrls] = useState<Map<string, string[]>>(new Map())
-  const clave = cuentas ? tripIds.filter((id) => (cuentas.get(id) ?? 0) > 0).map((id) => `${id}:${Math.min(3, cuentas.get(id) ?? 0)}`).join('|') : ''
+  const clave = cuentas ? tripIds.filter((id) => (cuentas.get(id) ?? 0) > 0).map((id) => `${id}:${cuentas.get(id) ?? 0}`).join('|') : ''
   useEffect(() => {
     let vivo = true
     const ids = clave ? clave.split('|').map((p) => p.slice(0, p.lastIndexOf(':'))) : []
@@ -41,7 +41,7 @@ export function useUltimasFotos(tripIds: string[], cuentas: Map<string, number> 
         if (vivo) setUrls((prev) => (prev.size === 0 ? prev : new Map()))
         return
       }
-      const mapa = await ultimasFotosDeViajes(ids)
+      const mapa = await ultimasFotosDeViajes(ids, 1)
       if (vivo) setUrls(mapa)
     }
     void cargar()

@@ -411,12 +411,12 @@ const ultimasRecientes = new Map<string, { en: number; urls: string[] }>()
 const VALEN_LAS_ULTIMAS_MS = 5 * 60_000
 
 /**
- * (V113l, Perfil › Mis viajes › álbum) Las direcciones de las últimas `n` fotos (3 por defecto) de cada viaje, SOLO las copias ligeras (`_min`, unos 40 KB; la grande solo si esa foto no tiene pequeña).
- * Consulta a Supabase: al abrir el Perfil y cuando cambian las fotos, nunca en bucle ni en segundo plano; una consulta por viaje QUE TIENE fotos (3 filas con 1 columna, menos de 0,5 KB) + firmar 3 rutas
- * (otro ~1 KB); lo ya firmado se reutiliza (`firmarConCache`) y lo ya pedido se guarda 5 minutos. Las 3 imágenes bajan una vez (el móvil las guarda un año): ~120 KB por viaje la primera vez, 0 después.
+ * (V113l, Perfil › Mis viajes › álbum) Las direcciones de las últimas `n` fotos (1 por defecto, V118a) de cada viaje, SOLO las copias ligeras (`_min`, unos 40 KB; la grande solo si esa foto no tiene pequeña).
+ * Consulta a Supabase: al abrir el Perfil y cuando cambian las fotos, nunca en bucle ni en segundo plano; una consulta por viaje QUE TIENE fotos (1 fila con 1 columna, menos de 0,2 KB) + firmar 2 rutas
+ * (otro ~0,7 KB); lo ya firmado se reutiliza (`firmarConCache`) y lo ya pedido se guarda 5 minutos. La imagen baja una vez (el móvil la guarda un año): ~40 KB por viaje la primera vez, 0 después.
  * Sin Supabase o sin cuenta: vacío.
  */
-export async function ultimasFotosDeViajes(tripIds: string[], n = 3): Promise<Map<string, string[]>> {
+export async function ultimasFotosDeViajes(tripIds: string[], n = 1): Promise<Map<string, string[]>> {
   const salida = new Map<string, string[]>()
   // Solo desarrollo (pruebas y capturas, V113l): `window.__ultimasFotosPrueba = { [idDeRuta]: ['url', …] }` pone las fotos redondas sin servidor.
   const prueba = import.meta.env?.DEV ? (globalThis as { __ultimasFotosPrueba?: Record<string, string[]> }).__ultimasFotosPrueba : undefined

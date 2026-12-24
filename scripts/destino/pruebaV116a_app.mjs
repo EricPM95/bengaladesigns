@@ -54,11 +54,12 @@ try {
     debe(/Tus fotos del viaje saldrán aquí/.test(cuerpo) && !/\+ Añadir fotos/.test(cuerpo), 'antes de empezar: «Tus fotos del viaje saldrán aquí», sin [+ Añadir fotos]')
     await ev("__imp('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrarAlbum(); return true })")
     await app.esp(600)
-    // Tocar el viaje: su página, con los dos bloques y [Abrir el viaje].
+    // Tocar el viaje: su página, con los dos bloques y [Abrir el viaje]. (V118a) Cada bloque sale solo con algo: aquí, con una foto.
+    await ev(`window.__listaDeFotosDePrueba = [{ id: 'f1', tripId: 'v-ahora', dayId: 'v-ahora-d0', dayNumber: 1, stopName: null, storagePath: 'x/1', width: 120, height: 120, bytes: 100, createdAt: '2026-01-01T10:00:00Z', url: ${JSON.stringify(F)}, urlMin: ${JSON.stringify(F)} }]; true`)
     await clic('[data-tarjeta-de-viaje="v-ahora"] [data-viaje-del-perfil]')
     await esperar("Boolean(document.querySelector('[data-bloques-del-viaje]'))", 40, 300)
     await app.esp(1200)
-    debe((await hay('[data-bloques-del-viaje] [data-bloque-album]')) && (await hay('[data-bloques-del-viaje] [data-bloque-mapa]')) && (await hay('[data-abrir-el-viaje]')), 'tocar un viaje: «Álbum», «Tu viaje en el mapa» y [Abrir el viaje]')
+    debe((await hay('[data-bloques-del-viaje] [data-bloque-album]')) && (await hay('[data-bloques-del-viaje] [data-bloque-mapa]')) && (await hay('[data-abrir-el-viaje]')), 'tocar un viaje: «Álbum», «En el mapa» y [Abrir el viaje]')
     const caja = await ev(`(() => { const [a, b] = [...document.querySelector('[data-bloques-del-viaje]').children].map((e) => e.getBoundingClientRect()); return JSON.stringify([Math.round(a.top - b.top), Math.round(a.width), Math.round(b.width), Math.round(b.right), innerWidth]) })()`)
     const [dy, wa, wb, der, ancho] = JSON.parse(caja)
     debe(Math.abs(dy) < 2 && Math.abs(wa - wb) < 3 && der <= ancho, `uno al lado del otro: ${caja}`)
@@ -68,6 +69,7 @@ try {
     debe(await hay('[data-ver="lugar"]'), 'el bloque «Álbum» lleva al álbum')
     await ev("Promise.all([__imp('/src/store/usePerfilUi.ts'), __imp('/src/components/logros/pantallas/useLogrosPantallas.ts')]).then(([p, l]) => { p.usePerfilUi.getState().cerrar(); l.useLogrosPantallas.getState().cerrarTodo(); return true })")
     await app.esp(800)
+    await ev('delete window.__listaDeFotosDePrueba; true')
     // La hoja del destino con 3 viajes (uno en curso y dos por venir).
     await abrirPerfil(P)
     await app.esp(2000)
