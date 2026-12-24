@@ -1,19 +1,22 @@
-import type { Route } from './types'
+import type { Companion, Route } from './types'
 
 /**
- * LA CUENTA DEL VIAJE SEGÚN LAS PERSONAS (Tanda 10N10 §5a). Ya no se elige «cómo llevar las cuentas»: lo decide la app.
- *   · una persona               -> 'solo'    (sin interruptor: «Total del viaje»);
- *   · dos personas o una familia -> 'conjunta' («Mi cuenta | Cuenta conjunta»);
- *   · tres o más que no son familia -> 'grupo'  («Mi cuenta | Cuenta del grupo»).
- * Pura, sin React ni red. Igual que `modo_cuentas_del_viaje` de la base de datos (migración 0067).
+ * LA CUENTA DEL VIAJE (Tanda 10N10 §5a; V120g §3). No se elige «cómo llevar las cuentas»: lo decide lo contestado en «¿Con quién viajas?», no cuántos son.
+ *   · una persona                       -> 'solo'     (sin interruptor: «Total del viaje»);
+ *   · en pareja o en familia            -> 'conjunta' («Mi cuenta | Cuenta conjunta», a medias);
+ *   · con amigos (sean 2 o 30)          -> 'grupo'    («Mi cuenta | Cuenta del grupo»: lo que se paga por otro se le debe entero);
+ *   · sin respuesta (viajes de antes)   -> como antes: dos = conjunta; tres o más = grupo.
+ * Pura, sin React ni red. Igual que `modo_cuentas_del_viaje` de la base de datos (migración 0105).
  */
 export type CuentaDelViaje = 'solo' | 'conjunta' | 'grupo'
 
 export const esFamilia = (route: Pick<Route, 'answers'> | null | undefined): boolean => route?.answers?.companion === 'family'
 
-export function cuentaDelViaje(personas: number, familia: boolean): CuentaDelViaje {
+export function cuentaDelViaje(personas: number, conQuien: Companion | null | undefined): CuentaDelViaje {
   if (personas <= 1) return 'solo'
-  return familia || personas === 2 ? 'conjunta' : 'grupo'
+  if (conQuien === 'couple' || conQuien === 'family') return 'conjunta'
+  if (conQuien === 'group') return 'grupo'
+  return personas === 2 ? 'conjunta' : 'grupo'
 }
 
 /** Lo que se enseña en la pestaña común: «Cuenta conjunta» / «Cuenta del grupo». */

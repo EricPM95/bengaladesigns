@@ -116,6 +116,9 @@ export const lineaDeMiAlojamiento = (a: MiAlojamiento): string => `Te alojas en 
  */
 export const esSoloDe = (entre: readonly string[] | null | undefined, personaId: string | null | undefined): boolean => Boolean(personaId) && Boolean(entre) && entre!.length === 1 && entre![0] === personaId
 
+/** (V120g §3) ¿Lo ha pagado alguien para quien NO es? Entonces no es personal: esa persona le debe su parte a quien pagó (aunque sea para una sola). */
+export const pagadoPorOtro = (entre: readonly string[] | null | undefined, pagan: readonly string[] | null | undefined): boolean => Boolean(entre?.length) && Boolean(pagan?.some((id) => !entre!.includes(id)))
+
 /** Una reserva (entrada, excursión…) de `pagaId`: ¿es personal? Sin «¿Para quién es?» también (las de antes de compartir el viaje son «solo para mí»). */
 export const reservaEsPersonal = (paraQuien: readonly string[] | null | undefined, pagaId: string | null | undefined): boolean => !paraQuien || paraQuien.length === 0 || esSoloDe(paraQuien, pagaId)
 

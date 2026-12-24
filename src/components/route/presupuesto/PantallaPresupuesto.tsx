@@ -9,7 +9,6 @@ import { usePresupuesto } from '../../../lib/usePresupuesto'
 import { importeDeTexto, formatoImporte, leerImporte, monedaConNombre, nombreDeMoneda, precioGuardado, convertir, sumar, type Importe } from '../../../lib/dinero'
 import { lineaCuenta, type AbrirLinea, type BloqueId, type BloquePresupuesto, type LineaPresupuesto } from '../../../lib/presupuesto'
 import { monedaDelViajero, useMonedas } from '../../../lib/useMoneda'
-import type { NombreIcono } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
 import type { Route } from '../../../lib/types'
 import { AddReservationSheet, type ReservationTarget } from '../reservas/AddReservationSheet'
@@ -25,9 +24,10 @@ import { HojaMonedaViajero } from '../../moneda/HojaMonedaViajero'
 import { MONEDA_BASE, useMonedaViajero } from '../../../lib/moneda'
 import { PantallaCuentas, TarjetaCuentas } from './PantallaCuentas'
 import type { CuentaComun } from './BloqueDinero'
-import { cuentaDelViaje, esFamilia, nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
+import { cuentaDelViaje, nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
+import { esNino } from '../../../lib/quienVa'
+import { CATEGORIA, ESTILO_DE_GASTO, IconoDeGasto, TituloDeGasto, type CategoriaDeGasto } from './TarjetaDeGasto'
 import { bloquesDeLoMio, partesDeUnaPersona, type ParteDeUnGasto } from '../../../lib/miCuenta'
-import { textoDeQuienPago } from '../../../lib/gastosCompartidos'
 import { rangoDePastilla } from '../../logros/momentos/hoja/textosHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { useGastosCompartidos } from '../../../store/useGastosCompartidos'
@@ -37,26 +37,18 @@ import type { GastoCompartido } from '../../../lib/gastosCompartidos'
 const HojaReservaExtra = lazy(() => import('../reservas/HojaReservaExtra'))
 
 /** El color y el icono de cada bloque (la barra de la tarjeta oscura, el cuadradito de cada bloque y los puntos de debajo). */
-const ESTILO: Record<BloqueId, { color: string; fondo: string; tinta: string; icono: NombreIcono }> = {
-  transporte: { color: 'oklch(0.72 0.12 75)', fondo: 'oklch(0.72 0.12 75 / .16)', tinta: 'oklch(0.5 0.11 70)', icono: 'avion' },
-  ruta: { color: 'rgb(var(--accent))', fondo: 'rgb(var(--accent) / .12)', tinta: 'rgb(var(--accent-hover))', icono: 'ruta' },
-  util: { color: 'oklch(0.66 0.1 160)', fondo: 'oklch(0.6 0.1 160 / .14)', tinta: 'oklch(0.42 0.1 160)', icono: 'maleta' },
-  extras: { color: 'oklch(0.65 0.1 220)', fondo: 'oklch(0.55 0.1 220 / .14)', tinta: 'oklch(0.45 0.1 220)', icono: 'presupuesto' },
-}
-/** (V116b) El alojamiento, con su tarjeta aparte (como en el diseño). */
-const ALOJAMIENTO: { color: string; fondo: string; tinta: string; icono: NombreIcono } = { color: 'oklch(0.55 0.08 265)', fondo: 'oklch(0.55 0.08 265 / .13)', tinta: 'oklch(0.45 0.09 265)', icono: 'cama' }
 const caja = { border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 1px 2px rgba(28,34,48,.05),0 12px 30px -22px rgba(28,34,48,.35)' }
 
-/** Una línea de un bloque (V116b, Design «Presupuesto» B y C): nombre; a la derecha «tu parte», «pagó X» o «solo tuyo» y el importe; en otra moneda, «800 MXN» con «≈ 41 €» (o «Sin cambio para MXN»). */
-function Linea({ linea, moneda, nota, parte, onClick }: { linea: LineaPresupuesto; moneda: string; nota?: string; /** Mi parte de algo común (en vez del precio entero). */ parte?: Importe; onClick?: () => void }) {
+/** Una línea del presupuesto (V120g §1): «Categoría · Concepto» y el importe. En «Mi cuenta», además, «tu parte» o «solo tuyo»; en otra moneda, «≈ 41 €» con «800 MXN» (o «Sin cambio a tu moneda»). */
+function Linea({ linea, categoria, titulo, moneda, nota, parte, onClick }: { linea: LineaPresupuesto; categoria: CategoriaDeGasto; titulo: string; moneda: string; nota?: string; /** Mi parte de algo común (en vez del precio entero). */ parte?: Importe; onClick?: () => void }) {
   const otraMoneda = !parte && linea.precio.currency !== moneda
   const contenido = (
     <>
+      <IconoDeGasto categoria={categoria} />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className="text-[13.5px] font-medium leading-[1.25]">{linea.nombre}</span>
-        {linea.sub && <span className="text-[11px] text-text/55">{linea.sub}</span>}
+        <TituloDeGasto categoria={categoria} nombre={titulo} />
       </span>
-      {nota && <span data-linea-nota className="flex-none text-[13px] text-text/60">{nota}</span>}
+      {nota && <span data-linea-nota className="flex-none text-[12px] text-text/55">{nota}</span>}
       <span className="flex flex-none flex-col items-end gap-px">
         <span style={{ font: "600 13px 'Geist Mono',monospace" }}>{parte ? formatoImporte(parte) : linea.enMonedaViajero && linea.precio.currency !== moneda ? `≈ ${formatoImporte(linea.enMonedaViajero)}` : formatoImporte(linea.precio)}</span>
         {otraMoneda && (
@@ -67,29 +59,13 @@ function Linea({ linea, moneda, nota, parte, onClick }: { linea: LineaPresupuest
       </span>
     </>
   )
-  const clase = 'flex min-h-[40px] w-full items-center gap-2 pt-1.5 text-left text-text'
-  const raya = { borderTop: '1px solid rgba(181,138,46,.25)' }
+  const clase = 'flex min-h-[52px] w-full flex-none items-center gap-2.5 px-3 py-2.5 text-left text-text'
   return onClick ? (
-    <button type="button" onClick={onClick} className={clase} style={raya} data-linea-presupuesto={linea.nombre}>
+    <button type="button" onClick={onClick} className={clase} style={ESTILO_DE_GASTO} data-linea-presupuesto={linea.nombre}>
       {contenido}
     </button>
   ) : (
-    <div className={clase} style={raya} data-linea-presupuesto={linea.nombre}>{contenido}</div>
-  )
-}
-
-function CabeceraBloque({ id, titulo, suma }: { id: BloqueId | 'alojamiento'; titulo: string; suma: string | null }) {
-  const estilo = id === 'alojamiento' ? ALOJAMIENTO : ESTILO[id]
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px]" style={{ background: estilo.fondo, color: estilo.tinta }}>
-        <Icono nombre={estilo.icono} size={16} />
-      </span>
-      <span className="flex-1" style={{ font: "400 21px/1 'Instrument Serif',serif" }}>
-        {titulo}
-      </span>
-      {suma && <span style={{ font: "600 13px 'Geist Mono',monospace" }}>{suma}</span>}
-    </div>
+    <div className={clase} style={ESTILO_DE_GASTO} data-linea-presupuesto={linea.nombre}>{contenido}</div>
   )
 }
 
@@ -108,13 +84,13 @@ function Extras({ bloque, moneda, route }: { bloque: BloquePresupuesto | null; m
   // (Tanda 10N8 §0b-5; `Cuentas Modo` 01) Viajando solo: el bloque termina en «Añadir gasto» (punteado), que abre el formulario.
   const [formAbierto, setFormAbierto] = useState(false)
   return (
-    <div className="flex flex-none flex-col gap-2.5 rounded-[22px] bg-[#FFFDF8] p-3.5" style={caja} data-blk="extras">
-      <CabeceraBloque id="extras" titulo="Extras" suma={bloque ? formatoImporte(bloque.suma) : null} />
+    <div className="flex flex-none flex-col gap-2" data-blk="extras">
       {lineas.map((linea) => {
         const extra = (route.gastosExtras ?? []).find((candidato) => `extra-${candidato.id}` === linea.id)
         return (
-          <div key={linea.id} className="flex min-h-[44px] items-center gap-2.5 rounded-[14px] bg-[#F8F3EA] py-1 pl-3 pr-1">
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{linea.nombre}</span>
+          <div key={linea.id} data-linea-presupuesto={linea.nombre} className="flex min-h-[52px] items-center gap-2.5 py-2 pl-3 pr-1" style={ESTILO_DE_GASTO}>
+            <IconoDeGasto categoria="extras" />
+            <span className="min-w-0 flex-1"><TituloDeGasto categoria="extras" nombre={linea.nombre} /></span>
             <span className="flex flex-none flex-col items-end gap-px">
               <span style={{ font: "600 13px 'Geist Mono',monospace" }}>{linea.enMonedaViajero && linea.precio.currency !== moneda ? `≈ ${formatoImporte(linea.enMonedaViajero)}` : formatoImporte(linea.precio)}</span>
               {linea.precio.currency !== moneda && (
@@ -135,7 +111,7 @@ function Extras({ bloque, moneda, route }: { bloque: BloquePresupuesto | null; m
           Añadir gasto
         </button>
       )}
-      {formAbierto && <><div className="grid gap-1.5" style={{ gridTemplateColumns: 'minmax(0,1fr) 84px auto' }}>
+      {formAbierto && <div className="flex flex-col gap-2.5 p-3.5" style={ESTILO_DE_GASTO}><div className="grid gap-1.5" style={{ gridTemplateColumns: 'minmax(0,1fr) 84px auto' }}>
         <input value={nombre} onChange={(event) => setNombre(event.target.value)} maxLength={60} placeholder="Cena el primer día" aria-label="Nombre del gasto" className="h-11 min-w-0 rounded-xl border border-text/[.12] bg-[#F5EFE4] px-3 text-[14px] outline-none" />
         <input value={importe} onChange={(event) => setImporte(event.target.value)} inputMode="decimal" placeholder="38" aria-label="Importe" className="h-11 min-w-0 rounded-xl border border-text/[.12] bg-[#F5EFE4] px-3 text-[14px] outline-none" style={{ fontFamily: "'Geist Mono',monospace" }} />
         <button
@@ -163,7 +139,7 @@ function Extras({ bloque, moneda, route }: { bloque: BloquePresupuesto | null; m
             </option>
           ))}
         </select>
-      </label></>}
+      </label></div>}
     </div>
   )
 }
@@ -233,7 +209,7 @@ export function PantallaPresupuesto() {
 
   const moneda = monedaDelViajero(route)
   // (10N10 §5a) La cuenta la decide la app según las personas: sola / conjunta / del grupo.
-  const tipoCuenta = gv.compartido ? cuentaDelViaje(gv.personas.length, esFamilia(route)) : 'solo'
+  const tipoCuenta = gv.compartido ? cuentaDelViaje(gv.personas.length, route.answers?.companion) : 'solo'
   const conInterruptor = tipoCuenta !== 'solo'
   const cuentaComun: CuentaComun = tipoCuenta === 'grupo' ? 'grupo' : 'conjunta'
   const nombreComun = nombreDeLaCuentaComun(tipoCuenta === 'grupo' ? 'grupo' : 'conjunta')
@@ -280,20 +256,24 @@ export function PantallaPresupuesto() {
   // Las tarjetas de categoría, la barra y la leyenda. «Transporte» y «Alojamiento», cada uno la suya.
   const esAloj = (l: LineaPresupuesto) => l.id.startsWith('aloj-') || l.id === 'mi-aloj'
   const tarjetas: { id: BloqueId | 'alojamiento'; titulo: string; lineas: LineaPresupuesto[]; suma: Importe; color: string }[] = bloquesDeAhora.flatMap((b) => {
-    const una = (id: BloqueId | 'alojamiento', titulo: string, lineas: LineaPresupuesto[]) => (lineas.length > 0 ? [{ id, titulo, lineas, suma: sumaEnPantalla(lineas), color: id === 'alojamiento' ? ALOJAMIENTO.color : ESTILO[id].color }] : [])
+    const una = (id: BloqueId | 'alojamiento', titulo: string, lineas: LineaPresupuesto[]) => (lineas.length > 0 ? [{ id, titulo, lineas, suma: sumaEnPantalla(lineas), color: CATEGORIA[id].color }] : [])
     if (b.id !== 'transporte') return una(b.id, b.titulo, b.lineas)
     return [...una('transporte', 'Transporte', b.lineas.filter((l) => !esAloj(l))), ...una('alojamiento', 'Alojamiento', b.lineas.filter(esAloj))]
   })
   const segmentos = tarjetas.map((t) => ({ ...t, titulo: t.titulo.split(' y ')[0] }))
   const hayGastos = segmentos.length > 0
-  const notaDe = (l: LineaPresupuesto): string | undefined => {
-    if (!conInterruptor) return undefined
-    if (enMia) return misPartes.has(l.id) ? 'tu parte' : 'solo tuyo'
-    const pagan = l.compartido?.pagadoPor.length ? l.compartido.pagadoPor : (aportacionDe(l)?.pagan ?? [])
-    return pagan.length > 0 ? textoDeQuienPago(pagan.map((id) => cuentas.nombreDe(id))).replace(/^Pagó/, 'pagó') : undefined
+  // (V120g §1) Sin «pagó X»: quién pagó y quién debe va en «¿Quién debe a quién?». Solo «Mi cuenta» dice qué es mi parte y qué es solo mío.
+  const notaDe = (l: LineaPresupuesto): string | undefined => (enMia ? (misPartes.has(l.id) ? 'tu parte' : 'solo tuyo') : undefined)
+  // Si dos líneas se leerían igual (dos coches de la misma compañía), se distinguen por quién la pagó (Design «Coche compartido»).
+  const repetidos = new Set(tarjetas.flatMap((t) => t.lineas.map((l) => `${t.id}|${l.nombre}`)).filter((k, i, todas) => todas.indexOf(k) !== i))
+  const tituloDe = (l: LineaPresupuesto, categoria: CategoriaDeGasto): string => {
+    const quien = repetidos.has(`${categoria}|${l.nombre}`) ? aportacionDe(l)?.pagan[0] : undefined
+    return quien ? `${l.nombre} · ${cuentas.nombreDe(quien)}` : l.nombre
   }
   const rango = route.answers?.dateRange
-  const juntoAlTotal = !conInterruptor ? '' : enMia ? [route.destination, rango?.start && rango?.end ? rangoDePastilla(rango.start, rango.end) : ''].filter(Boolean).join(' · ') : `${gv.personas.length} personas`
+  // (V120g §2) Con niños, lo común se reparte entre los adultos (Design «Gente sin la app»).
+  const adultos = gv.personas.filter((p) => !esNino(p)).length
+  const juntoAlTotal = !conInterruptor ? '' : enMia ? [route.destination, rango?.start && rango?.end ? rangoDePastilla(rango.start, rango.end) : ''].filter(Boolean).join(' · ') : adultos > 0 && adultos < gv.personas.length ? `${adultos} ${adultos === 1 ? 'adulto' : 'adultos'}` : `${gv.personas.length} personas`
 
   // La hoja que se abre al tocar una línea: la de siempre de cada cosa.
   const lineaDe = (id: string) => [...presupuesto.bloques, ...bloquesMios].flatMap((bloque) => bloque.lineas).find((linea) => linea.id === id)
@@ -408,7 +388,10 @@ export function PantallaPresupuesto() {
           {/* (Tanda 10N6 §1j) Sin gastos: el MISMO bloque «Ruta» de siempre, vacío (sin importe) y con su línea. Debajo, «Extras». */}
           {segmentos.length === 0 && (
             <div className="flex flex-none flex-col gap-2.5 rounded-[22px] bg-[#FFFDF8] p-3.5" style={caja} data-blk="ruta" data-bloque-vacio>
-              <CabeceraBloque id="ruta" titulo="Ruta" suma={null} />
+              <span className="flex items-center gap-2.5">
+                <IconoDeGasto categoria="ruta" />
+                <span style={{ font: "400 21px/1 'Instrument Serif',serif" }}>Ruta</span>
+              </span>
               <span data-linea-vacia className="px-1 pb-1.5 pt-1 text-[14px] leading-[1.45] text-text/[.58]">
                 Aquí se irán añadiendo todos los gastos de tu ruta.
               </span>
@@ -416,18 +399,16 @@ export function PantallaPresupuesto() {
           )}
 
           {tarjetas.filter((t) => t.id !== 'extras').map((t) => (
-            <div key={t.id} className="flex flex-none flex-col gap-2 rounded-[22px] bg-[#FFFDF8] p-3.5" style={caja} data-blk={t.id}>
-              <CabeceraBloque id={t.id} titulo={t.titulo} suma={formatoImporte(t.suma)} />
+            <div key={t.id} className="flex flex-none flex-col gap-2" data-blk={t.id}>
               {t.lineas.map((linea) => {
                 const p = enMia ? parteDe.get(linea.id) : undefined
-                return <Linea key={linea.id} linea={linea} moneda={moneda} nota={notaDe(linea)} parte={enMia ? misPartes.get(linea.id) : undefined} onClick={p ? () => abrirDeParte(p) : linea.abrir.tipo === 'extra' || gv.esInvitado ? undefined : () => setHoja(linea.abrir)} />
+                return <Linea key={linea.id} linea={linea} categoria={t.id} titulo={tituloDe(linea, t.id)} moneda={moneda} nota={notaDe(linea)} parte={enMia ? misPartes.get(linea.id) : undefined} onClick={p ? () => abrirDeParte(p) : linea.abrir.tipo === 'extra' || gv.esInvitado ? undefined : () => setHoja(linea.abrir)} />
               })}
             </div>
           ))}
 
           {gv.compartido ? (
             <ExtrasCompartidos
-              cabecera={<CabeceraBloque id="extras" titulo="Extras" suma={extrasVisibles ? formatoImporte(extrasVisibles.suma) : null} />}
               partes={enMia ? misPartes : undefined}
               bloque={extrasVisibles}
               gv={gv}

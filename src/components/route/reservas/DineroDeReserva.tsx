@@ -5,7 +5,7 @@ import { usePrecioEditable } from '../../../lib/useMoneda'
 import type { Importe } from '../../../lib/dinero'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { cuentaDelViaje, esFamilia } from '../../../lib/cuentaDelViaje'
+import { cuentaDelViaje } from '../../../lib/cuentaDelViaje'
 import { BloqueDinero, type CuentaComun, type TipoDeHoja } from '../presupuesto/BloqueDinero'
 import { esNino, type CosaReservada } from '../../../lib/quienVa'
 
@@ -23,7 +23,7 @@ export function useDineroDeReserva(inicial: { para?: readonly string[] | null; p
   const ninos = new Set(personas.filter((p) => p.nino).map((p) => p.id))
   const adultos = g.gente.filter((p) => !ninos.has(p.id)).map((p) => p.id)
   const route = useRouteStore((s) => s.route)
-  const laCuenta = cuentaDelViaje(g.gente.length, esFamilia(route))
+  const laCuenta = cuentaDelViaje(g.gente.length, route?.answers?.companion)
   const solo = laCuenta === 'solo'
   const yoId = g.yoId
   const [para, setPara] = useState<string[]>(() => (inicial.para && inicial.para.length > 0 ? [...inicial.para] : inicial.marcarTodos !== false ? g.gente.map((p) => p.id) : yoId ? [yoId] : []))

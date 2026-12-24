@@ -53,7 +53,7 @@ import { buildActivitySearchUrl } from '../../../lib/affiliateLinks'
 import { enlaceDeCompraDeEntrada } from '../../../lib/entradaEnlace'
 import { diaDeLaReservaEnPalabras, horaCorta } from '../../../lib/reservasGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
-import { cuentaDelViaje, esFamilia } from '../../../lib/cuentaDelViaje'
+import { cuentaDelViaje } from '../../../lib/cuentaDelViaje'
 import { AyudaQuienVa, BloqueDinero, textoDelBoton, preguntaParaQuien } from '../presupuesto/BloqueDinero'
 import { esNino } from '../../../lib/quienVa'
 import { anadirComoPrimeraParada, esReservaLibre, type SugerenciaDeEntrada } from '../../../lib/otraReserva'
@@ -1191,7 +1191,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     <div className="flex gap-2">
                       {([
                         { id: 'mia', etiqueta: 'Mi cuenta', activa: marcados.length <= 1 },
-                        { id: 'comun', etiqueta: cuentaDelViaje(personasDelViaje.length, esFamilia(route)) === 'grupo' ? 'Cuenta del grupo' : 'Cuenta conjunta', activa: marcados.length > 1 },
+                        { id: 'comun', etiqueta: cuentaDelViaje(personasDelViaje.length, route.answers?.companion) === 'grupo' ? 'Cuenta del grupo' : 'Cuenta conjunta', activa: marcados.length > 1 },
                       ] as const).map((o) => (
                         <button
                           key={o.id}
@@ -1232,7 +1232,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     precio={precio}
                     pagadoPor={pagan}
                     onPagadoPor={alternarPagado}
-                    cuenta={cuentaDelViaje(personasDelViaje.length, esFamilia(route)) === 'grupo' ? 'grupo' : 'conjunta'}
+                    cuenta={cuentaDelViaje(personasDelViaje.length, route.answers?.companion) === 'grupo' ? 'grupo' : 'conjunta'}
                     permiso={permisos.rol}
                     nombreAdmin={grupo.nombreAdmin}
                   />

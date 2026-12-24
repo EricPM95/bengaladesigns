@@ -3,6 +3,8 @@ import { nombreVisible } from '../../../lib/nombrePersona'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
 import { createPortal } from 'react-dom'
 import { formatoImporte } from '../../../lib/dinero'
+import { nombresEnFrase } from '../../../lib/gastosCompartidos'
+import { esNino } from '../../../lib/quienVa'
 import { deCentimos } from '../../../lib/cuentasGrupo'
 import { useCuentasDelGrupo } from '../../../hooks/useCuentasDelGrupo'
 import { useGastosDelViaje } from '../../../hooks/useGastosDelViaje'
@@ -28,7 +30,9 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
   const yo = c.cuentas.personas.find((p) => p.id === gv.yoId)
   const saldo = paz ? 0 : (yo?.saldo ?? 0)
   const mios = c.cuentas.pendientes.filter((x) => x.deudorId === gv.yoId)
-  const texto = paz ? 'Estáis en paz' : saldo > 0 ? `Te deben ${c.texto(saldo)}` : saldo < 0 ? `Debes ${c.texto(-saldo)}${mios.length === 1 ? ` a ${c.nombreDe(mios[0].acreedorId)}` : ''}` : 'Estás en paz'
+  // (V120g §1) Quién me debe, por su nombre: «ALI te debe 102,50 €», «ALI y PEPE te deben 70 € cada uno». Si no deben todos lo mismo, el total (dentro está la lista).
+  const aMi = c.cuentas.pendientes.filter((x) => x.acreedorId === gv.yoId)
+  const texto = paz ? 'Estáis en paz' : saldo > 0 ? fraseDeLoQueMeDeben(aMi.map((x) => ({ nombre: c.nombreDe(x.deudorId), centimos: x.centimos })), saldo, c.texto) : saldo < 0 ? `Debes ${c.texto(-saldo)}${mios.length === 1 ? ` a ${c.nombreDe(mios[0].acreedorId)}` : ''}` : 'Estás en paz'
   const tono = saldo < 0 ? { fondo: 'oklch(0.95 0.03 15)', color: 'oklch(0.47 0.17 15)' } : { fondo: 'oklch(0.95 0.035 150)', color: 'oklch(0.42 0.1 150)' }
   return (
     <button
@@ -44,7 +48,7 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[11.5px] font-semibold text-text/50">¿Quién debe a quién?</span>
-        <span data-cuentas-resumen className="truncate text-[15.5px] font-bold leading-[1.2]" style={{ color: tono.color }}>
+        <span data-cuentas-resumen className="text-[15.5px] font-bold leading-[1.2]" style={{ color: tono.color }}>
           {texto}
         </span>
       </span>
@@ -53,6 +57,14 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
       </span>
     </button>
   )
+}
+
+/** «ALI te debe 70 €» · «ALI y PEPE te deben 70 € cada uno» · con importes distintos, «Te deben 120 €». */
+export function fraseDeLoQueMeDeben(deudas: readonly { nombre: string; centimos: number }[], saldo: number, texto: (centimos: number) => string): string {
+  if (deudas.length === 1) return `${deudas[0].nombre} te debe ${texto(deudas[0].centimos)}`
+  // (Los céntimos que sobran al repartir no cuentan como «distinto».)
+  if (deudas.length > 1 && deudas.every((d) => Math.abs(d.centimos - deudas[0].centimos) <= 1)) return `${nombresEnFrase(deudas.map((d) => d.nombre))} te deben ${texto(deudas[0].centimos)} cada uno`
+  return `Te deben ${texto(saldo)}`
 }
 
 const dinero = (centimos: number, texto: (centimos: number) => string) => texto(centimos)
@@ -85,6 +97,8 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
   const cambiandoLinea = entranSolas.find((a) => a.clave === cambiando) ?? null
   const puede = (deudorId: string, acreedorId: string) => c.puedeMarcarPagos && (gv.yoId === deudorId || gv.yoId === acreedorId || gv.puedeDecidir)
   const quienes = cuentas.personas.length
+  // (V120g §2) Con niños en el viaje, el reparto es entre adultos.
+  const cadaQuien = gv.personas.some(esNino) ? 'cada adulto' : 'cada uno'
 
   const marcar = async (deudorId: string, acreedorId: string, centimos: number) => {
     setEnCurso(`${deudorId}>${acreedorId}`)
@@ -128,7 +142,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
               </span>
               {cuentas.porPersona !== null && (
                 <span className="flex flex-col items-end gap-1.5 pl-4" style={{ borderLeft: '1px solid rgba(233,199,122,.35)' }}>
-                  <span className="text-[#FFFDF8]/60" style={ojo}>A cada uno</span>
+                  <span className="text-[#FFFDF8]/60" style={ojo}>A {cadaQuien}</span>
                   <span style={{ font: "400 30px/1 'Instrument Serif',serif", color: '#E9C77A' }}>{dinero(cuentas.porPersona, c.texto)}</span>
                 </span>
               )}
@@ -143,7 +157,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
               <span style={{ font: "400 28px/1 'Instrument Serif',serif" }}>Estáis en paz</span>
               <span data-cuentas-total className="text-[12.5px] text-text/65">
                 Total del grupo {dinero(cuentas.total, c.texto)}
-                {cuentas.porPersona !== null ? ` · ${dinero(cuentas.porPersona, c.texto)} cada uno` : ''}
+                {cuentas.porPersona !== null ? ` · ${dinero(cuentas.porPersona, c.texto)} ${cadaQuien}` : ''}
               </span>
             </div>
           )}

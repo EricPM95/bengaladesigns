@@ -10,6 +10,7 @@ import { usePrecioEditable } from '../../../lib/useMoneda'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
+import { esNino } from '../../../lib/quienVa'
 
 const CAMPO = 'h-[52px] min-w-0 rounded-[16px] border border-text/[.12] bg-white px-4 text-[15px] outline-none focus:border-text/40'
 
@@ -47,7 +48,8 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
   // Quien añade el gasto, el primero de la lista (y ya marcado en «¿Quién lo ha pagado?»).
   const personasConYoPrimero = [...gv.personas].sort((a, b) => Number(b.id === gv.yoId) - Number(a.id === gv.yoId))
   const lista = [...personasConYoPrimero, ...idsDeSalidas.map((id) => ({ id, nombre: exMiembros.find((e) => e.id === id)?.nombre ?? null, foto: null, esAdmin: false }))]
-  const personas = lista.map((p) => ({ id: p.id, nombre: nombreDe(p) }))
+  // (V120g §2) Los niños salen con su etiqueta: van en el gasto, pero no pagan ni cuentan al repartir.
+  const personas = lista.map((p) => ({ id: p.id, nombre: nombreDe(p), nino: esNino(p as { edad?: number | null }) }))
   const [pagadoPor, setPagadoPor] = useState<string[]>(editar && editar.pagadoPor.length > 0 ? editar.pagadoPor : gv.yoId ? [gv.yoId] : [])
   // «Solo para algunos» (cuenta del grupo): abierto si el gasto ya era entre unos pocos.
   const eraParaAlgunos = Boolean(editar && editar.entre.length > 0 && editar.entre.length < todosIds.length)

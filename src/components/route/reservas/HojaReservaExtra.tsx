@@ -12,7 +12,7 @@ import { useDineroDeReserva } from './DineroDeReserva'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { HojaAbajo } from './HojaAbajo'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
-import { cuentaDelViaje, esFamilia } from '../../../lib/cuentaDelViaje'
+import { cuentaDelViaje } from '../../../lib/cuentaDelViaje'
 import { dateOfDay } from '../../../lib/bookings'
 import { borradorDeLoLeido, type LeidoExtra } from '../../../lib/borradorDeLoLeido'
 import { useBilleteStore } from '../../../store/useBilleteStore'
@@ -124,7 +124,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
 
   const compania = tipo === 'ferry' ? 'Naviera' : 'Compañía'
   const alternar = (lista: string[], id: string, minimo = 0) => (lista.includes(id) ? (lista.length > minimo ? lista.filter((x) => x !== id) : lista) : [...lista, id])
-  const cuenta = cuentaDelViaje(dinero.gente.length, esFamilia(route)) === 'grupo' ? 'grupo' : 'conjunta'
+  const cuenta = cuentaDelViaje(dinero.gente.length, route?.answers?.companion) === 'grupo' ? 'grupo' : 'conjunta'
   const marcados = dinero.paraIds
   const nombreDeLaCuentaComun = cuenta === 'grupo' ? 'Cuenta del grupo' : 'Cuenta conjunta'
 

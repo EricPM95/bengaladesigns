@@ -130,7 +130,7 @@ console.log('1c. El modo por defecto y cuando entra alguien (la API de M1)')
   debe(resolverModo(r('group'), 4).modo === 'cada_uno' && !resolverModo(r('group'), 4).pendiente, '1c', 'amigos: cada uno lo suyo por defecto')
   // (10N10 §5a) Ya no se pregunta ni se elige a mano: dos personas o familia = conjunta; tres o más que no son familia = del grupo.
   debe(resolverModo(r('solo'), 2).modo === 'conjunta' && !resolverModo(r('solo'), 2).pendiente, '5a', 'un viaje solo al que se une alguien: cuenta conjunta (dos personas), sin preguntar')
-  debe(resolverModo(r('couple'), 3).modo === 'cada_uno' && !resolverModo(r('couple'), 3).pendiente, '5a', 'una pareja con un tercero: cuenta del grupo, sin preguntar')
+  debe(resolverModo(r('couple'), 3).modo === 'conjunta' && !resolverModo(r('couple'), 3).pendiente, '5a', '(V120g §3) en pareja: conjunta aunque haya un tercero, sin preguntar')
   debe(resolverModo(r('family'), 6).modo === 'conjunta', '5a', 'una familia, sean las que sean: conjunta')
 }
 

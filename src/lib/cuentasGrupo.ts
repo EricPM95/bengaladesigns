@@ -5,7 +5,7 @@ import { sumaAlGrupo } from './gastosCompartidos'
 import type { Reservation } from './bookings'
 import type { Presupuesto } from './presupuesto'
 import { lineaCuenta } from './presupuesto'
-import { entreDeLoDelAdmin, esSoloDe, reservaEsPersonal, reservaEsPersonalSegunModo, type ModoDeLasCuentas } from './loSuyo'
+import { entreDeLoDelAdmin, esSoloDe, pagadoPorOtro, reservaEsPersonal, reservaEsPersonalSegunModo, type ModoDeLasCuentas } from './loSuyo'
 
 /**
  * LAS CUENTAS DEL GRUPO, QUIÉN LE DEBE A QUIÉN (Tanda 10N2; diseño `Piezas/Cuentas Grupo`). Funciones puras, sin React ni red. Todo en CÉNTIMOS enteros (nunca decimales de coma flotante), en la moneda del viajero.
@@ -207,11 +207,12 @@ export function aportacionesDelViaje(entrada: { gastos: GastoCompartido[]; reser
       // (Tanda 10N5 §6c) Quien ha puesto SU vuelo o SU alojamiento sale del reparto del administrador (lo suyo es suyo y no se reparte); si no queda nadie, es del administrador.
       const entre = entreDeLoDelAdmin({ tipo: l.tipo, clave: l.clave, entreDe: entrada.entreDe, todos: entrada.porDefecto ?? entrada.todos, adminId: entrada.adminId, conVueloPropio: entrada.conVueloPropio, conAlojamientoPropio: entrada.conAlojamientoPropio })
       // (Tanda 10N6 §1k) Lo que es solo para quien lo paga es personal: no es del grupo ni cuenta en las cuentas.
-      if (esSoloDe(entre, entrada.adminId)) continue
-      salida.push({ id: `${l.tipo}-${l.clave}`, clave: l.clave, nombre: l.nombre, origen: l.tipo, centimos: c, pagan: entrada.pagadoPorDe?.[l.clave]?.length ? entrada.pagadoPorDe[l.clave] : [entrada.adminId], entre })
+      const pagan = entrada.pagadoPorDe?.[l.clave]?.length ? entrada.pagadoPorDe[l.clave] : [entrada.adminId]
+      if (esSoloDe(entre, entrada.adminId) && !pagadoPorOtro(entre, pagan)) continue
+      salida.push({ id: `${l.tipo}-${l.clave}`, clave: l.clave, nombre: l.nombre, origen: l.tipo, centimos: c, pagan, entre })
     }
     for (const r of entrada.reservas) {
-      if (reservaEsPersonalSegunModo(entrada.modo, r.paraQuien, entrada.adminId)) continue
+      if (reservaEsPersonalSegunModo(entrada.modo, r.paraQuien, entrada.adminId) && !pagadoPorOtro(r.paraQuien, pagadoDe(r))) continue
       const c = aMoneda(leerImporte(r.precio))
       if (c === null || c <= 0) continue
       salida.push({ id: `reserva-${r.id}`, nombre: r.name, origen: 'reserva', centimos: c, pagan: pagadoDe(r) ?? [entrada.adminId], entre: r.paraQuien && r.paraQuien.length > 0 ? r.paraQuien : (entrada.porDefecto ?? entrada.todos) })
@@ -220,7 +221,7 @@ export function aportacionesDelViaje(entrada: { gastos: GastoCompartido[]; reser
   // (Tanda 10N5 §6c) Las entradas que ha reservado cualquier invitado para varias personas: las pagó quien reservó y se reparten entre su «¿Para quién es?». Las que son solo para él no cuentan.
   for (const grupo of entrada.entradasDeInvitados ?? []) {
     for (const r of grupo.reservas) {
-      if (r.kind !== 'entrada' || reservaEsPersonal(r.paraQuien, grupo.userId)) continue
+      if (r.kind !== 'entrada' || (reservaEsPersonal(r.paraQuien, grupo.userId) && !pagadoPorOtro(r.paraQuien, pagadoDe(r)))) continue
       const c = aMoneda(leerImporte(r.precio))
       if (c === null || c <= 0 || salida.some((a) => a.id === `reserva-${r.id}`)) continue
       salida.push({ id: `reserva-${r.id}`, nombre: r.name, origen: 'reserva', centimos: c, pagan: pagadoDe(r) ?? [grupo.userId], entre: r.paraQuien })

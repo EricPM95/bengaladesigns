@@ -13,7 +13,7 @@ import { vistaDeGasto, type GastoCompartido, type VistaDeGasto } from './gastosC
 import { tripModes } from './arrivalReturn'
 import { claveDeCoche } from './reservaEnGrupo'
 import { claveDeSeguro, esYaTengo, segurosDeLaRuta } from './seguros'
-import { entreDeLoDelAdmin, esSoloDe, reservaEsPersonalSegunModo, type LoSuyoDeCadaUno, type ModoDeLasCuentas } from './loSuyo'
+import { entreDeLoDelAdmin, esSoloDe, pagadoPorOtro, reservaEsPersonalSegunModo, type LoSuyoDeCadaUno, type ModoDeLasCuentas } from './loSuyo'
 
 /**
  * El presupuesto del viaje (Tanda 6z2): UN solo cálculo, puro, con lo que el viajero ha puesto con su precio. Nunca un número inventado: lo que no tiene precio no sale (no es un gasto de 0)
@@ -131,13 +131,23 @@ const TITULOS: Record<BloqueId, string> = { transporte: 'Transporte y alojamient
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 /** (10S5) La línea del billete de ida y vuelta: «Vuelo a Roma», «Tren a Roma», «Autobús a Roma», «Barco a Roma» (es el billete entero, ida y vuelta). En coche no hay billete: «Ida a Roma» como siempre. */
 const NOMBRE_DEL_BILLETE: Record<string, string> = { avion: 'Vuelo', tren: 'Tren', bus: 'Autobús', ferry: 'Barco' }
-function nombreDelBillete(route: Route): string {
+function nombreDelBillete(route: Route, tramo: 'arrival' | 'departure' = 'arrival'): string {
+  const siNo = tramo === 'arrival' ? 'Ida' : 'Vuelta'
   try {
-    return NOMBRE_DEL_BILLETE[tripModes(route).arrival] ?? 'Ida'
+    return NOMBRE_DEL_BILLETE[tripModes(route)[tramo]] ?? siNo
   } catch {
-    return 'Ida'
+    return siNo
   }
 }
+
+/** Quién pagó una reserva, si su hoja lo apuntó. */
+const pagadoresDe = (r: Reservation): string[] | null => {
+  const p = (r as { pagadoPor?: unknown }).pagadoPor
+  return Array.isArray(p) && p.length > 0 ? p.filter((x): x is string => typeof x === 'string') : null
+}
+
+/** (V120g §1) El billete, de dónde a dónde: «Vuelo Barcelona – Roma». Sin origen (o el mismo sitio), como antes. */
+const trayecto = (nombre: string, de: string | null | undefined, a: string | null | undefined, siNo: string): string => (de?.trim() && a?.trim() && de.trim() !== a.trim() ? `${nombre} ${de.trim()} – ${a.trim()}` : siNo)
 
 /** (10S5) «Miércoles 11»: las fechas van enteras en las listas y las tarjetas (solo los cuadrados de elegir día las llevan cortas). */
 export function diaCorto(dateIso: string): string {
@@ -158,15 +168,17 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
   const conjunta = rep?.modo === 'conjunta'
   const mio = (l: LineaPresupuesto, entre: string[]): LineaPresupuesto => ({ ...l, entre, personal: true, compartido: { gastoId: null, vista: 'mio', autorId: rep?.yoId ?? null, pagadoPor: [] } })
   /** Lo que pone el administrador, con su «entre quién»: personal (solo suyo), del grupo, o escondido a quien no va en ello. */
-  const delAdmin = (l: LineaPresupuesto | null, entre: string[] | null): LineaPresupuesto | null => {
+  const delAdmin = (l: LineaPresupuesto | null, entre: string[] | null, pagan: readonly string[] | null = l ? (route.pagadoPorDe?.[l.id] ?? null) : null): LineaPresupuesto | null => {
     if (!l || !rep) return l
     const e = entre && entre.length > 0 ? entre : (rep.porDefecto ?? rep.todos)
-    if (esSoloDe(e, rep.adminId)) {
+    // (V120g §3) Pagado por alguien para quien no es: no es personal; lo ven quien va y quien lo pagó.
+    const porOtro = pagadoPorOtro(e, pagan)
+    if (esSoloDe(e, rep.adminId) && !porOtro) {
       if (soyAdmin) return mio(l, e)
       ocultas.push({ ...l, entre: e })
       return null
     }
-    if (rep.yoId && !e.includes(rep.yoId)) { // (V114a, Eric) cada uno ve solo lo suyo también en el total: administrador o invitado
+    if (rep.yoId && !e.includes(rep.yoId) && !(porOtro && pagan!.includes(rep.yoId))) { // (V114a, Eric) cada uno ve solo lo suyo también en el total: administrador o invitado
       ocultas.push({ ...l, entre: e })
       return null
     }
@@ -202,8 +214,8 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     })
   const suyo = rep?.loSuyo ?? null
   const transporte = sinNulos([
-    delVuelo('llegada', conLoSumado(linea('llegada', `${nombreDelBillete(route)} a ${ciudad}`, leerImporte(route.arrivalPrecio), { tipo: 'llegada' }), Boolean(route.arrivalPrecio))),
-    delVuelo('vuelta', conLoSumado(linea('vuelta', `Vuelta a ${route.origin}`, leerImporte(route.departurePrecio), { tipo: 'vuelta' }), !route.arrivalPrecio)),
+    delVuelo('llegada', conLoSumado(linea('llegada', trayecto(nombreDelBillete(route), route.origin, ciudad, `${nombreDelBillete(route)} a ${ciudad}`), leerImporte(route.arrivalPrecio), { tipo: 'llegada' }), Boolean(route.arrivalPrecio))),
+    delVuelo('vuelta', conLoSumado(linea('vuelta', trayecto(nombreDelBillete(route, 'departure'), ciudad, route.origin, `Vuelta a ${route.origin}`), leerImporte(route.departurePrecio), { tipo: 'vuelta' }), !route.arrivalPrecio)),
     ...aparte,
     // (Tanda 10N6 0a-8) Su vuelo y su alojamiento, si tiene los suyos: solo suyos (candado), nunca del grupo.
     ...(rep && suyo?.vuelo?.ida?.precio ? [mio(linea('mi-ida', 'Tu vuelo de ida', suyo.vuelo.ida.precio, { tipo: 'extra', id: 'mi-ida' })!, rep.yoId ? [rep.yoId] : [])] : []),
@@ -230,7 +242,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       if (!coche) return []
       // (V113z) La clave del 2.º coche en adelante es la MISMA que usa «¿Para quién?» y «¿Quién lo ha pagado?» (`coche:<id>`): así su dinero entra en el presupuesto y en las cuentas.
       const clave = claveDeCoche(coche, i)
-      return [delAdmin(linea(clave, `Coche de alquiler${i === 0 ? '' : ` ${i + 1}`} · ${coche.provider}`, precioGuardado(coche), i === 0 ? { tipo: 'coche' } : { tipo: 'coche', indice: i }), rep ? entreDeLoDelAdmin({ tipo: 'coche', clave, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId }) : null)]
+      return [delAdmin(linea(clave, coche.provider?.trim() ? `Coche ${coche.provider.trim()}` : 'Coche de alquiler', precioGuardado(coche), i === 0 ? { tipo: 'coche' } : { tipo: 'coche', indice: i }), rep ? entreDeLoDelAdmin({ tipo: 'coche', clave, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId }) : null)]
     }),
   ])
 
@@ -241,7 +253,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     .map((reserva) => {
       const l = lineaDeReserva(reserva)
       // Las del administrador: personal si es solo para él (o de antes de compartir); del grupo, entre los marcados.
-      return { reserva, l: rep && l ? delAdmin(l, reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, rep.adminId) && rep.adminId ? [rep.adminId] : (reserva.paraQuien ?? null)) : l }
+      return { reserva, l: rep && l ? delAdmin(l, reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, rep.adminId) && rep.adminId && !pagadoPorOtro(reserva.paraQuien, pagadoresDe(reserva)) ? [rep.adminId] : (reserva.paraQuien ?? null), pagadoresDe(reserva)) : l }
     })
   if (rep) {
     // Las que compra el invitado: las suyas (personal si es solo para él) y las de los demás invitados que le incluyen (o, para el administrador, todas las del grupo).
@@ -249,16 +261,16 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       if (reserva.refId === 'Free Tour' || esTourGratis(reserva) || candidatas.some((c) => c.reserva.id === reserva.id)) continue
       const l = lineaDeReserva(reserva)
       if (!l) continue
-      candidatas.push({ reserva, l: reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, rep.yoId) ? mio(l, rep.yoId ? [rep.yoId] : []) : { ...l, entre: reserva.paraQuien && reserva.paraQuien.length > 0 ? reserva.paraQuien : conjunta ? (rep.porDefecto ?? rep.todos) : [] } })
+      candidatas.push({ reserva, l: reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, rep.yoId) && !pagadoPorOtro(reserva.paraQuien, pagadoresDe(reserva)) ? mio(l, rep.yoId ? [rep.yoId] : []) : { ...l, entre: reserva.paraQuien && reserva.paraQuien.length > 0 ? reserva.paraQuien : conjunta ? (rep.porDefecto ?? rep.todos) : [] } })
     }
     for (const grupo of rep.entradasDeInvitados ?? []) {
       if (grupo.userId === rep.yoId) continue
       for (const reserva of grupo.reservas) {
-        if (reserva.kind !== 'entrada' || reserva.refId === 'Free Tour' || esTourGratis(reserva) || reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, grupo.userId) || candidatas.some((c) => c.reserva.id === reserva.id)) continue
+        if (reserva.kind !== 'entrada' || reserva.refId === 'Free Tour' || esTourGratis(reserva) || (reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, grupo.userId) && !pagadoPorOtro(reserva.paraQuien, pagadoresDe(reserva))) || candidatas.some((c) => c.reserva.id === reserva.id)) continue
         const l = lineaDeReserva(reserva)
         if (!l) continue
         const e = reserva.paraQuien && reserva.paraQuien.length > 0 ? reserva.paraQuien : conjunta ? (rep.porDefecto ?? rep.todos) : []
-        if (rep.yoId && !e.includes(rep.yoId)) { // (V114a, Eric) cada uno ve solo lo suyo también en el total: administrador o invitado
+        if (rep.yoId && !e.includes(rep.yoId) && !pagadoresDe(reserva)?.includes(rep.yoId)) { // (V114a, Eric) cada uno ve solo lo suyo también en el total: administrador o invitado
           ocultas.push({ ...l, entre: e })
           continue
         }

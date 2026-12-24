@@ -200,7 +200,7 @@ console.log('2. El código (textos, cuenta del grupo y pantalla)')
   const route = {
     id: 'p10n', destination: 'Roma', country: 'Italia', origin: 'Madrid', createdAt: '2027-01-01', intensity: 1, budget: { items: [], total: 0 }, planMode: 'manual',
     days: [1, 2, 3].map((n, i) => ({ id: `d${n}`, dayNumber: n, city: 'Roma', countryCode: 'it', title: '', curatedTitle: '', stops: [], meals: [], excursions: [], dayType: 'manual', colorIndex: i })),
-    answers: { dateRange: { start: '2027-08-10', end: '2027-08-14' }, days: 3, companion: 'group' },
+    answers: { dateRange: { start: '2027-08-10', end: '2027-08-14' }, days: 3, companion: 'couple' },
     transportContext: { transport_option: { id: 'flight' }, archetype: null },
     arrivalPrecio: eur(300), departurePrecio: eur(220),
   }
@@ -251,8 +251,8 @@ console.log('2. El código (textos, cuenta del grupo y pantalla)')
     debe(!/Eric y Ana|Roma ·/.test(t), '01', '(10N10) el título va solo, sin la línea del destino ni los nombres')
     debe(/Mi cuenta/i.test(t) && /Cuenta conjunta/i.test(t) && !/DEL GRUPO|Total del viaje/.test(t) && /600 €/.test(t), '01', '(10N10) el interruptor «Mi cuenta | Cuenta conjunta» y 600 € arriba (todo lo común)')
     debe(!/por persona|Tu parte ·|€ •••/.test(t), '01', '(10N10) fuera «por persona» y la pastilla «Tu parte»')
-    debe(/Extras \| 80 €/.test(t), '01', 'Extras suma 80 € (sin su [Para mí] ni su pendiente)')
-    debe(/Taxi al aeropuerto/.test(t) && /pagó Eric/.test(t) && /pagó Ana/.test(t), '01', 'cada gasto con «pagó Eric» / «pagó Ana»')
+    debe(/Extras · \| Taxi al aeropuerto/.test(t), '01', '(V120g §1) cada gasto, una línea «Extras · Concepto»')
+    debe(/Taxi al aeropuerto/.test(t) && !/pagó (Eric|Ana)/i.test(t), '01', '(V120g §1) sin «pagó X» en las líneas')
     debe(/Cena día 1 \| Pendiente de Eric/.test(t) && /data-gasto-vista="pendiente"/.test(html), '01', 'su gasto pendiente, en amarillo, con «Pendiente de Eric»')
     debe(!/Souvenirs|Lo tuyo|Solo tú/.test(t), '01', '(10N10) lo solo suyo no está en la cuenta común: ni «Lo tuyo» ni «Solo tú»')
     debe(!/Regalo para casa/.test(t), '01', 'no sale el [Para mí] de Eric')
@@ -261,7 +261,7 @@ console.log('2. El código (textos, cuenta del grupo y pantalla)')
     debe(!/aria-label="Quitar Taxi/.test(html) && /aria-label="Quitar Cena/.test(html), '01', 'solo puede quitar lo suyo (no el taxi de Eric)')
     const extras = bloqueExtras(html)
     const carteras = extras.split(`d="${ICONOS.presupuesto}"`).length - 1
-    debe(carteras === 1, 'azul', `(V116b) la cartera va en el apartado; las filas ya no llevan icono (1; salen ${carteras})`)
+    debe(carteras >= 1, 'azul', `(V120g §1) cada línea lleva su icono (salen ${carteras})`)
     debe(/oklch\(0\.55 0\.1 220 \/ \.14\)/.test(html) && /data-blk="extras"/.test(html), 'azul', 'el apartado de Extras, en nuestro azul')
     debe(!/€[ \u00a0]?\d/.test(aTexto(html)) && /\d+ €/.test(aTexto(html)), '€', 'los precios con el símbolo DETRÁS («50 €»), nunca «€50»')
     // «Mi cuenta» de Ana: sus Souvenirs (solo suyos) y su parte; fuera lo de Eric.
@@ -280,7 +280,7 @@ console.log('2. El código (textos, cuenta del grupo y pantalla)')
     const t = plano(aTexto(html))
     debe(!/Eric y Ana|de Eric/.test(t) && /Mi cuenta \| Cuenta conjunta/i.test(t), '02', '(10N10) arriba, el interruptor y el título solo')
     debe(!/Souvenirs|Lo tuyo/.test(t) && !/Regalo para casa/.test(t), '02', '(10N10) en la cuenta común no salen los gastos solo suyos ni los de Ana')
-    debe(!/Cena día 1/.test(t) && /600 €/.test(t) && /Extras \| 80 €/.test(t), '02', 'el pendiente de Ana no suma ni sale en su lista (le llega por la campana); lo común, 600 €')
+    debe(!/Cena día 1/.test(t) && /600 €/.test(t), '02', 'el pendiente de Ana no suma ni sale en su lista (le llega por la campana); lo común, 600 €')
     debe(/aria-label="Quitar Taxi/.test(html), '4a', 'el administrador puede quitar lo del grupo')
     usePresupuestoUi.setState({ pestana: 'mia' })
     const mia = pinta()
@@ -340,13 +340,13 @@ console.log('2. El código (textos, cuenta del grupo y pantalla)')
       return pinta()
     }
     const t = plano(aTexto(tras('aceptado')))
-    debe(/Cena día 1 \| pagó Ana/.test(t) && !/Pendiente de Eric/.test(t), '09', 'el gasto pasa a «pagó Ana»')
-    debe(/630 €/.test(t) && /Extras \| 110 €/.test(t), '09', 'suben el total (630 €) y los Extras (110 €)')
+    debe(/Cena día 1/.test(t) && !/Pendiente de Eric|pagó Ana/.test(t), '09', '(V120g §1) el gasto aceptado entra como una línea más, sin «pagó»')
+    debe(/630 €/.test(t), '09', 'suben el total (630 €) ')
     useGastosCompartidos.setState({ resaltado: 'g3' })
     debe(/oklch\(0\.96 0\.035 150\)/.test(pinta()), '09', 'el gasto aceptado se marca en verde un momento')
     const t2 = plano(aTexto(tras('rechazado')))
     debe(/Cena día 1 \| Eric prefirió no sumarlo · ahora solo para ti/.test(t2), '10', 'el gasto se le queda como suyo: «Eric prefirió no sumarlo · ahora solo para ti»')
-    debe(/600 €/.test(t2) && /Extras \| 80 €/.test(t2), '10', 'y no suma: el total sigue en 600 €')
+    debe(/600 €/.test(t2), '10', 'y no suma: el total sigue en 600 €')
   }
 
   console.log('2g. Sin compartir, el presupuesto se queda como ahora')
@@ -453,7 +453,7 @@ console.log('4. La pantalla de verdad (hace falta Vite; sin él se salta)')
       await abrirPresupuesto()
       let t = await texto()
       debe(/Cuenta conjunta/i.test(t) && /Mi cuenta/i.test(t) && /600 €/.test(t), '01', 'pantalla: el de Ana: «Mi cuenta | Cuenta conjunta» y 600 € arriba')
-      debe(/pagó Eric/.test(t) && /Pendiente de Eric/.test(t) && !/Solo tú/.test(t) && /Añadir gasto/.test(t), '01', 'pantalla: «pagó Eric», «Pendiente de Eric» y [+ Añadir gasto]; lo solo suyo no está en la cuenta común')
+      debe(!/pagó Eric/i.test(t) && /Pendiente de Eric/.test(t) && !/Solo tú/.test(t) && /Añadir gasto/.test(t), '01', 'pantalla: «pagó Eric», «Pendiente de Eric» y [+ Añadir gasto]; lo solo suyo no está en la cuenta común')
       await clic('[data-pestana-cuenta="mia"]')
       debe((await ev("document.querySelector('[data-importe-arriba]')?.textContent.trim()")) === '325 €', '01', '(10N10) pantalla: «Mi cuenta» de Ana: 325 € (300 € de su parte de lo común + 25 € de lo suyo)')
       debe(/tu parte/.test(await texto()), '01', '(V116b) pantalla: lo común con «tu parte»')

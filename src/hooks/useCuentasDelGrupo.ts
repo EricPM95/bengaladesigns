@@ -14,7 +14,7 @@ import { useLoSuyo } from '../store/useLoSuyo'
 import { idsConLoSuyo } from '../lib/loSuyo'
 import { nombreVisible } from '../lib/nombrePersona'
 import { resolverModo } from '../lib/modoCuentas'
-import { cuentaDelViaje, entreSinDecir, esFamilia } from '../lib/cuentaDelViaje'
+import { cuentaDelViaje, entreSinDecir } from '../lib/cuentaDelViaje'
 import { entreDeLosVuelos, gastosDeVuelos } from '../lib/vuelosDelGrupo'
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { useSyncStore } from '../store/useSyncStore'
@@ -69,7 +69,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
     const ids = gv.personas.map((p) => p.id)
     const modo = resolverModo(route, ids.length).modo
     // (Tanda 10N10 §5a) Lo apuntado en la cuenta conjunta de cuando eran dos se queda entre esos dos al pasar a la del grupo.
-    const porDefecto = entreSinDecir(route, cuentaDelViaje(ids.length, esFamilia(route)), ids)
+    const porDefecto = entreSinDecir(route, cuentaDelViaje(ids.length, route?.answers?.companion), ids)
     const conNombre = [
       ...gv.personas.map((p) => ({ id: p.id, nombre: nombreVisible(p.nombre) })),
       ...exMiembros.filter((e) => !ids.includes(e.id)).map((e) => ({ id: e.id, nombre: nombreVisible(e.nombre) })),

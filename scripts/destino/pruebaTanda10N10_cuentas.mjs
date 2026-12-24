@@ -24,10 +24,11 @@ const { construirPresupuesto, aportacionesDelViaje, calcularCuentas, cuentaDelVi
 console.log('1. Lo puro')
 {
   // 5a · la cuenta según las personas
-  debe(cuentaDelViaje(1, false) === 'solo' && cuentaDelViaje(1, true) === 'solo', '5a', 'una persona: sola (sin interruptor)')
-  debe(cuentaDelViaje(2, false) === 'conjunta', '5a', 'dos personas (pareja, dos amigos…): cuenta conjunta')
-  debe(cuentaDelViaje(4, true) === 'conjunta' && cuentaDelViaje(2, true) === 'conjunta', '5a', 'una familia, sean las que sean: cuenta conjunta')
-  debe(cuentaDelViaje(3, false) === 'grupo' && cuentaDelViaje(6, false) === 'grupo', '5a', 'tres o más que no son familia: cuenta del grupo')
+  // (V120g §3) La cuenta ya depende de «¿Con quién viajas?», no de cuántos son.
+  debe(cuentaDelViaje(1, 'solo') === 'solo' && cuentaDelViaje(1, 'family') === 'solo', '5a', 'una persona: sola (sin interruptor)')
+  debe(cuentaDelViaje(2, 'couple') === 'conjunta' && cuentaDelViaje(2, undefined) === 'conjunta', '5a', 'en pareja (o dos sin respuesta): cuenta conjunta')
+  debe(cuentaDelViaje(4, 'family') === 'conjunta' && cuentaDelViaje(2, 'family') === 'conjunta', '5a', 'una familia, sean las que sean: cuenta conjunta')
+  debe(cuentaDelViaje(2, 'group') === 'grupo' && cuentaDelViaje(6, 'group') === 'grupo' && cuentaDelViaje(3, undefined) === 'grupo', '5a', 'con amigos (o tres sin respuesta): cuenta del grupo')
   debe(nombreDeLaCuentaComun('conjunta') === 'Cuenta conjunta' && nombreDeLaCuentaComun('grupo') === 'Cuenta del grupo', '5b', 'el interruptor dice «Cuenta conjunta» / «Cuenta del grupo»')
   const ra = (companion) => ({ answers: { companion }, modoCuentas: 'cada_uno' })
   debe(resolverModo(ra('couple'), 2).modo === 'conjunta' && resolverModo(ra('group'), 3).modo === 'cada_uno' && resolverModo(ra('family'), 5).modo === 'conjunta' && resolverModo(ra('solo'), 1).modo === 'solo', '5a', 'resolverModo sigue la regla nueva, no el modoCuentas elegido a mano')

@@ -13,7 +13,8 @@ export function ModoCuentasHost() {
   const gente = useViajeCompartido((s) => s.gente)
   const hayRuta = useRouteStore((s) => Boolean(s.route))
   useEffect(() => {
-    if (!hayRuta || miPermisoAhora() !== 'admin' || gente.length < 1) return
+    // (V120g) Sin mí en la lista aún no ha llegado la gente del viaje (solo están los añadidos sin Jutrip): apuntar esos dos como «la cuenta conjunta» dejaba los vuelos fuera de mi presupuesto.
+    if (!hayRuta || miPermisoAhora() !== 'admin' || !gente.some((p) => p.esYo)) return
     const ruta = useRouteStore.getState().route
     if (!ruta) return
     const ids = [...gente].sort((a, b) => Number(b.esAdmin) - Number(a.esAdmin)).map((p) => p.id)

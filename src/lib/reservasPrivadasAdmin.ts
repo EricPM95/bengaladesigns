@@ -14,12 +14,13 @@ let vistas = new Set<string>()
 let suscrito = false
 let miId: string | null = null
 
-/** Igual que `modo_cuentas_del_viaje` de la base de datos (0067, Tanda 10N10 §5a): familia o dos personas = conjunta; tres o más que no son familia, no. Sin `cuentasPersonas` en la ruta, vale pareja o familia (como antes de aplicar la 0067). `modoCuentas` (el de la 10N7) ya no cuenta. */
+/**
+ * ¿PUEDE la base de datos haber apartado aquí las reservas «solo para mí» del administrador? Junta la regla vieja (0067: familia, o dos personas) y la nueva (0105, V120g §3: pareja o familia),
+ * porque la 0105 puede no estar aplicada: con la tabla vacía no pasa nada, y así nunca deja de verse lo apartado.
+ */
 export function esCuentaConjuntaDelServidor(route: Pick<Route, 'answers' | 'cuentasPersonas'> | null | undefined): boolean {
   const c = route?.answers?.companion
-  if (c === 'family') return true
-  if (typeof route?.cuentasPersonas === 'number') return route.cuentasPersonas === 2
-  return c === 'couple'
+  return c === 'family' || c === 'couple' || route?.cuentasPersonas === 2
 }
 
 function sincronizar() {
