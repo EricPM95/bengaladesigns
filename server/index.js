@@ -1124,17 +1124,7 @@ function buildZonaTuristicaPrompt(destino, zonaBruta) {
 // ── Leer la confirmación de una reserva (PARA_CODE_RESERVAS, 4) ──────────────────────────────────────────────
 //
 // El email pegado, la captura o el PDF de la confirmación de una entrada o una excursión → fecha, hora de recogida o de entrada, punto de encuentro
-// y número de reserva, para que el viajero los vea («LO HEMOS LEÍDO ASÍ») y los corrija. Lo que se lee NO se guarda en ningún sitio: se devuelve y
-// ya (ni caché, ni base de datos, ni registro del contenido).
-const READ_BOOKING_SYSTEM_PROMPT = `Lees confirmaciones de reserva (emails, capturas o PDF) de entradas y excursiones para una app de viajes. Devuelves SOLO un JSON, sin texto alrededor, con estos campos:
-{"fecha": "YYYY-MM-DD" o null, "hora": "HH:MM" o null, "hora_vuelta": "HH:MM" o null, "punto_encuentro": texto o null, "localizador": texto o null, "personas": número o null}
-- "fecha": el día de la actividad (no el de la compra). Si no trae el año, usa el que te indico.
-- "hora": la hora de recogida (excursión) o de entrada (entrada), en 24 horas.
-- "hora_vuelta": la hora de vuelta o fin, solo si aparece.
-- "punto_encuentro": dónde empieza (punto de recogida, calle, estación), tal cual aparece.
-- "localizador": el número o código de la reserva.
-No inventes nada: lo que no aparezca claro, null.`
-
+// y número de reserva, para que el viajero los vea y los corrija. Ahora eso lo hace `/api/read-ticket`.
 // (V108b, Eric) CERRADO: este camino viejo (Sonnet, sin sesión, sin pase y sin límite) ya no lee nada. Los documentos se leen por `/api/read-ticket` (V107b: sesión, pase y 10 al día).
 // Contesta un error limpio y no llama a la IA. Se queda la ruta (en vez de borrarla) para que un cliente viejo reciba un 410 claro y no un 404 ni un gasto.
 app.post('/api/read-booking', (_req, res) => {

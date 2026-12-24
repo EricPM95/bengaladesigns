@@ -115,7 +115,8 @@ function AlbumYMapa({ viaje, momento, onAlbum }: { viaje: ResumenViaje; momento:
   const juntos = hayFotos && hayMapa
   return (
     <>
-      {!hayFotos && momento !== 'despues' && <AquiIranLasFotos inicioIso={viaje.inicioIso} hoy={simulada ?? todayIso()} hayMapa={hayMapa} onAnadir={onAlbum} />}
+      {/* (V121a §1) También después del viaje, sin fotos: «Añade las fotos de tu viaje». */}
+      {!hayFotos && <AquiIranLasFotos inicioIso={viaje.inicioIso} hoy={simulada ?? todayIso()} hayMapa={hayMapa} acabado={momento === 'despues'} onAnadir={onAlbum} />}
       {(hayFotos || hayMapa) && (
         <div data-bloques-del-viaje className={juntos ? 'grid grid-cols-2 items-stretch gap-3' : 'grid grid-cols-1'}>
           {hayFotos && <BloqueAlbum viaje={viaje} fotos={fotos} medio={juntos} onAlbum={onAlbum} />}
@@ -137,8 +138,8 @@ const diaYMes = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeri
  * (V120a §3; dibujos 1, 2A y 2D) Antes del viaje: lo que vendrá y desde cuándo, sin botón. Desde el primer día y sin fotos: con [Añadir fotos] (abre lo mismo que el «+» de la tarjeta: el álbum);
  * si ya está el mapa, el texto habla solo de las fotos.
  */
-function AquiIranLasFotos({ inicioIso, hoy, hayMapa, onAnadir }: { inicioIso: string | null; hoy: string; hayMapa: boolean; onAnadir: () => void }): ReactNode {
-  const yaSePuede = puedeAnadirFotos(inicioIso, hoy)
+function AquiIranLasFotos({ inicioIso, hoy, hayMapa, acabado, onAnadir }: { inicioIso: string | null; hoy: string; hayMapa: boolean; acabado: boolean; onAnadir: () => void }): ReactNode {
+  const yaSePuede = acabado || puedeAnadirFotos(inicioIso, hoy)
   return (
     <div data-aqui-iran-las-fotos className="flex items-center gap-4 rounded-[22px] px-4 py-4" style={{ ...ESTILO_TARJETA, boxShadow: 'none' }}>
       <svg aria-hidden="true" width="92" height="62" viewBox="0 0 92 62" fill="none" className="flex-none">
@@ -158,7 +159,7 @@ function AquiIranLasFotos({ inicioIso, hoy, hayMapa, onAnadir }: { inicioIso: st
       </svg>
       <div className="flex min-w-0 flex-col items-start gap-2">
         <p data-texto-de-lo-que-vendra className="m-0 text-[13.5px] font-medium leading-snug" style={{ color: '#6B6355' }}>
-          {hayMapa ? 'Aquí irán las fotos de tu viaje.' : 'Aquí irán las fotos de tu viaje y tu ruta en el mapa.'}
+          {acabado ? 'Añade las fotos de tu viaje' : hayMapa ? 'Aquí irán las fotos de tu viaje.' : 'Aquí irán las fotos de tu viaje y tu ruta en el mapa.'}
         </p>
         {!yaSePuede && inicioIso && (
           <p data-desde-cuando className="m-0 text-[12px] font-bold leading-snug" style={{ color: '#9A7228' }}>

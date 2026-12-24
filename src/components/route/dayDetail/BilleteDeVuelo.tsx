@@ -3,6 +3,7 @@ import type { DatosBillete } from '../../../lib/billete'
 import { ciudadDeSalida, diaEntero } from '../../../lib/billete'
 import { useBillete } from '../../../hooks/useBillete'
 import { useRouteStore } from '../../../store/useRouteStore'
+import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { ModeIcon } from './ArrivalReturnBar'
 import { Icono } from '../../ui/Icono'
 import { CodigoPantallaCompleta } from '../reservas/TarjetaBillete'
@@ -77,7 +78,7 @@ function diaCorto(iso: string | null): string {
 export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onOpen: () => void }) {
   const llegada = billete.kind === 'llegada'
   const hayOtro = Boolean(billete.horaOtra || billete.codigoOtro)
-  const route = useRouteStore((s) => s.route)
+  const route = useRutaConMiVuelo(useRouteStore((s) => s.route))
   const { billete: guardado } = useBillete(llegada ? 'arrival' : 'departure', billete.horaRoma)
   const [ampliado, setAmpliado] = useState(false)
   // (V104c §2, Design «Llegada a Roma» A2/A3) Sin pase: el pie en gris suave con un candado pequeño en vez del «+». Con pase o con el cobro apagado, como siempre.

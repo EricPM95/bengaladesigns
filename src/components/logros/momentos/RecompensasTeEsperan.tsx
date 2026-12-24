@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useBotonDelPase } from '../../../lib/botonDelPase'
 import { abrirPase, usePasePintable } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { diasQueQuedanParaReclamar } from '../../../lib/reclamar'
@@ -110,6 +111,8 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pase, viaje])
 
+  // (V121a §5) «Ver el Pase X» mientras toque el libro, «Comprar el Pase X» cuando ya van los precios.
+  const botonPase = useBotonDelPase(datos?.destino ?? '')
   if (!datos) return null
   const { e, dias, destino, guardados } = datos
   const { fichas, mas } = fichasDeRecompensas(e)
@@ -117,8 +120,7 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
   const pase_ = nombreDelPase(destino)
   const verElPase = (): void => {
     cerrar()
-    // (V117b §3a) Directo a los precios, no al libro.
-    abrirPase(undefined, { comprar: true })
+    abrirPase()
   }
   return (
     <div role="dialog" aria-modal="true" aria-label="Recompensas que te esperan" data-recompensas-esperan data-total={e.total} className="mo bg-marmol" data-fondo-pantalla="marmol" style={{ position: 'fixed', inset: 0, zIndex: 9000, color: TINTA, fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -167,7 +169,7 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
       </div>
       <div style={{ flex: 'none', padding: '10px 18px calc(env(safe-area-inset-bottom,0px) + 18px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
         <button type="button" data-recompensas-ver-pase onClick={verElPase} style={{ width: '100%', height: 54, border: 'none', borderRadius: 18, ...BOTON_ORO, font: "700 16px 'Geist'", cursor: 'pointer' }}>
-          {`Comprar el ${pase_}`}
+          {botonPase.texto}
         </button>
       </div>
     </div>

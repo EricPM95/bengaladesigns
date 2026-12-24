@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { useBilleteStore } from '../../../../store/useBilleteStore'
+import { guardarMiHora } from '../../../../lib/miVuelo'
 import { useBillete } from '../../../../hooks/useBillete'
 import { ciudadDeSalida, codigoDeEscalaDe, codigoDeRoma, codigoDelOtroLado, diaEntero, ladoDeFuera } from '../../../../lib/billete'
 import { ciudadSola, minDeHora, momentoDelViaje } from '../../../../lib/vuelosConEscala'
@@ -193,6 +194,8 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   }
   const guardarHora = (hora: string | null) => {
     if (!hora) return
+    // (V121a §3) En otro vuelo: la hora nueva es solo mía.
+    if (route.miVuelo?.departure) return guardarMiHora('departure', hora)
     // (V105b) Un vuelo que no es el primero: su hora de salida, en la reserva.
     if (soloEsteVuelo) return cambiarHoraDeUnVuelo(route, 'departure', soloEsteVuelo.vuelo.n - 1, delVuelo.vuelo.vuelos.length, 'salida', hora)
     // La MISMA reserva que RESERVAS: la hora de salida pasa a la nueva, y el billete guardado la sigue para no perder su QR.

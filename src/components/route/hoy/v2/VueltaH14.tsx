@@ -39,7 +39,8 @@ function datosDeCoche(route: Route, day: DayPlan): { hora: string | null; hasta:
  */
 export function datosDeLaSalida({ route, day, mitad, info, tren }: { route: Route; day: DayPlan; mitad: MitadDeHoy; info: ArrivalInfo; /** (V76) El tren o autobús UNIDO a la vuelta (de RESERVAS): la hora de salir sale de la hora de ese tren (del alojamiento a la ESTACIÓN), no de la del vuelo. */ tren?: Pick<Reservation, 'time' | 'origen' | 'kind'> | null }): { hora: string | null; hasta: string | null; trayectoMin: number | null; sitio: string | null; margen: string | null; limiteT1: string | null; sinTiempo: boolean; /** (V103b) La del motor sin redondear (solo en coche). */ hastaExacta?: string | null; /** (V76) true = `hasta` y `trayectoMin` cuentan hasta la estación del tren unido. */ viaEstacion?: boolean } {
   const d = datosDelDiaDeVuelta({ modo: (mitad.mode === 'coche' ? 'avion' : mitad.mode) as MedioDeLaVuelta, hora: mitad.hora, punto: mitad.point, medio: medioOf(info, mitad.mode), info, zonaId: route.accommodationZone ?? null })
-  if (esDestinoDeCoche(route.destination)) {
+  // (V121a §3) En otro vuelo, el plan del coche del viaje (otra hora) no vale: la hora de su vuelo y nada inventado.
+  if (esDestinoDeCoche(route.destination) && !route.miVuelo?.departure) {
     // Con el día de vuelta del motor (tras Reorganizar) manda su hora y su límite del coche; sin él NO se inventa la hora de salir (el motor de coche cuenta distinto: carretera, devolver el coche, T1): hasta que reorganice, solo «Devuelve el coche en la T1».
     const c = datosDeCoche(route, day)
     return { hora: c.hora ?? mitad.hora, hasta: c.hasta, hastaExacta: c.hastaExacta, trayectoMin: c.trayectoMin, sitio: 'aeropuerto', margen: textoDelMargen(120), limiteT1: c.limiteT1, sinTiempo: false }

@@ -36,7 +36,7 @@ for (const destino of ['Roma', 'Lanzarote']) {
 }
 debe(quedaAlMovil('espera_libro') && quedaAlMovil('espera_viaje'), 'las-dos-van-al-movil')
 debe(/estado\?\.phase !== 'after' && <BotonCamaraViaje/.test(leer('src/components/route/CamaraDeViajeGlobal.tsx')), 'sin-camara-despues')
-debe(/abrirPase\(undefined, \{ comprar: true \}\)/.test(leer('src/components/logros/momentos/RecompensasTeEsperan.tsx')) && /Comprar el \$\{pase_\}/.test(leer('src/components/logros/momentos/RecompensasTeEsperan.tsx')), 'recompensas-comprar')
+debe(/abrirPase\(\)/.test(leer('src/components/logros/momentos/RecompensasTeEsperan.tsx')) && /botonPase\.texto/.test(leer('src/components/logros/momentos/RecompensasTeEsperan.tsx')), 'recompensas-comprar')
 const libro = leer('src/components/libro/VentanaDelLibro.tsx')
 for (const t of ['PRÓXIMAMENTE', 'Tu viaje merece un libro', 'JUBOOK', 'Tus recuerdos, convertidos en un libro único y personalizado.', 'Avísame cuando esté disponible', 'Te avisaremos ✨']) debe(libro.includes(t), 'libro-texto', t)
 for (const f of ['public/libro/roma.webp', 'public/libro/lanzarote.webp']) debe(fs.existsSync(f) && fs.statSync(f).size < 150_000, 'libro-imagen', f)

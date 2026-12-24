@@ -37,7 +37,7 @@ function parteCodigo() {
   const pant = sinComentarios(leer('src/components/logros/momentos/RecompensasTeEsperan.tsx'))
   debe(/pase === 'con'/.test(pant) && /pase !== 'pendiente'/.test(pant) && /hay\(claveRecompensasVista/.test(pant) && /poner\(claveRecompensasVista/.test(pant), 'solo-sin-pase-y-una-vez', 'con pase no sale; sin saber si hay pase espera; una vez por viaje')
   debe(/BOTON_ORO/.test(pant) && (pant.match(/\.\.\.BOTON_ORO/g) ?? []).length === 1 && /CruzDeHoja/.test(pant) && /ESTILO_TARJETA/.test(pant) && /bg-marmol/.test(pant), 'piezas', 'un solo botón dorado, la cruz de siempre, la tarjeta blanca y el mármol')
-  debe(/abrirPase\(undefined, \{ comprar: true \}\)/.test(pant) && /nombreDelPase\(destino\)/.test(pant), 'ver-el-pase', '[Ver el Pase …] abre el pase con el nombre del destino (no escrito a mano)')
+  debe(/abrirPase\(\)/.test(pant) && /nombreDelPase\(destino\)/.test(pant), 'ver-el-pase', '[Ver el Pase …] abre el pase con el nombre del destino (no escrito a mano)')
   debe(!/Roma|Lanzarote|Booking|Civitatis|Stay22|\bsello\b|pedazo|trozo/i.test(pant.replace(/\bRoma\b(?=['"])/g, '')), 'sin-palabras-ni-destinos-a-mano', 'sin destino escrito a mano ni palabras prohibidas')
   debe(!/supabase\.from|\.rpc\(|fetch\(/.test(pant), 'sin-supabase-nuevo', 'ninguna consulta nueva en el móvil (usa el estado que ya bajó el resumen)')
   const vistas = leer('server/logros/vistas.js')
@@ -194,7 +194,7 @@ async function parteNavegador(lanza) {
         else debe(f === '3 gemas | 1 emblema oculto', `${nombre}-${caso}-fichas`, f)
         debe(info.texto === `Sube tus fotos del viaje y consíguelas con el Pase ${ciudad}.`, `${nombre}-${caso}-texto`, info.texto)
         debe(info.dias === 'Tienes 30 días', `${nombre}-${caso}-dias`, info.dias)
-        debe(info.boton === `Comprar el Pase ${ciudad}` && !info.ahoraNo /* (V114a, V117b) */ && info.botonesAlto <= info.alto, `${nombre}-${caso}-botones`, `${info.boton} · ${info.ahoraNo} · fondo del botón a ${Math.round(info.botonesAlto)} de ${info.alto}`)
+        debe([`Ver el Pase ${ciudad}`, `Comprar el Pase ${ciudad}`].includes(info.boton) && !info.ahoraNo /* (V114a, V117b) */ && info.botonesAlto <= info.alto, `${nombre}-${caso}-botones`, `${info.boton} · ${info.ahoraNo} · fondo del botón a ${Math.round(info.botonesAlto)} de ${info.alto}`)
         if (CAPTURAS) await a.captura(`${DIR}/${nombre}_${mano ? 'mano' : 'ruta'}_${caso}.jpg`, 85)
         // [Ver el Pase] cierra y abre el pase
         await ev("(() => { document.querySelector('[data-recompensas-ver-pase]')?.click(); return true })()")

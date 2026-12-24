@@ -90,6 +90,8 @@ function MasDorado(): ReactNode {
  */
 export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, conMas = true }: { id: string; destino: string; cuenta: number | null; urls: string[]; onAbrir: () => void; editando: boolean; /** (V116a) El «+» dorado: desde el primer día del viaje (antes aún no hay fotos que añadir). */ conMas?: boolean }): ReactNode {
   const base = { flex: 'none' as const, border: 'none', padding: 0, cursor: 'pointer', opacity: editando ? 0.45 : 1 }
+  // (V121a §1) Antes de empezar el viaje no hay fotos que añadir: sin círculo (solo se queda si ya tiene alguna).
+  if (!conMas && !cuenta) return null
   if (cuenta === null) return <span aria-hidden="true" data-album-del-viaje="cargando" style={{ flex: 'none', width: 36, height: 36 }} />
   if (cuenta === 0) {
     return (

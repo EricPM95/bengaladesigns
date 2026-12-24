@@ -1,4 +1,3 @@
-import { libroDelPaseVisto } from '../../lib/botonDelPase'
 import { lazy, Suspense } from 'react'
 import { createPortal } from 'react-dom'
 import { abrirPase } from '../../lib/pago'
@@ -20,7 +19,7 @@ export function VentanaDelPaseHost() {
         onVerPase={() => {
           const destino = datos.destino
           cerrar()
-          abrirPase(destino, { comprar: libroDelPaseVisto(datos.ciudad) })
+          abrirPase(destino)
         }}
       />
     </Suspense>,

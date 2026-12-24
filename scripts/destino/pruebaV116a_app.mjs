@@ -47,11 +47,8 @@ try {
     await app.esp(700)
     await ev("__imp('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrarAlbum(); return true })")
     await app.esp(600)
-    // Antes de empezar: álbum sin [+ Añadir fotos].
-    await clic('[data-tarjeta-de-viaje="v-luego"] [data-recuerdos-del-viaje]')
-    await app.esp(1500)
-    const cuerpo = await ev('document.body.innerText')
-    debe(/Tus fotos del viaje saldrán aquí/.test(cuerpo) && !/\+ Añadir fotos/.test(cuerpo), 'antes de empezar: «Tus fotos del viaje saldrán aquí», sin [+ Añadir fotos]')
+    // (V121a) Antes de empezar, sin círculo de fotos en la tarjeta.
+    debe(!(await hay('[data-tarjeta-de-viaje="v-luego"] [data-album-del-viaje]')), 'antes de empezar: sin círculo de fotos')
     await ev("__imp('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrarAlbum(); return true })")
     await app.esp(600)
     // Tocar el viaje: su página, con los dos bloques y [Abrir el viaje]. (V118a) Cada bloque sale solo con algo: aquí, con una foto.

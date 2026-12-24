@@ -70,6 +70,7 @@ import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 import { usePagoActivo, pedirPago } from '../../../lib/pago'
 import { ArrivalReturnSheet } from './ArrivalReturnSheet'
 import { VueloDeReservasEnDias } from '../reservas/LlegadaYVuelta'
+import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { TarjetaTuUltimoDia } from './TarjetaTuUltimoDia'
 import { datosDelDiaDeVuelta, textosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
 import { TarjetaHoyVuelves } from './TarjetaHoyVuelves'
@@ -352,7 +353,10 @@ export function DayDetailPanel({
   const addBlankDayExcursion = useRouteStore((state) => state.addBlankDayExcursion)
   const routeDelEstado = useRouteStore((state) => state.route)
   const reservationsDelEstado = useRouteStore((state) => state.reservations)
-  const route = vista ? vista.route : routeDelEstado
+  const routeDelViaje = vista ? vista.route : routeDelEstado
+  // (V121a §3) Quien va en otro vuelo ve su llegada, su vuelta y sus horas; los billetes reciben la ruta del viaje.
+  const routeMia = useRutaConMiVuelo(routeDelViaje)
+  const route = vista ? vista.route : routeMia
   const reservations = vista ? vista.reservations : reservationsDelEstado
   const openOwnDayFlow = useAddFlowStore((state) => state.openOwnDayFlow)
   const pedirInterruptor = useInterruptorUiStore((state) => state.pedir)
@@ -472,7 +476,7 @@ export function DayDetailPanel({
   const esElDiaDeHoy = Boolean(route) && getTodayTripContext(route!, diaSimuladoDeHoy ?? undefined)?.day.id === day.id
   const datosDeVueltaBase = route && day.isReturnLeg === true ? datosDelDiaDeVuelta({ modo: modes.departure, hora: modes.departure === 'coche' ? null : departureTime, punto: departureChosen, medio: departureMedio, info: arrivalInfo, zonaId: route?.accommodationZone ?? null }) : null
   // (V87, 5) En un destino en coche, UNA sola cuenta (la de HOY, `datosDeLaSalida`): «hasta las …» es la hora de SALIR del motor de coche (`coche.vuelta.sale`), no la de la tabla del aeropuerto; así no se contradice con «devuelve el coche antes de las …».
-  const salidaDelCoche = datosDeVueltaBase && day.coche?.activo && day.coche.vuelta?.al_aeropuerto && /^\d{1,2}:\d{2}/.test(String(day.coche.vuelta.sale ?? '')) ? horaAlCuarto(String(day.coche.vuelta.sale)) : null
+  const salidaDelCoche = datosDeVueltaBase && !route?.miVuelo?.departure && day.coche?.activo && day.coche.vuelta?.al_aeropuerto && /^\d{1,2}:\d{2}/.test(String(day.coche.vuelta.sale ?? '')) ? horaAlCuarto(String(day.coche.vuelta.sale)) : null
   const datosDeVuelta = datosDeVueltaBase && salidaDelCoche ? { ...datosDeVueltaBase, hasta: datosDeVueltaBase.sinTiempo ? null : salidaDelCoche, sale: salidaDelCoche, margen: datosDeVueltaBase.margen } : datosDeVueltaBase
   // (V103e) El día de vuelta sin la hora de su vuelo (tren, autobús, barco): el bloque «Falta tu vuelo de vuelta» va arriba, donde iría el vuelo, y no salen ni la tarjeta del motor ni la barra del final.
   const faltaElVuelo = Boolean(datosDeVuelta && datosDeVuelta.modo !== 'coche' && !datosDeVuelta.conHora)
@@ -1478,7 +1482,7 @@ export function DayDetailPanel({
         {isFirstDayOfTrip && route &&
           (billeteLlegada || modes.arrival === 'coche' ? (
             // (V114c, punto 4) En DÍAS es EXACTAMENTE el billete de RESERVAS (mismo componente, sin lápiz ni papelera): todo se cambia desde RESERVAS.
-            <div data-billete-ancho-dias data-billete-abre-ficha="llegada" className={`cursor-pointer ${ANCHO_DE_LAS_PARADAS}`} onClick={tocarElBillete(() => setArrivalSheet('llegada'))}><VueloDeReservasEnDias route={route} kind="arrival" /></div>
+            <div data-billete-ancho-dias data-billete-abre-ficha="llegada" className={`cursor-pointer ${ANCHO_DE_LAS_PARADAS}`} onClick={tocarElBillete(() => setArrivalSheet('llegada'))}><VueloDeReservasEnDias route={routeDelViaje!} kind="arrival" /></div>
           ) : (
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} /></div>
           ))}
@@ -1489,7 +1493,7 @@ export function DayDetailPanel({
         {/* La vuelta: el billete o la barra; sin la hora, el bloque «Falta tu vuelo de vuelta». */}
         {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo &&
           (billeteVuelta || modes.departure === 'coche' ? (
-            <div data-billete-ancho-dias data-billete-abre-ficha="vuelta" className={`cursor-pointer ${ANCHO_DE_LAS_PARADAS}`} onClick={tocarElBillete(abrirFichaDeVuelta)}><VueloDeReservasEnDias route={route} kind="departure" /></div>
+            <div data-billete-ancho-dias data-billete-abre-ficha="vuelta" className={`cursor-pointer ${ANCHO_DE_LAS_PARADAS}`} onClick={tocarElBillete(abrirFichaDeVuelta)}><VueloDeReservasEnDias route={routeDelViaje!} kind="departure" /></div>
           ) : (
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} /></div>
           ))}

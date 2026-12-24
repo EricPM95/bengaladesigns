@@ -1,6 +1,10 @@
 import { useEffect } from 'react'
 import { sincronizarBilletes, useBilleteStore, type BilleteGuardado, type LegDelBillete } from '../store/useBilleteStore'
 import { useSyncStore } from '../store/useSyncStore'
+import { useRouteStore } from '../store/useRouteStore'
+import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
+import { miFilaDelTramo } from '../lib/miVuelo'
+import { esDelVuelo } from '../lib/vuelosDelGrupo'
 import { useViajeCompartido } from '../store/useViajeCompartido'
 
 /**
@@ -23,5 +27,14 @@ export function useBillete(kind: LegDelBillete, horaRoma: string | null): { bill
   const b = cargado === tripId ? (datos[kind] ?? null) : null
   const esMio = b && (!b.dueno || !yoId || b.dueno === yoId)
   const vigente = b && esMio && (!b.horaRoma || !horaRoma || b.horaRoma === horaRoma)
+  // (V121a §3) En otro vuelo (o sin vuelo todavía), el billete del vuelo del viaje no es el mío: sale el de MI fila.
+  const route = useRouteStore((s) => s.route)
+  const personas = useViajeCompartido((s) => s.gente.length)
+  const fila = useDocumentosDeEntrada((s) => (yoId && s.tripId === tripId ? miFilaDelTramo(s.docs, kind, yoId) : null))
+  if (yoId && personas > 1 && route && !esDelVuelo(route, kind, yoId, fila?.datos)) {
+    const d = fila?.datos
+    const mio = fila && (fila.codigo || fila.localizador || d?.asiento || d?.terminal) ? { horaRoma, localizador: fila.localizador, terminal: d?.terminal ?? null, asiento: d?.asiento ?? null, coche: d?.coche ?? null, embarque: d?.embarque ?? null, puerta: d?.puerta ?? null, equipaje: d?.equipaje ?? null, codigo: fila.codigo ?? null, codigoFuera: null, dueno: yoId, actualizado: fila.actualizado } : null
+    return { billete: mio, tripId, yoId }
+  }
   return { billete: vigente ? b : null, tripId, yoId }
 }

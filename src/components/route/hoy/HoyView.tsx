@@ -1,4 +1,5 @@
 import type { Route } from '../../../lib/types'
+import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripStatus } from '../../../lib/todayMode'
 import { useEffect, useRef } from 'react'
@@ -27,7 +28,9 @@ function AlEmpezarElDiaDePrueba({ tripId }: { tripId: string }): null {
   return null
 }
 
-export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () => void }) {
+export function HoyView({ route: routeDelViaje, onPonFechas }: { route: Route; onPonFechas: () => void }) {
+  // (V121a §3) Quien va en otro vuelo ve HOY con la hora del suyo.
+  const route = useRutaConMiVuelo(routeDelViaje) as Route
   const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
   const estado = getTodayTripStatus(route, simulada ?? undefined)
   const tripId = useSyncStore((s) => s.activeTripId)

@@ -941,3 +941,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 ## V120g (Eric, 24-dic): la cartera — una línea por gasto, los niños y los amigos
 - **La forma de las cuentas la decide «¿Con quién viajas?», no cuántos son** (`lib/cuentaDelViaje.ts` · `cuentaDelViaje(personas, companion)`): pareja y familia, «Cuenta conjunta»; amigos (sean 2 o 30), «Cuenta del grupo»; sin respuesta, como antes (2 = conjunta). La base de datos, en la migración 0105 (sin aplicar).
 - **En «Presupuesto», cada gasto es UNA línea** «Categoría · Concepto · importe» (`presupuesto/TarjetaDeGasto.tsx`), sin «pagó X»: quién pagó y quién debe va en «¿Quién debe a quién?». **Lo pagado por alguien para quien no es crea deuda** (`pagadoPorOtro`, `lib/loSuyo.ts`). Los niños no pagan ni cuentan al repartir. `pruebaV120g` lo vigila.
+
+## V121a (Eric, 24-dic): cada uno su vuelo, el final sin llegada y el pase 3 veces
+- **DÍAS y HOY enseñan a cada uno SU vuelo** (tren, bus, ferry): `useRutaConMiVuelo` (`lib/miVuelo.ts`) da una VISTA de la ruta (`route.miVuelo`), que nunca se guarda ni se escribe en el almacén. Una pantalla nueva de DÍAS u HOY que lea las horas del vuelo usa esa vista; RESERVAS recibe la ruta del viaje.
+- **Sin hora de llegada de la vuelta, el viaje acaba a la salida + 2 h** (`shared/viaje/finDelViaje.js`); sin ninguna hora, a las 00:00.
+- **El pase (cambia la V117b): las 3 primeras veces su libro; desde la 4.ª, los precios** con «Ver todo lo que incluye». Lo decide solo `ListaDelPaseHost`; nadie pide «libro» o «precios» a `abrirPase()`. Un botón del pase usa `useBotonDelPase`.
+- **«Mis viajes»:** antes de empezar, sin círculo de fotos; acabado y sin fotos, «Añade las fotos de tu viaje». `pruebaV121a` lo vigila.

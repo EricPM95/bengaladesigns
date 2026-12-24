@@ -1,5 +1,5 @@
-import { anotarLibroDelPaseVisto } from '../../lib/botonDelPase'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { anotarPaseAbierto, tocanLosPrecios } from '../../lib/botonDelPase'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { EVENTO_PAGAR } from '../../lib/pago'
 import { usePaseEstado } from '../../lib/paseEstado'
 import { useRouteStore } from '../../store/useRouteStore'
@@ -16,16 +16,19 @@ export function ListaDelPaseHost() {
   usePaseEstado(useSyncStore((st) => st.activeTripId))
   const [abierta, setAbierta] = useState<{ destino: string; tripId: string | null; comprar: boolean } | null>(null)
 
+  const yaAbierta = useRef(false)
   useEffect(() => {
     const alPedir = (e: Event) => {
       // (V103h) Un candado puede ser de otro destino que el del viaje abierto (lo dice quien lo abre).
       const destino = (e as CustomEvent<{ destino?: string }>).detail?.destino || (useRouteStore.getState().route?.destination ?? null)
       if (!destino) return
       const tripId = useSyncStore.getState().activeTripId
-      // (V117b §3) Desde un [Comprar el Pase X] va directo a los precios; en todos los casos queda apuntado que ya se ha abierto el libro.
-      const comprar = (e as CustomEvent<{ comprar?: boolean }>).detail?.comprar === true
-      anotarLibroDelPaseVisto(destino)
-      setAbierta((ya) => ya ?? { destino, tripId, comprar })
+      // (V121a §5) Las 3 primeras veces, el libro; desde la 4.ª, directo a los precios. Vale para todo lo que abre el pase. Con el pase ya abierto, otro toque no cuenta.
+      if (yaAbierta.current) return
+      yaAbierta.current = true
+      const comprar = tocanLosPrecios(destino)
+      anotarPaseAbierto(destino)
+      setAbierta({ destino, tripId, comprar })
     }
     window.addEventListener(EVENTO_PAGAR, alPedir)
     return () => window.removeEventListener(EVENTO_PAGAR, alPedir)
@@ -34,7 +37,10 @@ export function ListaDelPaseHost() {
   if (!abierta) return null
   return (
     <Suspense fallback={null}>
-      <ListaDelPase destino={abierta.destino} tripId={abierta.tripId} desde={abierta.comprar ? 'compra' : 'lista'} onCerrar={() => setAbierta(null)} />
+      <ListaDelPase destino={abierta.destino} tripId={abierta.tripId} desde={abierta.comprar ? 'compra' : 'lista'} onCerrar={() => {
+        yaAbierta.current = false
+        setAbierta(null)
+      }} />
     </Suspense>
   )
 }

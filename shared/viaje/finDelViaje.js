@@ -1,7 +1,8 @@
 /**
  * (V117b §2) CUÁNDO SE DA UN VIAJE POR TERMINADO: UNA sola regla para todo (HOY, cámara, RUTA, resumen, mapa, notificaciones). Funciones puras, para la app y el servidor, iguales en todos los destinos.
  *   · Con la vuelta puesta (vuelo, tren, autobús o ferry) y su hora de LLEGADA: el viaje termina a esa hora (con escalas, la del último tramo; si una hora es anterior a la de antes, es del día siguiente).
- *   · Sin hora de llegada de la vuelta: a las 00:00 del día siguiente al último día.
+ *   · (V121a §4) Sin hora de llegada pero con la de SALIDA de la vuelta: a la salida + 2 horas.
+ *   · Sin ninguna hora de la vuelta: a las 00:00 del día siguiente al último día.
  * Las horas se comparan con el reloj del MÓVIL de la persona (la llegada es la de casa). `hoy` es AAAA-MM-DD y `ahoraMin` los minutos desde las 00:00.
  */
 const HORA = /^(\d{1,2}):(\d{2})/
@@ -22,12 +23,15 @@ export function ultimoDiaDelViaje(route) {
   return FECHA.test(String(fin ?? '')) ? fin : null
 }
 
-/** La llegada a casa: `{ fecha, min }`, o null si no se sabe (sin vuelta o sin su hora de llegada). */
+/** (V121a §4) Cuánto después de la hora de salida se da por terminado el viaje cuando no se sabe la de llegada. */
+export const MINUTOS_TRAS_LA_SALIDA = 120
+
+/** El final del viaje según la vuelta: `{ fecha, min }` de la llegada a casa o, sin ella, de la salida + 2 horas. null si no hay ninguna hora. */
 export function llegadaDeLaVuelta(route) {
   const dia = ultimoDiaDelViaje(route)
   if (!dia) return null
   const tramos = [[route.departureFlightTime, route.departureOtraHora], ...(route.departureEscalas ?? []).map((t) => [t?.salida, t?.llegada])]
-  if (aMin(tramos[tramos.length - 1][1]) == null) return null
+  const conLlegada = aMin(tramos[tramos.length - 1][1]) != null
   let dias = 0
   let antes = null
   for (const h of tramos.flat()) {
@@ -36,7 +40,9 @@ export function llegadaDeLaVuelta(route) {
     if (antes != null && m < antes) dias += 1
     antes = m
   }
-  return { fecha: sumarDias(dia, dias), min: antes }
+  if (antes == null) return null
+  const momento = { fecha: sumarDias(dia, dias), min: antes }
+  return conLlegada ? momento : masMinutos(momento, MINUTOS_TRAS_LA_SALIDA)
 }
 
 export const yaPaso = (momento, hoy, ahoraMin) => Boolean(momento) && (hoy > momento.fecha || (hoy === momento.fecha && ahoraMin >= momento.min))

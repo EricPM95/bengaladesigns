@@ -4,6 +4,7 @@ import type { FilaFina } from './FilasDeDatos'
 import type { Route } from '../../../lib/types'
 import type { CambioDeVuelo, EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, type ArrivalInfo } from '../../../lib/arrivalReturn'
+import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { legLine, legOf, legWord, legsTag, type LegKind, type LegState } from '../../../lib/reservasLegs'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { BloqueShell, CabeceraBloque, iconoDeMedio, INK } from './BloqueReservas'
@@ -410,6 +411,9 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
   const removeLeg = useRouteStore((state) => state.removeFlightLeg)
   const leg = legOf(route, info, kind)
   const ciudad = route.days[0]?.city ?? route.destination
+  // (V121a §3) Quien va en otro vuelo ve AQUÍ el suyo (o «Falta añadir…»), no el del viaje.
+  const casos = useCasosDeVuelo(route, info, ciudad)
+  const rutaMia = useRutaConMiVuelo(route) as Route
   const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
   // Los gestos que solo salen dentro de la tarjeta de un viaje en grupo llevan a las mismas hojas que en RESERVAS.
   const quitar = () => {
@@ -421,7 +425,9 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
     <>
       <SoloParaMirarLaReserva.Provider value>
         <div data-vuelo-de-reservas-en-dias={kind} className="[&_[data-mitad]]:!mx-0 [&_[data-mitad]]:!mb-0">
-          {escalas.length === 0 ? (
+          {!casos.voy(kind) ? (
+            (casos.miBloque(leg) ?? <MitadGuardada route={rutaMia} leg={legOf(rutaMia, info, kind)} ciudad={ciudad} onCambiar={() => void casos.abrirMio(kind)} onQuitar={quitar} onAnadirTarjeta={() => void casos.abrirMio(kind)} onEscribir={() => void casos.abrirMio(kind)} />)
+          ) : escalas.length === 0 ? (
             <MitadGuardada route={route} leg={leg} ciudad={ciudad} onCambiar={() => flujo.escribir(leg.kind)} onQuitar={quitar} onAnadirTarjeta={flujo.pedirArchivo} onEscribir={flujo.escribir} />
           ) : (
             <TarjetaVueloConEscalas key={`${leg.kind}-${leg.time}-${JSON.stringify(escalas)}`} route={route} leg={leg} ciudad={ciudad} onCambiar={() => flujo.escribir(leg.kind)} onQuitar={quitar} onAnadirTarjeta={() => flujo.pedirArchivo(leg.kind)} onEscribir={() => flujo.escribir(leg.kind)} />
@@ -429,6 +435,7 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
         </div>
       </SoloParaMirarLaReserva.Provider>
       {flujo.nodos}
+      {casos.nodos}
     </>
   )
 }

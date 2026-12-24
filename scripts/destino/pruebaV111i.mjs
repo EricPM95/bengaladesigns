@@ -69,6 +69,8 @@ async function parteNavegador(lanza, aMano) {
     const lineaEsperada = `${rango} · ${dias} ${dias === 1 ? 'DÍA' : 'DÍAS'}`
 
     const abrir = async (estado, via = 'directo') => {
+      // (V121a) Desde la 4.ª vez se abren los precios: aquí se prueba el libro, así que la cuenta vuelve a cero cada vez.
+      await ev(`(async () => { if (!window.__sinContarPase) { window.__sinContarPase = true; window.addEventListener('trazo:libro-del-pase', () => Object.keys(localStorage).filter((k) => k.startsWith('trazo:pase:veces:')).forEach((k) => localStorage.removeItem(k))) } Object.keys(localStorage).filter((k) => k.startsWith('trazo:pase:veces:') || k.startsWith('trazo:pase:libro-visto:')).forEach((k) => localStorage.removeItem(k)); return true })()`)
       const prueba = estado === 'prueba' ? { estado: 'pendiente', tripId: null, fecha: INICIO } : estado === 'usada' ? { estado: 'gastada', tripId: null, fecha: INICIO } : undefined
       await ev(`(async () => { window.__pruebaDelPase = { cobro: true, conPase: ${estado === 'con'}, puede: ${estado === 'con'}, pruebaGastada: ${estado === 'usada'}, sabido: true${prueba ? ', prueba: ' + JSON.stringify(prueba) : ''} }; return true })()`)
       if (via === 'candado') {

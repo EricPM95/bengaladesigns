@@ -4,6 +4,7 @@
 import { momentoDelFin, momentoDelLibro, momentoDelResumen, yaLlegoDeLaVuelta, yaPaso } from '../../shared/viaje/finDelViaje.js'
 import { todayIso } from './dateRange'
 import type { Route } from './types'
+import { miRutaAhora } from './miVuelo'
 
 export function ahoraDelMovil(simuladaIso?: string | null): { hoy: string; min: number } {
   const d = new Date()
@@ -14,18 +15,18 @@ export function ahoraDelMovil(simuladaIso?: string | null): { hoy: string; min: 
 export function yaLlegoACasa(route: Route | null | undefined, simuladaIso?: string | null): boolean {
   if (!route) return false
   const a = ahoraDelMovil(simuladaIso)
-  return yaLlegoDeLaVuelta(route, a.hoy, a.min)
+  return yaLlegoDeLaVuelta(miRutaAhora(route), a.hoy, a.min)
 }
 
 const paso = (momento: { fecha: string; min: number } | null, simuladaIso?: string | null): boolean => {
   const a = ahoraDelMovil(simuladaIso)
   return yaPaso(momento, a.hoy, a.min)
 }
-export const viajeTerminado = (route: Route, simuladaIso?: string | null): boolean => paso(momentoDelFin(route), simuladaIso)
-export const tocaElResumen = (route: Route, simuladaIso?: string | null): boolean => paso(momentoDelResumen(route), simuladaIso)
-export const tocaElLibro = (route: Route, simuladaIso?: string | null): boolean => paso(momentoDelLibro(route), simuladaIso)
+export const viajeTerminado = (route: Route, simuladaIso?: string | null): boolean => paso(momentoDelFin(miRutaAhora(route)), simuladaIso)
+export const tocaElResumen = (route: Route, simuladaIso?: string | null): boolean => paso(momentoDelResumen(miRutaAhora(route)), simuladaIso)
+export const tocaElLibro = (route: Route, simuladaIso?: string | null): boolean => paso(momentoDelLibro(miRutaAhora(route)), simuladaIso)
 /** Los días que han pasado desde que terminó (negativo si aún no). */
 export function diasDesdeElFin(route: Route, simuladaIso?: string | null): number | null {
-  const f = momentoDelFin(route)
+  const f = momentoDelFin(miRutaAhora(route))
   return f ? Math.round((Date.parse(`${ahoraDelMovil(simuladaIso).hoy}T12:00:00Z`) - Date.parse(`${f.fecha}T12:00:00Z`)) / 86_400_000) : null
 }

@@ -411,7 +411,12 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
       )}
     </>
   )
-  return { vista, abrirMio, tengo, voy, nodos }
+  /** (V121a §3) Mi vuelo aparte, para DÍAS: el mismo bloque de RESERVAS. null = aún no tengo el mío. */
+  const miBloque = (leg: LegState): ReactNode => {
+    const mio = otrosVuelosDe(route, leg.kind, docs, ids).find((o) => o.ids.includes(yoId!))
+    return mio ? <BloqueAparte route={route} leg={leg} uso={leg.kind === 'arrival' ? usoIda : usoVuelta} grupo={mio} ciudad={ciudad} onEditar={(id) => setAparte({ leg: leg.kind, personaId: id })} /> : null
+  }
+  return { vista, abrirMio, tengo, voy, nodos, miBloque }
 }
 
 const SIN_DOCS: DocumentoGuardado[] = []

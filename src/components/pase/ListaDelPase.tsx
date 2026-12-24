@@ -28,7 +28,7 @@ import { DORADO } from '../ui/botonesOro'
  * 11 PÁGINAS que se pasan deslizando de lado o con las flechas ‹ ›. Abajo, siempre, «Pase Roma · Desliza para ver más · n/12» y [Conseguir el pase · 6,99 €]; arriba, los puntos y la X (vuelve a donde se estaba).
  * Lo abre SIEMPRE todo lo que abre el pase (`abrirPase()`: candados, pastilla de RUTA, avisos, cajas…), por la portada. Los textos y los dibujos son los de Design (`libro/paginasDelLibro.ts`, generado); solo cambian el destino, el país,
  * las fechas del viaje y los ejemplos de cada destino (`libro/ejemplosDelDestino.ts`).
- *   · `desde="lista"`: el libro; `"compra"`: el libro con «¿Cuántos sois?» ya abierta.
+ *   · `desde="lista"`: el libro (las 3 primeras veces); `"compra"` (V121a §5: desde la 4.ª): directo «¿Cuántos sois?», con «Ver todo lo que incluye» para ir al libro.
  *   · Los precios (los de la portada y los de «¿Cuántos sois?») son los de la app (data/pase/precios.json, que da el servidor). [Conseguir el pase] abre «¿Cuántos sois?» con el pase elegido y [Comprar] crea el pago como siempre: ningún cobro nuevo.
  *   · Con el pase comprado: «✓ Tu Pase Roma está activo» en la portada, sin precios ni botón; las páginas se pasan igual.
  *   · El día de prueba (portada B1): el que dice el servidor (`pase.prueba`, el que elige `diaDePrueba.ts`); sin prueba, o ya usada (A), sin tarjeta. Consultas nuevas a Supabase: ninguna (la lista de destinos, solo para el país, ya la pide la app una vez: `cargarDestinosCurados`).
@@ -47,6 +47,9 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
   const [codigoMoneda, setCodigoMoneda] = useState<string>(() => monedaElegida() ?? monedaGuardada() ?? monedaDelViajero(route))
   const moneda = monedaUsable(codigoMoneda, cambio?.tasas)
   const [hoja, setHoja] = useState<'' | 'buy' | 'cur'>(desde === 'compra' ? 'buy' : '')
+  // (V121a §5) Abierto directo en los precios: la × y tocar fuera cierran todo (no enseñan el libro); al libro se va con «Ver todo lo que incluye».
+  const [soloPrecios, setSoloPrecios] = useState(desde === 'compra')
+  const cerrarPrecios = () => (soloPrecios ? onCerrar() : setHoja(''))
   const [n, setN] = useState(4)
   const [pagina, setPagina] = useState(0)
   const [elegido, setElegido] = useState<PrecioDeLaPortada['id']>('uno')
@@ -190,11 +193,12 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
           <PuntosDePagina actual={pagina} />
         </div>
         <CruzDeHoja onCerrar={onCerrar} estilo={{ right: 10, top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }} datos={{ 'data-pelicula-cerrar': '1' }} />
-        <BarraDeAbajo pagina={pagina} nombre={libre ? 'Acceso completo' : nombre} boton={conPase ? null : textoDelBoton} alAnterior={() => irA(pagina - 1)} alSiguiente={() => irA(pagina + 1)} alConseguir={alConseguir} />
+        {/* (V121a §5) Con los precios abiertos, la barra del libro no se pone encima (tapaba el botón de pagar y «Ver todo lo que incluye»). */}
+        {!(hoja && !conPase) && <BarraDeAbajo pagina={pagina} nombre={libre ? 'Acceso completo' : nombre} boton={conPase ? null : textoDelBoton} alAnterior={() => irA(pagina - 1)} alSiguiente={() => irA(pagina + 1)} alConseguir={alConseguir} />}
       </div>
       {hoja && !conPase && (
         <>
-          <div onClick={() => setHoja('')} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA, zIndex: 15 }} />
+          <div onClick={cerrarPrecios} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA, zIndex: 15 }} />
           <div data-hoja-cuantos-sois="1" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 16, maxWidth: 480, margin: '0 auto', borderRadius: '32px 32px 0 0', background: CREMA, color: '#1C2230', padding: '14px 20px max(26px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -20px 40px rgba(0,0,0,.35)', maxHeight: '88%', overflowY: 'auto' }}>
             <TiradorDeHoja />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -208,7 +212,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
                     </svg>
                   </span>
                 )}
-                <CruzDeHoja enLinea onCerrar={() => (hoja === 'cur' ? setHoja('buy') : setHoja(''))} />
+                <CruzDeHoja enLinea onCerrar={() => (hoja === 'cur' ? setHoja('buy') : cerrarPrecios())} />
               </span>
             </div>
 
@@ -279,6 +283,19 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
                   {cuantos.comprarTxt}
                 </span>
                 <span style={{ textAlign: 'center', font: "400 12px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Se paga una vez y no caduca</span>
+                {soloPrecios && (
+                  <button
+                    type="button"
+                    data-ver-todo-lo-que-incluye="1"
+                    onClick={() => {
+                      setSoloPrecios(false)
+                      setHoja('')
+                    }}
+                    style={{ alignSelf: 'center', minHeight: 36, padding: '0 14px', border: 'none', background: 'transparent', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3, font: "600 13.5px 'Geist'", color: '#6E5018' }}
+                  >
+                    Ver todo lo que incluye
+                  </button>
+                )}
               </div>
             )}
           </div>
