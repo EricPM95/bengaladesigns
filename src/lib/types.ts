@@ -1083,6 +1083,8 @@ export interface Route {
   miVuelo?: { arrival?: boolean; departure?: boolean }
   /** (V113u) Las personas del viaje que NO usan Jutrip (niños, personas mayores) o que aún están «por completar» (las de «¿Con quién viajas?»): solo con su nombre, para que sus billetes y entradas lleven su nombre. Viven en la ruta, así que las ve todo el viaje. */
   personasSinJutrip?: PersonaSinJutrip[]
+  /** (V121b §1) Quien se quitó del viaje con gastos: su nombre y la foto de esos gastos (ver `lib/salieron.ts`). Por id. */
+  salieron?: Record<string, import('./salieron').SalidaDelViaje>
   /** (V115b) Cuentas que ya ocuparon el sitio de una persona «por completar» (para no colocarlas dos veces). Lo escribe el administrador. */
   miembrosColocados?: string[]
   /** (V120a) Los días ya acabados, como quedaron al acabar, para «Tu viaje en el mapa» (ver `lib/mapaDelViaje.ts`). Por id de día. */

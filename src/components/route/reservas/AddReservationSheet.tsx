@@ -53,6 +53,11 @@ import { buildActivitySearchUrl } from '../../../lib/affiliateLinks'
 import { enlaceDeCompraDeEntrada } from '../../../lib/entradaEnlace'
 import { diaDeLaReservaEnPalabras, horaCorta } from '../../../lib/reservasGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
+import { textoDeImporte } from '../../../lib/dinero'
+import type { Importe } from '../../../lib/dinero'
+import { normalizarNombre } from '../../../lib/entradasPorPersona'
+import { precioDeLosQueVan, recordadosDelViaje, textoDelPrecioPartido } from '../../../lib/nombresDelBillete'
+import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { cuentaDelViaje } from '../../../lib/cuentaDelViaje'
 import { AyudaQuienVa, BloqueDinero, textoDelBoton, preguntaParaQuien } from '../presupuesto/BloqueDinero'
 import { esNino } from '../../../lib/quienVa'
@@ -322,6 +327,9 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const [codigoDeEntrada, setCodigoDeEntrada] = useState<CodigoDelBillete | null>(() => (lectura?.codigo as CodigoDelBillete | null) ?? billeteDeAntes?.codigo ?? null)
   // (V120e) «Las entradas»: los QR que se acaban de subir en esta hoja; con varios, uno por persona; con uno y varios marcados, se pregunta UNA vez al guardar.
   const [subidas, setSubidas] = useState<EntradaSubida[]>([])
+  // (V121b §3 y §4) Los nombres de las entradas, por confirmar, y la frase del precio partido.
+  const [porNombres, setPorNombres] = useState<{ subidas: EntradaSubida[]; filas: NombreDelBillete[]; recordados: Record<string, string>; total: Importe | null } | null>(null)
+  const [notaDePrecio, setNotaDePrecio] = useState<string | null>(null)
   const [preguntaQr, setPreguntaQr] = useState<'inicio' | 'mover' | 'solo' | null>(null)
   const respuestaQr = useRef<'todos' | 'mia' | null>(null)
   const [quitadoEx, setQuitadoEx] = useState(false)
@@ -574,12 +582,10 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   })
   const [pagadoPor, setPagadoPor] = useState<string[]>(() => {
     const antes = ((existing as { pagadoPor?: string[] | null } | null)?.pagadoPor ?? []).filter((id) => personasDelViaje.some((p) => p.id === id))
+    // (V121b, cambia V120b §3) Siempre quien sube o añade la reserva, vaya o no.
     return antes.length > 0 ? antes : quienReservaId ? [quienReservaId] : []
   })
-  const [pagadoTocado, setPagadoTocado] = useState(() => Boolean((existing as { pagadoPor?: string[] | null } | null)?.pagadoPor?.length))
-  // (V120b §3) Si va una sola persona (adulta) y nadie ha dicho quién pagó, «Pagado por» ella.
-  const soloUna = marcados.length === 1 && !esNino(personasDelViaje.find((p) => p.id === marcados[0])) ? marcados : null
-  const pagan = !pagadoTocado && soloUna ? soloUna : pagadoPor
+  const pagan = pagadoPor
   const permisos = usePermisosDelViaje()
   // (V46) Quien la añade sale marcado, pero se puede desmarcar (si la compra para otros). Siempre queda al menos una persona marcada.
   const alternarPersona = (id: string) => setMarcados((previous) => (previous.includes(id) ? (previous.length > 1 ? previous.filter((other) => other !== id) : previous) : [...previous, id]))
@@ -588,7 +594,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const verDias = !soloDatos && (!enDosPasos || pasoGrupo === 1)
   const verDinero = !enDosPasos || pasoGrupo === 2
   const alternarPagado = (id: string) => {
-    setPagadoTocado(true)
     setPagadoPor(pagan.includes(id) ? pagan.filter((other) => other !== id) : [...pagan, id])
   }
   // (V115a, punto 4) «Punto de encuentro»: opcional, relleno con el nuestro (el de la excursión o el del Free Tour del destino).
@@ -727,17 +732,57 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const movExc = isExcursion && resolvedDay && !esInvitado ? movimientoDeExcursion(route, resolvedDay.id, (otro) => isDayPinned(route, reservations.filter((item) => item.id !== existing?.id && item.refId !== target.refId), otro)) : null
   // (V120e) «Las entradas» [+ Foto o archivo], gratis: el bloque de la entrada, el free tour y la excursión.
   const codigoEnLaHoja = isExcursion ? (subidas[0]?.codigo ?? (quitadoEx ? null : ((lecturaEx?.codigo as CodigoDelBillete | null | undefined) ?? billeteExAntes?.codigo ?? null))) : codigoDeEntrada
+  const ponerSubidas = (s: EntradaSubida[]) => {
+    respuestaQr.current = null
+    setSubidas(s)
+    setQuitadoEx(false)
+    setBilleteTocado(true)
+    setCodigoDeEntrada(s.find((x) => x.personaId === quienReservaId)?.codigo ?? s[0]?.codigo ?? null)
+  }
+  /** (V121b §3) Las entradas con nombre: seguras, se apuntan solas; si no, se pregunta. */
+  const ponerConNombres = (s: EntradaSubida[], ids: (string | null)[], total: Importe | null, cuenta: { delDocumento: number; van: number }) => {
+    const van = s.flatMap((x, i) => (ids[i] ? [{ ...x, personaId: ids[i] }] : []))
+    ponerSubidas(van)
+    const quienes = van.map((x) => x.personaId!)
+    if (quienes.length) setMarcados((antes) => [...new Set([...(van.length < cuenta.delDocumento ? quienes : [...antes, ...quienes])])])
+    if (total && cuenta.van > 0 && cuenta.van < cuenta.delDocumento) {
+      precio.setMoneda(total.currency)
+      precio.setTexto(textoDeImporte({ ...total, amount: precioDeLosQueVan(total.amount, cuenta.van, cuenta.delDocumento) }))
+      setNotaDePrecio(textoDelPrecioPartido(cuenta.van, cuenta.delDocumento))
+    } else setNotaDePrecio(null)
+  }
+  const alSubirEntradas = async (s: EntradaSubida[], total: Importe | null) => {
+    if (!paraQuienVisible || s.length === 0 || !s.every((x) => x.nombre)) return ponerSubidas(s)
+    const recordados = await recordadosDelViaje(billetes.tripId)
+    const filas = s.map((x) => ({ nombre: x.nombre! }))
+    const d = decisionesDeSalida(filas, personasDelViaje, recordados)
+    if (todosSeguros(d)) return ponerConNombres(s, filas.map((x) => d[normalizarNombre(x.nombre)].personaId), total, { delDocumento: s.length, van: s.length })
+    setPorNombres({ subidas: s, filas, recordados, total })
+  }
   const lasEntradas = (
+    <>
+    {notaDePrecio && <p data-nota-precio-partido className="m-0 text-[12.5px] leading-[1.35] text-text/55">{notaDePrecio}</p>}
+    {porNombres && createPortal(
+      <HojaNombresDelBillete
+        filas={porNombres.filas}
+        personas={personasDelViaje}
+        yoId={quienReservaId ?? null}
+        tripId={billetes.tripId}
+        recordados={porNombres.recordados}
+        kicker="Subir las entradas"
+        titulo={`Esta entrada es de ${porNombres.filas.length} ${porNombres.filas.length === 1 ? 'persona' : 'personas'}`}
+        onClose={() => setPorNombres(null)}
+        onGuardar={(ids, cuenta) => {
+          ponerConNombres(porNombres.subidas, ids, porNombres.total, cuenta)
+          setPorNombres(null)
+        }}
+      />,
+      document.body,
+    )}
     <LasEntradas
       codigo={codigoEnLaHoja && entradaConCodigo({ personas: null, localizador: null, dueno: null, actualizado: '', codigo: codigoEnLaHoja }) ? codigoEnLaHoja : null}
       cuantas={subidas.length}
-      onSubidas={(s) => {
-        respuestaQr.current = null
-        setSubidas(s)
-        setQuitadoEx(false)
-        setBilleteTocado(true)
-        setCodigoDeEntrada(s[0]?.codigo ?? null)
-      }}
+      onSubidas={(s, total) => void alSubirEntradas(s, (total as Importe | null | undefined) ?? null)}
       onQuitar={() => {
         setSubidas([])
         setQuitadoEx(true)
@@ -745,6 +790,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
         setCodigoDeEntrada(null)
       }}
     />
+    </>
   )
   const nombreDeLaExcursion = (target.excursion?.title ?? target.name).replace(/^Excursión (a la|a los|a las|al|a)\s+/i, 'excursión a ').replace(/^(?!excursión)/i, 'excursión: ')
   // (V69) `stage`: 'inicio' (el botón de guardar), 'mover' ([Cambiar los días]) o 'solo' ([Solo mover la entrada/la excursión]). `forzada`: «Guardarla igualmente» de «Revisa las horas»: se guarda sin meterla en el día.
@@ -885,7 +931,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const van = paraQuienVisible && marcados.length > 0 ? marcados : quienReservaId ? [quienReservaId] : []
     if (subidas.length === 1) return respuestaQr.current === 'todos' && van.length > 1 ? { comun: subidas[0].codigo, porPersona: {} as Record<string, EntradaSubida>, mio: subidas[0].codigo } : { comun: null, porPersona: {} as Record<string, EntradaSubida>, mio: subidas[0].codigo }
     const personas = van.map((id) => ({ id, nombre: nombreDe(personasDelViaje.find((p) => p.id === id)) || null }))
-    const porPersona = repartirLasSubidas(subidas, personas, quienReservaId)
+    const porPersona: Record<string, EntradaSubida> = subidas.every((s) => s.personaId) ? Object.fromEntries(subidas.map((s) => [s.personaId!, s])) : repartirLasSubidas(subidas, personas, quienReservaId)
     return { comun: null, porPersona, mio: (quienReservaId ? porPersona[quienReservaId]?.codigo : undefined) ?? subidas[0].codigo }
   }
   /** (V120e) Pone en los documentos del viaje el QR de todos o el de cada uno de los demás (el mío lo pone lo de siempre). */

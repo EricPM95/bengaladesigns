@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import { formatHeaderDateRangeShortEs } from '../../lib/dateRange'
+import { supabase } from '../../lib/supabaseClient'
+import { useCuentasDelGrupo } from '../../hooks/useCuentasDelGrupo'
+import { nombreVisible } from '../../lib/nombrePersona'
+import { avisoDeDeuda, fotoDeSusCuentas, type SalidaDelViaje } from '../../lib/salieron'
 import { cambiarPermiso, dejarDeVerElViaje, infoQuitar, lineaDelPermiso, quitarDelViaje, salirDelViaje, textoDelPermiso, type InfoQuitar } from '../../lib/personasViaje'
 import { useFotosDePerfil } from '../../hooks/useFotosDePerfil'
 import { usePermisosDelViaje } from '../../hooks/usePermisosDelViaje'
@@ -188,7 +192,7 @@ function PersonasAbiertas() {
           <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.mas} titulo={sinAbierta.sinApp ? 'Invitar a la app' : 'Invitar'} linea={sinAbierta.sinApp ? 'Tendrá el viaje en su móvil' : undefined} flecha onClick={() => { const p = sinAbierta; setSinAbierta(null); invitarA(p) }} atributos={{ 'data-invitar-sin-jutrip': '' }} />
           {!sinAbierta.sinApp && <OpcionTarjeta tono="arena" icono="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" titulo="Va sin la app" flecha onClick={() => { marcarSinApp(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-va-sin-la-app': '' }} />}
           <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Renombrar" linea="Cambia el nombre que llevan sus reservas" flecha onClick={() => setRenombrando(sinAbierta)} atributos={{ 'data-renombrar-sin-jutrip': '' }} />
-          <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" onClick={() => { quitarSinJutrip(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
+          <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" onClick={() => { setQuitando({ id: sinAbierta.id, nombre: sinAbierta.nombre, sinJutrip: true } as Persona); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
         </HojaOpciones>
       )}
 
@@ -221,9 +225,31 @@ function PersonasAbiertas() {
           destino={route.destination}
           personasDelPase={gente}
           alCerrar={() => setQuitando(null)}
-          alQuitar={async () => {
-            const fallo = await quitarDelViaje(tripId, quitando.id)
-            if (fallo) return fallo
+          alQuitar={async (foto) => {
+            // (V121b §1) Primero la foto de sus gastos (antes de que salga de las listas); si no se puede quitar, se borra.
+            const id = quitando.id
+            const apuntar = (s: typeof foto | undefined) =>
+              useRouteStore.setState((st) => {
+                if (!st.route) return st
+                const salieron = { ...(st.route.salieron ?? {}) }
+                if (s) salieron[id] = s
+                else delete salieron[id]
+                return { route: { ...st.route, salieron } }
+              })
+            if (foto.lineas.length > 0) apuntar(foto)
+            if (quitando.sinJutrip) {
+              quitarSinJutrip(id)
+              setQuitando(null)
+              setSinAbierta(null)
+              return null
+            }
+            const fallo = await quitarDelViaje(tripId, id)
+            if (fallo) {
+              apuntar(undefined)
+              return fallo
+            }
+            // Su tarjeta «Debes…»: 1 llamada de ~0,3 KB solo si debe algo. Sin la migración 0106 falla y no pasa nada.
+            if (foto.deudas?.length) void supabase?.rpc('apuntar_deudas_de_quien_salio', { p_trip: tripId, p_user: id, p_cuentas: { destino: route.destination, deudas: foto.deudas } }).then(undefined, () => undefined)
             await cargar(tripId)
             setQuitando(null)
             setAbierto(null)
@@ -303,11 +329,16 @@ export function HojaPermiso({ persona, alCerrar, alGuardar, nombreAdmin = 'el ad
 }
 
 /** 04 · «¿Quitar a Luis del viaje a Roma?»: si tenía plaza del pase, el recuadro con su plaza vacía y «Vuelve a ti»; [Quitar a Luis] en rojo y [Cancelar]. */
-export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase, alCerrar, alQuitar }: { persona: Persona; tripId: string; destino: string; personasDelPase: Persona[]; alCerrar: () => void; alQuitar: () => Promise<string | null> }) {
+export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase, alCerrar, alQuitar }: { persona: Persona; tripId: string; destino: string; personasDelPase: Persona[]; alCerrar: () => void; alQuitar: (foto: SalidaDelViaje) => Promise<string | null> }) {
+  // (V121b §1) Si debe o le deben, se avisa (no se impide).
+  const c = useCuentasDelGrupo()
+  const yoId = personasDelPase.find((p) => p.esYo)?.id ?? null
+  const deuda = avisoDeDeuda(c.cuentas, persona.id, yoId, (id) => nombreVisible(c.nombreDe(id)) || 'Alguien', c.texto)
   const [info, setInfo] = useState<InfoQuitar | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
+    if (persona.sinJutrip) return undefined
     let vivo = true
     void infoQuitar(tripId, persona.id).then((i) => vivo && setInfo(i))
     return () => {
@@ -318,13 +349,18 @@ export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase
   const plaza = info?.plaza ?? null
   const quitar = async () => {
     setOcupado(true)
-    const fallo = await alQuitar()
+    const fallo = await alQuitar({ nombre: nombreOInicial(persona), en: new Date().toISOString(), lineas: fotoDeSusCuentas(c.aportaciones, persona.id, personasDelPase.map((p) => p.id)), deudas: c.cuentas.pendientes.filter((x) => x.deudorId === persona.id).map((x) => ({ acreedor: x.acreedorId, nombre: nombreVisible(c.nombreDe(x.acreedorId)) || 'alguien', centimos: x.centimos })) })
     setOcupado(false)
     if (fallo) setError(fallo)
   }
   return (
-    <Hoja onCerrar={alCerrar} titulo={`¿Quitamos a ${nombre} del viaje?`} datos="quitar-del-viaje" z={95}>
-      <span style={{ font: "400 13.5px/1.5 'Geist'", color: 'rgba(28,34,48,.65)' }}>{plaza ? 'Dejará de verlo y su plaza del pase vuelve a ti' : 'Dejará de verlo. Lo que ya ha ganado se lo queda'}</span>
+    <Hoja onCerrar={alCerrar} titulo={`¿Quitar a ${nombre} del viaje?`} datos="quitar-del-viaje" z={95}>
+      <span style={{ font: "400 13.5px/1.5 'Geist'", color: 'rgba(28,34,48,.65)' }}>{persona.sinJutrip ? 'Saldrá de todas las reservas.' : plaza ? 'Dejará de ver el viaje, saldrá de todas las reservas y su plaza del pase vuelve a ti.' : 'Dejará de ver el viaje y saldrá de todas las reservas.'}</span>
+      {deuda && (
+        <p data-aviso-de-deuda style={{ margin: 0, padding: '10px 14px', borderRadius: 14, background: '#FBEBD3', color: '#8A4B0F', font: "600 13px/1.4 'Geist'" }}>
+          {deuda}
+        </p>
+      )}
       {plaza && (
         <div data-plaza-del-pase style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, background: '#F5EFE4' }}>
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -348,12 +384,12 @@ export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase
           {error}
         </p>
       )}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" data-cancelar-quitar data-boton-hoja="cancelar-quitar" onClick={alCerrar} style={{ flex: 1, height: 54, borderRadius: 999, border: '1px solid rgba(28,34,48,.15)', background: 'transparent', color: '#1C2230', font: "600 15px 'Geist'", cursor: 'pointer' }}>
+      <div style={{ display: 'flex', flexDirection: 'column-reverse', gap: 8 }}>
+        <button type="button" data-cancelar-quitar data-boton-hoja="cancelar-quitar" onClick={alCerrar} style={{ flex: 'none', height: 54, borderRadius: 999, border: '1px solid rgba(28,34,48,.15)', background: 'transparent', color: '#1C2230', font: "600 15px 'Geist'", cursor: 'pointer' }}>
           Cancelar
         </button>
-        <button type="button" data-confirmar-quitar disabled={ocupado} onClick={() => void quitar()} style={{ flex: 1, height: 54, borderRadius: 999, border: 'none', background: 'rgb(var(--accent-red))', color: '#fff', font: "700 15px 'Geist'", cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
-          Sí, quitar
+        <button type="button" data-confirmar-quitar disabled={ocupado} onClick={() => void quitar()} style={{ flex: 'none', height: 54, borderRadius: 999, border: 'none', background: 'rgb(var(--accent-red))', color: '#fff', font: "700 15px 'Geist'", cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
+          Quitar del viaje
         </button>
       </div>
     </Hoja>

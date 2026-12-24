@@ -1,3 +1,4 @@
+import type { Importe } from '../../../lib/dinero'
 import { useEffect, useState } from 'react'
 import { AvisoDelPaseEnBloque } from '../../pase/AvisoDelPaseEnBloque'
 import type { FilaFina } from './FilasDeDatos'
@@ -5,6 +6,7 @@ import type { Route } from '../../../lib/types'
 import type { CambioDeVuelo, EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
+import { ModoDeLeg } from './ModoDeLeg'
 import { legLine, legOf, legWord, legsTag, type LegKind, type LegState } from '../../../lib/reservasLegs'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { BloqueShell, CabeceraBloque, iconoDeMedio, INK } from './BloqueReservas'
@@ -76,7 +78,18 @@ export function HojaVueloDelAdmin({
   masDatos = false,
   escalasLeidas = null,
   paso = null,
+  leidoOtro = null,
+  escalasOtro = null,
+  quienes = null,
+  propuesta = null,
 }: {
+  /** (V121b §5) El documento trae la ida y la vuelta: la otra mitad, en su pestaña, y las dos se guardan a la vez. */
+  leidoOtro?: { kind: LegKind; datos: DatosBilleteLeido } | null
+  escalasOtro?: TramoDeEscala[] | null
+  /** (V121b §3) Quién sale en el documento: salen ya marcados en «¿Quién va?». */
+  quienes?: string[] | null
+  /** (V121b §3) La parte del precio de quienes van, con su frase en gris. */
+  propuesta?: { importe: Importe; nota: string } | null
   /** (V113q) [Escribir los datos]: la misma hoja, bajada a «Más datos» y con el bloque abierto. */
   masDatos?: boolean
   /** (V113q) Las escalas que trae el documento de esa mitad: se guardan al pulsar [Guardar]. */
@@ -121,9 +134,9 @@ export function HojaVueloDelAdmin({
   const [antes] = useState(() => marcadasEnLaHoja(route, legBase, ids, datosDe(legBase)))
   const sumado = sumadoDe(route, gastosDeVuelos(docs))
   const dinero = useDineroDeReserva({
-    para: ida.done || vuelta.done ? antes : null,
+    para: quienes?.length ? quienes : ida.done || vuelta.done ? antes : null,
     pagado: route.pagadoPorDe?.llegada ?? null,
-    precio: conSumado(leerImporte(route.arrivalPrecio) ?? leerImporte(route.departurePrecio), sumado),
+    precio: propuesta?.importe ?? conSumado(leerImporte(route.arrivalPrecio) ?? leerImporte(route.departurePrecio), sumado),
     // (V113z) «¿Para quién?» ya viene marcado con la gente que va en la reserva (sin lista guardada, todo el viaje); se puede cambiar.
     marcarTodos: true,
   })
@@ -144,10 +157,13 @@ export function HojaVueloDelAdmin({
       dinero.precio.setTexto(textoDeImporte({ currency: suyo.currency, amount: (puesto?.amount ?? 0) + suyo.amount }))
     }
   }
+  const leidoDe = (k: LegKind) => (leido?.kind === k ? leido : leidoOtro?.kind === k ? leidoOtro : null)
+  const escalasLeidasDe = (k: LegKind) => (leido?.kind === k ? escalasLeidas : leidoOtro?.kind === k ? escalasOtro : null)
   const lado = (leg: LegState): LadoDeHoja => {
-    const l = leido && leido.kind === leg.kind ? ladoDesdeBillete(leg, leido.datos, ciudadFuera) : null
+    const leidoAqui = leidoDe(leg.kind)
+    const l = leidoAqui ? ladoDesdeBillete(leg, leidoAqui.datos, ciudadFuera) : null
     const b = billeteDeLa(leg)
-    const distinta = Boolean(l && leido && fechaDeDocumento(leg, leido.datos) && leg.dateIso && fechaDeDocumento(leg, leido.datos) !== leg.dateIso)
+    const distinta = Boolean(l && leidoAqui && fechaDeDocumento(leg, leidoAqui.datos) && leg.dateIso && fechaDeDocumento(leg, leidoAqui.datos) !== leg.dateIso)
     const otroPuntoEjemplo = leg.mode === 'avion' ? ejemploDeCiudadConAeropuerto(ciudadFuera) : leg.mode === 'tren' ? ejemploDeCiudadConEstacionEjemplo(ciudadFuera) : ''
     return {
     activo: leg.mode !== 'coche',
@@ -175,13 +191,13 @@ export function HojaVueloDelAdmin({
       otroPuntoEjemplo,
       otroPuntoPorDefecto: otroPuntoEjemplo ? '' : leg.mode === 'avion' ? etiquetaDeCiudadConPunto(ciudadFuera) : leg.mode === 'tren' ? etiquetaDeCiudadConEstacion(ciudadFuera) : ciudadFuera,
       otraHora: (distinta ? null : l?.otraHora) ?? leg.otraHora,
-      privados: { codigo: (l && leido?.datos.codigo ? leido.datos.codigo : b?.codigo) ?? null, localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: b?.embarque ?? null, puerta: b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
+      privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: b?.embarque ?? null, puerta: b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
       conCoche: leg.mode === 'tren' || leg.mode === 'bus',
       icono: iconoDeMedio(leg.mode),
     },
   }
   }
-  const hayCodigo = (leg: LegState) => Boolean((leido && leido.kind === leg.kind && leido.datos.codigo) || billeteDeLa(leg)?.codigo)
+  const hayCodigo = (leg: LegState) => Boolean(leidoDe(leg.kind)?.datos.codigo || billeteDeLa(leg)?.codigo)
   const leidoAlgo = leido ? Boolean(leido.datos.numero || leido.datos.horaSalida || leido.datos.horaLlegada || leido.datos.localizador || leido.datos.asiento || leido.datos.fuentes.length > 0) : false
   return (
     <>
@@ -193,7 +209,11 @@ export function HojaVueloDelAdmin({
       datos="admin"
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
       aviso={
-        leido ? (
+        leido && leidoOtro ? (
+          <p className="mt-3 rounded-[14px] px-3.5 py-2.5 text-[13.5px] font-bold" style={{ background: '#E4F1E6', color: '#1F6B38' }} data-ida-y-vuelta>
+            ✓ Hemos encontrado la ida y la vuelta
+          </p>
+        ) : leido ? (
           <p className="mt-3 rounded-[14px] px-3.5 py-2.5 text-[13px] leading-[1.35]" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.35)', color: INK }} data-billete-leido={leidoAlgo ? 'si' : 'no'}>
             {paso ? <span className="mb-1 block text-text/55" data-revisa-paso style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>{leido.kind === 'arrival' ? 'Ida' : 'Vuelta'} · {paso.n} de {paso.de}{escalasLeidas && escalasLeidas.length > 0 ? ` · con ${escalasLeidas.length === 1 ? 'una escala' : `${escalasLeidas.length} escalas`}` : ''}</span> : null}
             {leidoAlgo ? 'Hemos leído tu billete. Revisa los datos, cámbialos si hace falta y guarda.' : 'No hemos podido leer los datos de este archivo. Ponlos a mano: el código se guarda igual si lo hemos encontrado.'}
@@ -220,8 +240,8 @@ export function HojaVueloDelAdmin({
         </div>
       }
       ladoInicial={ladoInicial === 'arrival' ? 'ida' : 'vuelta'}
-      escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: leido?.kind === 'arrival' && escalasLeidas ? escalasLeidas : escalasDe(route, 'arrival'), vuelta: leido?.kind === 'departure' && escalasLeidas ? escalasLeidas : escalasDe(route, 'departure') }}
-      extra={dinero.bloque('vuelo', tipoDeTransporte(principal.mode))}
+      escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: escalasLeidasDe('arrival') ?? escalasDe(route, 'arrival'), vuelta: escalasLeidasDe('departure') ?? escalasDe(route, 'departure') }}
+      extra={dinero.bloque('vuelo', tipoDeTransporte(principal.mode), propuesta?.nota ?? (leidoOtro ? 'Ida y vuelta' : undefined))}
       onClose={onClose}
       onGuardar={(gIda, gVuelta) => {
         const cambios: Parameters<typeof onGuardar>[0] = { medio: noun }
@@ -252,7 +272,7 @@ export function HojaVueloDelAdmin({
           setLegOtroPunto(leg.kind, g.otroPunto.trim() === ciudadFuera ? '' : g.otroPunto)
           setLegOtraHora(leg.kind, g.otraHora)
           // (10S5) Lo privado del billete (localizador, terminal, asiento, coche y el código): solo en el móvil de esta persona.
-          const nuevo = leido && leido.kind === leg.kind ? leido.datos : null
+          const nuevo = leidoDe(leg.kind)?.datos ?? null
           const previo = billeteDeLa(leg)
           const codigo = g.codigoTarjeta !== undefined ? g.codigoTarjeta : nuevo?.codigo ? { texto: nuevo.codigo.texto, formato: nuevo.codigo.formato, imagen: nuevo.codigo.imagen, dibujo: nuevo.codigo.dibujo ?? null } : (previo?.codigo ?? null)
           const limpio = (t: string) => t.trim() || null
@@ -467,6 +487,7 @@ export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadi
           </button>
         )}
       </BilleteMarmol>
+      <ModoDeLeg route={route} leg={leg} />
     </div>
   )
 }
@@ -542,6 +563,8 @@ export function LlegadaYVuelta({
   const algoHecho = ida.done || vuelta.done || tengoIda || tengoVuelta
   // (6-nov) [Buscar vuelos]: mientras falte una mitad que se hace en avión, el botón del buscador (origen, destino y fechas del viaje).
   const faltaAvion = [ida, vuelta].some((l) => !l.done && l.mode === 'avion')
+  // (V121b §6) UN solo dorado: si falta un tramo en tren, bus o barco, su [Buscar…] es el dorado y [Buscar vuelos] va claro.
+  const buscaOtroMedio = [ida, vuelta].some((l) => !l.done && ['tren', 'bus', 'ferry'].includes(l.mode))
   // (V119b §4) Con los vuelos puestos, [Buscar vuelos] sigue debajo (para las demás personas del viaje).
   const vaEnAvion = [ida, vuelta].some((l) => l.mode === 'avion')
   // (10S4 §2) Listo = plegado (se abre al tocar la cabecera); mientras falta algo, abierto. Al quedar listo se vuelve a plegar solo.
@@ -642,10 +665,12 @@ export function LlegadaYVuelta({
                   <Icono nombre={iconoDeMedio(ida.mode)} size={15} />
                   {ida.mode === 'avion' ? 'Añadir mi vuelo' : 'Añadir mi billete'}
                 </button>
+                <ModoDeLeg route={route} leg={ida} />
+                <ModoDeLeg route={route} leg={vuelta} claro={!ida.done && ['tren', 'bus', 'ferry'].includes(ida.mode)} />
                 {faltaAvion && (
                   <>
                     <span className="mt-1 text-[14px] font-medium">¿Aún no?</span>
-                    <BuscarVuelos route={route} />
+                    <BuscarVuelos route={route} claro={buscaOtroMedio} />
                   </>
                 )}
               </div>
@@ -663,7 +688,7 @@ export function LlegadaYVuelta({
             {unidasA(reservasDeMiViaje, 'departure').map((r) => unida(r, 'departure'))}
             {/* (V64 §4; V119b §4) El orden: los vuelos, el precio (solo si no cabe en un billete), [Buscar vuelos] SIEMPRE (en un viaje en avión) y el aviso del pase. Sin «En este vuelo»: quién va se elige en la hoja del vuelo. */}
             {hayVuelo && kindDelPrecio === null && <FilaPrecio texto={precioTotal ? precioEnVista(precioTotal) : 'Sin poner'} onCambiar={() => setPrecioAbierto(true)} />}
-            {vaEnAvion && <BuscarVuelos route={route} className="mx-4 mb-4 w-[calc(100%-2rem)]" />}
+            {vaEnAvion && <BuscarVuelos route={route} claro={buscaOtroMedio} className="mx-4 mb-4 w-[calc(100%-2rem)]" />}
             {/* (V113p) Sin pase, el aviso del pase va AQUÍ, lo último del bloque (ya no dentro de la hoja «Tu vuelo»). */}
             {hayVuelo && <AvisoDelPaseEnBloque />}
               </>
@@ -715,7 +740,7 @@ export function LlegadaYVuelta({
 /**
  * (V113q) LA HOJA «TU VUELO» CON SU GUARDADO: la misma hoja para dar de alta, cambiar, escribir los datos («Más datos» abierto y bajada) y revisar lo leído de un documento («Revisa los datos»). La usan RESERVAS y el flujo de añadir el documento (también desde HOY).
  */
-export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose, onCambioDeVuelo, onCambiarArchivo, leido = null, escalasLeidas = null, paso = null, masDatos = false }: { route: Route; ida: LegState; vuelta: LegState; ladoInicial: LegKind; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo; onCambiarArchivo?: (kind: LegKind) => void; leido?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasLeidas?: TramoDeEscala[] | null; paso?: { n: number; de: number } | null; masDatos?: boolean }) {
+export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose, onCambioDeVuelo, onCambiarArchivo, leido = null, escalasLeidas = null, paso = null, masDatos = false, leidoOtro = null, escalasOtro = null, quienes = null, propuesta = null }: { leidoOtro?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasOtro?: TramoDeEscala[] | null; quienes?: string[] | null; propuesta?: { importe: Importe; nota: string } | null; route: Route; ida: LegState; vuelta: LegState; ladoInicial: LegKind; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo; onCambiarArchivo?: (kind: LegKind) => void; leido?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasLeidas?: TramoDeEscala[] | null; paso?: { n: number; de: number } | null; masDatos?: boolean }) {
   const guardarVueloDelAdmin = useRouteStore((state) => state.guardarVueloDelAdmin)
   return (
     <HojaVueloDelAdmin
@@ -725,6 +750,10 @@ export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose,
       ladoInicial={ladoInicial}
       leido={leido}
       escalasLeidas={escalasLeidas}
+      leidoOtro={leidoOtro}
+      escalasOtro={escalasOtro}
+      quienes={quienes}
+      propuesta={propuesta}
       paso={paso}
       masDatos={masDatos}
       onCambiarArchivo={onCambiarArchivo}

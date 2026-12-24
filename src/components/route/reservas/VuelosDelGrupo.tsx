@@ -476,7 +476,16 @@ export function pagarSuBillete(tripId: string, leg: LegState, personaId: string)
   const yoId = gente.find((p) => p.esYo)?.id ?? null
   const precio = filaDe(tripId, leg.kind, personaId)?.datos?.precio
   if (!precio) return
-  const deshacer = cambiarFila(tripId, leg, personaId, { pagadoPor: yoId ? [yoId] : null, para: [personaId], sumado: { por: yoId, en: ahora() } })
+  const volver = cambiarFila(tripId, leg, personaId, { pagadoPor: yoId ? [yoId] : null, para: [personaId], sumado: { por: yoId, en: ahora() } })
+  // (V121b) Y queda dentro de quien compró junto: su parte va con el vuelo del grupo y, si luego se la desmarca, «va aparte».
+  const st = useRouteStore.getState()
+  const clave = claveDeLeg(leg.kind)
+  const antesLista = st.route?.cuentasEntre?.[clave] ?? null
+  if (antesLista && !antesLista.includes(personaId)) st.setCuentasEntre(clave, [...antesLista, personaId])
+  const deshacer = () => {
+    volver()
+    if (antesLista) useRouteStore.getState().setCuentasEntre(clave, antesLista)
+  }
   avisarVuelo(`Sumados los ${precioEnVista(precio)} de ${nombre(gente.find((p) => p.id === personaId))}`, deshacer)
 }
 
@@ -493,6 +502,12 @@ export function guardarQuienVa(entrada: { route: Route; tripId: string | null; l
     const clave = claveDeLeg(kind)
     st.setCuentasEntre(clave, r.lista)
     st.setQuienVaEn(clave, r.cambios)
+    // (V121b, cambia V120c) Desmarcar a quien «lo pagué yo» deshace la suma: vuelve a ser SU billete, pagado por ella.
+    for (const id of Object.keys(r.cambios)) {
+      if (!tripId || r.lista.includes(id) || !datosDe(id)?.sumado) continue
+      const fila = filaDe(tripId, kind, id)
+      if (fila) useDocumentosDeEntrada.getState().poner(tripId, { ...fila, datos: { ...fila.datos, sumado: null, pagadoPor: [id], para: [id] } })
+    }
     if (yoId && r.cambios[yoId]) marcarDicho(route.id, 'vuelos', `alta:${clave}:${en}`)
     r.preguntar.forEach((id) => preguntar.push({ kind, id }))
   }

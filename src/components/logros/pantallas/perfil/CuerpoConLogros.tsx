@@ -1,3 +1,4 @@
+import { ViajesQueDeje } from '../../../perfil/ViajesQueDeje'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { MapaDeDestinos } from '../../../primeraVez/MapaDeDestinos'
 import { Chapa } from '../../dibujos'
@@ -262,7 +263,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
             </span>
           </div>
         </div>
-        {vistaDeViajes}
+        <div style={{ margin: '14px 20px 0', display: 'flex', flexDirection: 'column', gap: 8 }} className="empty:hidden"><ViajesQueDeje /></div>
+      {vistaDeViajes}
         <div style={{ margin: '20px 20px 0' }}>
           <TarjetaPasaporte pasaporte={pasaporteLocal} />
         </div>
@@ -280,7 +282,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     return (
       <>
         <PerfilEsqueleto nombre={yo.tieneNombre ? nombre : null} titulo={false} />
-        {vistaDeViajes}
+        <div style={{ margin: '14px 20px 0', display: 'flex', flexDirection: 'column', gap: 8 }} className="empty:hidden"><ViajesQueDeje /></div>
+      {vistaDeViajes}
         {lista}
       </>
     )
@@ -323,6 +326,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
         </div>
       </div>
 
+      <div style={{ margin: '14px 20px 0', display: 'flex', flexDirection: 'column', gap: 8 }} className="empty:hidden"><ViajesQueDeje /></div>
       {vistaDeViajes}
 
       <div style={{ margin: hayViajes ? '40px 20px 0' : '22px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>

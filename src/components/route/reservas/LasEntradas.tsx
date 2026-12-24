@@ -14,20 +14,22 @@ import { ImagenDelCodigo } from './TarjetaBillete'
 export interface EntradaSubida {
   nombre: string | null
   codigo: CodigoDelBillete
+  /** (V121b §3) De quién es, ya contestado en «Este billete es de N personas». */
+  personaId?: string | null
 }
 
-export async function leerLasEntradas(archivo: File): Promise<{ subidas: EntradaSubida[]; aviso: string | null } | null> {
+export async function leerLasEntradas(archivo: File): Promise<{ subidas: EntradaSubida[]; aviso: string | null; total?: { amount: number; currency: string } | null } | null> {
   const lector = await import('../../../lib/billeteLeer')
   if (estadoDelPaseParaDocumentos() === 'con') {
     const r = await lector.leerEntradasVarias(archivo)
-    if (r.codigos.length > 0) return { subidas: r.codigos.map((c) => ({ nombre: c.nombre, codigo: c.codigo as CodigoDelBillete })), aviso: null }
+    if (r.codigos.length > 0) return { subidas: r.codigos.map((c) => ({ nombre: c.nombre, codigo: c.codigo as CodigoDelBillete })), aviso: null, total: r.total ?? null }
   }
   const r = await lector.leerCodigosEnElMovil(archivo)
   if (!r) return null
   return { subidas: r.codigos.map((c) => ({ nombre: null, codigo: c as CodigoDelBillete })), aviso: r.conCodigo ? null : 'No hemos encontrado el código: se guarda el papel entero.' }
 }
 
-export function LasEntradas({ codigo, cuantas, onSubidas, onQuitar }: { /** La mía (o la única) ya puesta. */ codigo: CodigoDelBillete | null; /** Cuántos QR se acaban de subir. */ cuantas: number; onSubidas: (s: EntradaSubida[]) => void; onQuitar: () => void }) {
+export function LasEntradas({ codigo, cuantas, onSubidas, onQuitar }: { /** La mía (o la única) ya puesta. */ codigo: CodigoDelBillete | null; /** Cuántos QR se acaban de subir. */ cuantas: number; onSubidas: (s: EntradaSubida[], total?: { amount: number; currency: string } | null) => void; onQuitar: () => void }) {
   const archivo = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -40,7 +42,7 @@ export function LasEntradas({ codigo, cuantas, onSubidas, onQuitar }: { /** La m
     setLeyendo(false)
     if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
     setAviso(r.aviso)
-    onSubidas(r.subidas)
+    onSubidas(r.subidas, r.total ?? null)
   }
   const pequeno = { font: "600 12.5px 'Geist'", color: '#1C2230', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' } as const
   return (

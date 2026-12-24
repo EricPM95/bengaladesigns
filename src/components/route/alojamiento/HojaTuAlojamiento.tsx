@@ -174,7 +174,7 @@ export function HojaTuAlojamiento({
   const [salida, setSalida] = useState(leidos?.salida ?? estanciaInicial?.salida ?? '')
   const [nochesTocadas, setNochesTocadas] = useState(Boolean(leidos?.entrada && leidos.salida))
   const nochesElegidas = nochesEntre(entrada || null, salida || null)
-  const dinero = useDineroDeReserva({ para, pagado, precio: precioDeAlojamiento(actual), marcarTodos: true, pagadoTodos: true })
+  const dinero = useDineroDeReserva({ para, pagado, precio: precioDeAlojamiento(actual), marcarTodos: true })
   const nombreLimpio = nombre.trim()
   const direccionLimpia = direccion.trim()
   const puede = (!hayPregunta || eleccion !== null) && (Boolean(nombreLimpio) || (conPase && !esExtra && conZonas && Boolean(zona)))

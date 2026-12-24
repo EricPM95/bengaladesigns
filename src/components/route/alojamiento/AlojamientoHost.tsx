@@ -115,6 +115,11 @@ export function AlojamientoHost() {
     setCuentasEntre(clave, r.lista)
     useRouteStore.getState().setQuienVaEn(clave, r.cambios)
     setPagadoPorDe(clave, d.pagado)
+    // (V121b) Desmarcar a quien «lo pagué yo» deshace la suma: vuelve a ser lo suyo, pagado por ella.
+    for (const id of Object.keys(r.cambios)) {
+      const fila = datosDeAlojamiento(docs, seg, id)
+      if (!r.lista.includes(id) && fila?.sumado) ponerFilaDeReserva('alojamiento', seg, id, { sumado: null, pagadoPor: [id], para: [id] })
+    }
     if (r.preguntar[0]) setPorPagar({ ref: seg, id: r.preguntar[0] })
     return r.lista
   }

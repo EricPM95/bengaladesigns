@@ -850,6 +850,7 @@ export interface CodigoConNombre {
 }
 
 interface LecturaServidorVarias {
+  total?: { amount: number; currency: string } | null
   entradas: Array<{ nombre: string | null; localizador: string | null; codigo_caja: { pagina: number; x0: number; y0: number; x1: number; y1: number } }>
 }
 
@@ -858,9 +859,10 @@ interface LecturaServidorVarias {
  * Después, UNA llamada al servidor por archivo (con pase y con límite, como todas las lecturas) que dice el nombre que hay junto a cada código; el nombre se casa con el código más cercano de la misma página.
  * Sin pase, sin sesión o con el límite pasado, salen los códigos sin nombre y el `aviso` del servidor (la app los deja en «Falta» o, si es uno solo, lo pone para todos). Nunca lanza.
  */
-export async function leerEntradasVarias(archivo: File, opciones: OpcionesLeerBillete = {}): Promise<{ codigos: CodigoConNombre[]; aviso: string | null }> {
+export async function leerEntradasVarias(archivo: File, opciones: OpcionesLeerBillete = {}): Promise<{ codigos: CodigoConNombre[]; aviso: string | null; total?: { amount: number; currency: string } | null }> {
   const salida: CodigoConNombre[] = []
   let aviso: string | null = null
+  let total: { amount: number; currency: string } | null = null
   try {
     let paginas: HTMLCanvasElement[] = []
     try {
@@ -873,6 +875,7 @@ export async function leerEntradasVarias(archivo: File, opciones: OpcionesLeerBi
     for (const h of hallazgos) if (!unicos.some((u) => u.texto === h.texto)) unicos.push(h)
     const r = await leerEnServidor<LecturaServidorVarias>(archivo, paginas, opciones, 'entradas_varias').catch(() => ({ datos: null, aviso: null }) as RespuestaServidor<LecturaServidorVarias>)
     aviso = r.aviso
+    total = r.datos?.total ?? null
     const nombres = Array.isArray(r.datos?.entradas) ? r.datos!.entradas : []
     const centro = (c: { x0: number; y0: number; x1: number; y1: number }) => ({ x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 })
     const usados = new Set<number>()
@@ -914,5 +917,5 @@ export async function leerEntradasVarias(archivo: File, opciones: OpcionesLeerBi
   } catch {
     /* nunca lanza */
   }
-  return { codigos: salida, aviso }
+  return { codigos: salida, aviso, total }
 }

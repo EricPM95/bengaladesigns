@@ -90,6 +90,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
   const [cambiando, setCambiando] = useState<string | null>(null)
   const { cuentas, moneda } = c
   const enPaz = cuentas.enPaz && cuentas.hayGastos
+  const salidos = Object.values(useRouteStore((s) => s.route?.salieron) ?? {}).map((s) => s.nombre.toUpperCase())
   // (Tanda 10N3) Lo que entra solo desde RESERVAS (alojamiento y coche) y quién puede cambiar su «¿Para quién es?»: el administrador.
   const adminId = c.personas.find((x) => x.esAdmin)?.id ?? null
   const soyAdmin = Boolean(adminId) && gv.yoId === adminId
@@ -159,6 +160,12 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
                 Total del grupo {dinero(cuentas.total, c.texto)}
                 {cuentas.porPersona !== null ? ` · ${dinero(cuentas.porPersona, c.texto)} ${cadaQuien}` : ''}
               </span>
+              {/* (V121b §1) Quien se quitó y ya está en paz no vuelve a salir. */}
+              {salidos.length > 0 && (
+                <span data-ya-no-sale className="text-center text-[13px] font-semibold" style={{ color: 'oklch(0.36 0.09 150)' }}>
+                  {salidos.join(' y ')} ya no {salidos.length === 1 ? 'sale' : 'salen'} en las cuentas
+                </span>
+              )}
             </div>
           )}
 
@@ -184,7 +191,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
             </div>
           )}
 
-          {!enPaz && cuentas.personas.map((p) => {
+          {!enPaz && cuentas.personas.filter((p) => p.saldo !== 0 || !c.personas.find((x) => x.id === p.id)?.salio).map((p) => {
             const persona = c.personas.find((x) => x.id === p.id)!
             const nombre = nombreVisible(p.nombre) || 'Alguien'
             const tono = p.saldo > 0 ? { fondo: 'oklch(0.96 0.035 150)', color: 'oklch(0.36 0.09 150)' } : p.saldo < 0 ? { fondo: 'oklch(0.95 0.03 25)', color: 'oklch(0.45 0.16 25)' } : { fondo: '#EDE8DE', color: 'rgba(28,34,48,.6)' }
@@ -194,7 +201,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px] font-semibold leading-[1.2]">{nombre}</span>
                   <span className="text-[11.5px] leading-[1.35] text-text/55">
-                    {persona.salio && 'Ya no está en el viaje · '}Ha pagado {dinero(p.pagado + p.enviado, c.texto)}
+                    {persona.salio && <span data-ya-no-esta className="mr-1 mb-0.5 inline-block w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: '#EDE8DE', color: 'rgba(28,34,48,.6)' }}>Ya no está en el viaje</span>}Ha pagado {dinero(p.pagado + p.enviado, c.texto)}
                   </span>
                 </span>
                 <span data-saldo={p.saldo} className="flex-none rounded-full px-3 py-1 text-[13px] font-semibold" style={{ background: tono.fondo, color: tono.color, font: `600 13px ${MONO}` }}>

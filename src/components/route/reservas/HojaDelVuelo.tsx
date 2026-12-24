@@ -151,7 +151,7 @@ function Pastilla({ activa, onClick, children, dato }: { activa: boolean; onClic
 /**
  * (V120b §4, Design «Viaje compartido» 03) «TU BILLETE» (o «El billete de ALI»): lo ÚNICO de cada persona. Asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS.
  */
-export function BloqueTuBillete({ titulo, avion, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia }: { titulo: string; avion: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
+export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia }: { titulo: string; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState(false)
@@ -174,7 +174,7 @@ export function BloqueTuBillete({ titulo, avion, conCoche = false, asiento, equi
       <TituloDeSeccion datos="tu-billete">{titulo}</TituloDeSeccion>
       <div className="flex gap-2.5">
         {conCoche && <Casilla rotulo="Coche" valor={coche} onChange={(v) => onCambia({ coche: v })} ejemplo="Ej. 003" max={20} dato={{ 'data-mas-datos-campo': 'coche' }} />}
-        <Casilla rotulo="Asiento" valor={asiento} onChange={(v) => onCambia({ asiento: v })} ejemplo={avion ? 'Ej. 14C' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />
+        {!sinAsiento && <Casilla rotulo="Asiento" valor={asiento} onChange={(v) => onCambia({ asiento: v })} ejemplo={avion ? 'Ej. 14C' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />}
       </div>
       <Casilla rotulo="Equipaje" valor={equipaje} onChange={(v) => onCambia({ equipaje: v })} ejemplo="Ej. 1 maleta · 23 kg" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />
       <div className="mt-1 flex items-center justify-between gap-2">
@@ -371,6 +371,7 @@ export function HojaDelVuelo({
     const k = ladoQueFalta
     const x = borrador[k]
     const c = con[k]
+    const nombre = (q: 'ida' | 'vuelta') => lados[q].extras?.nombre ?? 'vuelo'
     const vacio = (t: string | null | undefined): boolean => !(t ?? '').trim()
     const salida: string[] = []
     const si = (cond: unknown, selector: string) => cond && salida.push(selector)
@@ -380,14 +381,14 @@ export function HojaDelVuelo({
       const de = (i: number | 'principal') => (i === 'principal' ? '[data-vuelo-compania="principal"]' : `[data-escala="${i}"] [data-vuelo-compania]`)
       const num = (i: number | 'principal') => (i === 'principal' ? '[data-vuelo-codigo="principal"]' : `[data-escala="${i}"] [data-vuelo-codigo]`)
       si(vacio(x.compania), de('principal'))
-      si(vacio(x.codigo), num('principal'))
+      si(nombre(k) === 'vuelo' && vacio(x.codigo), num('principal'))
       if (!c.con) {
         si(vacio(x.otroPunto), '[data-mi-vuelo-otro-punto]')
         si(!x.otraHora, '[data-mi-vuelo-otra-hora]')
       } else {
         c.otros.forEach((e, i) => {
           si(vacio(e.compania), de(i))
-          si(vacio(e.codigo), num(i))
+          si(nombre(k) === 'vuelo' && vacio(e.codigo), num(i))
           si(!e.salida, `[data-escala="${i}"] [data-escala-salida]`)
           si(!e.llegada, `[data-escala="${i}"] [data-escala-llegada]`)
         })
@@ -508,7 +509,7 @@ export function HojaDelVuelo({
   const casillasVuelo = (valores: { compania: string; codigo: string }, poner: (x: { compania?: string; codigo?: string }) => void, dato: string) => (
     <div className="flex gap-2.5">
       <Casilla obligatoria rotulo={compania} valor={valores.compania} onChange={(v) => poner({ compania: v })} ejemplo={nombre === 'vuelo' ? 'Ej. Vueling' : ''} max={40} dato={{ 'data-vuelo-compania': dato }} />
-      <Casilla obligatoria rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner({ codigo: v })} ejemplo={nombre === 'vuelo' ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
+      <Casilla obligatoria={nombre === 'vuelo'} rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner({ codigo: v })} ejemplo={nombre === 'vuelo' ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
     </div>
   )
   const principalVuelo = casillasVuelo({ compania: b.compania, codigo: b.codigo }, (x) => cambia(lado, x), 'principal')
@@ -720,7 +721,7 @@ export function HojaDelVuelo({
   )
   return (
     <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie}>
-      <CabeceraDeFormulario icono="avion" kicker="Llegada y vuelta" titulo={titulo} id="hoja-mi-vuelo" tamano={28} />
+      <CabeceraDeFormulario icono={nombre === 'vuelo' ? 'avion' : (l.extras?.icono ?? 'avion')} kicker={nombre === 'vuelo' ? 'Llegada y vuelta' : `${lado === 'ida' ? 'IDA' : 'VUELTA'} · ${nombre.toUpperCase()}`} titulo={titulo} id="hoja-mi-vuelo" tamano={28} />
       {aviso}
       {tarjeta}
       {pestanas.length > 1 && (
@@ -772,9 +773,9 @@ export function HojaDelVuelo({
         vuelosConEscala
       ) : l.extras ? (
         <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado}>
-          {(escalas || conVuelo) && nombre === 'vuelo' && (
+          {(escalas || conVuelo) && nombre !== 'viaje en coche' && (
             <>
-              <TituloDeSeccion datos="el-vuelo">El vuelo</TituloDeSeccion>
+              <TituloDeSeccion datos="el-vuelo">El {nombre}</TituloDeSeccion>
               {tituloDeLado(`${compania} y ${nombre}`, 'obligatoria')}
               {principalVuelo}
             </>

@@ -89,7 +89,10 @@ export function BloqueDinero({
   quienSinPrecio = false,
   sinPrecio = false,
   cosa,
+  notaPrecio,
 }: {
+  /** (V121b §3 y §5) El gris de debajo del precio cuando lo propone la app. */
+  notaPrecio?: string
   /** (V120b §3) Qué se reserva: decide la pregunta y el texto gris (tren, bus, ferry…). */
   cosa?: CosaReservada
   /** (V119a §5) Un tour gratis: solo «¿Para quién?»; ni precio ni quién lo ha pagado. */
@@ -143,7 +146,7 @@ export function BloqueDinero({
           {personas.length > 1 && <AyudaQuienVa cosa={cosa ?? (tipo as CosaReservada)} />}
         </div>
       )}
-      {!sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={tipo === 'vuelo' ? 'Si compraste la ida y la vuelta por separado, pon la suma.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
+      {!sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : tipo === 'vuelo' ? 'Si compraste la ida y la vuelta por separado, pon la suma.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
       {!solo && esGasto && cuenta === 'grupo' && (
         <div className="flex flex-col gap-2.5" data-solo-para-algunos>
           <button type="button" onClick={() => onSoloParaAlgunos?.(!soloParaAlgunos)} aria-expanded={soloParaAlgunos} className="self-start text-[13px] font-semibold underline underline-offset-2" style={{ color: '#6F4E37' }}>

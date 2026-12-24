@@ -39,6 +39,8 @@ export interface VueloAparte {
 
 export interface DatosDeUnBillete {
   asiento?: string | null
+  /** (V121b) Menos de 2 años: «Va en brazos», sin asiento. */
+  enBrazos?: boolean
   terminal?: string | null
   coche?: string | null
   embarque?: string | null

@@ -15,10 +15,11 @@ import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { HojaVueloConGuardado } from './LlegadaYVuelta'
 import { HojaLosBilletes } from './HojaLosBilletes'
 import { HojaVasEnOtroVuelo } from './BilletesEnGrupo'
-import { esOtroVuelo, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
-import { nombreCasa } from '../../../lib/entradasPorPersona'
-import { anadirVariasSoloNombre } from '../../../lib/personasSinJutrip'
-import { HojaAnadirLosDelBillete, type PasajeroDelBillete } from './HojaAnadirLosDelBillete'
+import { esOtroVuelo, nombreDeBCBP } from '../../../lib/billetesDelGrupo'
+import { normalizarNombre } from '../../../lib/entradasPorPersona'
+import type { Importe } from '../../../lib/dinero'
+import { precioDeLosQueVan, recordadosDelViaje, textoDelPrecioPartido, tramoDelCodigo } from '../../../lib/nombresDelBillete'
+import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { marcarMiFila } from '../../../lib/espejoDeBilletes'
@@ -32,6 +33,16 @@ import { useViajeCompartido } from '../../../store/useViajeCompartido'
  * Si el documento no se puede leer (sin pase, límite del día, archivo grande, error), «Revisa los datos» sale con los campos vacíos y lo dice: no hay nada comprobado. La lectura (`leerBillete`) es la de siempre: el código primero y gratis; el servidor, con pase y con límite.
  * Devuelve `pedirArchivo(kind)` (abre el selector de archivos; sin pase, el aviso del pase), `abrirHoja(kind)` (la hoja pequeña, para quien no tiene su propio botón, como HOY), `escribir(kind)` y los `nodos` que hay que pintar una vez.
  */
+/** (V121b §3 y §4) Los nombres del documento, por confirmar. */
+interface PorNombres {
+  codigos: CodigoConNombre[]
+  filas: NombreDelBillete[]
+  revisiones: Revision[]
+  recordados: Record<string, string>
+  total: Importe | null
+  archivo: string
+}
+
 /** (V107b) Una «Revisa los datos» por hacer: de qué mitad, lo leído y, si el documento trae escalas, las de esa mitad (se guardan al pulsar [Guardar]). */
 interface Revision {
   kind: LegKind
@@ -39,6 +50,11 @@ interface Revision {
   escalas: TramoDeEscala[] | null
   /** «Ida · 1 de 2»: cuando el documento trae la ida y la vuelta, se revisan una tras otra. */
   paso: { n: number; de: number } | null
+  /** (V121b §5) La otra mitad del mismo documento (se revisan y se guardan a la vez). */
+  otra?: { kind: LegKind; datos: DatosBilleteLeido; escalas: TramoDeEscala[] | null }
+  /** (V121b §3) Quién sale en el documento. */
+  quienes?: string[]
+  propuesta?: { importe: Importe; nota: string } | null
 }
 
 const nombreDelPunto = (p: { ciudad: string | null; nombre: string | null; codigo: string | null }): string => {
@@ -63,8 +79,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
   const [hoja, setHoja] = useState<LegKind | null>(null)
   // (V113t, Z) Mi billete es de OTRO vuelo que el del grupo: «¿Vas en otro vuelo?».
   const [otroVuelo, setOtroVuelo] = useState<{ kind: LegKind; datos: DatosBilleteLeido } | null>(null)
-  // (V113u, atajo B) Un billete de varias personas en un viaje donde solo estoy yo: «¿Añadimos a Alicia y Leo?».
-  const [deVarios, setDeVarios] = useState<{ kind: LegKind; datos: DatosBilleteLeido; codigos: CodigoConNombre[]; yo: number } | null>(null)
+  const [porNombres, setPorNombres] = useState<PorNombres | null>(null)
   const hayGrupo = useViajeCompartido((s) => s.gente.length) > 1
   const tripId = useSyncStore((s) => s.activeTripId)
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
@@ -91,17 +106,6 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     try {
       const medio = legDe(kind).mode
       const datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio })
-      // (V113u, B) Solo yo en el viaje y un PDF con billetes de varias personas: se pregunta antes de seguir. (Una lectura más por subida, solo de PDF y solo viajando solo: 1 llamada al servidor con pase, ya limitada; no es periódica.)
-      if (!hayGrupo && medio === 'avion' && archivo.type === 'application/pdf') {
-        const varios = await leerEntradasVarias(archivo, {}).catch(() => null)
-        const delBillete = (varios?.codigos ?? []).filter((c, i, l) => leerBCBP(c.codigo.texto) && l.findIndex((x) => x.codigo.texto === c.codigo.texto) === i)
-        if (delBillete.length >= 2) {
-          const mio = useViajeCompartido.getState().gente.find((p) => p.esYo)?.nombre ?? null
-          const i = mio ? delBillete.findIndex((c) => nombreCasa(c.nombre ?? nombreDeBCBP(c.codigo.texto), mio)) : -1
-          setDeVarios({ kind, datos, codigos: delBillete, yo: i >= 0 ? i : 0 })
-          return
-        }
-      }
       // (V120c) No voy en el vuelo del grupo: es el mío aparte.
       if (onRevisarAparte?.(kind, datos)) return
       // (V113t, Z) En grupo: un billete de OTRO vuelo no cambia el vuelo de todos; se pregunta antes.
@@ -110,12 +114,84 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
         setOtroVuelo({ kind, datos })
         return
       }
-      setCola([{ kind, datos, escalas: null, paso: null }])
+      const revisiones = datos.tramos.length >= 2 ? revisionesDe(kind, datos) : [{ kind, datos, escalas: null, paso: null }]
+      await conNombres(archivo, revisiones)
     } catch {
       setCola([{ kind, escalas: null, paso: null, datos: { ...billeteVacio(), aviso: `No hemos podido leer tu ${legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete'}. Ponlo a mano o prueba con una captura.` } }])
     } finally {
       setLeyendo(null)
     }
+  }
+  const revisionesDe = (kindPedido: LegKind, datos: DatosBilleteLeido): Revision[] => {
+    const rango = route.answers.dateRange
+    const revisiones: Revision[] = []
+    if (datos.tramos.length >= 2) {
+      const { ida: idas, vuelta: vueltas } = repartirTramos(datos.tramos, { inicio: rango?.start ?? null, fin: rango?.end ?? null, destino: route.destination })
+      const de = (idas.length ? 1 : 0) + (vueltas.length ? 1 : 0)
+      if (idas.length) revisiones.push({ kind: 'arrival', datos: datosDeUnTramo(idas[idas.length - 1], datos), escalas: idas.slice(0, -1).map(escalaDe), paso: de > 1 ? { n: 1, de } : null })
+      if (vueltas.length) revisiones.push({ kind: 'departure', datos: datosDeUnTramo(vueltas[0], datos), escalas: vueltas.slice(1).map(escalaDe), paso: de > 1 ? { n: revisiones.length + 1, de } : null })
+      // (V121b §5) Ida y vuelta en el mismo documento: las dos pestañas a la vez, con la misma gente y un solo gasto.
+      if (revisiones.length === 2) return [{ ...revisiones[0], paso: null, otra: { kind: revisiones[1].kind, datos: revisiones[1].datos, escalas: revisiones[1].escalas } }]
+    } else {
+      // Un solo viaje: si ya está (mismo número y día), completa ese; si no, la mitad cuya fecha cae más cerca (o la que se pidió).
+      const igual = buscarVueloIgual({ numero: datos.numero, fecha: datos.fecha }, { arrival: { codigo: ida.codigo ?? null, fecha: ida.dateIso ?? null }, departure: { codigo: vuelta.codigo ?? null, fecha: vuelta.dateIso ?? null } })
+      let kind: LegKind = igual ?? kindPedido
+      if (!igual && datos.fecha && rango?.start && rango.end && !(legDe(kindPedido).done && !legDe(kindPedido === 'arrival' ? 'departure' : 'arrival').done)) kind = diasEntre(datos.fecha, rango.end) < diasEntre(datos.fecha, rango.start) ? 'departure' : 'arrival'
+      revisiones.push({ kind, datos, escalas: null, paso: null })
+    }
+    return revisiones
+  }
+  /** (V121b §3, §4) Lo que dicen los nombres: el código de cada uno, a su fila; el mío, a la hoja; los que no vienen, fuera. */
+  const ponerNombres = (p: PorNombres, ids: (string | null)[], cuenta: { delDocumento: number; van: number }) => {
+    const rev = p.revisiones[0]
+    const kinds: LegKind[] = rev.otra ? [rev.kind, rev.otra.kind] : [rev.kind]
+    const mios: Partial<Record<LegKind, CodigoConNombre>> = {}
+    p.codigos.forEach((c, i) => {
+      const id = ids[i]
+      if (!id) return
+      const kind = kinds.length > 1 ? tramoDelCodigo(c.codigo.texto, ida.dateIso, vuelta.dateIso, rev.kind) : rev.kind
+      if (id === yoId || !yoId) {
+        mios[kind] = c
+        return
+      }
+      const tipo = tipoDelTramo(kind)
+      if (!tipo || !tripId) return
+      const b = leerBCBP(c.codigo.texto)
+      useDocumentosDeEntrada.getState().poner(tripId, { tipo, refId: kind, clave: id, subidoPor: yoId, para: [], nombre: p.filas[i].nombre, localizador: c.localizador ?? b?.localizador ?? null, personas: null, codigo: c.codigo, datos: { asiento: b?.asiento ?? null, numero: b ? `${b.companiaCodigo}${b.vuelo}`.toUpperCase() : null } })
+    })
+    // Si mi nombre no está en el documento, no me quedo con el código de otra persona.
+    const soloMio = (kind: LegKind, d: DatosBilleteLeido): DatosBilleteLeido => {
+      const c = mios[kind]
+      return { ...d, codigo: c?.codigo ?? null, asiento: c ? (leerBCBP(c.codigo.texto)?.asiento ?? d.asiento) : null }
+    }
+    const faltan = cuenta.van < cuenta.delDocumento
+    const propuesta = p.total && faltan && cuenta.van > 0 ? { importe: { ...p.total, amount: precioDeLosQueVan(p.total.amount, cuenta.van, cuenta.delDocumento) } as Importe, nota: textoDelPrecioPartido(cuenta.van, cuenta.delDocumento) } : null
+    setCola([{ ...rev, datos: soloMio(rev.kind, rev.datos), ...(rev.otra ? { otra: { ...rev.otra, datos: soloMio(rev.otra.kind, rev.otra.datos) } } : {}), quienes: [...new Set(ids.filter((x): x is string => Boolean(x)))], propuesta }])
+  }
+  /** Los nombres del documento (un PDF: una lectura más en el servidor, solo al subirlo, con pase y con su límite; una foto: el nombre que lleva su propio código, gratis). */
+  const conNombres = async (archivo: File, revisiones: Revision[]) => {
+    const primera = revisiones[0]
+    let codigos: CodigoConNombre[] = []
+    let total: Importe | null = null
+    if (archivo.type === 'application/pdf') {
+      const varios = await leerEntradasVarias(archivo, {}).catch(() => null)
+      codigos = varios?.codigos ?? []
+      total = (varios?.total as Importe | null | undefined) ?? null
+    }
+    if (codigos.length === 0) codigos = [primera, primera.otra].flatMap((r) => (r?.datos.codigo ? [{ nombre: null, localizador: null, codigo: r.datos.codigo, origen: archivo.name }] : []))
+    const conNombre = codigos.map((c) => ({ c, nombre: c.nombre ?? nombreDeBCBP(c.codigo.texto) })).filter((x): x is { c: CodigoConNombre; nombre: string } => Boolean(x.nombre))
+    if (conNombre.length === 0) return setCola(revisiones)
+    const kinds: LegKind[] = primera.otra ? [primera.kind, primera.otra.kind] : [primera.kind]
+    const filas: NombreDelBillete[] = conNombre.map(({ c, nombre }) => ({ nombre, asiento: leerBCBP(c.codigo.texto)?.asiento ?? null, trayecto: kinds.length > 1 ? (tramoDelCodigo(c.codigo.texto, ida.dateIso, vuelta.dateIso, primera.kind) === 'arrival' ? 'IDA' : 'VUELTA') : null }))
+    const recordados = await recordadosDelViaje(tripId)
+    const p: PorNombres = { codigos: conNombre.map((x) => x.c), filas, revisiones, recordados, total, archivo: archivo.name }
+    const gente = useViajeCompartido.getState().gente
+    const nombres = new Set(filas.map((f) => f.nombre.toLowerCase()))
+    // Viajando solo y sin nombre puesto, un único billete es el mío.
+    if (gente.length === 1 && !gente[0].nombre && nombres.size === 1) return ponerNombres(p, filas.map(() => gente[0].id), { delDocumento: 1, van: 1 })
+    const d = decisionesDeSalida(filas, gente, recordados)
+    if (gente.length > 0 && todosSeguros(d)) return ponerNombres(p, filas.map((f) => d[normalizarNombre(f.nombre)].personaId), { delDocumento: nombres.size, van: nombres.size })
+    setPorNombres(p)
   }
   // (V107b) La lectura de la puerta «Subir reserva»: lo mismo que `alElegirArchivo`, pero devolviendo qué parece el documento y qué hacer con lo leído. Si trae la ida y la vuelta (a veces con escala), se revisan las DOS, una tras otra; si trae un vuelo que ya está, completa ese.
   const leerReserva = async (kindPedido: LegKind, archivo: File): Promise<LecturaDeLaPuerta> => {
@@ -126,21 +202,8 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     } catch {
       datos = { ...billeteVacio(), aviso: `No hemos podido leer tu ${medio === 'avion' ? 'reserva' : 'billete'}. Ponlo a mano o prueba con una captura.` }
     }
-    const rango = route.answers.dateRange
-    const revisiones: Revision[] = []
-    if (datos.tramos.length >= 2) {
-      const { ida: idas, vuelta: vueltas } = repartirTramos(datos.tramos, { inicio: rango?.start ?? null, fin: rango?.end ?? null, destino: route.destination })
-      const de = (idas.length ? 1 : 0) + (vueltas.length ? 1 : 0)
-      if (idas.length) revisiones.push({ kind: 'arrival', datos: datosDeUnTramo(idas[idas.length - 1], datos), escalas: idas.slice(0, -1).map(escalaDe), paso: de > 1 ? { n: 1, de } : null })
-      if (vueltas.length) revisiones.push({ kind: 'departure', datos: datosDeUnTramo(vueltas[0], datos), escalas: vueltas.slice(1).map(escalaDe), paso: de > 1 ? { n: revisiones.length + 1, de } : null })
-    } else {
-      // Un solo viaje: si ya está (mismo número y día), completa ese; si no, la mitad cuya fecha cae más cerca (o la que se pidió).
-      const igual = buscarVueloIgual({ numero: datos.numero, fecha: datos.fecha }, { arrival: { codigo: ida.codigo ?? null, fecha: ida.dateIso ?? null }, departure: { codigo: vuelta.codigo ?? null, fecha: vuelta.dateIso ?? null } })
-      let kind: LegKind = igual ?? kindPedido
-      if (!igual && datos.fecha && rango?.start && rango.end && !(legDe(kindPedido).done && !legDe(kindPedido === 'arrival' ? 'departure' : 'arrival').done)) kind = diasEntre(datos.fecha, rango.end) < diasEntre(datos.fecha, rango.start) ? 'departure' : 'arrival'
-      revisiones.push({ kind, datos, escalas: null, paso: null })
-    }
-    return { parece: datos.parece, aplicar: () => { if (!onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) setCola(revisiones) } }
+    const revisiones = revisionesDe(kindPedido, datos)
+    return { parece: datos.parece, aplicar: () => { if (!onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) void conNombres(archivo, revisiones) } }
   }
   const bloqueDe = (kind: LegKind): BloqueDeSubida => (legDe(kind).mode === 'avion' ? 'vuelo' : legDe(kind).mode === 'tren' ? 'tren' : legDe(kind).mode === 'bus' ? 'bus' : 'ferry')
   const palabra = (kind: LegKind) => (legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete')
@@ -154,43 +217,19 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       )}
       {hoja && hayGrupo && <HojaLosBilletes route={route} leg={legDe(hoja)} onSoloMio={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
       {hoja && !hayGrupo && <HojaAnadirDocumento clave={claveDocumentoDeMedio(legDe(hoja).mode)} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
-      {deVarios && (
-        <HojaAnadirLosDelBillete
-          vuelo={deVarios.datos.numero ?? null}
-          pasajeros={deVarios.codigos.map((c, i): PasajeroDelBillete => ({ nombre: c.nombre ?? nombreDeBCBP(c.codigo.texto) ?? 'Pasajero', yo: i === deVarios.yo, asiento: leerBCBP(c.codigo.texto)?.asiento ?? null }))}
-          alCerrar={() => setDeVarios(null)}
-          alSoloMio={() => {
-            const { kind, datos, codigos, yo } = deVarios
-            setCola([{ kind, datos: { ...datos, codigo: codigos[yo].codigo, asiento: leerBCBP(codigos[yo].codigo.texto)?.asiento ?? datos.asiento }, escalas: null, paso: null }])
-            setDeVarios(null)
-          }}
-          alAnadir={() => {
-            const { kind, datos, codigos, yo } = deVarios
-            const tipo = tipoDelTramo(kind)
-            const otros = codigos.filter((_, i) => i !== yo)
-            const nuevas = anadirVariasSoloNombre(otros.map((c) => nombreDePila({ nombre: c.nombre ?? nombreDeBCBP(c.codigo.texto) ?? '' })))
-            // Cada uno con su billete: el nombre de pila es el primero (si el documento trae «Apellido Nombre» se queda como llegó, la línea naranja lo revisa).
-            if (tipo && tripId) {
-              nuevas.forEach((persona) => {
-                const c = otros.find((x) => nombreDePila({ nombre: x.nombre ?? nombreDeBCBP(x.codigo.texto) }).toLowerCase() === persona.nombre.toLowerCase())
-                if (!c) return
-                const b = leerBCBP(c.codigo.texto)
-                useDocumentosDeEntrada.getState().poner(tripId, {
-                  tipo,
-                  refId: kind,
-                  clave: persona.id,
-                  subidoPor: yoId ?? persona.id,
-                  para: [],
-                  nombre: c.nombre ?? nombreDeBCBP(c.codigo.texto),
-                  localizador: c.localizador ?? b?.localizador ?? null,
-                  personas: null,
-                  codigo: c.codigo,
-                  datos: { asiento: b?.asiento ?? null, numero: b ? `${b.companiaCodigo}${b.vuelo}`.toUpperCase() : null },
-                })
-              })
-            }
-            setCola([{ kind, datos: { ...datos, codigo: codigos[yo].codigo, asiento: leerBCBP(codigos[yo].codigo.texto)?.asiento ?? datos.asiento }, escalas: null, paso: null }])
-            setDeVarios(null)
+      {porNombres && (
+        <HojaNombresDelBillete
+          filas={porNombres.filas}
+          personas={useViajeCompartido.getState().gente}
+          yoId={yoId}
+          tripId={tripId}
+          recordados={porNombres.recordados}
+          kicker="Subir el billete"
+          archivo={porNombres.archivo}
+          onClose={() => setPorNombres(null)}
+          onGuardar={(ids, cuenta) => {
+            ponerNombres(porNombres, ids, cuenta)
+            setPorNombres(null)
           }}
         />
       )}
@@ -233,7 +272,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
         />
       )}
       {/* (V113q) UNA sola hoja: «Tu vuelo». Con lo leído del documento sale como «Revisa los datos» ([Guardar]); con [Escribir los datos], la misma hoja bajada a «Más datos». */}
-      {revisando && <HojaVueloConGuardado key={`${revisando.kind}-${cola.length}`} route={route} ida={ida} vuelta={vuelta} ladoInicial={revisando.kind} leido={{ kind: revisando.kind, datos: revisando.datos }} escalasLeidas={revisando.escalas} paso={revisando.paso} onClose={() => setCola((c) => c.slice(1))} onCambioDeVuelo={onCambioDeVuelo} />}
+      {revisando && <HojaVueloConGuardado key={`${revisando.kind}-${cola.length}`} leidoOtro={revisando.otra ? { kind: revisando.otra.kind, datos: revisando.otra.datos } : null} escalasOtro={revisando.otra?.escalas ?? null} quienes={revisando.quienes ?? null} propuesta={revisando.propuesta ?? null} route={route} ida={ida} vuelta={vuelta} ladoInicial={revisando.kind} leido={{ kind: revisando.kind, datos: revisando.datos }} escalasLeidas={revisando.escalas} paso={revisando.paso} onClose={() => setCola((c) => c.slice(1))} onCambioDeVuelo={onCambioDeVuelo} />}
       {escribiendo && <HojaVueloConGuardado route={route} ida={ida} vuelta={vuelta} ladoInicial={escribiendo} masDatos onClose={() => setEscribiendo(null)} onCambioDeVuelo={onCambioDeVuelo} />}
     </>
   )

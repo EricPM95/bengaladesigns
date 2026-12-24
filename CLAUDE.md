@@ -947,3 +947,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Sin hora de llegada de la vuelta, el viaje acaba a la salida + 2 h** (`shared/viaje/finDelViaje.js`); sin ninguna hora, a las 00:00.
 - **El pase (cambia la V117b): las 3 primeras veces su libro; desde la 4.ª, los precios** con «Ver todo lo que incluye». Lo decide solo `ListaDelPaseHost`; nadie pide «libro» o «precios» a `abrirPase()`. Un botón del pase usa `useBotonDelPase`.
 - **«Mis viajes»:** antes de empezar, sin círculo de fotos; acabado y sin fotos, «Añade las fotos de tu viaje». `pruebaV121a` lo vigila.
+
+## V121b (Eric, 25-dic): quitar a alguien, los nombres de un billete, ida y vuelta juntas y medios distintos
+- **Desmarcar en «¿Quién va?» = «va aparte»** (se le quita su parte). **[Quitar del viaje] deja las cuentas como estaban:** foto en `route.salieron` (`lib/salieron.ts`); quien salió sigue en «¿Quién debe a quién?» con «Ya no está en el viaje» hasta estar en paz. Lo que ve él: `perfil/ViajesQueDeje.tsx` (migración 0106).
+- **Los nombres de un PDF se resuelven en UNA hoja**, `HojaNombresDelBillete` (cuentas en `lib/nombresDelBillete.ts`), para transporte y entradas; nunca se empareja solo a alguien de otro viaje. Nunca en hotel ni coche.
+- **Ida y vuelta de un PDF = dos reservas y UN solo gasto.** Las tarjetas de embarque subidas juntas van cada una a su vuelo por el día del QR (gratis, sin IA).
+- **Cada tramo puede ir en un medio distinto** (`ModoDeLeg`, `setLegModo`). Un solo dorado. `pruebaV121b` lo vigila.

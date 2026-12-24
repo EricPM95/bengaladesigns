@@ -265,7 +265,7 @@ export function HojaReservaCoche({
     return marcadasDeUnaNueva(ids, otros)
   })
   const [importeDePartida] = useState<Importe | null>(() => (base?.precio != null ? { amount: base.precio, currency: base.moneda ?? precioGuardado(reserva)?.currency ?? 'EUR' } : precioGuardado(reserva)))
-  const dinero = useDineroDeReserva({ para: marcadasDePartida, pagado: pagadoAntes, precio: importeDePartida, marcarTodos: true, pagadoTodos: true })
+  const dinero = useDineroDeReserva({ para: marcadasDePartida, pagado: pagadoAntes, precio: importeDePartida, marcarTodos: true })
   const precio = dinero.precio
   const hayParaQuien = conParaQuien && !propio && gente.length >= 2
   const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo || c.seguro))

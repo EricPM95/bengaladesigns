@@ -11,6 +11,8 @@ import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { HojaAnadirElDe, HojaDatosDeOtra } from './BilletesEnGrupo'
+import { recordadosDelViaje, reconocer } from '../../../lib/nombresDelBillete'
+import { HojaNombresDelBillete } from './HojaNombresDelBillete'
 
 /**
  * (V113t) SUBIR O ESCRIBIR EL BILLETE DE OTRA PERSONA del viaje («+ Añadir el de Marta»): cualquiera puede subir el de cualquiera. Subir el documento es del pase; escribir los datos, gratis.
@@ -51,6 +53,7 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
   const [hoja, setHoja] = useState<string | null>(null)
   const [escribiendo, setEscribiendo] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState(false)
+  const [duda, setDuda] = useState<{ leido: ReturnType<typeof filaDeLoLeido>; nombre: string; recordados: Record<string, string> } | null>(null)
   const persona = (id: string | null) => uso.gente.find((p) => p.id === id) ?? null
   const pila = (id: string | null) => nombreDePila(persona(id)) || 'esa persona'
   const soyYo = (id: string | null) => Boolean(id) && id === uso.yoId
@@ -80,7 +83,13 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
     try {
       const leido = await leerBillete(archivo, { modo: leg.mode === 'coche' ? undefined : leg.mode })
       const f = filaDeLoLeido(leido, p, uso.tripId, { numero: leg.codigo, hora: leg.time })
-      uso.guardar(id, { codigo: f.codigo, localizador: f.localizador, nombre: f.nombre, marcas: f.marcas })
+      // (V121b §4) El nombre del documento no es seguro: se pregunta («¿Es ALI?», «Es otra persona», «No está en el viaje»). Sustituye a la línea naranja.
+      const recordados = await recordadosDelViaje(uso.tripId)
+      if (f.nombre && !(reconocer(f.nombre, [p], recordados).estado === 'seguro')) {
+        setDuda({ leido: f, nombre: f.nombre, recordados })
+        return
+      }
+      uso.guardar(id, { codigo: f.codigo, localizador: f.localizador, nombre: f.nombre, marcas: { ...f.marcas, nombreEnDocumento: null, revisado: undefined } })
     } catch {
       // Sin lectura: no se guarda nada (se puede escribir a mano).
     } finally {
@@ -95,6 +104,22 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
           Leyendo el billete…
         </div>
       )}
+      {duda && (
+        <HojaNombresDelBillete
+          filas={[{ nombre: duda.nombre, asiento: duda.leido.marcas.asiento ?? null }]}
+          personas={uso.gente}
+          yoId={uso.yoId}
+          tripId={uso.tripId}
+          recordados={duda.recordados}
+          kicker="Subir el billete"
+          titulo="Este billete es de 1 persona"
+          onClose={() => setDuda(null)}
+          onGuardar={([quienEs]) => {
+            if (quienEs) uso.guardar(quienEs, { codigo: duda.leido.codigo, localizador: duda.leido.localizador, nombre: duda.leido.nombre, marcas: { ...duda.leido.marcas, nombreEnDocumento: null, revisado: undefined } })
+            setDuda(null)
+          }}
+        />
+      )}
       {hoja && <HojaAnadirElDe nombre={pila(hoja)} mode={leg.mode} sobre={sobre} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
       {escribiendo && (() => {
         const fila = filaDe(escribiendo)
@@ -105,14 +130,15 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
             mode={leg.mode}
             titulo={soyYo(escribiendo) ? 'Tu billete' : `El billete de ${pila(escribiendo)}`}
             sobre={[sobre, leg.time].filter(Boolean).join(' · ')}
-            inicial={{ asiento: local?.asiento ?? fila?.asiento ?? '', equipaje: local?.equipaje ?? fila?.doc?.datos?.equipaje ?? '', coche: local?.coche ?? fila?.doc?.datos?.coche ?? '', codigo: local?.codigo ?? fila?.doc?.codigo ?? null }}
+            inicial={{ asiento: local?.asiento ?? fila?.asiento ?? '', equipaje: local?.equipaje ?? fila?.doc?.datos?.equipaje ?? '', coche: local?.coche ?? fila?.doc?.datos?.coche ?? '', codigo: local?.codigo ?? fila?.doc?.codigo ?? null, enBrazos: Boolean(fila?.doc?.datos?.enBrazos) }}
+            conBrazos={persona(escribiendo)?.edad != null && persona(escribiendo)!.edad! < 2}
             // (V120c) Quien se unió con su billete comprado aparte tiene además «Lo que te costó».
             costo={soyYo(escribiendo) && fila?.doc?.datos?.respuesta?.va && !listaDelVuelo(route, leg.kind)?.includes(escribiendo) ? { inicial: fila.doc.datos.precio ?? null, onGuardar: (p) => { costado.current = { precio: p, pagadoPor: p ? [escribiendo] : null, para: p ? [escribiendo] : null, sumado: null } } } : undefined}
             onGuardar={(d) => {
               const l = (x: string) => x.trim() || null
               const loQueCosto = costado.current
               costado.current = {}
-              uso.guardar(escribiendo, { ...(d.codigo !== undefined ? { codigo: d.codigo } : {}), marcas: { asiento: l(d.asiento), equipaje: l(d.equipaje), coche: l(d.coche), ...loQueCosto } })
+              uso.guardar(escribiendo, { ...(d.codigo !== undefined ? { codigo: d.codigo } : {}), marcas: { ...(d.enBrazos !== undefined ? { enBrazos: d.enBrazos } : {}), asiento: l(d.asiento), equipaje: l(d.equipaje), coche: l(d.coche), ...loQueCosto } })
               setEscribiendo(null)
             }}
             onClose={() => setEscribiendo(null)}

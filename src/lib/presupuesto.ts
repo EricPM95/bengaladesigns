@@ -213,8 +213,10 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       return rep.yoId && esSoloDe(entre, rep.yoId) && esSoloDe(g.pagan, rep.yoId) ? { ...mio(l, entre), aparte: true } : conPagador
     })
   const suyo = rep?.loSuyo ?? null
+  // (V121b §5) Un solo precio puesto y las dos mitades en el mismo medio: es «Vuelo ida y vuelta», un solo gasto.
+  const idaYVuelta = Boolean(route.arrivalPrecio && !route.departurePrecio && route.arrivalFlightTime && route.departureFlightTime && nombreDelBillete(route) === nombreDelBillete(route, 'departure'))
   const transporte = sinNulos([
-    delVuelo('llegada', conLoSumado(linea('llegada', trayecto(nombreDelBillete(route), route.origin, ciudad, `${nombreDelBillete(route)} a ${ciudad}`), leerImporte(route.arrivalPrecio), { tipo: 'llegada' }), Boolean(route.arrivalPrecio))),
+    delVuelo('llegada', conLoSumado(linea('llegada', trayecto(idaYVuelta ? `${nombreDelBillete(route)} ida y vuelta` : nombreDelBillete(route), route.origin, ciudad, `${nombreDelBillete(route)} a ${ciudad}`), leerImporte(route.arrivalPrecio), { tipo: 'llegada' }), Boolean(route.arrivalPrecio))),
     delVuelo('vuelta', conLoSumado(linea('vuelta', trayecto(nombreDelBillete(route, 'departure'), ciudad, route.origin, `Vuelta a ${route.origin}`), leerImporte(route.departurePrecio), { tipo: 'vuelta' }), !route.arrivalPrecio)),
     ...aparte,
     // (Tanda 10N6 0a-8) Su vuelo y su alojamiento, si tiene los suyos: solo suyos (candado), nunca del grupo.

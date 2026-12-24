@@ -20,7 +20,7 @@ export const nombreDePila = (p: Pick<Persona, 'nombre'> | null | undefined): str
 export const billeteConAlgoDelGrupo = (d: Pick<DocumentoGuardado, 'codigo' | 'localizador' | 'datos'> | null | undefined): boolean => {
   if (!d) return false
   const x = d.datos ?? {}
-  return Boolean(conCodigo(d) || d.localizador || x.asiento || x.terminal || x.coche || x.embarque || x.puerta || x.equipaje)
+  return Boolean(conCodigo(d) || d.localizador || x.asiento || x.terminal || x.coche || x.embarque || x.puerta || x.equipaje || x.enBrazos)
 }
 
 export interface FilaDeLosDeCadaUno {

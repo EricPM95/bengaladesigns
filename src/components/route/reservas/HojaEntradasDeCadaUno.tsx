@@ -9,7 +9,13 @@ import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { HojaAbajo } from './HojaAbajo'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
-import type { CodigoDelBillete } from '../../../store/useBilleteStore'
+import { useBilleteStore, type CodigoDelBillete } from '../../../store/useBilleteStore'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { normalizarNombre } from '../../../lib/entradasPorPersona'
+import { recordadosDelViaje } from '../../../lib/nombresDelBillete'
+import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 
 /**
  * (V65 §2; Design «Añadir un documento» D7e) «LAS ENTRADAS DE CADA UNO»: la hoja que sale al pulsar «+ Sube tu entrada» en una entrada (o excursión: va EXACTAMENTE igual) de MÁS DE UNA persona.
@@ -30,6 +36,25 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
   const [hojaPara, setHojaPara] = useState<string | null>(null)
   const [revisando, setRevisando] = useState<{ personaId: string; codigo: CodigoDelBillete | null; localizador: string | null; nombre: string | null; leido: boolean } | null>(null)
   const [leyendo, setLeyendo] = useState<string | null>(null)
+  const uso_tripId = useSyncStore((s) => s.activeTripId)
+  const [porNombres, setPorNombres] = useState<{ leidos: EntradaSubida[]; filas: NombreDelBillete[]; recordados: Record<string, string> } | null>(null)
+  /** (V121b §3) Cada entrada a su dueño; quien no estaba en la entrada entra en ella. */
+  const colocarConNombres = (leidos: EntradaSubida[], ids: (string | null)[]) => {
+    const yoId = uso.yoId
+    if (!yoId) return
+    const para = [...new Set([...uso.lista.map((x) => x.personaId), ...ids.filter((x): x is string => Boolean(x))])]
+    useRouteStore.setState((s) => ({ reservations: s.reservations.map((r) => (r.id === reserva.id ? { ...r, paraQuien: para } : r)) }))
+    leidos.forEach((c, i) => {
+      const id = ids[i]
+      if (!id) return
+      useDocumentosDeEntrada.getState().poner(uso_tripId, { tipo, refId: reserva.refId, clave: id, subidoPor: yoId, para, nombre: c.nombre, localizador: null, personas: 1, codigo: c.codigo })
+      if (id === yoId) {
+        const b = { personas: 1, localizador: null, codigo: c.codigo, dueno: yoId }
+        if (tipo === 'entrada') useBilleteStore.getState().ponerEntrada(uso_tripId, reserva.refId, b)
+        else useBilleteStore.getState().ponerExcursion(uso_tripId, reserva.refId, b)
+      }
+    })
+  }
   const [mensaje, setMensaje] = useState<string | null>(null)
   const clave = tipo === 'excursion' ? 'documento_excursion' : 'documento_entrada'
   // (V120e) Un solo QR y varias personas: se pregunta si vale para todos.
@@ -101,6 +126,17 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
       if (leidos.length === 0) {
         setMensaje(aviso ?? 'No hemos encontrado ningún código en los archivos. Súbelas una a una o escribe los datos.')
         return
+      }
+      // (V121b §3 y §4) Con nombres y alguno que no es seguro (o que no está en la entrada), se pregunta antes de repartir.
+      if (leidos.every((c) => c.nombre)) {
+        const recordados = await recordadosDelViaje(uso_tripId)
+        const filas = leidos.map((c) => ({ nombre: c.nombre! }))
+        const d = decisionesDeSalida(filas, gente, recordados)
+        const dentro = new Set(uso.lista.map((x) => x.personaId))
+        if (!todosSeguros(d) || filas.some((x) => !dentro.has(d[normalizarNombre(x.nombre)].personaId ?? ''))) {
+          setPorNombres({ leidos, filas, recordados })
+          return
+        }
       }
       const personas = uso.lista.map((x) => ({ id: x.personaId, nombre: nombreCompleto(x.personaId) || x.nombre }))
       const reparto = repartirPorNombre(
@@ -239,6 +275,22 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
             if (enComun) uso.quitar('comun')
             if (uso.yoId) uso.guardar(uso.yoId, { codigo: unQr.codigo, localizador: null, personas: 1, nombre: nombreCompleto(uso.yoId) || null })
             setUnQr(null)
+          }}
+        />
+      )}
+      {porNombres && (
+        <HojaNombresDelBillete
+          filas={porNombres.filas}
+          personas={gente}
+          yoId={uso.yoId}
+          tripId={uso_tripId}
+          recordados={porNombres.recordados}
+          kicker="Subir las entradas"
+          titulo={`Esta entrada es de ${porNombres.filas.length} ${porNombres.filas.length === 1 ? 'persona' : 'personas'}`}
+          onClose={() => setPorNombres(null)}
+          onGuardar={(ids) => {
+            colocarConNombres(porNombres.leidos, ids)
+            setPorNombres(null)
           }}
         />
       )}

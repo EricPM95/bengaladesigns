@@ -38,6 +38,7 @@ const CAMPOS = [
   'quienVaEn',
   'pagadoPorDe',
   'personasSinJutrip',
+  'salieron',
   'miembrosColocados',
   'mapaDias',
 ] as const satisfies readonly (keyof Route)[]

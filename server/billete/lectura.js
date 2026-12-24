@@ -37,7 +37,9 @@ export const LEER_ENTRADAS_VARIAS_SISTEMA = `Lees un documento con VARIAS entrad
   {"nombre": nombre y apellidos del titular tal cual salen escritos junto a ese código, o null si no se ve ninguno,
    "localizador": código de reserva de esa entrada o null,
    "codigo_caja": {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código}
-] }
+],
+"precio_total": lo que se pagó por TODO el documento (todas las personas juntas), como número, o null si no se ve claro,
+"moneda": código de tres letras de ese precio ("EUR", "GBP"…) o null }
 Máximo 20 entradas. Si no ves ningún código, {"entradas": []}. No inventes nada: un nombre que no se lea con claridad, null.`
 // (10R §4) El billete de una EXCURSIÓN (Civitatis y similares): localizador, nombre, día, hora, punto de encuentro, personas y el código. Sin nombres de personas.
 export const LEER_EXCURSION_SISTEMA = `Lees el billete o el bono de una excursión (visita guiada, excursión de un día, tour; en PDF, foto o captura de pantalla, casi siempre en español, inglés o italiano) para una app de viajes. Devuelves SOLO un JSON, sin texto alrededor, con estos campos (lo que no aparezca claro: null):
@@ -133,7 +135,11 @@ export function limpiarLecturaEntrada(crudo) {
 /** (V65) Limpia lo que devuelve la IA al leer un documento con varias entradas: lista de {nombre, localizador, codigo_caja}; lo que no tiene la forma buena, fuera. */
 export function limpiarLecturaEntradasVarias(crudo) {
   const lista = Array.isArray(crudo?.entradas) ? crudo.entradas.slice(0, 20) : []
+  const precio = Number(crudo?.precio_total)
+  const moneda = typeof crudo?.moneda === 'string' && /^[A-Za-z]{3}$/.test(crudo.moneda.trim()) ? crudo.moneda.trim().toUpperCase() : null
   return {
+    // (V121b §3) El precio de todo el documento, para proponer la parte de quienes van.
+    total: Number.isFinite(precio) && precio > 0 && precio < 100000 && moneda ? { amount: Math.round(precio * 100) / 100, currency: moneda } : null,
     entradas: lista
       .map((e) => {
         const base = limpiarLecturaBillete({ localizador: e?.localizador, codigo_caja: e?.codigo_caja })
