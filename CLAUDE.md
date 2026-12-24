@@ -926,3 +926,4 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Quien no está en ningún hotel:** el administrador ve «Aún no tiene alojamiento» y esa persona «¿Te alojas en el mismo sitio que…?». Unirse después no mezcla dinero (casos 3 y 4 de la V120c). Quien no administra guarda el suyo en su fila `alojamiento`/`suyo` de `documentos_de_entrada` (migración 0103).
 - **Coche:** sin tarjetas de «no tiene coche», sin plazas ni conductores; el segundo coche viene marcado con quien no va en ninguno.
 - **Con un cambio de hotel, esos días salen del hotel de esa noche** (`src/lib/hotelDelDia.ts`: hora de salir, minutos y «Volver»). El orden de las paradas sigue por la zona del primer hotel. `pruebaV120d` lo vigila.
+
