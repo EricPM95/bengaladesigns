@@ -953,3 +953,10 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Los nombres de un PDF se resuelven en UNA hoja**, `HojaNombresDelBillete` (cuentas en `lib/nombresDelBillete.ts`), para transporte y entradas; nunca se empareja solo a alguien de otro viaje. Nunca en hotel ni coche.
 - **Ida y vuelta de un PDF = dos reservas y UN solo gasto.** Las tarjetas de embarque subidas juntas van cada una a su vuelo por el día del QR (gratis, sin IA).
 - **Cada tramo puede ir en un medio distinto** (`ModoDeLeg`, `setLegModo`). Un solo dorado. `pruebaV121b` lo vigila.
+
+## V122 (Eric, 25-dic): respuestas a las dudas de la V120d a la V121b
+- El primer tono del dorado de los botones es `#F6E7BD`; `--dorado-pestana` (menú y avatar) es el de antes de la V120f (no son botones).
+- «¿Quién debe a quién?» en el presupuesto: una tarjeta por cada persona que te debe.
+- El seguro de quien va invitado entra en presupuesto y cartera (`gastosDeSeguros`, `lib/seguros.ts`).
+- Borrar para todos un hotel o un coche es de quien administra o de quien lo puso (`usePuedoBorrarLaReserva`); los demás solo se quitan a sí mismos.
+- Quien salió de un viaje y le deben ve «… te debe N €» (migración 0107).
