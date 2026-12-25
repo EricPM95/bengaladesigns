@@ -10,6 +10,8 @@ export interface SalidaDelViaje {
   lineas: Aportacion[]
   /** Lo que debía al salir (para su tarjeta «Debes 70 € a ERIC», migración 0106). */
   deudas?: { acreedor: string; nombre: string; centimos: number }[]
+  /** (V122) Lo que le debían al salir (para su tarjeta «ERIC te debe 70 €», migración 0107). */
+  meDeben?: { deudor: string; nombre: string; centimos: number }[]
 }
 
 /** La foto de lo suyo: los gastos que pagó o le tocaban, con «entre quién» ya escrito (vacío = todos los de entonces). */

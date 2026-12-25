@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
@@ -241,6 +242,9 @@ export function HojaReservaCoche({
   const setCuentasEntre = useRouteStore((state) => state.setCuentasEntre)
   const setPagadoPorDe = useRouteStore((state) => state.setPagadoPorDe)
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
+  // (V122) Quien no administra ni puso este coche no lo quita para todos (ni lo cambia por «Mi coche»).
+  const puedoBorrar = usePuedoBorrarLaReserva()
+  const esDeTodos = Boolean(reserva) && !puedoBorrar(reserva?.puestoPor)
   const [propio, setPropio] = useState(permitirMiCoche && miCocheInicial)
   const [c, setC] = useState<Campos>(() => ({
     compania: base?.compania ?? reserva?.provider ?? '',
@@ -280,7 +284,7 @@ export function HojaReservaCoche({
       setCuentasEntre(claveDePara, dinero.paraIds)
       setPagadoPorDe(claveDePara, dinero.paraIds.length > 1 && precio.importe ? dinero.pagadoIds : null)
     }
-    const nuevo: GeneralBooking = { ...reservaDeCocheDeCampos(c, precio.importe), ...(id ? { id } : {}), puestoPor: reserva?.puestoPor ?? yoId }
+    const nuevo: GeneralBooking = { ...reservaDeCocheDeCampos(c, precio.importe), ...(id ? { id } : {}), puestoPor: reserva ? reserva.puestoPor : yoId }
     if (base?.archivo) void guardarArchivoDeReserva('coche', id ?? 'coche', base.archivo)
     preguntarSiLoDevolvio(nuevo, claveDePara, hayParaQuien ? dinero.paraIds : (cuentasEntre ?? dinero.gente.map((p) => p.id)), reserva)
     onGuardar(nuevo)
@@ -409,7 +413,7 @@ export function HojaReservaCoche({
           </p>
         )}
         <div className="mt-5 flex flex-col gap-5" data-reserva-coche-campos>
-          {permitirMiCoche && (
+          {permitirMiCoche && !esDeTodos && (
             <div role="radiogroup" aria-label="Tu coche" className="flex gap-2">
               {opcion(false, 'Coche de alquiler')}
               {opcion(true, 'Mi coche')}
@@ -442,7 +446,7 @@ export function HojaReservaCoche({
               </div>
             </>
           )}
-          {onQuitar && (
+          {onQuitar && !esDeTodos && (
             // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
             <ConHojaDeEliminar que={queEliminarCoche()} datos="coche-hoja" onEliminar={onQuitar}>
               {(abrir) => (

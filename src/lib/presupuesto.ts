@@ -12,7 +12,7 @@ import { countryDisplayName } from './readiness'
 import { vistaDeGasto, type GastoCompartido, type VistaDeGasto } from './gastosCompartidos'
 import { tripModes } from './arrivalReturn'
 import { claveDeCoche } from './reservaEnGrupo'
-import { claveDeSeguro, esYaTengo, segurosDeLaRuta } from './seguros'
+import { claveDeSeguro, esYaTengo, segurosDeLaRuta, type GastoDeSeguro } from './seguros'
 import { entreDeLoDelAdmin, esSoloDe, pagadoPorOtro, reservaEsPersonalSegunModo, type LoSuyoDeCadaUno, type ModoDeLasCuentas } from './loSuyo'
 
 /**
@@ -124,7 +124,7 @@ export interface EntradaPresupuesto {
   /** (10S4) Ya no condiciona los billetes: el precio del vuelo, tren, autobús y barco suma siempre, con pase y sin él. Se deja por compatibilidad. */
   pago: boolean
   /** Viaje compartido (Tanda 10N, apartado 9): los Extras salen de los gastos compartidos que veo (no de la ruta). `extrasDeLaRutaMios`: los de la ruta (anteriores a compartir) son del administrador: «solo para ti». */
-  compartido?: { gastos: GastoCompartido[]; extrasDeLaRutaMios: boolean; reparto?: RepartoDelViaje; /** (V120c) Billetes comprados aparte y otros vuelos. */ vuelos?: { gastos: GastoDeVuelo[]; nombreDe: (id: string) => string } }
+  compartido?: { gastos: GastoCompartido[]; extrasDeLaRutaMios: boolean; reparto?: RepartoDelViaje; /** (V120c) Billetes comprados aparte y otros vuelos. */ vuelos?: { gastos: GastoDeVuelo[]; nombreDe: (id: string) => string }; /** (V122 §2) El seguro que ha puesto quien va invitado. */ seguros?: GastoDeSeguro[] }
 }
 
 const TITULOS: Record<BloqueId, string> = { transporte: 'Transporte y alojamiento', ruta: 'Ruta', util: 'Útil para el viaje', extras: 'Extras' }
@@ -286,7 +286,20 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       .map((c) => c.l),
   )
 
+  // (V122 §2) El seguro de quien va invitado: su línea, para quien cubre o quien lo pagó (en una cuenta conjunta, para los dos).
+  const segurosDeCadaUno = (entrada.compartido?.seguros ?? []).map((g): LineaPresupuesto | null => {
+    const l = linea(`seguro-doc-${g.personaId}`, 'Seguro de viaje', g.precio, { tipo: 'extra', id: `seguro-doc-${g.personaId}` })
+    if (!l || !rep) return l
+    const entre = conjunta ? (rep.porDefecto ?? rep.todos) : g.entre
+    const conPagador = { ...l, aparte: true, entre }
+    if (rep.yoId && !entre.includes(rep.yoId) && !g.pagan.includes(rep.yoId)) {
+      ocultas.push(conPagador)
+      return null
+    }
+    return rep.yoId && esSoloDe(entre, rep.yoId) && esSoloDe(g.pagan, rep.yoId) ? { ...mio(l, entre), aparte: true } : conPagador
+  })
   const util = sinNulos([
+    ...segurosDeCadaUno,
     // (V120e §4) Cada seguro, su línea, para quien cubre (cada uno ve solo lo suyo).
     ...segurosDeLaRuta(entrada.insuranceBooking).map((s, i) => (esYaTengo(s) ? null : delAdmin(linea(claveDeSeguro(s), i === 0 ? 'Seguro de viaje' : `Seguro de viaje ${i + 1}`, precioGuardado(s), i === 0 ? { tipo: 'seguro' } : { tipo: 'seguro', indice: i }), route.cuentasEntre?.[claveDeSeguro(s)] ?? null))),
     ...Object.entries(entrada.esimPrecios ?? {}).map(([pais, precio]) => linea(`esim-${pais}`, `eSIM de ${countryDisplayName(pais)}`, leerImporte(precio), { tipo: 'esim', pais })),

@@ -14,10 +14,10 @@ const leer = (f) => fs.readFileSync(f, 'utf8')
 console.log('A. El código')
 const oro = leer('src/components/ui/botonesOro.ts')
 const css = leer('src/index.css')
-const DEGRADADO = 'linear-gradient(135deg,#F3E2B0 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)'
+const DEGRADADO = 'linear-gradient(135deg,#F6E7BD 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)'
 const sinEspacios = (s) => s.replace(/\s+/g, '').toLowerCase()
 debe(oro.includes(DEGRADADO), 'el dorado, con lo más oscuro en el centro')
-debe(sinEspacios(css).split(sinEspacios(DEGRADADO)).length >= 3, '.btn-champan y la pestaña marcada, el mismo dorado')
+debe(sinEspacios(css).includes(sinEspacios(DEGRADADO)) && /--dorado-pestana: linear-gradient\(145deg/.test(css), '(V122) .btn-champan con el dorado de Design; la pestaña marcada, con el suyo de antes')
 debe(/BOTON_CLARO: CSSProperties = \{ background: '#FFFDF8', border: '1px solid rgba\(181,138,46,\.5\)', color: '#6E4E14' \}/.test(oro) && /\.btn-claro \{\s*background-color: #FFFDF8;\s*border: 1px solid rgba\(181, 138, 46, 0\.5\);\s*color: #6E4E14;/.test(css), 'BOTON_CLARO y .btn-claro son el mismo')
 for (const f of ['reservas/LlegadaYVuelta', 'reservas/AlojamientoReservas', 'reservas/CocheDeViaje']) debe(!/border border-text\/20 bg-white/.test(leer(`src/components/route/${f}.tsx`)), `${f}: sin botón blanco de borde gris`)
 const bil = leer('src/components/route/reservas/BilleteMarmol.tsx')

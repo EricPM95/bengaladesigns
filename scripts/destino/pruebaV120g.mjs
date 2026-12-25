@@ -13,7 +13,7 @@ const debe = (ok, que) => {
 const eur = (amount) => ({ amount, currency: 'EUR' })
 
 const { M } = await prepararSSR('scripts/destino/_v120g_entrada.tsx', { piezasFalsas: [{ filtro: /map\/StopsMapView$/, exporta: 'StopsMapView' }] })
-const { construirPresupuesto, aportacionesDelViaje, calcularCuentas, cuentaDelViaje, repartenEntre, esCuentaConjuntaDelServidor, fraseDeLoQueMeDeben } = M
+const { construirPresupuesto, aportacionesDelViaje, calcularCuentas, cuentaDelViaje, repartenEntre, esCuentaConjuntaDelServidor } = M
 
 console.log('3. La cuenta, según «¿Con quién viajas?»')
 debe(cuentaDelViaje(2, 'couple') === 'conjunta' && cuentaDelViaje(3, 'couple') === 'conjunta', 'en pareja: conjunta')
@@ -33,7 +33,8 @@ const cuentasDe = ({ todos, ninos = [], reservas = [], entran = [], entreDe = {}
 const deudas = (c) => c.pendientes.map((p) => `${nombres[p.deudorId]}>${nombres[p.acreedorId]} ${p.centimos / 100}`).sort().join(' | ')
 const frase = (c) => {
   const mias = c.pendientes.filter((p) => p.acreedorId === 'eric')
-  return fraseDeLoQueMeDeben(mias.map((p) => ({ nombre: nombres[p.deudorId], centimos: p.centimos })), mias.reduce((t, p) => t + p.centimos, 0), texto)
+  // (V122 §4) Una tarjeta por persona que te debe.
+  return mias.map((p) => `${nombres[p.deudorId]} te debe ${texto(p.centimos)}`).join(' | ')
 }
 
 console.log('2. Los niños no pagan')
@@ -41,7 +42,7 @@ console.log('2. Los niños no pagan')
   const coche = { clave: 'coche', nombre: 'Coche', precio: eur(210), tipo: 'coche' }
   const c = cuentasDe({ todos: ['eric', 'ali', 'pepe', 'leo'], ninos: ['leo'], entran: [coche], entreDe: { coche: ['eric', 'ali', 'pepe', 'leo'] }, pagadoPorDe: { coche: ['eric'] } })
   debe(deudas(c) === 'ALI>ERIC 70 | PEPE>ERIC 70', `coche de 210 € entre 3 adultos y un niño: ${deudas(c)}`)
-  debe(frase(c) === 'ALI y PEPE te deben 70 € cada uno', frase(c))
+  debe(frase(c) === 'ALI te debe 70 € | PEPE te debe 70 €', frase(c))
 }
 
 console.log('3. Con amigos: lo que se paga por otro se le debe entero')
@@ -113,9 +114,9 @@ if (process.argv[2] === 'app') {
         debe(lineas.some((l) => /^Transporte · Coche Cicar 210 €$/.test(l)), 'el coche, una línea, sin «pagó»')
         debe(!/pagó|cada uno ·/i.test(lineas.join(' ')), 'sin «pagó X · N cada uno»')
         debe(/3 adultos/.test(t), `con un niño, «3 adultos»: ${t.slice(0, 120)}`)
-        const resumen = await ev(`document.querySelector('[data-cuentas-resumen]')?.innerText ?? ''`)
+        const resumen = await ev(`[...document.querySelectorAll('[data-cuentas-resumen]')].map((e) => e.innerText).join(' | ')`)
         // El coche (210 € entre 3 adultos, el niño no) y el vuelo (100 € entre los mismos 3): 70 + 33,33 cada uno.
-        debe(resumen === 'ALI y PEPE te deben 103,33 € cada uno', `¿Quién debe a quién?: ${resumen}`)
+        debe(resumen === 'ALI te debe 103,33 € | PEPE te debe 103,33 €', `¿Quién debe a quién?: ${resumen}`)
         if (CAPTURAS) await a.captura(`${CAPTURAS}/${NOM}_${aMano ? 'amano' : 'ruta'}_presupuesto.jpg`, 85)
         await ev(`(() => { [...document.querySelectorAll('[aria-labelledby="titulo-presupuesto"] button')].find((b) => /Añadir gasto/.test(b.textContent))?.click(); return true })()`)
         await a.esp(1200)

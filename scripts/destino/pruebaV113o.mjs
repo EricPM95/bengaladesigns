@@ -115,7 +115,7 @@ async function parteExplorar(lanza, aMano) {
 const LEER_ULTIMO = `(() => {
   const t = document.querySelector('[data-cabecera-del-dia=abierta]')?.closest('[data-day-id]'); if (!t) return null
   const q = (s) => t.querySelector(s); const txt = (s) => q(s)?.textContent.trim() ?? null
-  const oros = [...t.querySelectorAll('button')].filter((b) => /rgb\\(243, 226, 176\\)/.test(getComputedStyle(b).backgroundImage)).map((b) => b.textContent.trim())
+  const oros = [...t.querySelectorAll('button')].filter((b) => /rgb\\(246, 231, 189\\)/.test(getComputedStyle(b).backgroundImage)).map((b) => b.textContent.trim())
   const y = (e) => (e ? Math.round(e.getBoundingClientRect().top) : null)
   const pase = q('[data-ultimo-dia-pase-bloque]')
   return {

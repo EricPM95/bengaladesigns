@@ -185,7 +185,7 @@ export function AlojamientoHost() {
               return
             }
             // (V120d §1) El localizador lo ven todos los que se alojan: va dentro de la reserva del hotel.
-            const conLoc = (h: typeof hotelPuesto) => (h ? { ...h, puestoPor: h.puestoPor ?? yoId, reserva: d.localizador ? { ...(h.reserva ?? reservaVacia()), localizador: d.localizador } : h.reserva } : null)
+            const conLoc = (h: typeof hotelPuesto) => (h ? { ...h, puestoPor: h.puestoPor ?? (selections[seg] ? null : yoId), reserva: d.localizador ? { ...(h.reserva ?? reservaVacia()), localizador: d.localizador } : h.reserva } : null)
             if (d.localizador !== undefined) useBilleteStore.getState().ponerAlojamiento(tripId, seg, d.localizador)
             const nuevo = !selections[seg]
             const fechasAntes = selections[seg] ? fechasDelHotel(selections[seg]!, rangoViaje) : null

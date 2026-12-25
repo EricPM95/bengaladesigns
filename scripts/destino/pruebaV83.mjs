@@ -148,7 +148,7 @@ console.log('4. El código')
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
   debe(!/bolaParaTodos/.test(cuerpo) && /FilaDeTarjetas|filaDeTarjetas/.test(cuerpo) && /comoTarjeta/.test(cuerpo), 'fuera-la-bola', 'fuera la bola grande del Perfil: una fila con dos tarjetas')
   // (V93c §3) Sin viajes «Mis viajes» no sale: ya no hay [Crea tu primer viaje]; en este archivo, ningún degradado dorado a mano.
-  debe(!/data-sin-viajes|data-crear-primer-viaje/.test(cuerpo) && !/linear-gradient\(135deg,#F3E2B0/.test(cuerpo), 'boton-dorado-unico', 'sin «Mis viajes» vacío y sin dorados a mano')
+  debe(!/data-sin-viajes|data-crear-primer-viaje/.test(cuerpo) && !/linear-gradient\(135deg,#(F3E2B0|F6E7BD)/.test(cuerpo), 'boton-dorado-unico', 'sin «Mis viajes» vacío y sin dorados a mano')
   const tarj = leer('src/components/logros/pantallas/perfil/TarjetasDelPerfil.tsx')
   debe(['japon', 'capadocia', 'nueva_york'].every((f) => tarj.includes(`/fotos/entrada/${f}.webp`)) && ['japon', 'capadocia', 'nueva_york'].every((f) => fs.existsSync(`public/fotos/entrada/${f}.webp`)), 'postales', 'las 3 postales son Japón, Capadocia y Nueva York (nuestras fotos)')
   const nuevos = ['src/components/logros/pantallas/VueltaAlMundo.tsx', 'src/components/logros/pantallas/vuelta/GloboDeLaVuelta.tsx', 'src/components/logros/pantallas/vuelta/geometria.ts', 'src/components/logros/pantallas/vuelta/tramos.ts', 'src/components/logros/pantallas/perfil/TarjetasDelPerfil.tsx', 'src/lib/vueltaAlMundo.ts', 'shared/logros/kilometros.js']

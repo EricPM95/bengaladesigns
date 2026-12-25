@@ -99,7 +99,7 @@ console.log('2. Sin pase')
     debe(b && b.estado === 'sin-fotos' && /^Tus recuerdos Guarda tus fotos\. Las verás también en tu álbum\.\s*Añadir$/.test(b.texto), '1f', `sin fotos: «Tus recuerdos» + «Guarda tus fotos. Las verás también en tu álbum.» + [Añadir] (${JSON.stringify(b)})`)
     debe(b && b.entre, '1f', 'el bloque va entre la cabecera de la ficha y las pestañas')
     debe(b && b.camaraVieja === 0, '1f', 'fuera la cámara de encima de la foto')
-    debe(b && /243, 226, 176/.test(b.fondoBoton) && /181, 138, 46/.test(b.borde), '1f', `botón dorado y borde dorado como en Design (${b?.fondoBoton} / ${b?.borde})`)
+    debe(b && /246, 231, 189/.test(b.fondoBoton) && /181, 138, 46/.test(b.borde), '1f', `botón dorado y borde dorado como en Design (${b?.fondoBoton} / ${b?.borde})`)
     debe(b && b.izq >= 0 && b.der <= 390 && b.alto >= 60 && b.alto <= 80, '1f', `cabe en el móvil y mide unos 62 px (${b?.izq}-${b?.der}, ${b?.alto})`)
     await g.captura(foto('recuerdos_sin_fotos'))
     // La hoja

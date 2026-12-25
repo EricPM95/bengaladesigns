@@ -3,7 +3,6 @@ import { nombreVisible } from '../../../lib/nombrePersona'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
 import { createPortal } from 'react-dom'
 import { formatoImporte } from '../../../lib/dinero'
-import { nombresEnFrase } from '../../../lib/gastosCompartidos'
 import { esNino } from '../../../lib/quienVa'
 import { deCentimos } from '../../../lib/cuentasGrupo'
 import { useCuentasDelGrupo } from '../../../hooks/useCuentasDelGrupo'
@@ -19,8 +18,8 @@ const MONO = "'Geist Mono',monospace"
 const ojo = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const }
 
 /**
- * LA TARJETA «¿Quién debe a quién?» del presupuesto (V116b, Design «Presupuesto» C2): SIEMPRE una sola línea con LO MÍO («Te deben 80 €», «Debes 20 € a Ana» o «Estáis en paz») y la flecha; nunca una lista
- * (la lista completa está dentro). Solo en un viaje compartido y con gastos comunes.
+ * LA TARJETA «¿Quién debe a quién?» del presupuesto (V116b, Design «Presupuesto» C2): una línea con LO MÍO y la flecha; la lista completa está dentro. Solo en un viaje compartido y con gastos comunes.
+ * (V122 §4, dibujo 6B) Cuando me deben, UNA TARJETA POR PERSONA («ALI te debe 70 €», «PEPE te debe 70 €»), nunca una sola frase.
  */
 export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
   const c = useCuentasDelGrupo()
@@ -30,41 +29,41 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
   const yo = c.cuentas.personas.find((p) => p.id === gv.yoId)
   const saldo = paz ? 0 : (yo?.saldo ?? 0)
   const mios = c.cuentas.pendientes.filter((x) => x.deudorId === gv.yoId)
-  // (V120g §1) Quién me debe, por su nombre: «ALI te debe 102,50 €», «ALI y PEPE te deben 70 € cada uno». Si no deben todos lo mismo, el total (dentro está la lista).
-  const aMi = c.cuentas.pendientes.filter((x) => x.acreedorId === gv.yoId)
-  const texto = paz ? 'Estáis en paz' : saldo > 0 ? fraseDeLoQueMeDeben(aMi.map((x) => ({ nombre: c.nombreDe(x.deudorId), centimos: x.centimos })), saldo, c.texto) : saldo < 0 ? `Debes ${c.texto(-saldo)}${mios.length === 1 ? ` a ${c.nombreDe(mios[0].acreedorId)}` : ''}` : 'Estás en paz'
-  const tono = saldo < 0 ? { fondo: 'oklch(0.95 0.03 15)', color: 'oklch(0.47 0.17 15)' } : { fondo: 'oklch(0.95 0.035 150)', color: 'oklch(0.42 0.1 150)' }
+  const aMi = saldo > 0 ? c.cuentas.pendientes.filter((x) => x.acreedorId === gv.yoId) : []
+  const lineas = aMi.length > 0
+    ? aMi.map((x) => ({ clave: x.deudorId, texto: `${c.nombreDe(x.deudorId)} te debe ${c.texto(x.centimos)}`, signo: 1 }))
+    : [{ clave: 'mio', texto: paz ? 'Estáis en paz' : saldo > 0 ? `Te deben ${c.texto(saldo)}` : saldo < 0 ? `Debes ${c.texto(-saldo)}${mios.length === 1 ? ` a ${c.nombreDe(mios[0].acreedorId)}` : ''}` : 'Estás en paz', signo: Math.sign(saldo) }]
   return (
-    <button
-      type="button"
-      onClick={onAbrir}
-      data-tarjeta-cuentas
-      data-en-paz={paz ? '1' : '0'}
-      className="flex w-full flex-none items-center gap-3 rounded-[18px] bg-[#FFFDF8] px-3.5 py-3 text-left text-text"
-      style={{ border: '1.5px solid rgba(181,138,46,.6)', boxShadow: '0 1px 2px rgba(28,34,48,.05)' }}
-    >
-      <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[19px] font-bold leading-none" style={{ background: tono.fondo, color: tono.color }}>
-        {saldo > 0 ? '+' : saldo < 0 ? '−' : <Icono nombre="hecho" size={17} grosor={2.6} />}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[11.5px] font-semibold text-text/50">¿Quién debe a quién?</span>
-        <span data-cuentas-resumen className="text-[15.5px] font-bold leading-[1.2]" style={{ color: tono.color }}>
-          {texto}
-        </span>
-      </span>
-      <span className="flex-none text-text/45">
-        <Icono nombre="adelante" size={14} />
-      </span>
-    </button>
+    <>
+      {lineas.map((l) => {
+        const tono = l.signo < 0 ? { fondo: 'oklch(0.95 0.03 15)', color: 'oklch(0.47 0.17 15)' } : { fondo: 'oklch(0.95 0.035 150)', color: 'oklch(0.42 0.1 150)' }
+        return (
+          <button
+            key={l.clave}
+            type="button"
+            onClick={onAbrir}
+            data-tarjeta-cuentas
+            data-en-paz={paz ? '1' : '0'}
+            className="flex w-full flex-none items-center gap-3 rounded-[18px] bg-[#FFFDF8] px-3.5 py-3 text-left text-text"
+            style={{ border: '1.5px solid rgba(181,138,46,.6)', boxShadow: '0 1px 2px rgba(28,34,48,.05)' }}
+          >
+            <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[19px] font-bold leading-none" style={{ background: tono.fondo, color: tono.color }}>
+              {l.signo > 0 ? '+' : l.signo < 0 ? '−' : <Icono nombre="hecho" size={17} grosor={2.6} />}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[11.5px] font-semibold text-text/50">¿Quién debe a quién?</span>
+              <span data-cuentas-resumen className="text-[15.5px] font-bold leading-[1.2]" style={{ color: tono.color }}>
+                {l.texto}
+              </span>
+            </span>
+            <span className="flex-none text-text/45">
+              <Icono nombre="adelante" size={14} />
+            </span>
+          </button>
+        )
+      })}
+    </>
   )
-}
-
-/** «ALI te debe 70 €» · «ALI y PEPE te deben 70 € cada uno» · con importes distintos, «Te deben 120 €». */
-export function fraseDeLoQueMeDeben(deudas: readonly { nombre: string; centimos: number }[], saldo: number, texto: (centimos: number) => string): string {
-  if (deudas.length === 1) return `${deudas[0].nombre} te debe ${texto(deudas[0].centimos)}`
-  // (Los céntimos que sobran al repartir no cuentan como «distinto».)
-  if (deudas.length > 1 && deudas.every((d) => Math.abs(d.centimos - deudas[0].centimos) <= 1)) return `${nombresEnFrase(deudas.map((d) => d.nombre))} te deben ${texto(deudas[0].centimos)} cada uno`
-  return `Te deben ${texto(saldo)}`
 }
 
 const dinero = (centimos: number, texto: (centimos: number) => string) => texto(centimos)

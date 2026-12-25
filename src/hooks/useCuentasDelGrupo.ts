@@ -18,6 +18,7 @@ import { resolverModo } from '../lib/modoCuentas'
 import { cuentaDelViaje, entreSinDecir } from '../lib/cuentaDelViaje'
 import { entreDeLosVuelos, gastosDeVuelos } from '../lib/vuelosDelGrupo'
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
+import { gastosDeSeguros } from '../lib/seguros'
 import { useSyncStore } from '../store/useSyncStore'
 import { convertir } from '../lib/dinero'
 
@@ -87,6 +88,8 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       if (l.aparte) continue
       if (l.abrir.tipo === 'alojamiento') entran.push({ clave: l.id, nombre: l.nombre, precio: l.sumado ? { ...l.precio, amount: l.precio.amount - l.sumado.amount } : l.precio, tipo: 'alojamiento' })
       else if (l.abrir.tipo === 'coche') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'coche' })
+      // (V122 §2) El seguro, como cualquier reserva.
+      else if (l.abrir.tipo === 'seguro') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'seguro' })
       // (Tanda 10N5 §6c) Los vuelos del administrador ahora SÍ entran (cambia lo de la 10N3): se reparten entre para quién son, sin quien ha puesto el suyo.
       else if (l.abrir.tipo === 'llegada' || l.abrir.tipo === 'vuelta') entran.push({ clave: l.id, nombre: l.nombre, precio: l.sumado ? { ...l.precio, amount: l.precio.amount - l.sumado.amount } : l.precio, tipo: 'vuelo' })
     }
@@ -98,7 +101,11 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       const c = convertir(g.precio, moneda, cambio)
       return c ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `${g.leg.startsWith('aloj-') ? 'Alojamiento' : 'Billete'} de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
-    const aportaciones = conLoCongelado([...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno], salieron).map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
+    const segurosDeCadaUno: Aportacion[] = gastosDeSeguros(docsDelViaje ?? []).flatMap((g) => {
+      const c = convertir(g.precio, moneda, cambio)
+      return c ? [{ id: `seguro-doc-${g.personaId}`, nombre: `Seguro de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: 'seguro' as const, centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
+    })
+    const aportaciones = conLoCongelado([...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno, ...segurosDeCadaUno], salieron).map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
     const sinCambio = aportacionesSinCambio(entradaAportaciones)
     const cuentas = compartidoVacio(compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos })
     // (Alguien que ya no está y no aparece en ningún gasto no sale; si sale con algo, lleva su nombre o «Alguien».)

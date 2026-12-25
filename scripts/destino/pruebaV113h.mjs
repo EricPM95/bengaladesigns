@@ -23,7 +23,7 @@ function parteCodigo() {
   const ant = sinComentarios(leer('src/components/route/hoy/v2/AntesDelViaje.tsx'))
   const sp = sinComentarios(leer('src/components/route/hoy/HoySinPase.tsx'))
   debe(/BOTON_ORO/.test(ant) && /BOTON_ORO/.test(sp), 'boton-oro', 'los botones de abajo usan BOTON_ORO')
-  debe(!/linear-gradient\(135deg,#F3E2B0/.test(ant + sp), 'sin-dorado-a-mano', 'ningún degradado dorado de botón escrito a mano')
+  debe(!/linear-gradient\(135deg,#(F3E2B0|F6E7BD)/.test(ant + sp), 'sin-dorado-a-mano', 'ningún degradado dorado de botón escrito a mano')
   debe(/CuadradoFecha/.test(ant), 'cuadrado-fecha', 'el día 1 usa la pieza CuadradoFecha')
   debe(/ESTILO_TARJETA/.test(ant), 'estilo-tarjeta', 'las tarjetas de B usan ESTILO_TARJETA del mármol')
   debe(!/\bsello\b/i.test(ant + sp.replace(/La próxima vez[^`]*/, '')), 'sin-sello', 'sin «sello» en los textos nuevos')

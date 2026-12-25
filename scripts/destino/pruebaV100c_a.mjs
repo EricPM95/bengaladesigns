@@ -33,7 +33,7 @@ const recorrer = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((
   debe(/'Toca para añadirlo a tu viaje'/.test(leer('src/components/trazo/StepPool.tsx')), 'pool/texto', '«Toca para añadirlo a tu viaje»')
 }
 
-const ORO = 'rgb(243, 226, 176)'
+const ORO = 'rgb(246, 231, 189)'
 const DORADOS = (raiz) => `Array.from(document.querySelector(${JSON.stringify(raiz)})?.querySelectorAll('button, a') ?? []).filter((b) => b.offsetParent && getComputedStyle(b).backgroundImage.includes('${ORO}')).map((b) => b.innerText.replace(/\\s+/g, ' ').trim())`
 
 async function probar(lanza) {

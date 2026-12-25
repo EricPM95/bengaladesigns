@@ -19,7 +19,7 @@ import { entreDeLoDelAdmin, esSoloDe, pagadoPorOtro, reservaEsPersonal, reservaE
 export interface Aportacion {
   id: string
   nombre: string
-  origen: 'gasto' | 'reserva' | 'alojamiento' | 'coche' | 'vuelo'
+  origen: 'gasto' | 'reserva' | 'alojamiento' | 'coche' | 'vuelo' | 'seguro'
   /** Clave de la línea del presupuesto (alojamiento y coche), para cambiar su «¿Entre quién?». */
   clave?: string
   centimos: number
@@ -168,7 +168,7 @@ export interface LineaQueEntraSola {
   clave: string
   nombre: string
   precio: Importe
-  tipo: 'alojamiento' | 'coche' | 'vuelo'
+  tipo: 'alojamiento' | 'coche' | 'vuelo' | 'seguro'
 }
 
 /** (10N10) Quién pagó una entrada, si la hoja lo apuntó (`pagadoPor` en la reserva). */
@@ -250,7 +250,7 @@ export function posiblesDuplicados(aportaciones: readonly Aportacion[]): Posible
   const gastos = aportaciones.filter((a) => a.origen === 'gasto')
   for (const a of aportaciones) {
     // (Tanda 10N5) También el vuelo del administrador y las entradas reservadas por alguien: si ya hay un gasto [Para todos] igual (mismo importe y concepto parecido), se avisa.
-    if (a.origen !== 'alojamiento' && a.origen !== 'coche' && a.origen !== 'vuelo' && a.origen !== 'reserva') continue
+    if (a.origen !== 'alojamiento' && a.origen !== 'coche' && a.origen !== 'vuelo' && a.origen !== 'reserva') continue // (el seguro no se compara)
     const n = sinAcentos(a.nombre)
     const igual = gastos.find((g) => {
       if (g.centimos !== a.centimos) return false

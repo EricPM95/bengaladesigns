@@ -137,7 +137,7 @@ function partePura() {
   debe(/pedirPasaporte\(\(\) => vivo\)/.test(comp) /* (V102b) con reintentos */ && /pasaporteGuardado\(\)/.test(comp), 'mismos-datos', 'los datos son los mismos que los del pasaporte')
   debe(!/Gira el móvil|Gira tu móvil|Gira el telefono/i.test(comp), 'sin-aviso-de-girar', 'sin versión vertical ni aviso «Gira el móvil»')
   debe(!/screen\.orientation|window\.orientation|deviceorientation|matchMedia\([^)]*orientation/.test(comp), 'solo-el-tamano', 'se decide por el tamaño de la ventana, no por el sensor (`orientationchange` solo sirve para volver a leer el tamaño): nunca girado dos veces')
-  debe(/GRANATE_PASAPORTE/.test(comp) && !/background:\s*'?#?(DORADO|linear-gradient\(135deg,#F3E2B0)/.test(comp), 'granate', 'la flecha de volver va en el granate del pasaporte (`GRANATE_PASAPORTE`)')
+  debe(/GRANATE_PASAPORTE/.test(comp) && !/background:\s*'?#?(DORADO|linear-gradient\(135deg,#(F3E2B0|F6E7BD))/.test(comp), 'granate', 'la flecha de volver va en el granate del pasaporte (`GRANATE_PASAPORTE`)')
   debe(/data-ampliar-mapa/.test(pas) && /t: 'mapa_plano'/.test(pas) && /right: 10, top: 10/.test(pas), 'flecha-de-ampliar', 'el pasaporte lleva la flecha de ampliar arriba a la derecha')
   debe(/'destino', 'destinos'/.test(pas) && /'destino', 'destinos'/.test(tar) && !/'ciudad', 'ciudades'/.test(pas + tar), 'palabra-destinos', 'la misma palabra, «destinos», en el pasaporte y en la tarjeta del Perfil')
   debe(/mapa_plano: \(\) => import\('\.\/MapaPlano'\)/.test(sinComentarios(leer('src/components/logros/pantallas/PantallasHost.tsx'))), 'carga-perezosa', 'el mapa plano se carga solo al abrirlo (import perezoso)')

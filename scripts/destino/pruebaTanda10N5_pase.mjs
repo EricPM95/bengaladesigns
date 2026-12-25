@@ -96,7 +96,7 @@ const MIDE_CAJA = (sel) => `(() => {
   return { texto: e.innerText.split(String.fromCharCode(10)).join(' | '), fondo: cs.backgroundImage, sombra: cs.boxShadow, alto: r.height, ancho: r.width, izq: r.left, der: r.right, ver: ver ? { texto: ver.innerText, fondo: getComputedStyle(ver).backgroundImage, h: ver.getBoundingClientRect().height, svg: Boolean(ver.querySelector('svg')) } : null }
 })()`
 const esCaja = (c, titulo, linea) => {
-  return c && /linear-gradient/.test(c.fondo) && /28, 34, 48/.test(c.fondo) && c.texto.includes(titulo) && c.texto.includes(linea) && c.ver && c.ver.texto.trim() === 'Ver' && c.ver.svg && /243, 226, 176/.test(c.ver.fondo) && c.alto < 100 && c.alto > 50
+  return c && /linear-gradient/.test(c.fondo) && /28, 34, 48/.test(c.fondo) && c.texto.includes(titulo) && c.texto.includes(linea) && c.ver && c.ver.texto.trim() === 'Ver' && c.ver.svg && /246, 231, 189/.test(c.ver.fondo) && c.alto < 100 && c.alto > 50
 }
 
 if (toca('cajas')) {

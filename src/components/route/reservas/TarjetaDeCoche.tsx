@@ -8,6 +8,8 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
 import { ReservaPlegable } from './ReservaPlegable'
 import { BotonAnadirReservaCoche } from './ReservaDelCoche'
 import { LineaCoincideEnReservas } from './CoincideConTuVisita'
@@ -68,6 +70,8 @@ export function TarjetaDeCoche({
   // (V113v) «Para quién es» de ESTE coche: el primero, `coche`; los demás, `coche:<id>`.
   const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.[claveDeCoche(coche, indice)] ?? null)
   const docs = useDocsDelViaje()
+  const puedoBorrar = usePuedoBorrarLaReserva()
+  const { puedeEditar } = usePermisosDelViaje()
   if (!route) return null
   const inicio = propio ? (route.answers.dateRange?.start ?? null) : (coche?.startDate ?? null)
   const fin = propio ? (route.answers.dateRange?.end ?? null) : (coche?.endDate ?? null)
@@ -85,10 +89,14 @@ export function TarjetaDeCoche({
   const precioMostrado = precioDeMiParte(precio, quienes.length, textos.mia, hayGrupo)
   const nombre = propio ? 'Mi coche' : ([coche?.provider, coche?.coche].filter(Boolean).join(' · ') || 'Coche de alquiler')
   const hayReserva = Boolean(coche?.codigo) || hayArchivo
+  // (V122) Quien no administra ni puso el coche solo se quita a sí mismo (con «Puede editar», y si queda alguien en él).
+  const quedan = quienes.filter((p) => p.id !== yo?.id).map((p) => p.id)
+  const salirDelCoche = !propio && puedeEditar && yo && quienes.some((p) => p.id === yo.id) && quedan.length > 0 ? () => useRouteStore.getState().setCuentasEntre(claveDeCoche(coche, indice), quedan) : null
+  const papelera = puedoBorrar(coche?.puestoPor) ? onQuitar : salirDelCoche
   const iconos: ReactNode = (
     <>
       <LapizDeReserva onClick={() => onEditar(null)} etiqueta="Cambiar el coche" datos={`coche-${indice + 1}-arriba`} />
-      <PapeleraRoja onClick={onQuitar} etiqueta="Quitar el coche" que={queEliminarCoche()} datos={`coche-${indice + 1}`} />
+      {papelera && <PapeleraRoja onClick={papelera} etiqueta="Quitar el coche" que={queEliminarCoche()} datos={`coche-${indice + 1}`} />}
     </>
   )
   return (

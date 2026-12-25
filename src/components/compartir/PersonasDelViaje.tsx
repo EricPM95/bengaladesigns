@@ -248,8 +248,8 @@ function PersonasAbiertas() {
               apuntar(undefined)
               return fallo
             }
-            // Su tarjeta «Debes…»: 1 llamada de ~0,3 KB solo si debe algo. Sin la migración 0106 falla y no pasa nada.
-            if (foto.deudas?.length) void supabase?.rpc('apuntar_deudas_de_quien_salio', { p_trip: tripId, p_user: id, p_cuentas: { destino: route.destination, deudas: foto.deudas } }).then(undefined, () => undefined)
+            // Su tarjeta «Debes…» o «… te debe»: 1 llamada de ~0,3 KB solo si hay algo pendiente. Sin la migración 0106 falla y no pasa nada.
+            if (foto.deudas?.length || foto.meDeben?.length) void supabase?.rpc('apuntar_deudas_de_quien_salio', { p_trip: tripId, p_user: id, p_cuentas: { destino: route.destination, deudas: foto.deudas ?? [], me_deben: foto.meDeben ?? [] } }).then(undefined, () => undefined)
             await cargar(tripId)
             setQuitando(null)
             setAbierto(null)
@@ -349,7 +349,7 @@ export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase
   const plaza = info?.plaza ?? null
   const quitar = async () => {
     setOcupado(true)
-    const fallo = await alQuitar({ nombre: nombreOInicial(persona), en: new Date().toISOString(), lineas: fotoDeSusCuentas(c.aportaciones, persona.id, personasDelPase.map((p) => p.id)), deudas: c.cuentas.pendientes.filter((x) => x.deudorId === persona.id).map((x) => ({ acreedor: x.acreedorId, nombre: nombreVisible(c.nombreDe(x.acreedorId)) || 'alguien', centimos: x.centimos })) })
+    const fallo = await alQuitar({ nombre: nombreOInicial(persona), en: new Date().toISOString(), lineas: fotoDeSusCuentas(c.aportaciones, persona.id, personasDelPase.map((p) => p.id)), deudas: c.cuentas.pendientes.filter((x) => x.deudorId === persona.id).map((x) => ({ acreedor: x.acreedorId, nombre: nombreVisible(c.nombreDe(x.acreedorId)) || 'alguien', centimos: x.centimos })), meDeben: c.cuentas.pendientes.filter((x) => x.acreedorId === persona.id).map((x) => ({ deudor: x.deudorId, nombre: nombreVisible(c.nombreDe(x.deudorId)) || 'alguien', centimos: x.centimos })) })
     setOcupado(false)
     if (fallo) setError(fallo)
   }

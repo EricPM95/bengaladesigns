@@ -1,3 +1,4 @@
+import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
@@ -80,6 +81,8 @@ function HojaYaLoTengo({ tarjeta, onClose }: { tarjeta: Tarjeta | null; onClose:
 }
 
 export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «Buscar vuelos» salió de aquí.) */ pago?: boolean }) {
+  // (V122) El coche es del viaje: quien no administra ni lo puso no lo quita.
+  const puedoBorrar = usePuedoBorrarLaReserva()
   useMonedaViajero() // (10N7) se repinta al cambiar la moneda
   const dateRange = route.answers.dateRange
   const insurance = useRouteStore((state) => state.insuranceBooking)
@@ -209,7 +212,7 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
             anadida: Boolean(rental),
             precio: precioGuardado(rental),
             conPrecio: true,
-            guardar: (precio: Importe | null, _donde: string) => setRentalVehicleBooking({ provider: nombreAlquiler, startDate: rental?.startDate ?? '', endDate: rental?.endDate ?? '', precio }),
+            guardar: (precio: Importe | null, _donde: string) => setRentalVehicleBooking({ ...rental, provider: nombreAlquiler, startDate: rental?.startDate ?? '', endDate: rental?.endDate ?? '', precio }),
             quitar: () => setRentalVehicleBooking(null),
           },
         ]
@@ -360,7 +363,7 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
           sinPrecio={!abierta.conPrecio}
           dondeInicial={dondeDe(abierta)}
           onGuardar={abierta.guardar}
-          onQuitar={abierta.anadida ? () => quitarTarjeta(abierta) : undefined}
+          onQuitar={abierta.anadida && (abierta.id !== 'alquiler' || puedoBorrar(rental?.puestoPor)) ? () => quitarTarjeta(abierta) : undefined}
           onClose={() => setHojaPrecio(null)}
         />
       )}

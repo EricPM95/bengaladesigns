@@ -25,7 +25,9 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
   const rango = route.answers.dateRange
   const previo = inicial?.seguro ?? null
   const primero = useRouteStore((s) => s.insuranceBooking)
-  const pagadoPrevio = useRouteStore((s) => (inicial?.origen === 'ruta' ? (s.route?.pagadoPorDe?.[inicial.clave] ?? null) : null))
+  const pagadoEnRuta = useRouteStore((s) => (inicial?.origen === 'ruta' ? (s.route?.pagadoPorDe?.[inicial.clave] ?? null) : null))
+  // (V122 §2) El de quien va invitado guarda «¿Quién lo ha pagado?» en su documento.
+  const pagadoPrevio = inicial?.origen === 'doc' ? (lo.docs.find((d) => d.tipo === 'seguro' && d.refId === 'suyo' && d.clave === inicial.clave.slice(4))?.datos?.pagadoPor ?? null) : pagadoEnRuta
   const [compania, setCompania] = useState(previo?.provider ?? '')
   const [desde, setDesde] = useState(previo?.startDate || (rango?.start ?? ''))
   const [hasta, setHasta] = useState(previo?.endDate || (rango?.end ?? ''))
@@ -54,7 +56,9 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
     const base = { tipo: 'seguro' as const, nombre: null, localizador: null, personas: null, codigo: null }
     if (inicial ? inicial.origen === 'doc' : lo.porMiCuenta) {
       const de = claveDoc ?? lo.yoId
-      if (de) docs.poner(lo.tripId, { ...base, refId: 'suyo', clave: de, subidoPor: lo.yoId ?? de, para, datos: { seguro: booking, archivo: fichero } })
+      // `para` de la fila es quién la ve (la regla de la base): los cubiertos y quien lo pagó. A quién cubre, en `datos.para`.
+      const pagado = lo.enGrupo && booking.precio ? dinero.pagadoIds : []
+      if (de) docs.poner(lo.tripId, { ...base, refId: 'suyo', clave: de, subidoPor: lo.yoId ?? de, para: [...new Set([...para, ...pagado])], datos: { seguro: booking, archivo: fichero, para, pagadoPor: pagado.length > 0 ? pagado : null } })
     } else {
       const lista = segurosDeLaRuta(primero).filter((s) => !esYaTengo(s))
       const i = inicial ? inicial.indice : -1

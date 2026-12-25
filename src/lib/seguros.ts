@@ -1,3 +1,4 @@
+import { precioGuardado, type Importe } from './dinero'
 import type { GeneralBooking } from './readiness'
 import type { DocumentoGuardado } from './entradasPorPersona'
 
@@ -29,7 +30,7 @@ export const unirSeguros = (lista: readonly GeneralBooking[]): GeneralBooking | 
 
 export function todosLosSeguros(primero: GeneralBooking | null | undefined, cuentasEntre: Record<string, string[]> | undefined, docs: readonly DocumentoGuardado[]): SeguroDelViaje[] {
   const deLaRuta: SeguroDelViaje[] = segurosDeLaRuta(primero).flatMap((seguro, indice) => (esYaTengo(seguro) ? [] : [{ seguro, clave: claveDeSeguro(seguro), cubre: cuentasEntre?.[claveDeSeguro(seguro)] ?? [], origen: 'ruta' as const, indice }]))
-  const deInvitados: SeguroDelViaje[] = docs.flatMap((d) => (d.tipo === 'seguro' && d.datos?.seguro ? [{ seguro: d.datos.seguro, clave: `doc:${d.clave}`, cubre: d.para, origen: 'doc' as const, indice: -1 }] : []))
+  const deInvitados: SeguroDelViaje[] = docs.flatMap((d) => (d.tipo === 'seguro' && d.datos?.seguro ? [{ seguro: d.datos.seguro, clave: `doc:${d.clave}`, cubre: d.datos.para ?? d.para, origen: 'doc' as const, indice: -1 }] : []))
   return [...deLaRuta, ...deInvitados]
 }
 
@@ -40,3 +41,21 @@ export const segurosQueVeo = (todos: readonly SeguroDelViaje[], yoId: string | n
 
 /** El teléfono de urgencias para `tel:` (sin espacios ni guiones). */
 export const enlaceDeTelefono = (numero: string): string => `tel:${numero.replace(/[^+\d]/g, '')}`
+
+/** (V122 §2) El dinero del seguro de quien va invitado (está en SU documento): quién lo pagó y para quién es. Entra en el presupuesto y en las cuentas como cualquier reserva. */
+export function gastosDeSeguros(docs: readonly DocumentoGuardado[]): GastoDeSeguro[] {
+  return docs.flatMap((d): GastoDeSeguro[] => {
+    if (d.tipo !== 'seguro' || d.refId !== 'suyo' || !d.datos?.seguro) return []
+    const precio = precioGuardado(d.datos.seguro)
+    if (!precio) return []
+    const cubre = d.datos.para ?? d.para
+    return [{ personaId: d.clave, precio, pagan: d.datos.pagadoPor?.length ? d.datos.pagadoPor : [d.clave], entre: cubre.length > 0 ? cubre : [d.clave] }]
+  })
+}
+
+export interface GastoDeSeguro {
+  personaId: string
+  precio: Importe
+  pagan: string[]
+  entre: string[]
+}

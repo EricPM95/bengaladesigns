@@ -171,7 +171,7 @@ async function parteDespues(lanza = false, ancho = 390) {
           const nuevo = Array.from(document.querySelectorAll('button')).find((b) => /Nuevo viaje/.test(b.textContent ?? ''))
           const subir = tarjeta && Array.from(tarjeta.querySelectorAll('button')).find((b) => /Subir mis fotos/.test(b.textContent ?? ''))
           const enlace = tarjeta && Array.from(tarjeta.querySelectorAll('button')).find((b) => /Ver mis recuerdos/.test(b.textContent ?? ''))
-          const dorado = (e) => e && /243, 226, 176/.test(getComputedStyle(e).backgroundImage)
+          const dorado = (e) => e && /246, 231, 189/.test(getComputedStyle(e).backgroundImage)
           const todos = Array.from(document.querySelectorAll('button')).filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && dorado(b) && !b.closest('nav') && !b.closest('[role="dialog"]') })
           const cuadros = tarjeta ? tarjeta.querySelectorAll('img').length : -1
           const tj = tarjeta?.getBoundingClientRect(); const nv = Array.from(document.querySelectorAll('div')).find((d) => /¿A dónde vamos/.test(d.innerText ?? '') && d.className.includes('border-dashed') || /¿A dónde vamos/.test(d.firstElementChild?.innerText ?? '') && d.className.includes('rounded-[22px]'))?.getBoundingClientRect()

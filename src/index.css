@@ -118,7 +118,7 @@
   --tarjeta-fondo: #fffdf9;
   --tarjeta-borde: rgba(181, 138, 46, 0.16);
   --tarjeta-sombra: 0 1px 2px rgba(28, 34, 48, 0.05), 0 12px 30px -20px rgba(28, 34, 48, 0.32);
-  --dorado-pestana: linear-gradient(135deg, #f3e2b0 0%, #d9bc7c 35%, #b58a2e 62%, #e9cf8e 100%);
+  --dorado-pestana: linear-gradient(145deg, #f3e2b0, #d2b67a 55%, #b58a2e);
   --menu-fondo: #ffffff;
   --menu-sombra: 0 10px 30px -10px rgba(28, 34, 48, 0.35), 0 0 0 1px rgba(181, 138, 46, 0.12);
   /* (V111e §0) El menú de abajo FLOTA sobre el contenido: lo que hay debajo se ve pasar por detrás de la píldora. Esto es lo que mide el menú entero (8 de aire arriba + 68 de píldora + el borde de abajo del móvil):
@@ -456,7 +456,7 @@ html[data-solo-ver] [data-hueco-solo-anadir], [data-dia-pasado] [data-hueco-solo
    y su sombra. Es el estilo de TODOS los botones principales de la app (en React, con inline style, vive igual en `botonChampan()` de src/lib/marcaBoton.ts). Con `.btn-champan` no hace falta `text-white`. */
 .btn-champan {
   /* V53 §1: el champán ya no existe: `.btn-champan` ES el dorado de Design (`BOTON_ORO`, src/components/ui/botonesOro.ts), el mismo para toda la app. */
-  background-image: linear-gradient(135deg, #F3E2B0 0%, #D9BC7C 35%, #B58A2E 62%, #E9CF8E 100%);
+  background-image: linear-gradient(135deg, #F6E7BD 0%, #D9BC7C 35%, #B58A2E 62%, #E9CF8E 100%);
   color: #4A3510;
   box-shadow: 0 10px 20px -14px rgba(110, 80, 24, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }

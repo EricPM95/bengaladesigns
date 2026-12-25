@@ -126,7 +126,7 @@ export const reservaEsPersonal = (paraQuien: readonly string[] | null | undefine
  * Entre quién se reparte lo que el administrador pone en RESERVAS (alojamiento, coche, vuelo): los que marcó (o todos), sin quien ha puesto lo suyo; si no queda nadie, es suyo. Una sola función para el
  * presupuesto y las cuentas: así cuadran siempre. `clave`: la de la línea (`aloj-…`, `coche`, `llegada`, `vuelta`).
  */
-export function entreDeLoDelAdmin(e: { tipo: 'alojamiento' | 'coche' | 'vuelo'; clave: string; entreDe?: Record<string, string[]> | null; todos: readonly string[]; adminId: string | null; conVueloPropio?: ReadonlySet<string>; conAlojamientoPropio?: ReadonlySet<string> }): string[] {
+export function entreDeLoDelAdmin(e: { tipo: 'alojamiento' | 'coche' | 'vuelo' | 'seguro'; clave: string; entreDe?: Record<string, string[]> | null; todos: readonly string[]; adminId: string | null; conVueloPropio?: ReadonlySet<string>; conAlojamientoPropio?: ReadonlySet<string> }): string[] {
   const marcadas = (e.entreDe?.[e.clave] ?? (e.tipo === 'vuelo' ? (e.entreDe?.llegada ?? e.entreDe?.vuelta) : undefined) ?? []).filter(Boolean)
   const propios = e.tipo === 'vuelo' ? e.conVueloPropio : e.tipo === 'alojamiento' ? e.conAlojamientoPropio : undefined
   return propios && propios.size > 0 ? entreEfectivo(marcadas, e.todos, propios, e.adminId) : marcadas.length > 0 ? marcadas : [...e.todos]

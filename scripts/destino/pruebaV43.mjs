@@ -37,7 +37,7 @@ function ficheros(dir, ext, salida = []) {
   debe(con9A.length === 0, 'boton_dorado', `un solo botón dorado: ningún borde ni fondo #9A7228 en el código (salen en: ${con9A.join(', ')})`)
   const botones = fs.readFileSync('src/components/ui/botonesOro.ts', 'utf8')
   debe(/135deg/.test(botones) && !/#9A7228/i.test(botones.replace(/\/\*[\s\S]*?\*\//g, '')), 'boton_dorado', 'el dorado se escribe una vez, a 135° y sin borde, en botonesOro.ts')
-  const duplicados = todos.filter((f) => !f.endsWith('botonesOro.ts') && /src[\\/]components[\\/]route[\\/]hoy/.test(f) && /linear-gradient\(\s*(135|180)deg,\s*#(F3E2B0|F8EBC4)/i.test(fs.readFileSync(f, 'utf8')))
+  const duplicados = todos.filter((f) => !f.endsWith('botonesOro.ts') && /src[\\/]components[\\/]route[\\/]hoy/.test(f) && /linear-gradient\(\s*(135|180)deg,\s*#(F3E2B0|F6E7BD|F8EBC4)/i.test(fs.readFileSync(f, 'utf8')))
   debe(duplicados.length === 0, 'boton_dorado', `los botones de HOY no escriben su propio dorado (${duplicados.join(', ')})`)
   const hoy = todos.filter((f) => /src[\\/]components[\\/]route[\\/](hoy|today)/.test(f))
   const prohibidas = []

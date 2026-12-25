@@ -29,7 +29,7 @@ const LEER = `(() => {
   const sal = q('[data-sal-del-alojamiento]')
   const frase = sal && sal.querySelector('[data-sal-texto]')
   const manana = q('[data-period-header]')
-  const oros = [...tarjeta.querySelectorAll('button')].filter((b) => /rgb\\(243, 226, 176\\)/.test(getComputedStyle(b).backgroundImage)).map((b) => b.textContent.trim())
+  const oros = [...tarjeta.querySelectorAll('button')].filter((b) => /rgb\\(246, 231, 189\\)/.test(getComputedStyle(b).backgroundImage)).map((b) => b.textContent.trim())
   const nombres = [...tarjeta.querySelectorAll('[data-nombre-de-parada]')].map((e) => {
     const partidas = []
     const nodo = e.firstChild

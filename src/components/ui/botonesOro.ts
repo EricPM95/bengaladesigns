@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
  * V43 §9 (regla en CLAUDE.md): UN SOLO botón dorado y UN SOLO botón claro. Se escriben aquí, una vez, y todos los botones de HOY los usan.
  * El dorado es el de Design: degradado a 135° con el toque más oscuro en el centro (V120f), sin borde. Nunca se vuelve a escribir un degradado dorado ni un borde `#9A7228` en un botón.
  */
-export const DORADO = 'linear-gradient(135deg,#F3E2B0 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)'
+export const DORADO = 'linear-gradient(135deg,#F6E7BD 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)'
 export const MARFIL = '#FBF3E2'
 /** El oro del filo de una tarjeta destacada (el borde de «Te lo recomendamos»): el mismo oro oscuro del centro del degradado. */
 export const ORO_BORDE = '#B58A2E'

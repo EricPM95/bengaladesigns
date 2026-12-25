@@ -8,15 +8,21 @@ import { ESTILO_TARJETA } from '../ui/marmol'
 
 /**
  * (V121b §1) «Ya no estás en el viaje a Roma · Debes 70 € a ERIC»: quien salió de un viaje debiendo dinero ve SOLO esto, y lo marca pagado. En paz, desaparece.
- * Supabase: 1 llamada `mis_viajes_con_deudas` al abrir el Perfil (≈ 0,3 KB; 0 filas para casi todos) y 1 por cada [Ya está pagado]. Sin la migración 0106 da error y no sale nada.
+ * (V122 §5) Y al revés: a quien salió y LE deben, «ERIC te debe 70 €», que marca quien cobra.
+ * Supabase: 2 llamadas (`mis_viajes_con_deudas` y `mis_viajes_donde_me_deben`) al abrir el Perfil (≈ 0,3 KB cada una; 0 filas para casi todos) y 1 por cada botón de pagado. Sin las migraciones 0106 / 0107 dan error y no sale nada.
  */
 interface Deuda {
   trip_id: string
   destino: string | null
-  acreedor_id: string
+  /** La otra persona: a quien le debo o quien me debe. */
+  otro: string
   nombre: string | null
   centimos: number
+  /** true: me lo deben a mí. */
+  meDeben: boolean
 }
+
+const fraseDe = (d: Deuda, importe: string): string => (d.meDeben ? `${(d.nombre || 'alguien').toUpperCase()} te debe ${importe}` : `Debes ${importe} a ${(d.nombre || 'alguien').toUpperCase()}`)
 
 export function ViajesQueDeje() {
   const vista = useMonedaViajero()
@@ -24,13 +30,21 @@ export function ViajesQueDeje() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const [enPaz, setEnPaz] = useState(false)
   const cargar = async () => {
-    if (!supabase) return
-    try {
-      const { data, error } = await supabase.rpc('mis_viajes_con_deudas')
-      if (!error && Array.isArray(data)) setDeudas(data as Deuda[])
-    } catch {
-      // sin conexión: no se enseña nada
+    const cliente = supabase
+    if (!cliente) return
+    const pedir = async (rpc: string, campo: 'acreedor_id' | 'deudor_id'): Promise<Deuda[]> => {
+      try {
+        const { data, error } = await cliente.rpc(rpc)
+        if (error || !Array.isArray(data)) return []
+        return (data as Record<string, unknown>[])
+          .map((f) => ({ trip_id: String(f.trip_id), destino: (f.destino as string | null) ?? null, otro: String(f[campo]), nombre: (f.nombre as string | null) ?? null, centimos: Number(f.centimos), meDeben: campo === 'deudor_id' }))
+          .filter((x) => x.centimos > 0)
+      } catch {
+        return [] // sin conexión: no se enseña nada
+      }
     }
+    const [debo, deben] = await Promise.all([pedir('mis_viajes_con_deudas', 'acreedor_id'), pedir('mis_viajes_donde_me_deben', 'deudor_id')])
+    setDeudas([...debo, ...deben])
   }
   useEffect(() => {
     void cargar()
@@ -41,7 +55,9 @@ export function ViajesQueDeje() {
   const pagar = async (d: Deuda) => {
     if (!supabase) return
     setDeudas((l) => l.filter((x) => x !== d))
-    const { data, error } = await supabase.rpc('pagar_deuda_de_viaje_que_deje', { p_trip: d.trip_id, p_acreedor: d.acreedor_id })
+    const { data, error } = d.meDeben
+      ? await supabase.rpc('marcar_cobro_de_viaje_que_deje', { p_trip: d.trip_id, p_deudor: d.otro })
+      : await supabase.rpc('pagar_deuda_de_viaje_que_deje', { p_trip: d.trip_id, p_acreedor: d.otro })
     if (error || data === false) void cargar()
     else if (deudas.filter((x) => x.trip_id === d.trip_id).length === 1) setEnPaz(true)
   }
@@ -58,8 +74,8 @@ export function ViajesQueDeje() {
             <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>Ya no estás en el viaje{v.destino ? ` a ${v.destino}` : ''}</span>
             <span className="flex flex-wrap gap-1.5">
               {deudas.filter((d) => d.trip_id === v.trip_id).map((d) => (
-                <span key={d.acreedor_id} className="rounded-full px-2.5 py-1" style={{ background: '#FBEBD3', color: '#8A4B0F', font: "700 12px 'Geist'" }}>
-                  Debes {texto(d.centimos)} a {(d.nombre || 'alguien').toUpperCase()}
+                <span key={`${d.meDeben}-${d.otro}`} className="rounded-full px-2.5 py-1" style={{ background: d.meDeben ? '#E4F1E6' : '#FBEBD3', color: d.meDeben ? '#1F6B38' : '#8A4B0F', font: "700 12px 'Geist'" }}>
+                  {fraseDe(d, texto(d.centimos))}
                 </span>
               ))}
             </span>
@@ -77,12 +93,12 @@ export function ViajesQueDeje() {
               <p data-en-paz className="m-0 rounded-[18px] px-4 py-4 text-center text-[15px] font-semibold" style={{ background: '#E4F1E6', color: '#1F6B38' }}>Estáis en paz</p>
             ) : (
               <>
-                <p className="m-0 text-[14px] text-text/65">Ya no estás en el viaje. Solo te queda esto por pagar.</p>
+                <p className="m-0 text-[14px] text-text/65">Ya no estás en el viaje. {suyas.some((d) => !d.meDeben) ? 'Solo te queda esto por pagar.' : 'Solo te queda esto por cobrar.'}</p>
                 {suyas.map((d, i) => (
-                  <div key={d.acreedor_id} className="flex flex-col gap-3 p-4" style={{ ...ESTILO_TARJETA, borderRadius: 22 }}>
-                    <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Debes {texto(d.centimos)} a {(d.nombre || 'alguien').toUpperCase()}</span>
+                  <div key={`${d.meDeben}-${d.otro}`} className="flex flex-col gap-3 p-4" style={{ ...ESTILO_TARJETA, borderRadius: 22 }}>
+                    <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>{fraseDe(d, texto(d.centimos))}</span>
                     <button type="button" data-ya-esta-pagado onClick={() => void pagar(d)} className="h-12 w-full" style={{ ...(i === 0 ? BOTON_ORO : { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.6)' }), borderRadius: 999, font: "700 15px 'Geist'", ...(i === 0 ? { border: 'none' } : {}) }}>
-                      Ya está pagado
+                      {d.meDeben ? 'Ya me lo han pagado' : 'Ya está pagado'}
                     </button>
                   </div>
                 ))}
