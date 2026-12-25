@@ -56,7 +56,7 @@ import { guardarQuienVa, HojaLoPagasteTu, pagarSuBillete, useCasosDeVuelo } from
 import { gastosDeVuelos, marcadasEnLaHoja, precioSuyo } from '../../../lib/vuelosDelGrupo'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { textoDeImporte } from '../../../lib/dinero'
-import { conSumado, sumadoDe } from '../../../lib/precioSumado'
+import { conSumado, loSumado, sinLoSumado, sumadoDe } from '../../../lib/precioSumado'
 
 const ETIQUETA_PUNTO: Record<string, string> = { avion: 'Aeropuerto', tren: 'Estación', bus: 'Estación', ferry: 'Puerto', coche: 'Punto' }
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
@@ -303,8 +303,7 @@ export function HojaVueloDelAdmin({
         const puesto = dinero.precio.importe
         // Lo que ya está sumado de quien compró aparte no se cuenta dos veces.
         const nuevas = pagadas.filter((id) => dinero.paraIds.includes(id)).reduce((s, id) => s + (precioDe(id)?.currency === puesto?.currency ? (precioDe(id)?.amount ?? 0) : 0), 0)
-        const yaSumado = (sumado && sumado.currency === puesto?.currency ? sumado.amount : 0) + nuevas
-        const total = puesto && yaSumado > 0 ? { ...puesto, amount: Math.max(0, puesto.amount - yaSumado) } : puesto
+        const total = sinLoSumado(puesto, loSumado(gastosDeVuelos(docs), puesto?.currency) + nuevas)
         setLegPrecio(principal.kind, total)
         const otra = principal.kind === 'arrival' ? 'departure' : 'arrival'
         if (ida.mode !== 'coche' && vuelta.mode !== 'coche') setLegPrecio(otra, null)
@@ -706,7 +705,7 @@ export function LlegadaYVuelta({
           inicial={precioTotal}
           onGuardar={(importe) => {
             const principal = ida.mode !== 'coche' ? ida : vuelta
-            setLegPrecio(principal.kind, importe && sumado && sumado.currency === importe.currency ? { ...importe, amount: Math.max(0, importe.amount - sumado.amount) } : importe)
+            setLegPrecio(principal.kind, sinLoSumado(importe, loSumado(gastosDeVuelos(docsDelViaje), importe?.currency)))
             if (ida.mode !== 'coche' && vuelta.mode !== 'coche') setLegPrecio(principal.kind === 'arrival' ? 'departure' : 'arrival', null)
           }}
           onClose={() => setPrecioAbierto(false)}

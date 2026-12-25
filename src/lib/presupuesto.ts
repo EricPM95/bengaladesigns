@@ -198,8 +198,13 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     const precio = { amount: l.precio.amount + amount, currency: l.precio.currency }
     return { ...l, precio, enMonedaViajero: convertir(precio, moneda, cambio), sumado: { amount, currency: precio.currency } }
   }
+  // (V123a §1) «Lo pagué yo» va DENTRO del precio del grupo: sin precio del grupo no hay gasto (solo en otra moneda sale aparte).
+  const delGrupo = route.arrivalPrecio ?? route.departurePrecio
+  const monedaDelGrupo = delGrupo?.currency
+  // Un total guardado a 0 es que todo lo escrito ya va sumado: esas filas siguen siendo el gasto.
+  const soloLoSumado = Boolean(delGrupo) && !leerImporte(delGrupo)
   const aparte = (vuelos?.gastos ?? [])
-    .filter((g) => !g.sumado || (!esDeAlojamiento(g) && g.precio.currency !== sumado?.currency))
+    .filter((g) => !g.sumado || (!esDeAlojamiento(g) && Boolean(monedaDelGrupo) && (soloLoSumado || g.precio.currency !== monedaDelGrupo)))
     .map((g): LineaPresupuesto | null => {
       const dia = g.leg.slice(5)
       const l = linea(`vuelo-aparte-${g.leg}-${g.personaId}`, `${esDeAlojamiento(g) ? 'Alojamiento' : nombreDelBillete(route)} · ${vuelos!.nombreDe(g.personaId)}`, g.precio, esDeAlojamiento(g) ? { tipo: 'alojamiento', segmentDayId: dia } : { tipo: g.leg === 'arrival' ? 'llegada' : 'vuelta' })
@@ -316,7 +321,9 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
   // (Tanda 10N7 §1b) En una cuenta conjunta lo «solo para mí» sale de sus bloques y va aparte, en «Lo tuyo»: cada uno el suyo, y nunca suma en lo común.
   // (Tanda 10N8 §8b-d) Igual en «Cada uno lo suyo»: lo «Solo tú» va en su bloque, no dentro de «Ruta». Viajando solo (sin reparto), todo suma en su bloque como siempre.
   const esDeLoTuyo = (l: LineaPresupuesto) => Boolean(rep) && (l.personal === true || l.compartido?.vista === 'mio')
-  const loTuyo = [...transporte, ...ruta, ...util, ...extras].filter(esDeLoTuyo)
+  // (V123a §1) Un precio a 0 no es un gasto: ni línea, ni parte.
+  const conPrecio = (l: LineaPresupuesto) => l.precio.amount > 0
+  const loTuyo = [...transporte, ...ruta, ...util, ...extras].filter(conPrecio).filter(esDeLoTuyo)
   const bloques: BloquePresupuesto[] = (
     [
       { id: 'transporte', lineas: transporte },
@@ -325,7 +332,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       { id: 'extras', lineas: extras },
     ] as { id: BloqueId; lineas: LineaPresupuesto[] }[]
   )
-    .map((bloque) => ({ ...bloque, lineas: bloque.lineas.filter((l) => !esDeLoTuyo(l)) }))
+    .map((bloque) => ({ ...bloque, lineas: bloque.lineas.filter((l) => !esDeLoTuyo(l) && conPrecio(l)) }))
     .filter((bloque) => bloque.lineas.length > 0)
     .map((bloque) => ({ ...bloque, titulo: TITULOS[bloque.id], suma: sumar(bloque.lineas.flatMap((l) => (lineaCuenta(l) && l.enMonedaViajero ? [l.enMonedaViajero] : [])), moneda) }))
 
@@ -341,6 +348,6 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     totalConLoTuyo: sumar([total, sumaLoTuyo], moneda),
     sinCambio: todas.filter((l) => l.enMonedaViajero === null),
     hayConversion: todas.some((l) => l.enMonedaViajero !== null && l.precio.currency !== moneda),
-    ocultas,
+    ocultas: ocultas.filter(conPrecio),
   }
 }

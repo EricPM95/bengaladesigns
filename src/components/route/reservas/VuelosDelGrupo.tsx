@@ -476,7 +476,10 @@ export function pagarSuBillete(tripId: string, leg: LegState, personaId: string)
   const yoId = gente.find((p) => p.esYo)?.id ?? null
   const precio = filaDe(tripId, leg.kind, personaId)?.datos?.precio
   if (!precio) return
-  const volver = cambiarFila(tripId, leg, personaId, { pagadoPor: yoId ? [yoId] : null, para: [personaId], sumado: { por: yoId, en: ahora() } })
+  // (V123a §1) Solo se suma a un precio del grupo que exista: sin él, sigue siendo su billete (pagado por mí) con su línea.
+  const ruta = useRouteStore.getState().route
+  const sumado = ruta?.arrivalPrecio ?? ruta?.departurePrecio ? { por: yoId, en: ahora() } : null
+  const volver = cambiarFila(tripId, leg, personaId, { pagadoPor: yoId ? [yoId] : null, para: [personaId], sumado })
   // (V121b) Y queda dentro de quien compró junto: su parte va con el vuelo del grupo y, si luego se la desmarca, «va aparte».
   const st = useRouteStore.getState()
   const clave = claveDeLeg(leg.kind)
@@ -486,7 +489,7 @@ export function pagarSuBillete(tripId: string, leg: LegState, personaId: string)
     volver()
     if (antesLista) useRouteStore.getState().setCuentasEntre(clave, antesLista)
   }
-  avisarVuelo(`Sumados los ${precioEnVista(precio)} de ${nombre(gente.find((p) => p.id === personaId))}`, deshacer)
+  avisarVuelo(`${sumado ? 'Sumados' : 'Apuntados'} los ${precioEnVista(precio)} de ${nombre(gente.find((p) => p.id === personaId))}`, deshacer)
 }
 
 /** Al guardar el vuelo del grupo: apunta quién va en cada mitad y devuelve de quién hay un billete pagado aparte que ahora se ha marcado. */

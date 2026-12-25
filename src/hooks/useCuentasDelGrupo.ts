@@ -1,4 +1,4 @@
-import { conLoCongelado } from '../lib/salieron'
+import { conLoCongelado, precioDeAhora } from '../lib/salieron'
 import { esNino, repartenEntre } from '../lib/quienVa'
 import { useMemo } from 'react'
 import { aCentimos, aportacionesDelViaje, calcularCuentas, posiblesDuplicados, type Aportacion, type Cuentas, type LineaQueEntraSola, type PosibleDuplicado } from '../lib/cuentasGrupo'
@@ -57,6 +57,8 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
   const exMiembros = useGastosCompartidos((s) => s.exMiembros)
   const cuentasOk = useGastosCompartidos((s) => s.cuentas)
   const cambio = useCambio()
+  const todosLosGastos = useGastosCompartidos((s) => s.gastos)
+  const gastosLeidos = useGastosCompartidos((s) => s.disponible === true)
   const { presupuesto } = usePresupuesto()
   const moneda = MONEDA_BASE
   const vista = useMonedaViajero()
@@ -97,15 +99,25 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
     // (V120b §3) El precio se reparte entre los ADULTOS que van: los niños no cuentan.
     const ninos = new Set(gv.personas.filter(esNino).map((p) => p.id))
     const adultos = ids.filter((id) => !ninos.has(id))
+    // (V123a §1) EL GASTO ES COPIA DEL PRECIO: lo que vale hoy cada línea (con lo que no me toca y lo mío), para que nada se quede sin su reserva.
+    const lineasDeHoy = [...(presupuesto?.bloques ?? []).flatMap((b) => b.lineas), ...(presupuesto?.ocultas ?? []), ...(presupuesto?.loTuyo ?? [])]
+    const precios = new Map<string, number | null>()
+    for (const l of lineasDeHoy) {
+      const c = convertir(l.sumado ? { ...l.precio, amount: l.precio.amount - l.sumado.amount } : l.precio, moneda, cambio)
+      precios.set(l.id, c ? aCentimos(c) : null)
+    }
+    const hayVueloDelGrupo = Boolean(route?.arrivalPrecio ?? route?.departurePrecio)
     const deCadaUno: Aportacion[] = vuelos.flatMap((g) => {
+      // (V123a §1) «Lo pagué yo» sin precio del grupo: ese gasto ya no existe.
+      if (g.sumado && !(g.leg.startsWith('aloj-') ? precios.has(g.leg) : hayVueloDelGrupo)) return []
       const c = convertir(g.precio, moneda, cambio)
-      return c ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `${g.leg.startsWith('aloj-') ? 'Alojamiento' : 'Billete'} de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
+      return c && c.amount > 0 ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `${g.leg.startsWith('aloj-') ? 'Alojamiento' : 'Billete'} de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
     const segurosDeCadaUno: Aportacion[] = gastosDeSeguros(docsDelViaje ?? []).flatMap((g) => {
       const c = convertir(g.precio, moneda, cambio)
       return c ? [{ id: `seguro-doc-${g.personaId}`, nombre: `Seguro de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: 'seguro' as const, centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
-    const aportaciones = conLoCongelado([...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno, ...segurosDeCadaUno], salieron).map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
+    const aportaciones = conLoCongelado([...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno, ...segurosDeCadaUno], salieron, presupuesto ? precioDeAhora(precios, salieron, gastosLeidos ? new Set(todosLosGastos.map((g) => `gasto-${g.id}`)) : null) : undefined).map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
     const sinCambio = aportacionesSinCambio(entradaAportaciones)
     const cuentas = compartidoVacio(compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos })
     // (Alguien que ya no está y no aparece en ningún gasto no sale; si sale con algo, lleva su nombre o «Alguien».)
@@ -114,7 +126,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       return viva ? { ...viva, salio: false } : ({ id: c.id, nombre: c.nombre || null, foto: null, esAdmin: false, salio: true } as Persona & { salio: boolean })
     })
     return { compartido, moneda, texto: (c: number) => formatearCentimosBase(c, { codigo: vista.moneda, cambio: vista.cambio }), monedaVista: vista.moneda, aproximado: vista.moneda !== MONEDA_BASE && Boolean(vista.cambio?.tasas?.[vista.moneda]), sinCambio, cuentas, personas, puedeMarcarPagos: cuentasOk, nombreDe: (id: string) => cuentas.personas.find((p) => p.id === id)?.nombre || gv.nombreDe(id), aportaciones, duplicados: posiblesDuplicados(aportaciones) }
-  }, [gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio])
+  }, [gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio, todosLosGastos, gastosLeidos])
 }
 
 /** Sin viaje compartido no se calcula nada. */

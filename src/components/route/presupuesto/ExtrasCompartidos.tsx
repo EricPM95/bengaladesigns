@@ -10,6 +10,7 @@ import { Icono } from '../../ui/Icono'
 import { HojaAnadirGasto } from './HojaAnadirGasto'
 import type { CuentaComun } from './BloqueDinero'
 import { ConHojaDeEliminar } from '../reservas/BotonesDeReserva'
+import { CajaDeBloque, VACIO_DE_EXTRAS } from './CajaDeBloque'
 
 const MONO = "'Geist Mono',monospace"
 
@@ -43,7 +44,8 @@ export function ExtrasCompartidos({ bloque, gv, moneda, pestana = 'comun', cuent
     const c = l.compartido
     if (!c) return false
     if (c.gastoId === null) return !gv.esInvitado // un extra anterior a compartir: del administrador
-    return c.autorId === gv.yoId || (c.vista === 'grupo' && gv.puedeDecidir)
+    // (V123a §5) La cruz, solo quien lo añadió o el administrador.
+    return c.autorId === gv.yoId || Boolean(gv.personas.find((p) => p.id === gv.yoId)?.esAdmin)
   }
   const puedeEditar = (l: LineaPresupuesto) => {
     const c = l.compartido
@@ -64,7 +66,7 @@ export function ExtrasCompartidos({ bloque, gv, moneda, pestana = 'comun', cuent
 
   return (
     <>
-      {(lineas.length > 0 || error) && (
+      <CajaDeBloque grupo="extras" vacio={lineas.length === 0 && !error ? VACIO_DE_EXTRAS : null}>
     <div className="flex flex-none flex-col gap-2" data-blk="extras" data-extras-compartidos>
       {lineas.map((l) => (
         <FilaDeGasto key={l.id} parte={partes?.get(l.id) ?? null} mia={pestana === 'mia'} linea={l} moneda={moneda} admin={admin} verde={resaltado !== null && l.compartido?.gastoId === resaltado} onQuitar={puedeQuitar(l) ? () => void quitarLinea(l) : undefined} onEditar={puedeEditar(l) ? () => setEditando(l.compartido!.gastoId) : undefined} />
@@ -75,7 +77,7 @@ export function ExtrasCompartidos({ bloque, gv, moneda, pestana = 'comun', cuent
         </p>
       )}
     </div>
-      )}
+      </CajaDeBloque>
       <button type="button" onClick={() => setHoja(true)} data-anadir-gasto className="flex h-[54px] w-full flex-none items-center justify-center gap-2 rounded-[18px] text-[15px] font-semibold" style={BOTON_ORO}>
         <Icono nombre="anadir" size={16} />
         Añadir gasto
@@ -122,13 +124,16 @@ function FilaDeGasto({ linea, moneda, admin, verde, onQuitar, onEditar, parte, m
       </span>
       {onQuitar ? (
         // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
+        // (V123a §5) Lo que se toca en la hoja de confirmar no llega a la fila (si llegaba, abría «Editar gasto» debajo).
+        <span className="flex flex-none" onClick={(e) => e.stopPropagation()}>
         <ConHojaDeEliminar que={`el gasto «${linea.nombre}»`} datos="gasto" aviso="Se borrará de tus gastos y no se puede deshacer." onEliminar={onQuitar}>
           {(abrir) => (
-            <button type="button" aria-label={`Quitar ${linea.nombre}`} onClick={(e) => { e.stopPropagation(); abrir() }} className="zona-toque flex h-9 w-9 flex-none items-center justify-center rounded-full text-text/45 hover:bg-[#EDE4D3]">
+            <button type="button" aria-label={`Quitar ${linea.nombre}`} onClick={abrir} className="zona-toque flex h-9 w-9 flex-none items-center justify-center rounded-full text-text/45 hover:bg-[#EDE4D3]">
               <Icono nombre="cerrar" size={13} />
             </button>
           )}
         </ConHojaDeEliminar>
+        </span>
       ) : (
         <span className="w-2 flex-none" />
       )}

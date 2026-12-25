@@ -45,7 +45,7 @@ export function bloqueDeLaLinea(l: Pick<LineaPresupuesto, 'id' | 'abrir' | 'comp
     case 'reserva':
       return 'ruta'
     default:
-      return l.id.startsWith('mi-') ? 'transporte' : 'extras'
+      return l.id.startsWith('mi-') ? 'transporte' : l.id.startsWith('seguro-doc-') ? 'util' : 'extras'
   }
 }
 

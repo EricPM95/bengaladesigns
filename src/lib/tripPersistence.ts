@@ -360,10 +360,10 @@ export async function saveTrip(travelerId: string, tripId: string | null, payloa
       recordarGuardado(tripId, canonico(ruta))
       // (Tanda 10N §4a) Quien tiene «Puede editar» guarda la ruta y la lista de deseos (NO el vuelo, el alojamiento ni las fechas, que son del administrador).
       if (permisoDeEsteViaje() === 'editar') {
-        // (V120b) Quien puede editar también sube y cambia las reservas: solo se mandan las tres claves que ELLA ha cambiado (sobre lo último cargado), nunca las demás.
+        // (V120b) Quien puede editar también sube y cambia las reservas: solo se mandan las claves de reservas que ELLA ha cambiado (V123a: también entradas, seguro y coches de más, por su precio) (sobre lo último cargado), nunca las demás.
         // Cada vez que guarda (solo al cambiar algo) · 0 lecturas · sube la ruta y, si tocó una reserva, el `bookings` del viaje (~5-20 KB).
         const antes = useSyncStore.getState().savedTrips?.find((v) => v.id === tripId)?.bookings ?? null
-        const tocadas = antes ? (['transportBookings', 'accommodationSelections', 'rentalVehicleBooking'] as const).filter((k) => canonico(payload.bookings?.[k] ?? null) !== canonico(antes[k] ?? null)) : []
+        const tocadas = antes ? (['transportBookings', 'accommodationSelections', 'rentalVehicleBooking', 'otrosCoches', 'insuranceBooking', 'reservations'] as const).filter((k) => canonico(payload.bookings?.[k] ?? null) !== canonico(antes[k] ?? null)) : []
         const reservas = tocadas.length > 0 ? { bookings: { ...antes, ...Object.fromEntries(tocadas.map((k) => [k, payload.bookings[k]])) } } : {}
         const guardar = (cambios: object) => supabase!.from('trips').update({ wishlist: payload.wishlist, updated_at: row.updated_at, ...cambios }).eq('id', tripId).select('id, updated_at, guardado_en')
         let { data: hecho, error } = await guardar({ route: ruta, ...reservas })

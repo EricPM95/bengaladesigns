@@ -3,7 +3,7 @@ import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { usePrecioEditable } from '../../../lib/useMoneda'
-import type { Importe } from '../../../lib/dinero'
+import { formatoImporte, type Importe } from '../../../lib/dinero'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
 
 /**
@@ -25,7 +25,10 @@ export function HojaPrecio({
   dondeInicial = '',
   ayuda = 'Lo que pagaste en total, todas las personas.',
   etiqueta,
+  bloqueada,
 }: {
+  /** (V123a §4) Sin permiso: la misma ventanita, con el precio, quién va y quién lo pagó, y nada se toca. */
+  bloqueada?: { quienes: string; pago: string }
   titulo: string
   eyebrow?: string
   cta?: string
@@ -53,12 +56,23 @@ export function HojaPrecio({
       <h2 data-titulo-de-hoja="1" id="hoja-precio" className="mt-1.5 max-w-[calc(100%-3rem)] titulo-de-hoja text-[21px] leading-[1.05] text-text">
         {titulo}
       </h2>
-      {!sinPrecio && (
+      {bloqueada && (
+        <div className="mt-4 flex flex-col gap-2" data-precio-bloqueado>
+          <span style={ESTILO_PREGUNTA}>{etiqueta ?? 'Precio'}</span>
+          <div aria-disabled="true" data-precio-solo-mirar className="campo-marmol flex h-12 items-center rounded-[14px] px-3.5 text-[15px] text-text/55">
+            {inicial ? formatoImporte(inicial) : 'Sin poner'}
+          </div>
+          {bloqueada.quienes && <span className="text-[13.5px] text-text/70" data-precio-quienes>{`Van: ${bloqueada.quienes}`}</span>}
+          {bloqueada.pago && <span className="text-[13.5px] text-text/70" data-precio-pago>{`Lo pagó: ${bloqueada.pago}`}</span>}
+          <span className="mt-1 text-[13px] text-text/50" data-sin-permiso>Necesitas permiso para editar</span>
+        </div>
+      )}
+      {!sinPrecio && !bloqueada && (
         <div className="mt-4">
           <CampoPrecio estado={precio} ayuda={ayuda} etiqueta={etiqueta} />
         </div>
       )}
-      {conDonde && (
+      {conDonde && !bloqueada && (
         <label className="mt-4 block">
           <span style={ESTILO_PREGUNTA}>¿Dónde lo has comprado?</span>
           <input
@@ -71,7 +85,7 @@ export function HojaPrecio({
           />
         </label>
       )}
-      <button
+      {!bloqueada && <button
         type="button"
         onClick={() => {
           onGuardar(sinPrecio ? null : precio.importe, donde.trim())
@@ -80,8 +94,8 @@ export function HojaPrecio({
         className="mt-4 h-[54px] w-full rounded-full btn-champan text-[15px] font-semibold transition-transform active:scale-[.98]"
       >
         {cta}
-      </button>
-      {onQuitar && (
+      </button>}
+      {onQuitar && !bloqueada && (
         // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
         <ConHojaDeEliminar
           que={queEliminar ?? `tu ${/^[A-Z][a-z]/.test(titulo) ? titulo[0].toLowerCase() + titulo.slice(1) : titulo}`}

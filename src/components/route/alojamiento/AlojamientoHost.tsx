@@ -20,6 +20,7 @@ import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { alGuardarQuienSeAloja, claveDeAlojamiento, datosDeAlojamiento, laQueSeAcorta, quienesVan, REF_HOTEL_PROPIO } from '../../../lib/reservaCompartida'
 import { precioSuyo } from '../../../lib/vuelosDelGrupo'
+import { precioDeAlojamiento } from '../../../lib/tuAlojamiento'
 import { filaDeReserva, HojaAcortarHost, ponerFilaDeReserva, useAcortar } from '../reservas/CompartidoAlojCoche'
 import { avisarVuelo, HojaLoPagasteTu } from '../reservas/VuelosDelGrupo'
 import { precioEnVista } from '../../../lib/moneda'
@@ -79,7 +80,7 @@ export function AlojamientoHost() {
             const { ref, id } = porPagar
             const en = new Date().toISOString()
             useRouteStore.getState().setQuienVaEn(claveDeAlojamiento(ref), { [id]: en })
-            const deshacer = ponerFilaDeReserva('alojamiento', ref, id, { respuesta: { va: true, en }, pagadoPor: yoId ? [yoId] : null, para: [id], sumado: { por: yoId, en } })
+            const deshacer = ponerFilaDeReserva('alojamiento', ref, id, { respuesta: { va: true, en }, pagadoPor: yoId ? [yoId] : null, para: [id], sumado: precioDeAlojamiento(useRouteStore.getState().accommodationSelections[ref]) ? { por: yoId, en } : null })
             avisarVuelo(`Sumados los ${precioEnVista(precioPorPagar)} de ${(nombreDe(personaPorPagar) || 'Alguien').toUpperCase()}`, deshacer)
             setPorPagar(null)
           }}

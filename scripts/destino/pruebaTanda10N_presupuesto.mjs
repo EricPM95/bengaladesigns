@@ -287,7 +287,7 @@ console.log('2. El código (textos, cuenta del grupo y pantalla)')
     debe(/Regalo para casa/.test(plano(aTexto(mia))) && /aria-label="Quitar Regalo/.test(mia) && !/Souvenirs/.test(mia), '02', '(10N10) en «Mi cuenta» de Eric: su regalo (que puede quitar), sin lo de Ana')
     usePresupuestoUi.setState({ pestana: 'comun' })
     poner({ yo: 'luis', esInvitado: true, personas: [...gente('luis'), { id: 'luis', nombre: 'Luis', foto: null, esAdmin: false, permiso: 'editar', esYo: true }] })
-    debe(/aria-label="Quitar Taxi/.test(pinta()), '4a', 'quien puede editar quita también lo del grupo')
+    debe(!/aria-label="Quitar Taxi/.test(pinta()), '4a', '(V123a §5) la cruz, solo quien lo añadió o el administrador: quien puede editar no la ve en lo de otro')
   }
 
   console.log('2d. 03, 04 y 05 · la hoja de añadir gasto')
@@ -370,7 +370,7 @@ console.log('2. El código (textos, cuenta del grupo y pantalla)')
 console.log('3. El código')
 {
   debe(!/esInvitado/.test(sinComentarios(leer('src/components/presupuesto/BotonCartera.tsx'))), '01', 'la cartera ya sale también para el invitado')
-  debe(/gv\.esInvitado/.test(sinComentarios(leer('src/components/route/presupuesto/PantallaPresupuesto.tsx'))), '01', 'el invitado ve las líneas del dueño sin poder cambiarlas')
+  debe(/bloqueada=\{puede \? undefined/.test(sinComentarios(leer('src/components/route/presupuesto/PrecioDeLaLinea.tsx'))) && /puedeCambiarElPrecio\(/.test(sinComentarios(leer('src/components/route/presupuesto/PrecioDeLaLinea.tsx'))), '01', 'el invitado ve las líneas del dueño sin poder cambiarlas')
   const host = sinComentarios(leer('src/components/presupuesto/GastosCompartidosHost.tsx'))
   debe(/escuchar\(tripId/.test(host) && /setInterval/.test(host) && /visibilitychange/.test(host) && /useFranjaStore/.test(host), '09', 'los gastos se leen en directo (Realtime), cada poco y al volver, y la franja de arriba existe')
   const red = sinComentarios(leer('src/lib/gastosCompartidosRed.ts'))
