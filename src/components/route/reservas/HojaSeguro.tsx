@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useAddFlowStore, quitarConDeshacer } from '../../../store/useAddFlowStore'
@@ -13,6 +13,7 @@ import { Asterisco } from '../../ui/MarcaDeCampo'
 import { useDineroDeReserva } from './DineroDeReserva'
 import { HojaAbajo } from './HojaAbajo'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
+import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { archivoParaGuardar } from './CompartidoAlojCoche'
 
 /**
@@ -34,7 +35,6 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
   const [urgencias, setUrgencias] = useState(previo?.urgencias ?? '')
   const [poliza, setPoliza] = useState(previo?.codigo ?? '')
   const [mas, setMas] = useState(Boolean(previo?.codigo))
-  const archivo = useRef<HTMLInputElement>(null)
   const refDoc = inicial?.origen === 'doc' ? 'suyo' : null
   const claveDoc = inicial?.origen === 'doc' ? inicial.clave.slice(4) : null
   const docDePoliza = inicial ? lo.docs.find((d) => d.tipo === 'seguro' && (refDoc ? d.refId === 'suyo' && d.clave === claveDoc : d.refId === inicial.clave && d.clave === 'comun')) : undefined
@@ -118,26 +118,25 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
         <MasDatosDeHoja abierto={mas} onToggle={() => setMas(!mas)} resumen="Nº de póliza" datos="seguro">
           <CasillaDeDatos rotulo="Nº de póliza" valor={poliza} onChange={setPoliza} ejemplo="ABC123" dato="poliza" mayusculas ancha />
         </MasDatosDeHoja>
-        <div className="flex flex-col gap-2.5" data-la-poliza>
-          <div className="flex items-center justify-between gap-2">
-            <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>La póliza</span>
-            <span className="rounded-full px-2.5 py-1" style={{ background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'" }}>Gratis</span>
-          </div>
-          <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" data-la-poliza-archivo onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void subir(f) }} />
-          {fichero ? (
-            <div className="flex items-center gap-2.5 rounded-[18px] p-3" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' }}>
-              <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text" data-la-poliza-nombre>{fichero.nombre}</span>
-              <button type="button" onClick={() => archivo.current?.click()} className="zona-toque h-9 flex-none rounded-full px-3 text-[12.5px] font-semibold btn-claro">Cambiar</button>
-              <button type="button" onClick={() => setFichero(null)} className="zona-toque flex-none text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>Quitar</button>
-            </div>
-          ) : (
-            <div className="flex justify-center rounded-[18px] p-3" style={{ border: '1.5px dashed rgba(181,138,46,.55)' }}>
-              <button type="button" onClick={() => archivo.current?.click()} data-la-poliza-anadir className="zona-toque h-10 rounded-full px-4 text-[12.5px] font-semibold btn-claro" >
-                + Foto o archivo
-              </button>
-            </div>
-          )}
-          {aviso && <p role="status" className="m-0 text-[12.5px] text-text/65">{aviso}</p>}
+        <div data-la-poliza>
+          <BloqueSubirPapel
+            titulo="La póliza"
+            datos="poliza"
+            onArchivo={(f) => void subir(f)}
+            atributosArchivo={{ 'data-la-poliza-archivo': '' }}
+            atributosAnadir={{ 'data-la-poliza-anadir': '' }}
+            puesto={fichero ? (pedir) => ({
+              texto: <span data-la-poliza-nombre>{fichero.nombre}</span>,
+              botones: (
+                <>
+                  <button type="button" onClick={pedir} className="zona-toque h-9 flex-none rounded-full px-3 text-[12.5px] font-semibold btn-claro">Cambiar</button>
+                  <button type="button" onClick={() => setFichero(null)} className="zona-toque flex-none text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>Quitar</button>
+                </>
+              ),
+            }) : null}
+          >
+            {aviso && <p role="status" className="m-0 text-[12.5px] text-text/65">{aviso}</p>}
+          </BloqueSubirPapel>
         </div>
         {dinero.bloque('coche', 'seguro')}
         <div className="flex flex-col gap-2">

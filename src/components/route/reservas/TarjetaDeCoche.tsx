@@ -1,3 +1,4 @@
+import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import type { ReactNode } from 'react'
 import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
 import { CarasPequenas } from './ReservaEnGrupo'
@@ -111,7 +112,7 @@ export function TarjetaDeCoche({
       linea={[fechaYHora(inicio, coche?.horaRecogida), fechaYHora(fin, coche?.horaDevolucion)].filter(Boolean).join(' → ') || null}
       lunas={{ entrada: inicio, salida: fin, noches: 0, horas: { entrada: propio ? null : coche?.horaRecogida, salida: propio ? null : coche?.horaDevolucion }, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="coche" rotulo={textos.rotuloDeFila} caras={<CarasPequenas gente={quienes} tam={24} />} /> : hayReserva ? <TextoDeFilaConDocumento tipo="coche" detalle={coche?.codigo ? `Código ${coche.codigo.toUpperCase()}` : null} /> : 'Datos del coche', coche: { rotulo: hayGrupo ? textos.rotuloDeBloque : indice === 0 ? 'TU COCHE' : `COCHE ${indice + 1}`, subtitulo, dias, sinFila: propio } }}
       iconos={iconos}
-      pie={coche ? <LineaCoincideEnReservas coincidencias={coincidencias ?? []} /> : undefined}
+      pie={coche ? (<><LineaActualizadoConPapel clave={`coche:${coche.id ?? 'coche'}`} /><LineaCoincideEnReservas coincidencias={coincidencias ?? []} /></>) : undefined}
     >
       {!propio && coche && (
         <>

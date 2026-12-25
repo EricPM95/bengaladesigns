@@ -1,3 +1,4 @@
+import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
 import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
 import { CarasPequenas } from './ReservaEnGrupo'
@@ -380,6 +381,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
         const dirTexto = esExtra ? lugar.direccion : (reserva?.direccion ?? direccionDelViaje)
         const zonaCajaTexto = pago && !esExtra && elegida && zonaCorta ? zonaCorta : null
         return (
+          <>
           <ReservaPlegable
             datos="aloj"
             atributos={{ 'data-alojamiento-clave': clave }}
@@ -454,6 +456,8 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
               />
             )}
           </ReservaPlegable>
+          <LineaActualizadoConPapel clave={`alojamiento:${clave}`} />
+          </>
         )
       }}
     </ReservaDelAlojamiento>

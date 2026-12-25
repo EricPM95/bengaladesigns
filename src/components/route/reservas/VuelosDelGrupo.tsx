@@ -221,6 +221,7 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
       titulo={mia ? `Tu ${noun}` : `${Noun} de ${nombre(persona)}`}
       textoGuardar={aparte.leido ? 'Guardar' : `Guardar el ${noun}`}
       datos="aparte"
+      titular={aparte.personaId}
       conVuelo
       ladoInicial={aparte.leg === 'arrival' ? 'ida' : 'vuelta'}
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}

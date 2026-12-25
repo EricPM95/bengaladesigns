@@ -14,6 +14,8 @@ import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { esNino } from '../../../lib/quienVa'
 import { BloqueTuBillete } from './HojaDelVuelo'
+import type { ContextoDeTarjeta } from './ComprobarTarjeta'
+import { legWord } from '../../../lib/reservasLegs'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 
@@ -162,7 +164,7 @@ export interface DatosDelBilleteEscrito {
 }
 
 /** (V120b §4) «Tu billete» o «El billete de ALI»: el vuelo arriba, sin tocar, y lo ÚNICO de cada persona (asiento, equipaje y tarjeta). Gratis. */
-export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar, onClose, costo, conBrazos = false }: { /** (V120c) «Lo que te costó»: solo quien se unió con su billete comprado aparte. */ costo?: { inicial: Importe | null; onGuardar: (p: Importe | null) => void }; vuelo: boolean; mode: string; titulo: string; /** «IDA · VY400 · BCN → FCO · 08:30». */ sobre: string; inicial: DatosDelBilleteEscrito & { codigo: CodigoDelBillete | null; enBrazos?: boolean }; /** (V121b) Menos de 2 años: el interruptor «Va en brazos». */ conBrazos?: boolean; onGuardar: (d: DatosDelBilleteEscrito) => void; onClose: () => void }) {
+export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar, onClose, costo, conBrazos = false, contexto = null }: { /** (V123e §4) El vuelo y la persona con los que se compara su tarjeta. */ contexto?: ContextoDeTarjeta | null; /** (V120c) «Lo que te costó»: solo quien se unió con su billete comprado aparte. */ costo?: { inicial: Importe | null; onGuardar: (p: Importe | null) => void }; vuelo: boolean; mode: string; titulo: string; /** «IDA · VY400 · BCN → FCO · 08:30». */ sobre: string; inicial: DatosDelBilleteEscrito & { codigo: CodigoDelBillete | null; enBrazos?: boolean }; /** (V121b) Menos de 2 años: el interruptor «Va en brazos». */ conBrazos?: boolean; onGuardar: (d: DatosDelBilleteEscrito) => void; onClose: () => void }) {
   const [v, setV] = useState(inicial)
   const [tocada, setTocada] = useState(false)
   const precio = usePrecioEditable(costo?.inicial ?? null)
@@ -193,6 +195,8 @@ export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar
       )}
       <div className="mt-3">
         <BloqueTuBillete
+          medio={legWord(mode as never).noun}
+          contexto={contexto}
           sinAsiento={Boolean(v.enBrazos)}
           titulo={titulo}
           avion={vuelo}

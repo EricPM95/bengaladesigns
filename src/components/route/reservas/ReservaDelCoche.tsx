@@ -9,6 +9,8 @@ import type { GeneralBooking } from '../../../lib/readiness'
 import { precioGuardado, type Importe } from '../../../lib/dinero'
 import { HojaAbajo } from './HojaAbajo'
 import { BotonAnadirDocumento } from './BotonesDeReserva'
+import { LaReservaEnHoja } from './LaReservaEnHoja'
+import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
@@ -233,7 +235,11 @@ export function HojaReservaCoche({
   /** [Guardar coche] con «Mi coche»: sin reserva, sin precio y con las fechas del viaje. */
   onMiCoche?: () => void
 }) {
-  const base = leidos?.leida ? leidos : null
+  // (V123e §1 y §5) Lo leído: el del documento con el que se abrió la hoja o el subido desde el bloque «La reserva». Manda sobre lo escrito.
+  const [leidaAqui, setLeidaAqui] = useState<DatosReservaCocheLeida | null>(null)
+  const archivoNuevo = useRef<File | null>(null)
+  const base = leidaAqui ?? (leidos?.leida ? leidos : null)
+  const [idNuevo] = useState(() => `coche-${Date.now()}`)
   const destino = useRouteStore((state) => state.route?.destination ?? '')
   const ejemploDeLugar = ejemploDeLugarDe(destino)
   const gente = useViajeCompartido((s) => s.gente)
@@ -259,6 +265,7 @@ export function HojaReservaCoche({
     seguro: reserva?.seguro ?? '',
   }))
   const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
+  const refReserva = reserva?.id ?? (reserva ? 'coche' : claveDePara.startsWith('coche:') ? claveDePara.slice(6) : idNuevo)
   // (V120d §4) «¿Quién va en este coche?»: todos marcados; en un coche NUEVO, solo quien aún no va en ninguno esas fechas.
   const [marcadasDePartida] = useState<string[] | null>(() => {
     if (cuentasEntre && cuentasEntre.length > 0) return cuentasEntre
@@ -271,6 +278,19 @@ export function HojaReservaCoche({
   const [importeDePartida] = useState<Importe | null>(() => (base?.precio != null ? { amount: base.precio, currency: base.moneda ?? precioGuardado(reserva)?.currency ?? 'EUR' } : precioGuardado(reserva)))
   const dinero = useDineroDeReserva({ para: marcadasDePartida, pagado: pagadoAntes, precio: importeDePartida, marcarTodos: true })
   const precio = dinero.precio
+  const alLeer = (d: DatosReservaCocheLeida, archivo: File) => {
+    archivoNuevo.current = archivo
+    if (!d.leida) return
+    setLeidaAqui(d)
+    setPropio(false)
+    const leido: Partial<Campos> = {}
+    for (const [campo, valor] of Object.entries({ compania: d.compania, coche: d.coche, lugarRecogida: d.lugarRecogida, fechaRecogida: d.fechaRecogida, horaRecogida: d.horaRecogida, lugarDevolucion: d.lugarDevolucion, fechaDevolucion: d.fechaDevolucion, horaDevolucion: d.horaDevolucion, codigo: d.codigo })) if (valor) leido[campo as keyof Campos] = valor
+    pon(leido)
+    if (d.precio != null) {
+      precio.setMoneda(d.moneda ?? precio.moneda)
+      precio.setTexto(String(d.precio))
+    }
+  }
   const hayParaQuien = conParaQuien && !propio && gente.length >= 2
   const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo || c.seguro))
   const horaValida = (h: string) => /^\d{1,2}:\d{2}$/.test(h)
@@ -279,13 +299,27 @@ export function HojaReservaCoche({
   // (V106d) Si el mismo día se devuelve antes de recogerlo, sale el aviso de siempre de «Revisa las horas» (el mismo aspecto para todo lo que no cuadra); «Guardarla igualmente» la guarda. La app avisa, no prohíbe.
   const [revision, setRevision] = useState<RevisionDeHoras | null>(null)
   const guardarDeVerdad = () => {
-    const id = reserva?.id ?? (reserva ? undefined : claveDePara.startsWith('coche:') ? claveDePara.slice(6) : `coche-${Date.now()}`)
+    const id = reserva?.id ?? (reserva ? undefined : refReserva)
     if (hayParaQuien) {
       setCuentasEntre(claveDePara, dinero.paraIds)
       setPagadoPorDe(claveDePara, dinero.paraIds.length > 1 && precio.importe ? dinero.pagadoIds : null)
     }
     const nuevo: GeneralBooking = { ...reservaDeCocheDeCampos(c, precio.importe), ...(id ? { id } : {}), puestoPor: reserva ? reserva.puestoPor : yoId }
-    if (base?.archivo) void guardarArchivoDeReserva('coche', id ?? 'coche', base.archivo)
+    const archivo = archivoNuevo.current ?? base?.archivo
+    if (archivo) void guardarArchivoDeReserva('coche', id ?? 'coche', archivo)
+    // (V123e §5) Sobre un coche que ya estaba: «Actualizado con el papel: …».
+    if (reserva && base) {
+      const dia = (iso: string | null | undefined) => (iso ? fechaCorta(iso).toLowerCase() : null)
+      apuntarActualizado(`coche:${id ?? 'coche'}`, [
+        { rotulo: 'compañía', antes: reserva.provider, despues: base.compania ? c.compania : null },
+        { rotulo: 'coche', antes: reserva.coche, despues: base.coche ? c.coche : null },
+        { rotulo: 'recogida', antes: dia(reserva.startDate), despues: base.fechaRecogida ? dia(c.fechaRecogida) : null },
+        { rotulo: 'hora de recogida', antes: reserva.horaRecogida, despues: base.horaRecogida ? c.horaRecogida : null },
+        { rotulo: 'devolución', antes: dia(reserva.endDate), despues: base.fechaDevolucion ? dia(c.fechaDevolucion) : null },
+        { rotulo: 'hora de devolución', antes: reserva.horaDevolucion, despues: base.horaDevolucion ? c.horaDevolucion : null },
+        { rotulo: 'localizador', antes: reserva.codigo, despues: base.codigo ? c.codigo : null },
+      ])
+    }
     preguntarSiLoDevolvio(nuevo, claveDePara, hayParaQuien ? dinero.paraIds : (cuentasEntre ?? dinero.gente.map((p) => p.id)), reserva)
     onGuardar(nuevo)
   }
@@ -428,6 +462,7 @@ export function HojaReservaCoche({
               {tramo('fechaRecogida', 'Recogida', 'Día de recogida', hora('horaRecogida', '10:00', 'Hora de recogida'), lugar('lugarRecogida'))}
               {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
               {/* (V114d, «Más datos · opcional») Compañía, coche, nº de reserva y seguro; el precio, lo último. Las horas y los lugares de recogida y devolución ya van arriba. */}
+              <LaReservaEnHoja tipo="coche" refId={refReserva} leer={(f) => leerReservaCoche(f, { anioPorDefecto: fechasDelViaje.start ? Number(fechasDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />
               <MasDatosDeHoja abierto={masDatos} onToggle={() => setMasDatos((a) => !a)} resumen="Compañía, coche, nº de reserva, seguro…" datos="coche">
                 <div className="flex gap-2.5">
                   <CasillaDeDatos rotulo="Compañía" valor={c.compania} onChange={(v) => pon({ compania: v })} ejemplo="Hertz, Cicar…" max={60} dato="compania" />

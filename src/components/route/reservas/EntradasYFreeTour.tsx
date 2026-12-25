@@ -1,3 +1,4 @@
+import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useEffect, useState } from 'react'
 import { comoTitulo, nombreCortoDe } from '../../../lib/nombresCortos'
 import { leerImporte, type Importe } from '../../../lib/dinero'
@@ -273,6 +274,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           freeTour={item.isFreeTour}
           avisoFuera={reserva.fueraDeRuta ? <FueraDeRutaFila reservaId={reserva.id} esFreeTour={item.isFreeTour} /> : undefined}
         />
+        <LineaActualizadoConPapel clave={`entrada:${reserva.refId}`} />
         {otrasHoras.map((g) => {
           const quienes = personasDe(g.ids)
           return quienes.length === 0 ? null : (

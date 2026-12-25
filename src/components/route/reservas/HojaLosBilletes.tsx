@@ -5,6 +5,9 @@ import { esOtroVuelo, nombreDeBCBP } from '../../../lib/billetesDelGrupo'
 import { recordadosDelViaje, tramoDelCodigo } from '../../../lib/nombresDelBillete'
 import type { Importe } from '../../../lib/dinero'
 import { HojaNombresDelBillete, type NombreDelBillete } from './HojaNombresDelBillete'
+import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
+import { datosDeLaTarjeta, revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
+import { ciudadDeSalida } from '../../../lib/billete'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -27,6 +30,9 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
   const [leyendo, setLeyendo] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [porNombres, setPorNombres] = useState<{ codigos: CodigoConNombre[]; filas: NombreDelBillete[]; recordados: Record<string, string>; total: Importe | null; tarjetas: boolean } | null>(null)
+  // (V123e §3) Las tarjetas que no son del viaje no se guardan.
+  const [noDelViaje, setNoDelViaje] = useState<string | null>(null)
+  const [fuera, setFuera] = useState(0)
   const usoIda = useBilletesDelTramo(route, 'arrival')
   const usoVuelta = useBilletesDelTramo(route, 'departure')
   const sinPase = usePaseParaDocumentos() === 'sin'
@@ -92,7 +98,21 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         setMensaje(aviso ?? 'No hemos encontrado ningún código en los archivos. Súbelos uno a uno o escribe los datos.')
         return
       }
-      const unicos = leidos.filter((c, i) => !c.codigo.texto || leidos.findIndex((x) => x.codigo.texto === c.codigo.texto) === i)
+      const sinRepetir = leidos.filter((c, i) => !c.codigo.texto || leidos.findIndex((x) => x.codigo.texto === c.codigo.texto) === i)
+      let gris: string | null = null
+      const unicos: CodigoConNombre[] = []
+      for (const c of sinRepetir) {
+        const datos = await datosDeLaTarjeta(c.codigo.texto, Number((fechas().ida ?? '').slice(0, 4)) || undefined)
+        const kind = tramoDe(c)
+        const fallo = datos ? revisarBilleteDelViaje(datos, { kind, destino: { ciudad: route.destination }, ciudadFuera: ciudadDeSalida(route) || null, inicio: fechas().ida, fin: fechas().vuelta }) : null
+        if (fallo) gris = gris ?? fallo.gris
+        else unicos.push(c)
+      }
+      if (unicos.length === 0) {
+        setNoDelViaje(gris)
+        return
+      }
+      setFuera(sinRepetir.length - unicos.length)
       const conNombre = unicos.map((c) => ({ c, nombre: c.nombre ?? nombreDeBCBP(c.codigo.texto) ?? c.origen }))
       const dosTramos = new Set(conNombre.map((x) => tramoDe(x.c))).size > 1
       const filas: NombreDelBillete[] = conNombre.map(({ c, nombre }) => ({ nombre, asiento: leerBCBP(c.codigo.texto)?.asiento ?? null, trayecto: dosTramos ? (tramoDe(c) === 'arrival' ? 'IDA' : 'VUELTA') : null }))
@@ -112,8 +132,8 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         recordados={porNombres.recordados}
         kicker={porNombres.tarjetas ? 'Subir tarjetas' : 'Subir el billete'}
         titulo={porNombres.tarjetas && porNombres.codigos.length > 1 ? `${porNombres.codigos.length} tarjetas de embarque` : undefined}
-        archivo={porNombres.codigos[0]?.origen ?? null}
-        gratis={porNombres.tarjetas && sinPase}
+        archivo={[porNombres.codigos[0]?.origen, fuera > 0 ? `${fuera} fuera: no ${fuera === 1 ? 'es' : 'son'} de tu viaje` : null].filter(Boolean).join(' · ') || null}
+        cuantas
         onClose={() => setPorNombres(null)}
         onGuardar={(ids) => {
           porNombres.codigos.forEach((c, i) => {
@@ -132,6 +152,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         <h2 data-titulo-de-hoja="1" id="hoja-los-billetes" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text">
           Los billetes
         </h2>
+        {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo="Este billete no parece de tu viaje" gris={noDelViaje} onClose={() => setNoDelViaje(null)} principal={{ texto: 'Subir otro', onClick: () => { setNoDelViaje(null); pedirVarios() } }} secundario={{ texto: 'Rellenar a mano', onClick: () => { onClose(); onEscribir() } }} />}
         <input ref={archivosRef} type="file" accept="application/pdf,image/*" multiple hidden data-billetes-archivo="varios" onChange={(e) => void alElegirVarios(e.target.files)} />
         <button type="button" onClick={pedirVarios} disabled={leyendo} data-billetes-subir-todos data-con-candado={sinPase && leg.mode !== 'avion' ? '1' : '0'} className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_ORO, border: 'none', height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -48,7 +48,7 @@ export function decisionesDeSalida(filas: readonly NombreDelBillete[], personas:
 /** ¿Todos seguros? Entonces no hace falta preguntar nada. */
 export const todosSeguros = (d: Record<string, Decision>): boolean => Object.values(d).every((x) => x.estado === 'seguro')
 
-export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordados, kicker, titulo, archivo, gratis, onGuardar, onClose }: {
+export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordados, kicker, titulo, archivo, cuantas = !titulo, onGuardar, onClose }: {
   filas: NombreDelBillete[]
   personas: Persona[]
   yoId: string | null
@@ -57,7 +57,8 @@ export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordado
   kicker: string
   titulo?: string
   archivo?: string | null
-  gratis?: boolean
+  /** (V123e §2) «1 persona · 1.webp»: sale con el título de serie (o si se pide). */
+  cuantas?: boolean
   /** Una persona por fila (`null`: no viene con nosotros). `delDocumento` y `van`: cuántas personas lleva y cuántas van (para el precio). */
   onGuardar: (ids: (string | null)[], cuenta: { delDocumento: number; van: number }) => void
   onClose: () => void
@@ -99,11 +100,10 @@ export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordado
           <span style={{ font: "700 10px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#8E6820' }}>{kicker.toUpperCase()}</span>
           <div className="flex items-center gap-2">
             <h2 id="hoja-nombres-del-billete" data-titulo-de-hoja="1" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text">
-              {titulo ?? `Este billete es de ${nombres.length} ${nombres.length === 1 ? 'persona' : 'personas'}`}
+              {titulo ?? '¿Quién va en este billete?'}
             </h2>
-            {gratis && <span className="rounded-full px-2.5 py-1" style={{ background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'" }}>Gratis</span>}
           </div>
-          {archivo && <p className="mt-2 truncate text-[13px] font-semibold text-text/60" data-nombres-archivo>{archivo}</p>}
+          {(archivo || cuantas) && <p className="mt-2 truncate text-[13px] font-semibold text-text/60" data-nombres-archivo>{[cuantas ? `${nombres.length} ${nombres.length === 1 ? 'persona' : 'personas'}` : null, archivo].filter(Boolean).join(' · ')}</p>}
           <div className="mt-3 flex flex-col gap-2">
             {filas.map((f, i) => {
               const k = clave(f.nombre)

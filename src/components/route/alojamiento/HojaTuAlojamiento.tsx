@@ -11,7 +11,11 @@ import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { addDaysToIso } from '../../../lib/dateRange'
 import { direccionesDistintas, nochesEntre, reservaConDatos, reservaVacia } from '../../../lib/reservaAlojamiento'
-import type { DatosReservaLeida } from '../../../lib/billeteLeer'
+import { leerReservaAlojamiento, type DatosReservaLeida } from '../../../lib/billeteLeer'
+import { LaReservaEnHoja } from '../reservas/LaReservaEnHoja'
+import { guardarArchivoDeReserva } from '../reservas/CompartidoAlojCoche'
+import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
+import { fechaCorta } from '../../../lib/nombreDeDia'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from '../reservas/MasDatosDeHoja'
 import { Icono } from '../../ui/Icono'
@@ -98,6 +102,7 @@ export function HojaTuAlojamiento({
   localizadorActual = null,
   abrirMasDatos = false,
   leida = null,
+  refReserva = null,
 }: {
   ciudad?: string
   noches?: number
@@ -135,8 +140,13 @@ export function HojaTuAlojamiento({
   abrirMasDatos?: boolean
   /** (V115a, punto 0) Lo leído del documento de la reserva: rellena esta misma hoja y abre «Más datos». */
   leida?: DatosReservaLeida | null
+  /** (V123e §1) La clave del hotel: con ella sale el bloque «La reserva». */
+  refReserva?: string | null
 }) {
-  const leidos = leida?.leida ? leida : null
+  // (V123e §1 y §5) Lo leído: el del documento con el que se abrió la hoja o el subido desde el bloque «La reserva». Manda sobre lo escrito.
+  const [leidaAqui, setLeidaAqui] = useState<DatosReservaLeida | null>(null)
+  const archivoNuevo = useRef<File | null>(null)
+  const leidos = leidaAqui ?? (leida?.leida ? leida : null)
   // (V110b) La zona es del pase: mientras no se sabe si lo hay, ni candado ni abierta (V114a); en cuanto se sabe, sale como debe.
   const estadoPase = usePaseParaLaZona()
   const conPase = estadoPase === 'con'
@@ -190,10 +200,49 @@ export function HojaTuAlojamiento({
   const [habitacion] = useState(rAntes?.habitacion ?? '')
   const [masAbierto, setMasAbierto] = useState(abrirMasDatos || Boolean(leida) || Boolean(rAntes?.horaEntrada || rAntes?.horaSalida || rAntes?.telefono || rAntes?.habitacion || localizadorActual))
   const [cubreTodo, setCubreTodo] = useState(false)
+  const alLeer = (d: DatosReservaLeida, archivo: File) => {
+    archivoNuevo.current = archivo
+    if (!d.leida) return
+    setLeidaAqui(d)
+    if (d.nombre) setNombre(d.nombre)
+    if (d.direccion) {
+      setDireccion(d.direccion)
+      if (direccionesDistintas(d.direccion, direccionActual)) {
+        setPunto(null)
+        setPuntoTocado(Boolean(direccionActual))
+        setEleccion(null)
+      }
+    }
+    if (d.entrada) setEntrada(d.entrada)
+    if (d.salida) setSalida(d.salida)
+    if (d.entrada && d.salida) setNochesTocadas(true)
+    if (d.horaEntrada) setHoraEntrada(d.horaEntrada)
+    if (d.horaSalida) setHoraSalida(d.horaSalida)
+    if (d.telefono) setTelefono(d.telefono)
+    if (d.localizador) setNumeroDeReserva(d.localizador)
+    setMasAbierto(true)
+  }
+  /** (V123e §5) Sobre un hotel que ya estaba: «Actualizado con el papel: …». */
+  const apuntarLoCambiado = () => {
+    if (!refReserva || !actual || !leidos) return
+    const dia = (iso: string | null | undefined) => (iso ? fechaCorta(iso).toLowerCase() : null)
+    const antes = actual.estancia ?? null
+    apuntarActualizado(`alojamiento:${refReserva}`, [
+      { rotulo: 'nombre', antes: actual.name, despues: leidos.nombre ? nombreLimpio : null },
+      { rotulo: 'dirección', antes: direccionActual, despues: leidos.direccion ? direccionLimpia : null },
+      { rotulo: 'entrada', antes: dia(antes?.entrada), despues: leidos.entrada ? dia(entrada) : null },
+      { rotulo: 'salida', antes: dia(antes?.salida), despues: leidos.salida ? dia(salida) : null },
+      { rotulo: 'hora de entrada', antes: rAntes?.horaEntrada, despues: leidos.horaEntrada ? horaEntrada : null },
+      { rotulo: 'hora de salida', antes: rAntes?.horaSalida, despues: leidos.horaSalida ? horaSalida : null },
+      { rotulo: 'nº de reserva', antes: localizadorActual, despues: leidos.localizador ? numeroDeReserva : null },
+    ])
+  }
   const faltan = conNoches && entrada && salida ? nochesSinHotelConEste(rangoDelViaje, otrasNoches, entrada, salida) : []
   const siguiente = primerTramoSeguido(faltan)
   const guardar = (seguir?: { entrada: string; salida: string } | null) => {
     if (!puede) return
+    if (refReserva && archivoNuevo.current) void guardarArchivoDeReserva('alojamiento', refReserva, archivoNuevo.current)
+    apuntarLoCambiado()
     // (10S7 §5) La reserva del hotel (A2) se conserva al guardar «Tu alojamiento»: solo cambian el nombre y el precio.
     // (V109b) Se conserva todo lo del hotel (reserva, punto propio…); «Noches» solo se guarda si el viajero lo ha tocado (o ya había): por defecto, todo el viaje.
     const estancia = conNoches && entrada && salida && (nochesTocadas || actual?.estancia || (esExtra && !actual)) ? { entrada, salida } : (actual?.estancia ?? null)
@@ -446,6 +495,8 @@ export function HojaTuAlojamiento({
       </div>
 
       {/* (V114d) «Más datos · opcional»: lo que Design pone en el billete del hotel. Escribir es gratis. */}
+      {refReserva && <LaReservaEnHoja tipo="alojamiento" refId={refReserva} leer={(f) => leerReservaAlojamiento(f, { anioPorDefecto: rangoDelViaje?.start ? Number(rangoDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />}
+
       <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((a) => !a)} resumen="Entrada, salida, teléfono, nº de reserva…" datos="alojamiento" bajarAqui={abrirMasDatos}>
         <div className="flex gap-2.5">
           <div className="min-w-0 flex-1" data-mas-datos-campo="hora-entrada">

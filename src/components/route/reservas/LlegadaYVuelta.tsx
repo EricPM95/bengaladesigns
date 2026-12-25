@@ -41,6 +41,8 @@ import { useFlujoDelBillete } from './FlujoDelBillete'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { CajaDeDato } from './PiezasDesignReservas'
 import { BuscarVuelos } from './BuscarVuelos'
+import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
+import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { HojaPrecio } from './HojaPrecio'
 import { ponerAvisoDeDocumento, quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { fechaEnProsa } from '../../../lib/nombreDeDia'
@@ -284,6 +286,22 @@ export function HojaVueloDelAdmin({
           const previo = billeteDeLa(leg)
           const codigo = g.codigoTarjeta !== undefined ? g.codigoTarjeta : nuevo?.codigo ? { texto: nuevo.codigo.texto, formato: nuevo.codigo.formato, imagen: nuevo.codigo.imagen, dibujo: nuevo.codigo.dibujo ?? null } : (previo?.codigo ?? null)
           const limpio = (t: string) => t.trim() || null
+          // (V123e §5) Sobre un vuelo que ya estaba, qué ha cambiado el papel (solo lo que se ha leído de él).
+          if (leg.done && (nuevo || g.codigoTarjeta)) {
+            const leidoAqui = nuevo ? ladoDesdeBillete(leg, nuevo, ciudadFuera) : null
+            const ida_ = leg.kind === 'arrival'
+            const si = <T,>(hay: unknown, v: T): T | null => (hay ? v : null)
+            apuntarActualizado(`vuelo:${leg.kind}`, [
+              { rotulo: 'salida', antes: ida_ ? leg.otraHora : leg.time, despues: si(ida_ ? leidoAqui?.otraHora : leidoAqui?.hora, ida_ ? g.otraHora : g.hora) },
+              { rotulo: 'llegada', antes: ida_ ? leg.time : leg.otraHora, despues: si(ida_ ? leidoAqui?.hora : leidoAqui?.otraHora, ida_ ? g.hora : g.otraHora) },
+              { rotulo: 'vuelo', antes: leg.codigo, despues: si(leidoAqui?.codigo, g.codigo) },
+              { rotulo: 'compañía', antes: leg.compania, despues: si(leidoAqui?.compania, g.compania) },
+              { rotulo: 'terminal', antes: previo?.terminal, despues: si(leidoAqui?.terminal, g.terminal) },
+              { rotulo: 'coche', antes: previo?.coche, despues: si(leidoAqui?.coche, g.coche) },
+              { rotulo: 'asiento', antes: previo?.asiento, despues: si(leidoAqui?.asiento ?? g.codigoTarjeta, g.asiento) },
+              { rotulo: 'localizador', antes: previo?.localizador, despues: si(leidoAqui?.localizador, g.localizador) },
+            ])
+          }
           if (limpio(g.localizador) || limpio(g.terminal) || limpio(g.asiento) || limpio(g.coche) || limpio(g.embarque ?? '') || limpio(g.puerta) || limpio(g.equipaje) || codigo) {
             ponerBillete(tripId, leg.kind, {
               horaRoma: g.hora,
@@ -708,8 +726,10 @@ export function LlegadaYVuelta({
             {desplegado && (
               <>
             {mitad(ida)}
+            <LineaActualizadoConPapel clave="vuelo:arrival" />
             {unidasA(reservasDeMiViaje, 'arrival').map((r) => unida(r, 'arrival'))}
             {mitad(vuelta)}
+            <LineaActualizadoConPapel clave="vuelo:departure" />
             {unidasA(reservasDeMiViaje, 'departure').map((r) => unida(r, 'departure'))}
             {/* (V64 §4; V119b §4) El orden: los vuelos, el precio (solo si no cabe en un billete), [Buscar vuelos] SIEMPRE (en un viaje en avión) y el aviso del pase. Sin «En este vuelo»: quién va se elige en la hoja del vuelo. */}
             {hayVuelo && kindDelPrecio === null && <FilaPrecio texto={precioTotal ? precioEnVista(precioTotal) : 'Sin poner'} onCambiar={() => setPrecioAbierto(true)} />}

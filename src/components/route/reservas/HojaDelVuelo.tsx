@@ -13,6 +13,8 @@ import type { NombreIcono } from '../../../lib/iconos'
 import { escalaVacia, MAX_ESCALAS, type TramoDeEscala } from '../../../lib/escalasYUnion'
 import { ciudadSola, vueloQueNoCuadra } from '../../../lib/vuelosConEscala'
 import { PapeleraRoja } from './BotonesDeReserva'
+import { BloqueSubirPapel } from './BloqueSubirPapel'
+import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
 import { FilaQueNoCuadra } from './HojaRevisaLasHoras'
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
@@ -151,22 +153,32 @@ function Pastilla({ activa, onClick, children, dato }: { activa: boolean; onClic
 /**
  * (V120b §4, Design «Viaje compartido» 03) «TU BILLETE» (o «El billete de ALI»): lo ÚNICO de cada persona. Asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS.
  */
-export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia }: { titulo: string; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
+export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia, medio = 'viaje', contexto = null }: { /** (V123e) «tren», «autobús», «ferry»: el título del bloque de subir su billete. */ medio?: string; /** (V123e §4) El vuelo y la persona con los que se compara la tarjeta. */ contexto?: ContextoDeTarjeta | null; titulo: string; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState(false)
   const archivo = useRef<HTMLInputElement>(null)
   const rotulo = avion ? 'Tarjeta de embarque' : 'Billete'
   const foto = codigo?.tarjeta ?? codigo?.imagen ?? codigo?.dibujo ?? null
+  const tarjeta = useComprobarTarjeta(avion ? contexto : null)
   const leer = async (f: File) => {
     setLeyendo(true)
     setAviso(null)
-    const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
+    const { leerTarjetaEnElMovil, leerBCBP } = await import('../../../lib/billeteLeer')
     const r = await leerTarjetaEnElMovil(f)
     setLeyendo(false)
     if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
-    if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda la tarjeta entera.')
-    onCambia({ codigo: r.codigo, ...(r.asiento && !asiento.trim() ? { asiento: r.asiento } : {}) })
+    // (V123e §5) Lo leído del papel manda sobre lo escrito (lo que no trae, se queda).
+    const poner = () => onCambia({ codigo: r.codigo, ...(r.asiento ? { asiento: r.asiento } : {}) })
+    if (!avion) {
+      if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el billete entero.')
+      return poner()
+    }
+    if (!r.conCodigo || !leerBCBP(r.codigo.texto)) {
+      setAviso('No hemos podido leer el código. Revisa que sea la de este vuelo.')
+      return poner()
+    }
+    await tarjeta.comprobar(r.codigo, poner, () => archivo.current?.click())
   }
   const pequeno = { font: "600 12.5px 'Geist'", color: '#1C2230', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' } as const
   return (
@@ -177,10 +189,28 @@ export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = 
         {!sinAsiento && <Casilla rotulo="Asiento" valor={asiento} onChange={(v) => onCambia({ asiento: v })} ejemplo={avion ? 'Ej. 14C' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />}
       </div>
       <Casilla rotulo="Equipaje" valor={equipaje} onChange={(v) => onCambia({ equipaje: v })} ejemplo="Ej. 1 maleta · 23 kg" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />
-      <div className="mt-1 flex items-center justify-between gap-2">
-        <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{rotulo}</span>
-        <span className="rounded-full px-2.5 py-1" style={{ background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'" }}>Gratis</span>
-      </div>
+      {!avion && (
+        <BloqueSubirPapel
+          titulo={`Tu billete de ${medio}`}
+          datos="tu-billete"
+          leyendo={leyendo}
+          textoLeyendo="Leyendo el código…"
+          onArchivo={(f) => void leer(f)}
+          atributosArchivo={{ 'data-tarjeta-archivo': '' }}
+          atributosAnadir={{ 'data-tarjeta-anadir': '' }}
+          puesto={foto ? (pedir) => ({
+            miniatura: <img src={foto} alt={rotulo} className="h-14 w-12 flex-none rounded-lg bg-white object-cover object-top" style={{ border: '1px solid rgba(28,34,48,.12)' }} />,
+            botones: (
+              <span className="flex flex-none flex-wrap justify-end gap-2" data-tarjeta-puesta>
+                <button type="button" onClick={() => setViendo(true)} data-tarjeta-ver className="zona-toque h-9 rounded-full px-3" style={pequeno}>Ver el billete</button>
+                <button type="button" onClick={pedir} data-tarjeta-cambiar className="zona-toque h-9 rounded-full px-3" style={pequeno}>Cambiar</button>
+              </span>
+            ),
+          }) : null}
+        />
+      )}
+      {avion && <span className="mt-1" style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{rotulo}</span>}
+      {avion && <>
       <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" data-tarjeta-archivo onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
       {foto ? (
         <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-tarjeta-puesta style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' }}>
@@ -197,6 +227,8 @@ export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = 
           </button>
         </div>
       )}
+      </>}
+      {tarjeta.nodos}
       {foto && (
         <button type="button" onClick={() => onCambia({ codigo: null })} data-billete-quitar-codigo className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
           Quitar
@@ -232,7 +264,10 @@ export function HojaDelVuelo({
   escalas,
   masDatos = false,
   conVuelo = false,
+  titular = null,
 }: {
+  /** (V123e §4) De quién es la tarjeta que se sube en «Tu billete» (sin decirlo, la mía). */
+  titular?: string | null
   /** (V120c) Sin escalas pero con la compañía y el número (el vuelo aparte de una persona). */
   conVuelo?: boolean
   /** (V113q) Se abre «Más datos» y la hoja baja hasta ahí ([Escribir los datos] de un billete ya guardado). */
@@ -849,6 +884,8 @@ export function HojaDelVuelo({
       {l.extras && (
         <BloqueTuBillete
           key={lado}
+          medio={nombre}
+          contexto={{ kind: lado === 'ida' ? 'arrival' : 'departure', fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular }}
           titulo="Tu billete"
           avion={esVuelo}
           conCoche={conCocheMas}

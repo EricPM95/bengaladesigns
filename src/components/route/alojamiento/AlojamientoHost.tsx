@@ -154,6 +154,7 @@ export function AlojamientoHost() {
       {hoja && estanciaHoja && (
         <HojaTuAlojamiento
           key={segHoja}
+          refReserva={segHoja}
           ciudad={estanciaHoja.city}
           noches={estanciaHoja.noches}
           actual={actualDeHoja}

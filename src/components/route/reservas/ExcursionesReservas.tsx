@@ -1,3 +1,4 @@
+import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useMonedaViajero } from '../../../lib/moneda'
 import { TARJETA_VERDE } from './PiezasDesignReservas'
 import { ESTILO_ANADELA } from './BotonesDeReserva'
@@ -271,6 +272,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 foto={excursion ? fotoDeLaExcursion(excursion, [...actividades, ...todas]) : null}
                 extra={reserva.noMueve ? <VolverExcursionARuta route={route} reserva={reserva} excursion={excursion} /> : undefined}
               />
+              <LineaActualizadoConPapel clave={`entrada:${reserva.refId}`} />
               {/* (V76) Si además lleva ferry, tren o autobús unido, va dentro de su ficha, debajo. */}
               <FilasDeBilletesUnidos unidas={(deLaRuta.find((x) => x.excursion.id === reserva.refId)?.unidas ?? []) as ReservaExtra[]} conAcciones />
             </div>

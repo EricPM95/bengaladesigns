@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
@@ -6,6 +6,7 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { HojaAbajo } from './HojaAbajo'
 import { ImagenDelCodigo } from './TarjetaBillete'
+import { BloqueSubirPapel } from './BloqueSubirPapel'
 
 /**
  * (V120e; Design «Entradas compartidas» E1, F1 y E5) «LAS ENTRADAS» de la hoja de la entrada, la excursión y el free tour: [+ Foto o archivo], GRATIS (los QR se sacan en el móvil; con pase, además,
@@ -30,7 +31,6 @@ export async function leerLasEntradas(archivo: File): Promise<{ subidas: Entrada
 }
 
 export function LasEntradas({ codigo, cuantas, onSubidas, onQuitar }: { /** La mía (o la única) ya puesta. */ codigo: CodigoDelBillete | null; /** Cuántos QR se acaban de subir. */ cuantas: number; onSubidas: (s: EntradaSubida[], total?: { amount: number; currency: string } | null) => void; onQuitar: () => void }) {
-  const archivo = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState(false)
@@ -47,33 +47,36 @@ export function LasEntradas({ codigo, cuantas, onSubidas, onQuitar }: { /** La m
   const pequeno = { font: "600 12.5px 'Geist'", color: '#1C2230', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' } as const
   return (
     <div className="flex flex-col gap-2.5" data-las-entradas>
-      <div className="flex items-center justify-between gap-2">
-        <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>Las entradas</span>
-        <span className="rounded-full px-2.5 py-1" style={{ background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'" }}>Gratis</span>
-      </div>
-      <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" data-las-entradas-archivo onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
-      {codigo ? (
-        <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-entrada-codigo-leido style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' }}>
-          <span className="flex-none rounded-xl bg-white p-1.5" style={{ border: '1px solid rgba(28,34,48,.14)' }}>
-            <ImagenDelCodigo codigo={codigo} tam={52} />
-          </span>
-          <span className="min-w-0 flex-1 text-[13px] font-semibold text-text/70" data-las-entradas-cuantas>{cuantas > 1 ? `${cuantas} entradas` : ''}</span>
-          <button type="button" onClick={() => setViendo(true)} data-las-entradas-ver className="zona-toque h-9 flex-none rounded-full px-3" style={pequeno}>Ver</button>
-          <button type="button" onClick={() => archivo.current?.click()} disabled={leyendo} data-las-entradas-cambiar className="zona-toque h-9 flex-none rounded-full px-3" style={pequeno}>{leyendo ? 'Leyendo…' : 'Cambiar'}</button>
-        </div>
-      ) : (
-        <div className="flex justify-center rounded-[18px] p-3" style={{ border: '1.5px dashed rgba(181,138,46,.55)' }}>
-          <button type="button" onClick={() => archivo.current?.click()} disabled={leyendo} data-las-entradas-anadir className="zona-toque h-10 rounded-full px-4" style={pequeno}>
-            {leyendo ? 'Leyendo el código…' : '+ Foto o archivo'}
+      <BloqueSubirPapel
+        titulo="Las entradas"
+        datos="las-entradas"
+        leyendo={leyendo}
+        textoLeyendo="Leyendo el código…"
+        onArchivo={(f) => void leer(f)}
+        atributosArchivo={{ 'data-las-entradas-archivo': '' }}
+        atributosAnadir={{ 'data-las-entradas-anadir': '' }}
+        puesto={codigo ? (pedir) => ({
+          miniatura: (
+            <span className="flex-none rounded-xl bg-white p-1.5" style={{ border: '1px solid rgba(28,34,48,.14)' }}>
+              <ImagenDelCodigo codigo={codigo} tam={52} />
+            </span>
+          ),
+          texto: <span data-las-entradas-cuantas>{cuantas > 1 ? `${cuantas} entradas` : ''}</span>,
+          botones: (
+            <span className="flex flex-none gap-2" data-entrada-codigo-leido>
+              <button type="button" onClick={() => setViendo(true)} data-las-entradas-ver className="zona-toque h-9 flex-none rounded-full px-3" style={pequeno}>Ver</button>
+              <button type="button" onClick={pedir} disabled={leyendo} data-las-entradas-cambiar className="zona-toque h-9 flex-none rounded-full px-3" style={pequeno}>{leyendo ? 'Leyendo…' : 'Cambiar'}</button>
+            </span>
+          ),
+        }) : null}
+      >
+        {codigo && (
+          <button type="button" onClick={onQuitar} data-entrada-quitar-codigo className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
+            Quitar
           </button>
-        </div>
-      )}
-      {codigo && (
-        <button type="button" onClick={onQuitar} data-entrada-quitar-codigo className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
-          Quitar
-        </button>
-      )}
-      {aviso && <p role="status" className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
+        )}
+        {aviso && <p role="status" className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
+      </BloqueSubirPapel>
       {viendo && foto &&
         createPortal(
           <div role="dialog" aria-modal="true" aria-label="Tu entrada" className="fixed inset-0 flex items-center justify-center p-5" style={{ zIndex: 320, background: 'var(--azul-noche-degradado)' }}>

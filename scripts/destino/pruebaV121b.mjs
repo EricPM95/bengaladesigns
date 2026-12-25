@@ -136,7 +136,7 @@ if (process.argv[2] === 'app') {
         await pintar('/src/components/route/reservas/HojaNombresDelBillete.tsx', 'HojaNombresDelBillete', `{ filas: [{ nombre: 'ERIC PEÑA' }, { nombre: 'JOSEFA LOPEZ' }, { nombre: 'MARTA RUIZ' }], personas: (await import('/src/store/useViajeCompartido.ts')).useViajeCompartido.getState().gente, yoId: 'yo', tripId: 't', recordados: {}, kicker: 'TU BILLETE', onGuardar: (ids) => { window.__ids = ids }, onClose: () => window.__suelta?.() }`)
         await a.esp(1200)
         const hoja = await texto('[data-hoja-nombres-del-billete]')
-        debe(/Este billete es de 3 personas/.test(hoja) && /Añadir al viaje/.test(hoja) && /No viene con nosotros/.test(hoja) && /Elegir/.test(hoja), `los nombres: ${hoja.slice(0, 250)}`)
+        debe(/¿Quién va en este billete\?/.test(hoja) && /3 personas/.test(hoja) && /Añadir al viaje/.test(hoja) && /No viene con nosotros/.test(hoja) && /Elegir/.test(hoja), `los nombres: ${hoja.slice(0, 250)}`)
         debe(await ev(`document.querySelector('[data-nombres-guardar]')?.disabled === true`), '[Guardar] apagado hasta resolver todos')
         if (!aMano) await foto('3_nombres')
         await clic('[data-nombre-elegir]')

@@ -48,7 +48,6 @@ export function BotonesDeAnadir({ clave, sinPase, onSubir, onEscribir, datosSubi
           <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
         </svg>
         <span className="min-w-0 flex-1" style={{ font: "700 16px 'Geist'" }}>Escribir los datos</span>
-        <span data-chip-gratis className="flex-none" style={{ ...CHIP, background: '#E4F1E6', color: '#1F6B38' }}>Gratis</span>
       </button>
     </>
   )

@@ -1,3 +1,5 @@
+import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
+import { fechaCorta as fechaCortaDeIso } from '../../../lib/nombreDeDia'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { esTourGratis } from '../../../lib/tourGratis'
 import { createPortal } from 'react-dom'
@@ -931,7 +933,18 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     for (const [id, s] of Object.entries(r.porPersona)) if (id !== yoId) docs.poner(tripId, { ...base, clave: id, codigo: s.codigo })
     return false
   }
+  /** (V123e §5) Sobre una reserva que ya estaba: qué ha cambiado el papel. */
+  const apuntarLoCambiado = () => {
+    const leida = isExcursion ? lecturaEx : lectura
+    if (!existing || !leida) return
+    const dia = (iso: string | null | undefined) => (iso ? fechaCortaDeIso(iso).toLowerCase() : null)
+    apuntarActualizado(`entrada:${existing.refId}`, [
+      { rotulo: 'día', antes: dia(existing.dateIso), despues: leida.fecha ? dia(fields.dateIso) : null },
+      { rotulo: 'hora', antes: existing.time, despues: leida.hora ? fields.time : null },
+    ])
+  }
   const guardarBilleteDeEntrada = () => {
+    apuntarLoCambiado()
     if (isExcursion) {
       // (V114d) Personas y nº de reserva de la excursión: en su billete privado (el código ya subido se conserva).
       const n = Number.parseInt(personasEx, 10)

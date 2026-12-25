@@ -1,3 +1,10 @@
+import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
+import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
+import { useComprobarTarjeta } from './ComprobarTarjeta'
+import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
+import { revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
+import { ciudadDeSalida } from '../../../lib/billete'
+import { useRouteStore } from '../../../store/useRouteStore'
 import { useRef, useState } from 'react'
 import type { MiTramo } from '../../../lib/loSuyo'
 import { leerBillete } from '../../../lib/billeteLeer'
@@ -23,6 +30,9 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
   const [ampliado, setAmpliado] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const esIda = kind === 'arrival'
+  // (V123e §3 y §4) ¿Es del viaje? ¿De mi vuelo y mía?
+  const [noDelViaje, setNoDelViaje] = useState<string | null>(null)
+  const tarjeta = useComprobarTarjeta({ kind, fecha: tramo.fecha ?? null, numeros: [tramo.codigo], personaId: yoId })
   const nombre = medio === 'avion' ? 'tarjeta de embarque' : 'billete'
   const conCodigo = Boolean(billete?.codigo && (billete.codigo.dibujo || billete.codigo.imagen))
   const alElegir = async (f: File | undefined) => {
@@ -32,16 +42,34 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
       const d = await leerBillete(f, { modo: medio })
       setAviso(d.aviso)
       if (d.aviso && !d.codigo && !d.localizador && !d.asiento) return
-      poner(tripId, kind, {
-        horaRoma: null,
-        localizador: d.localizador,
-        terminal: d.origen.terminal,
-        asiento: d.asiento,
-        coche: d.coche,
-        codigo: d.codigo ? { texto: d.codigo.texto, formato: d.codigo.formato, imagen: d.codigo.imagen, dibujo: d.codigo.dibujo ?? null } : null,
-        codigoFuera: esIda ? d.origen.codigo : d.destino.codigo,
-        dueno: yoId,
-      })
+      const route = useRouteStore.getState().route
+      if (route) {
+        const rango = route.answers.dateRange
+        const fallo = revisarBilleteDelViaje(d, { kind, destino: { ciudad: route.destination }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
+        if (fallo) return setNoDelViaje(fallo.gris)
+      }
+      // (V123e §5) Lo leído manda; lo que no se lee no borra lo que había.
+      const guardar = () => {
+        if (billete)
+          apuntarActualizado(`mio:${kind}`, [
+            { rotulo: 'asiento', antes: billete.asiento, despues: d.asiento },
+            { rotulo: 'coche', antes: billete.coche, despues: d.coche },
+            { rotulo: 'terminal', antes: billete.terminal, despues: d.origen.terminal },
+            { rotulo: 'localizador', antes: billete.localizador, despues: d.localizador },
+          ])
+        poner(tripId, kind, {
+          horaRoma: billete?.horaRoma ?? null,
+          localizador: d.localizador ?? billete?.localizador ?? null,
+          terminal: d.origen.terminal ?? billete?.terminal ?? null,
+          asiento: d.asiento ?? billete?.asiento ?? null,
+          coche: d.coche ?? billete?.coche ?? null,
+          codigo: d.codigo ? { texto: d.codigo.texto, formato: d.codigo.formato, imagen: d.codigo.imagen, dibujo: d.codigo.dibujo ?? null } : (billete?.codigo ?? null),
+          codigoFuera: (esIda ? d.origen.codigo : d.destino.codigo) ?? billete?.codigoFuera ?? null,
+          dueno: yoId,
+        })
+      }
+      if (medio !== 'avion' || !d.codigo) return guardar()
+      await tarjeta.comprobar(d.codigo as never, guardar, () => archivo.current?.click())
     } finally {
       setLeyendo(false)
     }
@@ -53,6 +81,7 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
         <span style={{ font: "600 13.5px 'Geist'" }}>{esIda ? 'Tu ida' : 'Tu vuelta'}</span>
         {billete && <PapeleraRoja onClick={() => quitar(tripId, kind)} etiqueta={`Quitar mi ${nombre}`} que={queEliminarTramo(medio, esIda)} datos={`invitado-${kind}`} atributos={{ 'data-eliminar': 'derecha' }} />}
       </span>
+      <LineaActualizadoConPapel clave={`mio:${kind}`} className="" />
       {datos.length > 0 && <span className="text-[13px] text-text/70" data-billete-invitado-datos>{datos.join(' · ')}</span>}
       {conCodigo && billete?.codigo ? (
         <button type="button" onClick={() => setAmpliado(true)} data-billete-codigo-pequeno className="flex items-center gap-3.5 text-left">
@@ -65,6 +94,8 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
         <BotonAnadirDocumento texto={leyendo ? 'Leyendo…' : medio === 'avion' ? 'Añadir tarjeta de embarque' : 'Añadir tu billete'} clave={claveDocumentoDeMedio(medio)} onAnadir={() => archivo.current?.click()} datos={`invitado-${kind}`} />
       )}
       {aviso && <span role="status" className="text-[12.5px] text-text/70" data-billete-aviso>{aviso}</span>}
+      {tarjeta.nodos}
+      {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo="Este billete no parece de tu viaje" gris={noDelViaje} onClose={() => setNoDelViaje(null)} principal={{ texto: 'Subir otro', onClick: () => { setNoDelViaje(null); archivo.current?.click() } }} secundario={{ texto: 'Cancelar', onClick: () => setNoDelViaje(null) }} />}
       <input ref={archivo} type="file" accept="application/pdf,image/*" hidden data-billete-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
       {ampliado && billete?.codigo && (
         <CodigoPantallaCompleta codigo={billete.codigo} titulo={esIda ? 'Tu ida' : 'Tu vuelta'} cuando={[diaEntero(tramo.fecha), tramo.hora].filter(Boolean).join(' · ')} pie={[billete.asiento ? `Asiento ${billete.asiento}` : null, tramo.codigo ? `${medio === 'avion' ? 'Vuelo' : 'Tren'} ${tramo.codigo.toUpperCase()}` : null].filter(Boolean).join(' · ')} onClose={() => setAmpliado(false)} />

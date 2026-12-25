@@ -234,6 +234,19 @@ export function iatasDeCiudad(ciudad: string | null | undefined): string[] {
   return c ? [...c.iatas] : []
 }
 
+/** (V123e) ¿Son la misma ciudad? Por la tabla («Rome» = «Roma») o porque un texto lleva al otro entero («Roma Termini» lleva «Roma»). */
+export function mismaCiudad(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = normalizarCiudad(a ?? '')
+  const y = normalizarCiudad(b ?? '')
+  if (!x || !y) return false
+  if (x === y) return true
+  const cx = ciudadCorta(a ?? '')
+  const cy = ciudadCorta(b ?? '')
+  if (cx && cy) return cx.nombre === cy.nombre
+  const lleva = (texto: string, trozo: string, c: CiudadCorta | null) => [trozo, ...(c ? [c.nombre, ...c.alias].map(normalizarCiudad) : [])].some((n) => ` ${texto} `.includes(` ${n} `))
+  return lleva(x, y, cy) || lleva(y, x, cx)
+}
+
 // ── El JSON completo, bajo demanda ──────────────────────────────────────────────────────────────────────
 interface DatosAeropuertos { fuente: string; licencia: string; zonas: string[]; a: Array<[string, string, string, string, number, number, number]> }
 let cargando: Promise<DatosAeropuertos> | null = null

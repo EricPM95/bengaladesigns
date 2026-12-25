@@ -13,6 +13,11 @@ import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { HojaAnadirElDe, HojaDatosDeOtra } from './BilletesEnGrupo'
 import { recordadosDelViaje, reconocer } from '../../../lib/nombresDelBillete'
 import { HojaNombresDelBillete } from './HojaNombresDelBillete'
+import { useComprobarTarjeta } from './ComprobarTarjeta'
+import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
+import { revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
+import { ciudadDeSalida } from '../../../lib/billete'
+import { leerBCBP } from '../../../lib/billeteLeer'
 
 /**
  * (V113t) SUBIR O ESCRIBIR EL BILLETE DE OTRA PERSONA del viaje («+ Añadir el de Marta»): cualquiera puede subir el de cualquiera. Subir el documento es del pase; escribir los datos, gratis.
@@ -54,6 +59,12 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
   const [escribiendo, setEscribiendo] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [duda, setDuda] = useState<{ leido: ReturnType<typeof filaDeLoLeido>; nombre: string; recordados: Record<string, string> } | null>(null)
+  // (V123e §3 y §4) Antes de guardar: ¿es del viaje? y, si es una tarjeta de embarque, ¿es de esa persona? (su vuelo puede ser otro: eso ya lo resuelve «va en otro vuelo»).
+  const [noDelViaje, setNoDelViaje] = useState<string | null>(null)
+  const [aQuien, setAQuien] = useState<string | null>(null)
+  const tarjeta = useComprobarTarjeta({ kind: leg.kind, fecha: null, numeros: [], conEscalas: true, personaId: aQuien })
+  const tarjetaRef = useRef(tarjeta)
+  tarjetaRef.current = tarjeta
   const persona = (id: string | null) => uso.gente.find((p) => p.id === id) ?? null
   const pila = (id: string | null) => nombreDePila(persona(id)) || 'esa persona'
   const soyYo = (id: string | null) => Boolean(id) && id === uso.yoId
@@ -82,9 +93,20 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
     setLeyendo(true)
     try {
       const leido = await leerBillete(archivo, { modo: leg.mode === 'coche' ? undefined : leg.mode })
+      const rango = route.answers.dateRange
+      const fallo = revisarBilleteDelViaje(leido, { kind: leg.kind, destino: { ciudad: route.destination }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
+      if (fallo) {
+        setNoDelViaje(fallo.gris)
+        return
+      }
       const f = filaDeLoLeido(leido, p, uso.tripId, { numero: leg.codigo, hora: leg.time })
       // (V121b §4) El nombre del documento no es seguro: se pregunta («¿Es ALI?», «Es otra persona», «No está en el viaje»). Sustituye a la línea naranja.
       const recordados = await recordadosDelViaje(uso.tripId)
+      if (leido.codigo && leerBCBP(leido.codigo.texto) && f.nombre && reconocer(f.nombre, [p], recordados).estado === 'nadie') {
+        setAQuien(id)
+        setTimeout(() => void tarjetaRef.current.comprobar(leido.codigo as never, () => uso.guardar(id, { codigo: f.codigo, localizador: f.localizador, nombre: f.nombre, marcas: { ...f.marcas, nombreEnDocumento: null, revisado: undefined } }), () => pedirArchivo(id)), 0)
+        return
+      }
       if (f.nombre && !(reconocer(f.nombre, [p], recordados).estado === 'seguro')) {
         setDuda({ leido: f, nombre: f.nombre, recordados })
         return
@@ -104,6 +126,17 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
           Leyendo el billete…
         </div>
       )}
+      {tarjeta.nodos}
+      {noDelViaje && (
+        <HojaPapelNoCuadra
+          datos="viaje"
+          titulo="Este billete no parece de tu viaje"
+          gris={noDelViaje}
+          onClose={() => setNoDelViaje(null)}
+          principal={{ texto: 'Subir otro', onClick: () => { setNoDelViaje(null); pedirArchivo(quien.current) } }}
+          secundario={{ texto: 'Rellenar a mano', onClick: () => { setNoDelViaje(null); setEscribiendo(quien.current) } }}
+        />
+      )}
       {duda && (
         <HojaNombresDelBillete
           filas={[{ nombre: duda.nombre, asiento: duda.leido.marcas.asiento ?? null }]}
@@ -112,7 +145,6 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
           tripId={uso.tripId}
           recordados={duda.recordados}
           kicker="Subir el billete"
-          titulo="Este billete es de 1 persona"
           onClose={() => setDuda(null)}
           onGuardar={([quienEs]) => {
             if (quienEs) uso.guardar(quienEs, { codigo: duda.leido.codigo, localizador: duda.leido.localizador, nombre: duda.leido.nombre, marcas: { ...duda.leido.marcas, nombreEnDocumento: null, revisado: undefined } })
@@ -127,6 +159,7 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
         return (
           <HojaDatosDeOtra
             vuelo={leg.mode === 'avion'}
+            contexto={{ kind: leg.kind, fecha: leg.dateIso ?? null, numeros: [leg.codigo], otroPunto: leg.otroPunto ?? null, personaId: escribiendo }}
             mode={leg.mode}
             titulo={soyYo(escribiendo) ? 'Tu billete' : `El billete de ${pila(escribiendo)}`}
             sobre={[sobre, leg.time].filter(Boolean).join(' · ')}
