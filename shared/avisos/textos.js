@@ -208,6 +208,9 @@ export function textoDelAviso(aviso) {
     // Tanda 10N §8 (la entrada que el dueño compra para varios): «Eric ha reservado el Coliseo para ti: jueves 26, 8:00.» · «Eric ha reservado el Coliseo el jueves 26 a las 8:00.»
     case 'reserva_grupo': {
       // «Tu entrada del Coliseo es el viernes 27, y en la ruta está el jueves 26.» (la del invitado que no cuadra con la ruta; la crea la base de datos o la calcula el móvil)
+      // (V123b §3) Te añaden a una reserva o quitan una en la que vas (migración 0108).
+      if (p.caso === 'anadido') return `${nombreDe(p.quien) || 'El administrador'} te ha añadido a su ${p.cosa}`
+      if (p.caso === 'quitado_reserva') return `${nombreDe(p.quien) || 'El administrador'} ha quitado una reserva en la que vas: ${p.cosa}`
       if (p.caso === 'no_cuadra') return `Tu entrada ${conDe(sitioConArticulo(p.sitio))} es el ${p.dia_reserva}, y en la ruta está el ${p.dia_ruta}.`
       // (Tanda 10N5 §6c) Lo de cada uno: «Ana ha puesto su propio vuelo.» (al administrador) · «Eric ha puesto el vuelo para todos. Se ha cambiado el tuyo.» (a quien el administrador le cambia el suyo).
       // (10N10) El vuelo que alguien pone solo para sí, con sus horas: «Viajes ha puesto su vuelo: ida jue 29 · 11:20, vuelta sáb 31 · 18:05.»
@@ -225,11 +228,9 @@ export function textoDelAviso(aviso) {
       return p.incluido ? `${nombreDe(p.quien) || 'El dueño'} ha reservado ${sitio} para ti · ${cuando}` : `${quien} ${verbo} ${sitio} · ${cuando}. ¿Reservas la tuya a la misma hora?`
     }
     // Tanda 10N §4a: a quien le cambian el permiso, a quien quitan del viaje, y los cambios del viaje que hacen el dueño o quien puede editar (§10).
-    case 'permiso': {
-      const quien = nombreDe(p.admin)
-      if (p.permiso === 'editar') return quien ? `${quien} te ha dado permiso para editar el viaje a ${p.destino}` : `Te han dado permiso para editar el viaje a ${p.destino}`
-      return quien ? `${quien} ha cambiado tu permiso: ahora puedes recomendar cambios en el viaje a ${p.destino}` : `Ahora puedes recomendar cambios en el viaje a ${p.destino}`
-    }
+    // (V123b §4) UN solo aviso, en los dos sentidos: el título y, debajo en gris, lo que puede hacer ahora (detalleDelAviso).
+    case 'permiso':
+      return tituloDePermiso(p)
     case 'quitado':
       return `Ya no formas parte del viaje a ${p.destino}`
     case 'viaje_cambiado': {
@@ -252,11 +253,14 @@ export function principioDeRespuesta(texto, max = 70) {
 /** La segunda línea de un aviso de gasto (Tanda 10N): «Cena día 1 · 30 € · ya suma en el grupo» / «… · se queda solo para ti»; null en los demás avisos. */
 export function detalleDelAviso(aviso) {
   const p = aviso.payload ?? {}
+  if (aviso.tipo === 'permiso') return p.permiso === 'editar' ? 'Ahora ya puedes editar el viaje' : 'Ahora puedes proponer cambios'
   if (aviso.tipo === 'gracias_viajero' && p.es_respuesta === true) return principioDeRespuesta(p.texto)
   if (aviso.tipo !== 'gasto_resuelto') return null
   const importe = p.precio && Number.isFinite(Number(p.precio.amount)) ? formatoImporte({ amount: Number(p.precio.amount), currency: p.precio.currency }) : null
   return [p.nombre, importe, p.resultado === 'aceptado' ? 'ya suma en el grupo' : 'se queda solo para ti'].filter(Boolean).join(' · ')
 }
+
+const tituloDePermiso = (p) => (nombreDe(p.admin) ? `${nombreDe(p.admin)} te ha cambiado los permisos` : 'Te han cambiado los permisos')
 
 /** El cuerpo del aviso en el móvil: el mismo texto y, en el de los 10 días, lo del pase («Tu Pase Roma está activo para el viaje del 16 al 19 de octubre.»). */
 export function textoDelPush(aviso) {
@@ -399,7 +403,7 @@ export function franjaDelAviso(aviso) {
     case 'sin_enviar':
       return { titulo: `Tienes ${p.n === 1 ? 'un cambio' : `${p.n} cambios`} sin enviar`, detalle: 'Envíalos hoy, que mañana empieza el viaje', icono: 'calendario' }
     case 'unido':
-      return persona(nombreDe(p.nombre) ? `${nombreDe(p.nombre)} se ha unido al viaje` : 'Alguien se ha unido al viaje', p.destino ? `Viaje a ${p.destino}` : '')
+      return persona(nombreDe(p.nombre) ? `${nombreDe(p.nombre)} se ha unido a tu viaje` : 'Alguien se ha unido a tu viaje', p.destino ? `Viaje a ${p.destino}` : '')
     case 'd10':
       return { titulo: p.dias === 1 ? 'Mañana empieza tu viaje' : `Tu viaje empieza en ${p.dias ?? 10} días`, detalle: [p.destino, rangoCorto(p.inicio, p.fin)].filter(Boolean).join(' · '), icono: 'calendario' }
     case 'resumen':
@@ -423,6 +427,7 @@ export function franjaDelAviso(aviso) {
       if (p.caso === 'vuelo_propio' || p.caso === 'alojamiento_propio') return persona(`${nombreDe(p.quien) || 'Alguien'} ha puesto su propio ${p.caso === 'vuelo_propio' ? 'vuelo' : 'alojamiento'}.`, p.detalle ?? '')
       if ((p.caso === 'vuelo_cambiado' || p.caso === 'alojamiento_cambiado') && p.para_txt) return persona(`${nombreDe(p.quien) || 'Alguien'} ha puesto ${p.caso === 'vuelo_cambiado' ? 'el vuelo' : 'el alojamiento'} para ${p.para_txt}.`, [p.detalle, p.suyo_cambiado === true ? 'Se ha cambiado el tuyo.' : ''].filter(Boolean).join(' · '))
       if (p.caso === 'vuelo_cambiado' || p.caso === 'alojamiento_cambiado') return persona(`${nombreDe(p.quien) || 'El administrador'} ha puesto ${p.caso === 'vuelo_cambiado' ? 'el vuelo' : 'el alojamiento'} ${PARA_DE_LO_SUYO[p.para] ?? 'para todos'}.`, p.suyo_cambiado === true ? 'Se ha cambiado el tuyo.' : '')
+      if (p.caso === 'anadido' || p.caso === 'quitado_reserva') return persona(textoDelAviso(aviso))
       if (p.caso === 'no_cuadra') return { titulo: 'Tu entrada no cuadra con la ruta', detalle: `${mayuscula(sitioConArticulo(p.sitio))} · ${p.dia_reserva}`, icono: 'ticket' }
       const [h, m] = String(p.hora ?? '').split(':')
       const hora = m === undefined ? String(p.hora ?? '') : `${Number(h)}:${m}`
@@ -432,9 +437,7 @@ export function franjaDelAviso(aviso) {
       }
     }
     case 'permiso':
-      return p.permiso === 'editar'
-        ? persona(con(p.admin, 'te ha dado permiso', 'Te han dado permiso'), `Para editar el viaje a ${p.destino}`)
-        : persona(con(p.admin, 'ha cambiado tu permiso', 'Han cambiado tu permiso'), `Ahora puedes recomendar cambios en el viaje a ${p.destino}`)
+      return persona(tituloDePermiso(p), detalleDelAviso(aviso) ?? '')
     case 'quitado':
       return { titulo: 'Ya no formas parte del viaje', detalle: p.destino ? `Viaje a ${p.destino}` : '', icono: 'info' }
     case 'viaje_cambiado': {

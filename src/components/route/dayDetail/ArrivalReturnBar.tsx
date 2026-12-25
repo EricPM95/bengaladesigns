@@ -61,10 +61,10 @@ export function ArrivalReturnBar({ mode, text, onOpen, onAdd }: ArrivalReturnBar
         <ModeIcon mode={mode} size={20} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[.14em]" style={{ color: 'rgba(255,255,255,.7)' }}>
+        <span data-barra-arriba className="font-mono text-[10px] font-semibold uppercase leading-snug tracking-[.14em] [overflow-wrap:anywhere]" style={{ color: 'rgba(255,255,255,.7)' }}>
           {text.eyebrow}
         </span>
-        <span className="truncate font-display text-[21px] leading-none text-white max-[479px]:text-[19px]">{text.main}</span>
+        <span data-barra-titulo className="font-display text-[21px] leading-[1.1] text-white [overflow-wrap:break-word] max-[479px]:text-[19px]">{text.main}</span>
       </span>
       {boton && (
         <button

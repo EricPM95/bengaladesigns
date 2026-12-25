@@ -127,7 +127,7 @@ console.log('3. El anfitrión de cambios (la línea «Han cambiado el viaje» ya
   m = montar(); m.a.alViaje(); await esp(150)
   debe(m.dichas.length === 0, 'anfitrión', 'antes del plazo no sale la línea')
   await esp(450)
-  debe(m.dichas.length === 1 && m.dichas[0] === 'Han cambiado el viaje', 'anfitrión', 'sin ningún aviso, pasado el plazo sale la línea una vez')
+  debe(m.dichas.length === 0, 'anfitrión', '(V123b) sin aviso, el móvil ya no dice «Han cambiado el viaje» por su cuenta')
   m.a.parar()
 }
 

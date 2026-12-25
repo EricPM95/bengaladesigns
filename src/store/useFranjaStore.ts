@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { franjaDe, type AvisoDeCuenta, type DatosDeFranja } from '../lib/avisos'
 import { sonar } from '../lib/sonidos'
 import { useRouteStore } from './useRouteStore'
+import { personaDelGrupo, puedeSonarDe, suena } from '../lib/politicaDeAvisos'
 
 /**
  * LA FRANJA DE AVISO NUEVO (Tanda 10N4 §4b, Design `Piezas/Avisos Franja`, la 11). La franja oscura que sale arriba un par de segundos y se va sola con CUALQUIER aviso nuevo que llegue
@@ -79,7 +80,13 @@ export const useFranjaStore = create<FranjaState>((set, get) => ({
     anunciadosEnTotal += nuevos.filter((i) => i.aviso).length
     if (nuevos.length === 0) return
     set({ franja: { n: ++contador, items: [...(actual?.items ?? []), ...nuevos], desde: actual?.desde ?? ahora } })
-    if (ahora - ultimoSonido > SEPARACION_SONIDO_MS) {
+    // (V123b) Solo suenan los que avisan de algo de verdad (ver lib/politicaDeAvisos.ts); los cambios juntados, una vez cada 30 minutos por persona.
+    const conSonido = nuevos.filter((i) => (i.aviso ? suena(i.aviso) : i.clave?.startsWith('quitado:') === true))
+    const libres = conSonido.filter((i) => {
+      const persona = i.aviso ? personaDelGrupo(i.aviso) : null
+      return persona === null || puedeSonarDe(persona, ahora)
+    })
+    if (libres.length > 0 && ahora - ultimoSonido > SEPARACION_SONIDO_MS) {
       ultimoSonido = ahora
       void sonar('aviso')
     }

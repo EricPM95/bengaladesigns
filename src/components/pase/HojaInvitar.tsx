@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { compartirEnlace } from '../../lib/compartirEnlace'
-import { enlaceDeInvitacion, invitacionDePersona, invitacionDelViaje, PLAZAS_SIN_PASE, textoDeCompartirViaje } from '../../lib/invitaciones'
+import { enlaceDeInvitacion, PLAZAS_SIN_PASE, textoDeCompartirViaje } from '../../lib/invitaciones'
+import { codigoYaListo, pedirCodigo } from '../../lib/codigosDeInvitacion'
+import { HuecoDeCodigo } from './HuecoDeCodigo'
 import { useDestinosCurados } from '../../lib/destinosCurados'
 import { useViajeCompartido } from '../../store/useViajeCompartido'
 import { usePersonasStore } from '../../store/usePersonasStore'
@@ -27,7 +29,10 @@ export function HojaInvitar({
   codigoInicial = null,
   personaId,
   desdePersonas = false,
+  buscandoPase = false,
 }: {
+  /** (V123b §2) Aún se está mirando si hay un pase con plazas: la hoja sale ya, con el hueco del código. */
+  buscandoPase?: boolean
   /** (V119a §1) La abre «Personas del viaje»: va por encima de ella y sin el enlace «Personas del viaje · N». */
   desdePersonas?: boolean
   /** (V115b) La invitación de UNA persona «por completar»: quien entre con ella ocupa su sitio. */
@@ -40,7 +45,9 @@ export function HojaInvitar({
   codigoInicial?: string | null
 }) {
   const conPase = pase != null && pase.tipo !== 'uno' && pase.estado === 'activo'
-  const [codigo, setCodigo] = useState<string | null>(codigoInicial ?? (conPase && !personaId ? (pase.invitacion?.codigo ?? null) : null))
+  const [pedido, setCodigo] = useState<string | null>(null)
+  // (V123b §2) Lo que ya se preparó al abrir «Personas del viaje» sale al instante.
+  const codigo = codigoInicial ?? pedido ?? (buscandoPase ? null : ((conPase && !personaId ? pase.invitacion?.codigo : null) ?? codigoYaListo(tripId ?? pase?.viaje?.id ?? null, personaId, conPase ? pase.id : null)))
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const gente = useViajeCompartido((s) => s.gente)
@@ -48,7 +55,7 @@ export function HojaInvitar({
   const abrirPersonas = usePersonasStore((s) => s.abrir)
 
   useEffect(() => {
-    if (codigo || codigoInicial) return undefined
+    if (codigo || buscandoPase) return undefined
     const viaje = tripId ?? pase?.viaje?.id ?? null
     if (!viaje) {
       setError('Primero guarda tu viaje para poder invitar.')
@@ -56,8 +63,7 @@ export function HojaInvitar({
     }
     let vivo = true
     // (Tanda 10N §4) El mismo código para el mismo viaje: se reutiliza la invitación vigente; solo se crea otra si la de antes se gastó o se anuló.
-    const opciones = conPase ? { passId: pase.id } : { usos: PLAZAS_SIN_PASE }
-    void (personaId ? invitacionDePersona(viaje, personaId, opciones) : invitacionDelViaje(viaje, opciones)).then((r) => {
+    void pedirCodigo(viaje, personaId, conPase ? pase.id : null).then((r) => {
       if (!vivo) return
       if (r.invitacion) setCodigo(r.invitacion.codigo)
       else setError(r.error ?? 'No se ha podido crear el enlace. Inténtalo de nuevo.')
@@ -66,7 +72,7 @@ export function HojaInvitar({
       vivo = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [buscandoPase])
 
   const enlace = codigo ? enlaceDeInvitacion(window.location.origin, codigo) : null
   const sub = conPase ? (modo === 'pase' ? `${pase.usos_usados} de ${pase.usos_max} usados` : `${pase.usos_usados} de ${pase.usos_max} plazas del pase usadas`) : `Invita hasta ${PLAZAS_SIN_PASE} personas con este código.`
@@ -101,7 +107,7 @@ export function HojaInvitar({
     >
       {modo === 'viaje' && (
         <span data-sub-invitar style={{ font: "400 13.5px/1.45 'Geist'", color: 'rgba(28,34,48,.65)' }}>
-          Tus acompañantes verán tu ruta y podrán proponerte cambios.
+          Tus acompañantes verán tu ruta y podrán cambiarla.
         </span>
       )}
       {conPase ? (
@@ -109,7 +115,7 @@ export function HojaInvitar({
       ) : (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 14, borderRadius: 18, background: '#F5EFE4' }}>
         <span data-codigo-invitacion style={{ font: "600 34px 'Geist Mono',monospace", letterSpacing: '.22em', minHeight: 44 }}>
-          {codigo ?? '········'}
+          {codigo ?? <HuecoDeCodigo />}
         </span>
         <span style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)', textAlign: 'center' }}>{sub}</span>
       </div>

@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabaseClient'
 import { refrescarViajeActivo } from '../../lib/viajeEnDirecto'
 import { unaSolaVez } from '../../lib/sondeo'
 import { useAvisosStore } from '../../store/useAvisosStore'
-import { avisosAnunciados, useFranjaStore } from '../../store/useFranjaStore'
+import { useFranjaStore } from '../../store/useFranjaStore'
 import { crearAnfitrionDeCambios } from '../../lib/anfitrionDeCambios'
 import { useDocumentosDeEntrada } from '../../store/useDocumentosDeEntrada'
 import { usePersonasStore } from '../../store/usePersonasStore'
@@ -23,8 +23,8 @@ const CADA_MS = 300_000 // (V36) 5 minutos (antes 45 s; en V26 antes 30 s); el c
 
 /**
  * EL ANFITRIÓN DEL VIAJE COMPARTIDO EN DIRECTO (Tanda 10N §4a y §10). Siempre montado; con las cuentas apagadas no hace nada.
- *   · Se engancha a Realtime de Supabase para el viaje abierto: cuando el dueño o quien puede editar lo cambia, la ruta se pone sola (sin recargar) y arriba sale una línea corta
- *     «Eric ha cambiado el viaje.»; el aviso de la campana ya lo deja la base de datos y aquí se pide de nuevo la lista.
+ *   · Se engancha a Realtime de Supabase para el viaje abierto: cuando el dueño o quien puede editar lo cambia, la ruta se pone sola (sin recargar) y el aviso
+ *     de la campana lo deja la base de datos (aquí se pide de nuevo la lista; los cambios se juntan, ver lib/politicaDeAvisos.ts).
  *   · Si te quitan del viaje con él abierto, deja de verse enseguida («Ya no formas parte del viaje a Roma.»); si te cambian el permiso, se actualiza la lista.
  *   · Sin Realtime (o con la app que vuelve de segundo plano) pide el viaje de ahora al volver y cada 30 s mientras está a la vista: el mismo resultado con unos segundos de retraso.
  *   · Pinta «Personas del viaje» cuando se abre desde la tarjeta de RUTA o desde la hoja de invitar.
@@ -62,7 +62,6 @@ function Encendido() {
       // (V26) Cada guardado llegaba a TODOS (también al propio móvil) y cada uno bajaba el viaje ENTERO para ver si había cambiado. Ahora se pregunta primero por el sello (~100 bytes): lo propio y lo que no cambió no baja nada.
       refrescar: () => refrescarViajeActivo({ sondeo: true }),
       cargarAvisos: () => useAvisosStore.getState().cargar(),
-      anunciados: avisosAnunciados,
       decir,
       alQuitado: () => dejarDeVerElViaje(tripId),
     })

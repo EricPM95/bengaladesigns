@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { guardarAvisoDeInvitacion, cuentasActivas } from '../../lib/cuentas'
 import { usePedirNombre } from '../../store/usePedirNombre'
 import { EVENTO_INVITACION, aceptarInvitacionPendiente, canjearInvitacion, invitacionAceptada, invitacionPendiente, olvidarInvitacionPendiente, olvidarViajeAAbrir, pedirAbrirViaje, verInvitacion, type VistaDeInvitacion } from '../../lib/invitaciones'
+import { guardarFranjaDeUnion } from '../../lib/franjaDeUnion'
 import { abrirViajeGuardado } from '../../lib/abrirViaje'
 import { EntrarCuenta } from './EntrarCuenta'
 import { InvitacionRecibida } from './InvitacionRecibida'
@@ -81,6 +82,8 @@ function PuertaEncendida() {
       setAceptada(false)
       return
     }
+    // (V123b §3) «Te has unido al viaje a…» sale SIEMPRE a quien se une, también por el enlace abierto ya con la cuenta.
+    if (!r.yaEstaba) guardarFranjaDeUnion({ destino: vista?.destino ?? null, invitador: vista?.invitador ?? null, yaEstaba: false })
     guardarAvisoDeInvitacion(r.plazaDada ? 'Ya tienes tu plaza del pase.' : r.yaEstaba ? 'Ya estabas en ese viaje.' : 'Has entrado en el viaje como invitado.')
     recargarSinApertura()
   }

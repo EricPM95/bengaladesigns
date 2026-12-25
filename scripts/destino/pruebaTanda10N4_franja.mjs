@@ -31,8 +31,8 @@ const t = (tipo, payload) => textos.textoDelAviso({ tipo, payload })
   debe(t('reserva_grupo', { quien: 'Eric', sitio: 'Coliseo', dia: 'jueves 26', hora: '08:00', incluido: true }) === 'ERIC ha reservado el Coliseo para ti · jueves 26 · 8:00', '4b2', '«ERIC ha reservado el Coliseo para ti · jueves 26 · 8:00» (con artículo, sin los dos puntos)')
   debe(t('reserva_grupo', { quien: 'Eric', sitio: 'Museos Capitolinos', dia: 'jueves 12', hora: '11:45' }) === 'ERIC ha reservado los Museos Capitolinos · jueves 12 · 11:45. ¿Reservas la tuya a la misma hora?', '4b2', 'plural con artículo: «los Museos Capitolinos»')
   debe(t('reserva_grupo', { caso: 'no_cuadra', sitio: 'Museos Capitolinos', dia_reserva: 'viernes 27', dia_ruta: 'jueves 26' }) === 'Tu entrada de los Museos Capitolinos es el viernes 27, y en la ruta está el jueves 26.', '4b2', '«Tu entrada de los Museos Capitolinos es el viernes 27…» (de + artículo)')
-  debe(t('permiso', { admin: 'Eric', permiso: 'recomendar', destino: 'Roma' }) === 'ERIC ha cambiado tu permiso: ahora puedes recomendar cambios en el viaje a Roma', '4b2', 'el permiso de recomendar, en una frase corta')
-  debe(t('permiso', { admin: 'Eric', permiso: 'editar', destino: 'Roma' }) === 'ERIC te ha dado permiso para editar el viaje a Roma', '4b2', '«ERIC te ha dado permiso para editar el viaje a Roma»')
+  debe(t('permiso', { admin: 'Eric', permiso: 'recomendar', destino: 'Roma' }) === 'ERIC te ha cambiado los permisos', '4b2', '(V123b) el permiso: «ERIC te ha cambiado los permisos»')
+  debe(t('permiso', { admin: 'Eric', permiso: 'editar', destino: 'Roma' }) === 'ERIC te ha cambiado los permisos', '4b2', '(V123b) y lo mismo al pasar a editar')
   debe(t('d10', { destino: 'Roma', dias: 1 }) === 'Mañana empieza tu viaje a Roma' && t('d10', { destino: 'Roma', dias: 10 }) === 'En 10 días empieza tu viaje a Roma', '4b2', '«Mañana empieza…» solo con dias = 1; si no, «Tu viaje a Roma empieza en 10 días»')
   debe(t('sorpresas', { dias: 1 }) === 'Te queda 1 día para reclamar tus sorpresas' && t('sorpresas', { dias: 3 }) === 'Te quedan 3 días para reclamar tus sorpresas', '4b2', 'sorpresas: singular y plural')
   debe(t('gasto_pendiente', { autor: 'Ana' }) === 'ANA quiere añadir al presupuesto', '4b2', '«ANA quiere añadir al presupuesto»')
@@ -50,7 +50,7 @@ const t = (tipo, payload) => textos.textoDelAviso({ tipo, payload })
   debe(f('quitado', { destino: 'Roma' }).icono === 'info', '4b', 'la información lleva la «i»')
   debe(f('sorteo', { anio: 2026 }).icono === 'estrella' && f('sorteo', { anio: 2026 }).titulo === 'Ya tienes tu billete', '4b', 'el sorteo lleva la estrella: «Ya tienes tu billete»')
   debe(f('reserva_grupo', { caso: 'no_cuadra', sitio: 'Coliseo', dia_reserva: 'viernes 27' }).icono === 'ticket', '4b', 'la entrada que avisa la app lleva el ticket')
-  debe(f('permiso', { admin: 'Eric', permiso: 'editar', destino: 'Roma' }).titulo === 'ERIC te ha dado permiso' && f('permiso', { admin: 'Eric', permiso: 'editar', destino: 'Roma' }).detalle === 'Para editar el viaje a Roma', '4b', 'el permiso: «Eric te ha dado permiso» / «Para editar el viaje a Roma»')
+  debe(f('permiso', { admin: 'Eric', permiso: 'editar', destino: 'Roma' }).titulo === 'ERIC te ha cambiado los permisos' && f('permiso', { admin: 'Eric', permiso: 'editar', destino: 'Roma' }).detalle === 'Ahora ya puedes editar el viaje', '4b', '(V123b) el permiso: título y lo que puede hacer ahora')
   // Todos los tipos tienen franja con título (ningún «Tienes un aviso»)
   const tipos = ['recomendacion', 'aceptada', 'rechazada', 'unido', 'd10', 'resumen', 'sorpresas', 'sorteo', 'amigo_viaje', 'reserva_grupo', 'gasto_pendiente', 'gasto_resuelto', 'pago_marcado', 'permiso', 'quitado', 'viaje_cambiado', 'sin_enviar']
   debe(tipos.every((x) => f(x, { autor: 'Ana', admin: 'Eric', n: 2, dias: 3, destino: 'Roma' }).titulo !== 'Tienes un aviso'), '4b', 'todos los tipos de aviso tienen su franja')
@@ -95,7 +95,7 @@ console.log('2. «Mañana empieza tu viaje» solo el día antes (servidor, con l
   // e) los demás avisos no se tocan
   s = crear({ viajes: [], avisos: [{ id: 'p1', tipo: 'permiso', payload: { trip_id: 'v1', admin: 'Eric', permiso: 'editar', destino: 'Roma' }, creado_en: AHORA.toISOString(), leido: false }] })
   r = await s.listar('u')
-  debe(r.avisos.length === 1 && r.avisos[0].texto === 'ERIC te ha dado permiso para editar el viaje a Roma' && r.avisos[0].franja?.titulo === 'ERIC te ha dado permiso', '2', 'los demás avisos salen igual, con su franja escrita en el servidor')
+  debe(r.avisos.length === 1 && r.avisos[0].texto === 'ERIC te ha cambiado los permisos' && r.avisos[0].franja?.titulo === 'ERIC te ha cambiado los permisos', '2', 'los demás avisos salen igual, con su franja escrita en el servidor')
 }
 
 console.log('3. «Sobre tu ruta» solo si es de este viaje')
@@ -153,7 +153,7 @@ try {
 
   // Ayudantes en la página
   await ev(`
-    window.__av = (id, tipo, payload, quien, extra = {}) => ({ id, tipo, texto: 'x', quien, creado_en: new Date().toISOString(), leido: false, payload, etiqueta: null, ...extra })
+    window.__av = (id, tipo, payload, quien, extra = {}) => ({ id, tipo, texto: 'x', quien, creado_en: new Date(Date.now() - (tipo === 'viaje_cambiado' ? 6 * 60000 : 0)).toISOString(), leido: false, payload, etiqueta: null, ...extra })
     window.__lista = []
     window.__llega = (...nuevos) => { window.__lista = [...nuevos, ...window.__lista]; window.__avisos.getState().poner(window.__lista) }
     window.__franjaAhora = () => { const e = document.querySelector('[data-franja-aviso]'); if (!e) return null; const r = e.getBoundingClientRect(); const mon = e.querySelector('[data-avatar]'); return { tipo: e.dataset.franjaAviso, n: Number(e.dataset.franjaN), titulo: e.querySelector('[data-franja-titulo]')?.textContent ?? '', detalle: e.querySelector('[data-franja-detalle]')?.textContent ?? '', icono: e.querySelector('[data-franja-icono]')?.dataset.franjaIcono ?? null, inicial: mon?.textContent ?? null, ver: Boolean(e.querySelector('[data-franja-ver]')), top: r.top, bottom: r.bottom, left: r.left, right: r.right, fondo: getComputedStyle(e.firstElementChild.nextElementSibling ?? e.firstElementChild).backgroundColor } }
@@ -181,7 +181,7 @@ try {
 
   // 4.1 Una de cada tipo
   const casos = [
-    { id: 'c1', tipo: 'permiso', payload: { trip_id: 'T', admin: 'Eric', permiso: 'editar', destino: 'Roma' }, quien: 'Eric', titulo: 'ERIC te ha dado permiso', detalle: 'Para editar el viaje a Roma', persona: 'E', cap: 'permiso' },
+    { id: 'c1', tipo: 'permiso', payload: { trip_id: 'T', admin: 'Eric', permiso: 'editar', destino: 'Roma' }, quien: 'Eric', titulo: 'ERIC te ha cambiado los permisos', detalle: 'Ahora ya puedes editar el viaje', persona: 'E', cap: 'permiso' },
     { id: 'c2', tipo: 'viaje_cambiado', payload: { trip_id: 'T', quien: 'Eric', anadidas: [{ nombre: 'Fontana di Trevi', fecha: '2026-11-14' }] }, quien: 'Eric', titulo: 'ERIC ha añadido un sitio', detalle: 'Fontana di Trevi · sábado 14', persona: 'E', cap: 'sitio' },
     { id: 'c3', tipo: 'gasto_pendiente', payload: { trip_id: 'T', autor: 'Ana', nombre: 'Cena en Trastevere', precio: { amount: 84, currency: 'EUR' } }, quien: 'Ana', titulo: 'ANA ha añadido un gasto', detalle: 'Cena en Trastevere · 84', persona: 'A', cap: 'gasto' },
     { id: 'c4', tipo: 'recomendacion', payload: { trip_id: 'T', rec_id: 'R', autor: 'Laura', n_cambios: 3, destino: 'Roma' }, quien: 'Laura', titulo: 'LAURA te ha mandado una propuesta', detalle: '3 cambios', persona: 'L', cap: 'propuesta' },
@@ -210,7 +210,7 @@ try {
     // el aviso (y su sonido): uno por franja
     await a.esp(150)
     debe((await ev('window.__sonidos()')) >= antesSonidos, '4b', `${c.tipo}: suena la campanita`)
-    sonidosEsperados++
+    if (['recomendacion', 'unido', 'permiso', 'quitado', 'viaje_cambiado'].includes(c.tipo) || c.payload?.incluido) sonidosEsperados++
     await cerrarFranja()
     await a.esp(2600) // (separa un sonido de otro: la regla es «uno por tanda»)
   }
@@ -255,7 +255,7 @@ try {
   await a.esp(2700)
   await ev(`window.__llega(window.__av('t1', 'unido', { trip_id: 'T', nombre: 'Marta' }, 'Marta'))`)
   const ft = await esperaFranja()
-  debe(ft !== null && ft.titulo === 'MARTA se ha unido al viaje', '4b', `una persona que se une: «${ft?.titulo}»`)
+  debe(ft !== null && ft.titulo === 'MARTA se ha unido a tu viaje', '4b', `una persona que se une: «${ft?.titulo}»`)
   await ev(`(() => { const e = document.querySelector('[data-franja-aviso]').getBoundingClientRect(); window.__xy = [e.left + e.width / 2, e.top + e.height / 2] })()`)
   const [tx, ty] = await ev('window.__xy')
   await a.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: tx, y: ty, button: 'left', clickCount: 1 })

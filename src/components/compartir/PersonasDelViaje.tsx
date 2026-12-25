@@ -15,6 +15,8 @@ import { BotonHoja, Hoja } from '../ui/Hoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
+import { prepararCodigos } from '../../lib/codigosDeInvitacion'
+import { cuentasActivas } from '../../lib/cuentas'
 import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
 import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, lineaDeEdad, TituloDeParte } from './PersonasSinJutrip'
 
@@ -72,6 +74,14 @@ function PersonasAbiertas() {
   useEffect(() => {
     if (idEnLaNube) void cargar(idEnLaNube)
   }, [idEnLaNube, cargar])
+  // (V123b §2) El código general y el de cada fila con [Invitar], pedidos ANTES de que se toquen (ver lib/codigosDeInvitacion.ts). También al abrir «Añadir a alguien».
+  const porInvitar = esAdmin ? gente.filter((p) => p.sinJutrip && !p.sinApp).map((p) => p.id) : []
+  const destino = route?.destination
+  useEffect(() => {
+    if (!idEnLaNube || !destino || !cuentasActivas()) return
+    void prepararCodigos(destino, idEnLaNube, [undefined, ...porInvitar])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idEnLaNube, destino, anadiendo, porInvitar.join('|')])
   if (!route || !tripId) return null
 
   const rango = route.answers.dateRange ? formatHeaderDateRangeShortEs(route.answers.dateRange.start, route.answers.dateRange.end).toUpperCase() : null
@@ -141,7 +151,7 @@ function PersonasAbiertas() {
           </p>
         )}
         {esAdmin ? (
-          <OpcionTarjeta discontinua icono={ICONOS_OPCION.mas} titulo="Añadir a alguien" linea="Con Jutrip o solo con su nombre" onClick={() => setAnadiendo(true)} atributos={{ 'data-invitar-a-alguien': '' }} />
+          <OpcionTarjeta discontinua icono={ICONOS_OPCION.mas} titulo="Añadir a alguien" linea="Añade a quien viene contigo" onClick={() => setAnadiendo(true)} atributos={{ 'data-invitar-a-alguien': '' }} />
         ) : (
           rol !== 'admin' && <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Salir del viaje" linea="Dejas de ver el viaje. Lo que ganaste se queda contigo" onClick={() => setSaliendo(true)} atributos={{ 'data-salir-del-viaje': '' }} />
         )}
@@ -163,7 +173,7 @@ function PersonasAbiertas() {
       {soloNombre && (
         <HojaDeNombre
           etiqueta="Añadir a alguien"
-          titulo="Solo su nombre"
+          titulo="Añadir sin la app"
           boton="Añadir"
           alCerrar={() => setSoloNombre(false)}
           alGuardar={(n) => {

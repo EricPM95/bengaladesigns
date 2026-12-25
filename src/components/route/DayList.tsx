@@ -286,7 +286,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
             travel={travel}
             nombre={nombre}
             ficha={ficha}
-            dragHandle={dragHandle}
+            // (V123b §5) Las rayitas para arrastrar días, solo con la lista de días: con un día abierto no salen.
+            dragHandle={route.days.some((d) => d.id === activeDayId) ? null : dragHandle}
             onToggle={toggle}
             onPonleNombre={() => setNameSheet({ dayId: day.id })}
             menu={

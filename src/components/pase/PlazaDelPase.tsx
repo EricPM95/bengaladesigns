@@ -1,3 +1,4 @@
+import { HuecoDeCodigo } from './HuecoDeCodigo'
 import { useEffect, useState } from 'react'
 import { darPlazaDelPase, plazasSinDar, type PersonaSinPlaza } from '../../lib/invitaciones'
 import { AZUL_PASE, ORO_PASE, SOMBRA_PASE } from './Candado'
@@ -12,7 +13,7 @@ export function CodigoDeLaPlaza({ codigo, sub, textoBoton, onCompartir, deshabil
     <div data-codigo-de-la-plaza style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '16px 14px', borderRadius: 18, background: AZUL_PASE, boxShadow: SOMBRA_PASE, color: '#FFFDF8' }}>
       <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: '#E9C77A' }}>Código de la plaza del pase</span>
       <span data-codigo-invitacion data-codigo-del-pase style={{ font: "600 26px 'Geist Mono',monospace", letterSpacing: '.3em', minHeight: 32, color: '#F3D88F' }}>
-        {codigo ?? '········'}
+        {codigo ?? <HuecoDeCodigo />}
       </span>
       {sub && <span style={{ font: "500 12px 'Geist'", color: 'rgba(255,253,248,.7)', textAlign: 'center' }}>{sub}</span>}
       {onCompartir && <button type="button" data-compartir-plaza data-boton-hoja="compartir-enlace" onClick={onCompartir} disabled={deshabilitado} style={{ height: 44, padding: '0 20px', borderRadius: 999, border: 'none', background: ORO_PASE, color: '#3A2A08', font: "700 13.5px 'Geist'", cursor: deshabilitado ? 'default' : 'pointer', opacity: deshabilitado ? 0.55 : 1 }}>

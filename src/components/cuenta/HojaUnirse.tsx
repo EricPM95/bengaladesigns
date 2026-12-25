@@ -10,6 +10,8 @@ import { EVENTO_FRANJA_UNION, leerFranjaDeUnion, olvidarFranjaDeUnion, textosDeL
 import { TiradorDeHoja } from '../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
 import { BOTON_ORO } from '../ui/botonesOro'
+import { useRouteStore } from '../../store/useRouteStore'
+import { sonar } from '../../lib/sonidos'
 
 /**
  * LA HOJA «ESCRIBE EL CÓDIGO» (Tanda 10N5, apartado 3, `Piezas/Unirse Codigo` 01 y 02, exactamente igual): una hoja desde abajo con «UNIRME A UN VIAJE» / «Escribe el código», la ✕, los ocho huecos
@@ -187,15 +189,32 @@ export function FranjaDeUnionHost(): ReactNode {
     window.addEventListener(EVENTO_FRANJA_UNION, mirar)
     return () => window.removeEventListener(EVENTO_FRANJA_UNION, mirar)
   }, [])
+  // (V123b §3) SIEMPRE se llega a ver: espera a que no haya nada encima (la cortina, las preguntas, «¿Cómo te llamas?», «¿Quién eres?», otra ventana) y solo entonces cuenta sus 6,5 s.
+  // Mira la pantalla cada 400 ms solo mientras hay una franja pendiente (sin peticiones).
+  const [despejado, setDespejado] = useState(false)
   useEffect(() => {
     if (!franja) return undefined
+    setDespejado(false)
+    const mirar = () => {
+      const libre = useRouteStore.getState().screen === 'route' && !document.querySelector('[role="dialog"][aria-modal="true"], [data-cortina], [data-preguntas-primera-vez]')
+      if (!libre) return
+      window.clearInterval(reloj)
+      setDespejado(true)
+    }
+    const reloj = window.setInterval(mirar, 400)
+    mirar()
+    return () => window.clearInterval(reloj)
+  }, [franja])
+  useEffect(() => {
+    if (!franja || !despejado) return undefined
+    void sonar('aviso')
     const t = window.setTimeout(() => {
       olvidarFranjaDeUnion()
       setFranja(null)
     }, 6500)
     return () => window.clearTimeout(t)
-  }, [franja])
-  if (!franja) return null
+  }, [franja, despejado])
+  if (!franja || !despejado) return null
   const t = textosDeLaFranja(franja)
   const cerrar = () => {
     olvidarFranjaDeUnion()

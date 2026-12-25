@@ -1,14 +1,8 @@
 import type { Route } from '../../lib/types'
-import { misPases } from '../../lib/pagoPase'
+import { paseConPlazas, paseYaSabido } from '../../lib/codigosDeInvitacion'
 import { pedirPermisoUnaVez } from '../../lib/permisoAvisos'
 import { usePagoStore } from '../../store/usePagoStore'
 import { usePedirNombre } from '../../store/usePedirNombre'
-
-/** El Pase Dúo o Grupo de este destino con plazas libres (el invitado entra con su plaza), o null. CADA CUÁNTO: al abrir la hoja de invitar. CUÁNTO BAJA: mis pases (< 2 KB). */
-async function paseConPlazas(destino: string) {
-  const pases = await misPases()
-  return pases.find((p) => p.estado === 'activo' && p.es_mio && p.tipo !== 'uno' && p.destino.toLowerCase() === destino.toLowerCase() && p.usos_usados < p.usos_max) ?? null
-}
 
 /**
  * (V119a §1) Abre SIEMPRE la hoja de siempre del enlace y el código (`HojaInvitar`); compartir o copiar se hace desde ella y nada la vuelve a abrir.
@@ -20,6 +14,14 @@ export async function abrirHojaInvitar(route: Route, tripId: string | null, { pe
   void pedirPermisoUnaVez()
   // Quien entró con el email y no tiene nombre: «¿Cómo te llamas?», una sola vez, antes de compartir.
   await usePedirNombre.getState().pedir()
+  // (V123b §2) La hoja se abre AL MOMENTO: si el pase aún no se sabe, sale con el hueco del código y se completa al llegar.
+  const abrir = (pase: Awaited<ReturnType<typeof paseConPlazas>>, buscandoPase: boolean) =>
+    usePagoStore.getState().abrir({ tipo: 'invitar', modo: pase ? 'pase' : 'viaje', destino: route.destination, tripId, pase, buscandoPase, ...(personaId ? { personaId } : {}), ...(desdePersonas ? { desdePersonas } : {}) })
+  const sabido = paseYaSabido(route.destination)
+  if (sabido !== undefined) return abrir(sabido, false)
+  abrir(null, true)
   const pase = await paseConPlazas(route.destination)
-  usePagoStore.getState().abrir({ tipo: 'invitar', modo: pase ? 'pase' : 'viaje', destino: route.destination, tripId, pase, ...(personaId ? { personaId } : {}), ...(desdePersonas ? { desdePersonas } : {}) })
+  const hoja = usePagoStore.getState().hoja
+  // (Si mientras tanto se cerró la hoja, no se vuelve a abrir.)
+  if (hoja?.tipo === 'invitar' && hoja.buscandoPase && hoja.personaId === personaId) abrir(pase, false)
 }

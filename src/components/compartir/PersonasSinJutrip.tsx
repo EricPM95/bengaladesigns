@@ -63,8 +63,8 @@ export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: {
 export function HojaAnadirAAlguien({ alCerrar, alInvitar, alSoloNombre }: { alCerrar: () => void; alInvitar: () => void; alSoloNombre: () => void }) {
   return (
     <HojaOpciones onCerrar={alCerrar} etiqueta="Personas del viaje" titulo="Añadir a alguien" datos="anadir-a-alguien" z={94}>
-      <OpcionTarjeta icono={ICONOS_OPCION.mas} titulo="Invitar al viaje" linea="Aunque aún no tenga Jutrip: con el enlace o el código se la descarga y entra en tu viaje" flecha onClick={alInvitar} atributos={{ 'data-anadir-invitar': '' }} />
-      <OpcionTarjeta icono="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" titulo="Añadir solo su nombre" linea="Para quien no va a usar Jutrip, como niños o personas mayores. Tú llevas sus billetes y entradas" flecha onClick={alSoloNombre} atributos={{ 'data-anadir-solo-nombre': '' }} />
+      <OpcionTarjeta icono={ICONOS_OPCION.mas} titulo="Invitar a JUTRIP" linea="Tendrá el viaje en su móvil." flecha onClick={alInvitar} atributos={{ 'data-anadir-invitar': '' }} />
+      <OpcionTarjeta icono="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" titulo="Añadir sin la app" linea="Para quien no usará JUTRIP, como niños o abuelos. Sus billetes y cuentas los lleváis vosotros." flecha onClick={alSoloNombre} atributos={{ 'data-anadir-solo-nombre': '' }} />
     </HojaOpciones>
   )
 }
