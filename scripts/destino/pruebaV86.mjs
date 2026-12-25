@@ -128,9 +128,13 @@ console.log('4. Excursiones')
 console.log('5. El día de vuelta')
 {
   const hy = codigo('src/components/route/hoy/v2/HoyDuranteV2.tsx')
-  debe(/const esDespuesDelViaje = esVuelta && \(viajeCerradoAMano \|\| \(pasaronLasDosHoras && \(vueloMin == null \|\| vueloYaSalio\)\)\)/.test(hy), 'vuelo', 'HOY no pasa a «después» por las 2 h mientras el vuelo no ha salido')
-  debe(/abrirElResumenUnaVez\(route\.id\)/.test(hy), 'vuelo', 'el Resumen del viaje sale a las 2 h, una vez')
-  debe(m.hoyYaEsDespues({ cerrado: false, ahoraMin: 13 * 60, enElSitioMin: 10 * 60, vueloMin: 15 * 60 }) === true && m.hoyYaEsDespues({ cerrado: false, ahoraMin: 11 * 60, enElSitioMin: 10 * 60, vueloMin: 15 * 60 }) === false, 'vuelo', 'las 2 h siguen siendo 2 h (la pantalla decide además por la hora del vuelo)')
+  // (V117b §2 y V121a §4) Una sola regla del final (`shared/viaje/finDelViaje.js`): a la hora de llegada de la vuelta o, sin ella, a la salida + 2 h; el resumen, 60 min después.
+  debe(/const esDespuesDelViaje = esVuelta && viajeCerradoAMano\n/.test(hy) && /if \(vueloYaSalio \|\| esDespuesDelViaje\)/.test(hy) && /if \(yaPaso\(llegada,[^\n]*return \{ phase: 'after'/.test(codigo('src/lib/todayMode.ts')), 'vuelo', 'HOY no pasa a «después» con el final del viaje (o a mano), o el vuelo ya salido deja de decir «Buen viaje»')
+  debe(/if \(!resumenYaSalio\(id\) && tocaElResumen\(rutaParaLogros, simulado\)\) abrirElResumenUnaVez\(id\)/.test(codigo('src/components/logros/momentos/MomentosHost.tsx')), 'vuelo', 'el Resumen del viaje no sale solo, una vez')
+  const F = await import('../../shared/viaje/finDelViaje.js')
+  const r = { answers: { dateRange: { start: '2026-10-13', end: '2026-10-14' } }, days: [{ dayNumber: 1 }, { dayNumber: 2 }], departureFlightTime: '15:00' }
+  const igual = (x, f, min) => x?.fecha === f && x?.min === min
+  debe(igual(F.momentoDelFin(r), '2026-10-14', 17 * 60) && igual(F.momentoDelResumen(r), '2026-10-14', 18 * 60) && igual(F.momentoDelFin({ ...r, departureOtraHora: '16:30' }), '2026-10-14', 16 * 60 + 30), 'vuelo', 'el final no es la llegada (o la salida + 2 h) y el resumen, 60 min después')
 }
 
 console.log('6. Los recuerdos de un viaje')

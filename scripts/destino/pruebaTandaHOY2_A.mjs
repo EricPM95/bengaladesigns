@@ -132,7 +132,7 @@ const sec = async (fn) => {
 await sec(async () => {
   const hoy = leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')
   const parada = leer('src/components/route/hoy/v2/ParadaHoy.tsx')
-  debe(/conPase=\{pagoActivo\(\)\}/.test(hoy), 'prueba', 'HoyDuranteV2: «Cerca de ti» con `conPase={pagoActivo()}` (el día de prueba, sin candados)')
+  debe(/const conPaseOPrueba = usePagoActivoEnHoy\(\)/.test(hoy) && /conPase=\{conPaseOPrueba\}/.test(hoy), 'prueba', 'HoyDuranteV2: (V114a) «Cerca de ti» con `usePagoActivoEnHoy()` (el día de prueba, sin candados)')
   debe(!/MapaDeLlegada|data-hoy-mapa-llegada/.test(parada) && /FotoDeLaParada/.test(parada), 'por_llegar', 'ParadaHoy: fuera `MapaDeLlegada`; la foto del lugar `FotoDeLaParada`')
   debe(!/HojaSobreEsteLugar/.test(hoy) && /FichaCompletaDeHoy/.test(hoy), 'ficha', 'HoyDuranteV2: tocar la tarjeta abre `FichaCompletaDeHoy`, no «Sobre este lugar»')
   // V2 (antes → ahora → Design «Hoy Entero»): ANTES … ¿Qué hago ahora? › Cerca de ti › Tu día › Si te sobra tiempo; AHORA … reto del día › ¿Qué hago ahora? › Tu día › Cerca de ti › Tus fotos › Volver al alojamiento › Lugares pendientes (V77: sin «Si te sobra tiempo»).
@@ -405,7 +405,7 @@ await sec(async () => {
   const esperados = ['Tu día, sin pensar en nada', 'Cambiar plan', 'Que el tiempo no te pare', 'Cerca de ti', 'Guarda tus recuerdos', 'Gana recompensas en cada sitio', 'Rellena tu pasaporte', 'Cada sitio te cuenta su historia', 'Tus entradas, siempre a mano', 'Llega a tiempo sin mirar el móvil']
   debe(JSON.stringify(puntos) === JSON.stringify(esperados), 'sin_pase', `la lista nueva de lo que trae HOY (${puntos.join(' | ')})`)
   const textoSin = (await txt(g, '[data-hoy-sin-pase]')) ?? ''
-  debe(/«Ya estás aquí»/.test(textoSin) && /sin mover nada sin tu permiso/i.test(textoSin) && /Ver el Pase Roma/.test(textoSin) && !/Tu siguiente parada, en grande/.test(textoSin), 'sin_pase', 'los textos nuevos y la invitación al pase')
+  debe(/Tu día, sin pensar en nada/.test(textoSin) && /sin mover nada sin tu permiso/i.test(textoSin) && /Ver el Pase Roma/.test(textoSin) && !/Tu siguiente parada, en grande/.test(textoSin), 'sin_pase', 'los textos nuevos y la invitación al pase')
   await a_(g, "document.querySelector('[data-hoy-sin-pase]')?.scrollIntoView(); true")
   await g.captura(png('13_sin_pase_lista'))
 

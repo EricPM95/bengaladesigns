@@ -87,7 +87,7 @@ const lee = (app, js) => app.evaluar(js)
       return {
         texto: t.split(String.fromCharCode(10)).join(' | '),
         cabecera: Boolean(d.querySelector('[data-cabecera-sin-logros]')),
-        hola: /Hola,\\s*Eric/.test(t),
+        hola: /Hola,\\s*ERIC/ /* (V120b) */.test(t),
         pasaporte: Boolean(d.querySelector('[data-abrir-pasaporte]')),
         pasaporteInerte: Boolean(d.querySelector('[data-abrir-pasaporte]')?.disabled),
         viajes: d.querySelectorAll('[data-tarjeta-de-viaje]').length,

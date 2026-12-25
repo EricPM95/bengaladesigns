@@ -149,9 +149,9 @@ async function parteDestino(lanza, aMano) {
     debe(/^(LUN|MAR|MIÉ|JUE|VIE|SÁB|DOM) \d{1,2} (ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC) TU ENTRADA/.test(f.texto) && /9:00/.test(f.texto), `${e}·parte-de-arriba`, f.texto.slice(0, 60))
     debe(!/Tu entrada, lista/i.test(f.texto) && !f.claro, `${e}·sin-bloque-claro-viejo`, f.texto)
     debe(!f.papelera, `${e}·sin-papelera`, 'borrar solo en RESERVAS')
-    debe(Boolean(f.datos) && /PRECIO 25/.test(f.datos) && /ACCESO/.test(f.datos) && (con > 1 ? /PERSONAS 2/.test(f.datos) && /Eric y Alicia/.test(f.datos) : true), `${e}·datos`, f.datos)
+    debe(Boolean(f.datos) && /*V113p lista fina; V120b nombres en mayuscula*/ /Precio 25/i.test(f.datos) && /Acceso/i.test(f.datos) && (con > 1 ? /Personas 2/i.test(f.datos) && /Eric y Alicia/i.test(f.datos) : true), `${e}·datos`, f.datos)
     if (docs !== 'ninguno') {
-      debe(/LOCALIZADOR TMF4K7QX/.test(f.datos ?? '') && f.lapices === 2, `${e}·lapiz-de-datos`, `lápices ${f.lapices}; ${f.datos}`)
+      debe(/*V115a Nº de reserva; V113q un solo lapiz*/ /Nº de reserva TMF4K7QX/.test(f.datos ?? '') && f.lapices === 1, `${e}·lapiz-de-datos`, `lápices ${f.lapices}; ${f.datos}`)
       debe(f.bloque && f.orden === true && /linear-gradient/.test(f.fondoSlide ?? '') && /Enséñala en la puerta/.test(f.texto) && /Ampliar/.test(f.texto) && !f.boton, `${e}·bloque-azul-noche`, `bloque ${f.bloque}; datos antes: ${f.orden}; fondo ${String(f.fondoSlide).slice(0, 40)}`)
       if (con > 1) debe(f.slides === 2 && /TU ENTRADA · 1 DE 2/.test(f.texto) && /ALICIA · 2 DE 2/.test(f.texto), `${e}·dos-codigos`, `${f.slides} códigos`)
       else debe(f.slides === 1 && /TU ENTRADA Enséñala/.test(f.texto.replace(/^.*?ACCESO[^T]*/, '')), `${e}·un-codigo`, `${f.slides} código`)

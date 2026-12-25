@@ -4,6 +4,7 @@
 // 2. La base de datos (PGlite con las migraciones reales, la 0049 incluida): lo suyo es suyo, quién lo tiene, los dos avisos, el administrador cambia el de otros, las entradas del grupo.
 // 3. Código: lo que tiene que haber en las pantallas (textos de Design, nombres con nombreVisible).
 // 4. La pantalla de verdad (hace falta Vite; con SIN_APP=1 se salta): capturas docs/dias/capturas_jutrip/10n5_cadauno_*.jpg y, al lado, la pieza de Design.
+// (V120b, Eric 24-dic) Los nombres de las personas se enseñan SIEMPRE EN MAYÚSCULAS (shared/nombres/nombreVisible.js): los textos esperados van así.
 import fs from 'node:fs'
 import path from 'node:path'
 import { crearBaseDePrueba } from './_baseDeDatosPrueba.mjs'
@@ -75,22 +76,22 @@ const TODOS = PER.map((p) => p.id)
 
 console.log('1b. Los nombres de las personas (regla global)')
 {
-  debe(nombreVisible('VIAJES') === 'Viajes' && nombreVisible('josé luis') === 'José Luis' && nombreVisible('  ana   MARÍA ') === 'Ana María' && nombreVisible(null) === '' && nombreVisible('ANA-LUISA') === 'Ana-Luisa', 'nombres', 'nombreVisible: «VIAJES» → «Viajes», «josé luis» → «José Luis», sin nombre → vacío')
-  debe(nombreDe({ nombre: 'VIAJES' }) === 'Viajes' && nombreDe(null) === '' && nombreDeLaPersona({ nombre: 'ERIC' }) === 'Eric', 'nombres', 'nombreDe y nombreDeLaPersona (campana, franja, personas del viaje, gastos, RESERVAS) enseñan «Viajes»')
-  debe(nombreParaMostrar('VIAJES') === 'Viajes' && nombreParaMostrar('') === 'Viajero', 'nombres', 'el perfil: «Hola, Viajes»; sin nombre, «Viajero»')
+  debe(nombreVisible('VIAJES') === 'VIAJES' && nombreVisible('josé luis') === 'JOSÉ LUIS' && nombreVisible('  ana   MARÍA ') === 'ANA MARÍA' && nombreVisible(null) === '' && nombreVisible('ANA-LUISA') === 'ANA-LUISA', 'nombres', 'nombreVisible: (V120b) siempre en mayúsculas: «Viajes» → «VIAJES», «josé luis» → «JOSÉ LUIS», sin nombre → vacío')
+  debe(nombreDe({ nombre: 'viajes' }) === 'VIAJES' && nombreDe(null) === '' && nombreDeLaPersona({ nombre: 'eric' }) === 'ERIC', 'nombres', 'nombreDe y nombreDeLaPersona (campana, franja, personas del viaje, gastos, RESERVAS) enseñan «VIAJES»')
+  debe(nombreParaMostrar('viajes') === 'VIAJES' && nombreParaMostrar('') === 'Viajero', 'nombres', 'el perfil: «Hola, VIAJES»; sin nombre, «Viajero»')
   const textos = await import('../../shared/avisos/textos.js')
-  debe(textos.textoDelAviso({ tipo: 'unido', payload: { nombre: 'ANA' } }) === 'Ana se ha unido a tu viaje', 'nombres', 'los avisos del servidor también: «ANA se ha unido» → «Ana se ha unido»')
-  debe(textos.textoDelAviso({ tipo: 'gasto_pendiente', payload: { autor: 'LUIS' } }) === 'Luis quiere añadir al presupuesto', 'nombres', 'y los de gastos')
-  debe(textos.quienDelAviso({ tipo: 'unido', payload: { nombre: 'ANA' } }) === 'Ana', 'nombres', 'y la franja («Eric, Ana y Laura»)')
+  debe(textos.textoDelAviso({ tipo: 'unido', payload: { nombre: 'ana' } }) === 'ANA se ha unido a tu viaje', 'nombres', 'los avisos del servidor también: «Ana se ha unido» → «ANA se ha unido»')
+  debe(textos.textoDelAviso({ tipo: 'gasto_pendiente', payload: { autor: 'LUIS' } }) === 'LUIS quiere añadir al presupuesto', 'nombres', 'y los de gastos')
+  debe(textos.quienDelAviso({ tipo: 'unido', payload: { nombre: 'ANA' } }) === 'ANA', 'nombres', 'y la franja («Eric, Ana y Laura»)')
   // Los avisos nuevos de 6c
-  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_propio', quien: 'ANA' } }) === 'Ana ha puesto su propio vuelo.', '6c-3', 'aviso al administrador: «Ana ha puesto su propio vuelo.»')
-  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'alojamiento_propio', quien: 'Ana' } }) === 'Ana ha puesto su propio alojamiento.', '6c-3', '…y el del alojamiento')
-  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_cambiado', quien: 'Eric', para: 'todos', suyo_cambiado: true } }) === 'Eric ha puesto el vuelo para todos. Se ha cambiado el tuyo.', '6c-2', 'aviso a cada persona: «Eric ha puesto el vuelo para todos. Se ha cambiado el tuyo.»')
-  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'alojamiento_cambiado', quien: 'Eric', para: 'ti', suyo_cambiado: true } }) === 'Eric ha puesto el alojamiento para ti. Se ha cambiado el tuyo.', '6c-2', '…y el del alojamiento, para ti')
+  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_propio', quien: 'ANA' } }) === 'ANA ha puesto su propio vuelo.', '6c-3', 'aviso al administrador: «ANA ha puesto su propio vuelo.»')
+  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'alojamiento_propio', quien: 'Ana' } }) === 'ANA ha puesto su propio alojamiento.', '6c-3', '…y el del alojamiento')
+  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_cambiado', quien: 'Eric', para: 'todos', suyo_cambiado: true } }) === 'ERIC ha puesto el vuelo para todos. Se ha cambiado el tuyo.', '6c-2', 'aviso a cada persona: «ERIC ha puesto el vuelo para todos. Se ha cambiado el tuyo.»')
+  debe(textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'alojamiento_cambiado', quien: 'Eric', para: 'ti', suyo_cambiado: true } }) === 'ERIC ha puesto el alojamiento para ti. Se ha cambiado el tuyo.', '6c-2', '…y el del alojamiento, para ti')
   const f = textos.franjaDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_propio', quien: 'Ana', detalle: 'Llegada a Roma · martes 10' } })
-  debe(f.titulo === 'Ana ha puesto su propio vuelo.' && f.detalle === 'Llegada a Roma · martes 10' && f.icono === 'persona', '6c-3', 'la franja del administrador, como Design 05: «Ana ha puesto su propio vuelo.» / «Llegada a Roma · martes 10»')
+  debe(f.titulo === 'ANA ha puesto su propio vuelo.' && f.detalle === 'Llegada a Roma · martes 10' && f.icono === 'persona', '6c-3', 'la franja del administrador, como Design 05: «ANA ha puesto su propio vuelo.» / «Llegada a Roma · martes 10»')
   const g = textos.franjaDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_cambiado', quien: 'Eric', para: 'todos', suyo_cambiado: true } })
-  debe(g.titulo === 'Eric ha puesto el vuelo para todos.' && g.detalle === 'Se ha cambiado el tuyo.', '6c-2', 'la franja de Ana, como Design 04: «Eric ha puesto el vuelo para todos.» / «Se ha cambiado el tuyo.»')
+  debe(g.titulo === 'ERIC ha puesto el vuelo para todos.' && g.detalle === 'Se ha cambiado el tuyo.', '6c-2', 'la franja de Ana, como Design 04: «ERIC ha puesto el vuelo para todos.» / «Se ha cambiado el tuyo.»')
 }
 
 /* ═══════════════ 2. La base de datos ═══════════════ */
@@ -119,7 +120,7 @@ console.log('2. La base de datos (PGlite, migraciones reales hasta la 0049)')
   const deEric = await avisosDe(eric)
   debe(deEric.length === 2 && deEric.some((a) => a.payload.caso === 'vuelo_propio') && deEric.some((a) => a.payload.caso === 'alojamiento_propio'), '6c-3', 'al administrador le llegan los dos avisos (vuelo propio y alojamiento propio)')
   const av = deEric.find((a) => a.payload.caso === 'vuelo_propio')
-  debe(textos.textoDelAviso({ tipo: av.tipo, payload: av.payload }) === 'Ana ha puesto su propio vuelo.' && av.payload.detalle === 'Llegada a Roma · martes 10', '6c-3', `«Ana ha puesto su propio vuelo.» con «${av.payload.detalle}» (el nombre guardado era «ana»)`)
+  debe(textos.textoDelAviso({ tipo: av.tipo, payload: av.payload }) === 'ANA ha puesto su propio vuelo.' && av.payload.detalle === 'Llegada a Roma · martes 10', '6c-3', `«ANA ha puesto su propio vuelo.» con «${av.payload.detalle}» (el nombre guardado era «ana»)`)
   await lo(ana, { ida: { hora: '13:40', punto: 'Ciampino' }, vuelta: { hora: '20:30' } }, { name: 'Trastevere' })
   debe((await avisosDe(eric)).length === 2, '6c-3', 'guardar lo mismo otra vez no repite el aviso')
   await lo(ana, { ida: { hora: '14:10', punto: 'Ciampino' }, vuelta: { hora: '20:30' } }, { name: 'Trastevere' })
@@ -151,7 +152,7 @@ console.log('2. La base de datos (PGlite, migraciones reales hasta la 0049)')
   const aAna = (await avisosDe(ana)).filter((a) => a.payload.caso === 'vuelo_cambiado')
   const aLuis = (await avisosDe(luis)).filter((a) => a.payload.caso === 'vuelo_cambiado')
   debe(aAna.length === 1 && aLuis.length === 1, '6c-2', 'el administrador pone el vuelo para todos: cada persona recibe su aviso')
-  debe(textos.textoDelAviso({ tipo: aAna[0].tipo, payload: aAna[0].payload }) === 'Eric ha puesto el vuelo para todos. Se ha cambiado el tuyo.', '6c-2', `«${textos.textoDelAviso({ tipo: aAna[0].tipo, payload: aAna[0].payload })}» (el nombre guardado era «ERIC GIL»)`)
+  debe(textos.textoDelAviso({ tipo: aAna[0].tipo, payload: aAna[0].payload }) === 'ERIC ha puesto el vuelo para todos. Se ha cambiado el tuyo.', '6c-2', `«${textos.textoDelAviso({ tipo: aAna[0].tipo, payload: aAna[0].payload })}» (el nombre guardado era «ERIC GIL»)`)
   const lAna = await como(ana, () => q('select vuelo, alojamiento from public.lo_suyo_del_viaje where trip_id = $1', [viaje]))
   debe(lAna[0].vuelo === null && lAna[0].alojamiento !== null, '6c-2', 'su vuelo se cambia por el del administrador (lo suyo se borra) y su alojamiento, que no tocó, sigue')
   // Guardar otra cosa del viaje no repite
@@ -169,7 +170,7 @@ console.log('2. La base de datos (PGlite, migraciones reales hasta la 0049)')
   // Alojamiento del administrador
   await como(eric, () => q("update public.trips set bookings = $2::jsonb where id = $1", [viaje, JSON.stringify({ accommodationSelections: { d1: { name: 'Hotel Artemide' } } })]))
   const alAna = (await avisosDe(ana)).filter((a) => a.payload.caso === 'alojamiento_cambiado')
-  debe(alAna.length === 1 && textos.textoDelAviso({ tipo: alAna[0].tipo, payload: alAna[0].payload }) === 'Eric ha puesto el alojamiento para todos. Se ha cambiado el tuyo.', '6c-2', 'el alojamiento del administrador para todos: «Eric ha puesto el alojamiento para todos. Se ha cambiado el tuyo.»')
+  debe(alAna.length === 1 && textos.textoDelAviso({ tipo: alAna[0].tipo, payload: alAna[0].payload }) === 'ERIC ha puesto el alojamiento para todos. Se ha cambiado el tuyo.', '6c-2', 'el alojamiento del administrador para todos: «ERIC ha puesto el alojamiento para todos. Se ha cambiado el tuyo.»')
   const lAna2 = await como(ana, () => q('select alojamiento from public.lo_suyo_del_viaje where trip_id = $1', [viaje]))
   debe(lAna2[0].alojamiento === null, '6c-2', 'y el alojamiento propio de Ana se cambia por el del administrador')
   // Las entradas de los invitados para varios
@@ -191,12 +192,14 @@ console.log('2. La base de datos (PGlite, migraciones reales hasta la 0049)')
 /* ═══════════════ 3. Lo que hay en el código ═══════════════ */
 console.log('3. Lo que hay en el código')
 {
-  const ui = sinComentarios(leer('src/components/route/reservas/LoDeCadaUno.tsx'))
-  // (10N8, 7b) El texto sale de textoLoHaPuesto (src/lib/loSuyo.ts): «Lo ha puesto Eric» + «para Eric y para ti», siempre desde quien mira, en una sola pastilla.
-  debe(/textoLoHaPuesto/.test(ui) && /Lo ha puesto /.test(sinComentarios(leer('src/lib/loSuyo.ts'))) && !/>\s*\{nombre\} · para/.test(ui), '6c-design', 'siempre «Lo ha puesto Eric · …», también en la 01')
-  debe(/Poner el mío/.test(ui) && /Tuyo/.test(ui) && /Cambiar/.test(ui) && /En este vuelo/.test(ui) && /tiene su propio/.test(ui) && !/Pon el tuyo/.test(ui), '6c-design', '(10N10, Vuelo Reservas 06-07) los textos nuevos: «Poner el mío», «Tuyo», «Cambiar», «En este vuelo», «tiene su propio vuelo»; ya no «Pon el tuyo»')
+  // (V120b) La pantalla vieja del invitado (LoDeCadaUno: «Lo ha puesto…», «Poner el mío») se borró: todos ven la MISMA RESERVAS y lo de cada persona va en «TU BILLETE» y en una fila por persona.
   const panel = sinComentarios(leer('src/components/route/ReservasPanel.tsx'))
-  debe(/LoDeCadaUnoParaElInvitado/.test(panel) && /QuienVaEnLoDelAdmin/.test(panel), '6c-1', 'RESERVAS enseña lo de cada uno al invitado y a quién cubre al administrador')
+  const vuelo = sinComentarios(leer('src/components/route/reservas/HojaDelVuelo.tsx'))
+  const llegada = sinComentarios(leer('src/components/route/reservas/LlegadaYVuelta.tsx'))
+  debe(!fs.existsSync('src/components/route/reservas/LoDeCadaUno.tsx') && !/LoDeCadaUno|QuienVaEnLoDelAdmin/.test(panel), '6c-1', 'la misma RESERVAS para todos: sin la pantalla vieja del invitado (V120b)')
+  debe(!/Lo ha puesto|Poner el mío|Pon el tuyo|En este vuelo|textoLoHaPuesto/.test(panel + vuelo + llegada), '6c-design', '(V119b y V120b) ya no salen «Lo ha puesto…», «Poner el mío», «Pon el tuyo» ni «En este vuelo»')
+  debe(/<BloqueTuBillete\b/.test(vuelo) && /<LosDeCadaUno\b/.test(llegada), '6c-design', '(V120b) lo de cada uno: «TU BILLETE» en la hoja del vuelo y una fila por persona en el billete')
+  debe(/const soloMio = soloRecomienda/.test(panel) && /SoloParaMirarLaReserva\.Provider value=\{soloMio\}/.test(panel), '6c-1', '(V120b) quien solo recomienda mira lo común sin lápiz ni papelera')
   const cuentas = sinComentarios(leer('src/hooks/useCuentasDelGrupo.ts'))
   debe(/'llegada' \|\| l\.abrir\.tipo === 'vuelta'/.test(cuentas) && /entradasDeInvitados/.test(cuentas), '6c-5', 'las cuentas incluyen los vuelos y las entradas de los invitados')
   const srv = sinComentarios(leer('src/lib/cuentasGrupo.ts'))

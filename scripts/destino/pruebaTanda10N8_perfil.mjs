@@ -63,10 +63,11 @@ console.log('2. El sonido de los avisos')
 console.log('2b. La pastilla del pase')
 {
   const p = leer('src/components/pase/PastillaPase.tsx')
-  debe(/background: '#1C2230'/.test(p) && /#D2B67A/.test(p), 'pastilla', 'sin pase: azul oscuro con candado dorado')
+  // (V111e, «Mármol y oro») el azul oscuro es el azul noche de la app (variable), y en la tarjeta del destino de RUTA la pastilla mide 40 px (`grande`).
+  debe(/background: 'var\(--azul-noche-degradado\)'/.test(p) && /#D2B67A/.test(p) && /'candado'/.test(p), 'pastilla', 'sin pase: azul oscuro con candado dorado')
   // (V35A) Desde la V18 (Design P1) con el pase es VERDE pastel con ✓.
   debe(/#E4F5E3/.test(p) && /#2F6B43/.test(p) && /'hecho'/.test(p), 'pastilla', 'con pase: verde pastel con ✓')
-  debe(/data-pastilla-pase="cargando"[^>]*h-\[30px\] w-\[118px\][^>]*rounded-full/.test(p) && /rgba\(28,34,48,\.08\)/.test(p), 'pastilla', 'mientras no se sabe: hueco gris claro del mismo alto, sin texto')
+  debe(/data-pastilla-pase="cargando"[^>]*w-\[118px\] rounded-full \$\{grande \? 'h-10' : 'h-\[30px\]'\}/.test(p) && /grande \? 'h-10 [^']*' : 'h-\[30px\] /.test(p) && /rgba\(28,34,48,\.08\)/.test(p), 'pastilla', 'mientras no se sabe: hueco gris claro del mismo alto, sin texto')
 }
 
 console.log(`${comprobaciones} comprobaciones, ${fallos.length} fallos`)

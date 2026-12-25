@@ -28,7 +28,7 @@ function parteCodigo() {
   debe(/Ver el día entero/.test(ant) && /Este día lo tienes gratis/.test(ant) && /candado=\{!esDePrueba\}/.test(ant), 'adelanto', '«+ N paradas más · Ver el día entero» y «Este día lo tienes gratis» sin candados')
   const rec = leer('src/lib/recompensasDeAyer.ts')
   debe(/Consulta a Supabase \(V36/.test(rec) && /CADA|UNA vez por viaje/i.test(rec), 'comentario-v36', 'la consulta nueva dice cada cuánto y cuánto baja')
-  const h6 = sinComentarios(leer('src/components/route/hoy/v2/HojaDeAyer.tsx'))
+  const h6 = sinComentarios(leer('src/components/route/hoy/v2/HojaDeAyer.tsx') + leer('src/components/route/hoy/v2/SitioDeLaTira.tsx'))
   for (const x of ['Ayer te dejaste', 'Lo que te dejaste ayer', 'SIN MARCAR', 'TE FALTA LA FOTO', 'Te falta la foto', 'Subir mi foto', 'Ahora no']) debe(h6.includes(x), 'h6-texto', x)
   const v8 = sinComentarios(leer('src/components/logros/visto/Hojas.tsx'))
   for (const x of ['TU DÍA DE PRUEBA', 'YA TIENES EL', 'Lo de estos días también cuenta', 'Lo de ayer también cuenta', 'Subir mis fotos']) debe(v8.includes(x), 'v8-texto', x)

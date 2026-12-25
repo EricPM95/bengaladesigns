@@ -139,7 +139,9 @@ debe(/initialTab="tickets"/.test(codigoFicha) && /StopDetailSheet/.test(codigoFi
 }
 const codigoAloj = fs.readFileSync('src/components/route/reservas/AlojamientoReservas.tsx', 'utf8')
 debe(/tipo="lista"/.test(codigoAloj) && /Guardar/.test(codigoAloj) && /TimeListWheel/.test(codigoAloj), '2 zona', 'la hoja de la zona no es una rueda con [Guardar]')
-debe(/!pago && <TarjetaOscuraDelPase/.test(codigoAloj) /* (V106a) la línea del pase va en la tarjeta oscura */ && /¿En qué zona te alojas\?/.test(codigoAloj) && /Buscar alojamiento/.test(codigoAloj) && /Añadir mi alojamiento/.test(codigoAloj), '2 zona', 'el bloque abierto no lleva la zona (de pago), [Añadir mi alojamiento] y [Buscar alojamiento]')
+// (V109b) La tarjeta del pase del alojamiento vive SOLO dentro de la hoja «Tu alojamiento» (la zona, de pago): el bloque de RESERVAS no la pinta.
+const codigoHoja = fs.readFileSync('src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'utf8')
+debe(!/TarjetaOscuraDelPase/.test(codigoAloj) && /sinPase && <TarjetaOscuraDelPase[^>]*TEXTO_TARJETA_PASE_ALOJAMIENTO/.test(codigoHoja) && /¿En qué zona te alojas\?/.test(codigoAloj) && /Buscar alojamiento/.test(codigoAloj) && /Añadir mi alojamiento/.test(codigoAloj), '2 zona', 'la tarjeta del pase no vive solo en la hoja, o el bloque perdió la zona, [Añadir mi alojamiento] o [Buscar alojamiento]')
 
 // ── 3. Excursiones ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 for (const dias of [4, 5]) {

@@ -252,7 +252,7 @@ const cerrarPago = async (a) => {
 // Una sola función para abrir el pase.
 {
   const pago = leer('src/lib/pago.ts')
-  debe(/export function abrirPase\(destino\?: unknown\)/.test(pago) && /export const pedirPago = abrirPase/.test(pago), 'pase', 'hay UNA función para abrir el pase (abrirPase) y pedirPago es la misma')
+  debe(/export function abrirPase\(destino\?: unknown\)/.test(pago) && /export const pedirPago = (abrirPase|\(destino\?: unknown\): void => abrirPase\(destino\))/.test(pago), 'pase', 'hay UNA función para abrir el pase (abrirPase) y pedirPago es la misma')
   for (const f of ['src/components/pase/Candado.tsx', 'src/components/pase/PastillaPase.tsx']) debe(/abrirPase/.test(leer(f)) && !/usePagoStore/.test(leer(f)), 'pase', `${f} abre el pase con abrirPase`)
   debe(/abrirAvisoPase/.test(leer('src/components/route/ExplorePanel.tsx')), 'pase', 'las tarjetas cerradas de EXPLORAR también')
   debe(/data-hoy-ver-pase/.test(leer('src/components/route/hoy/TarjetaDeLaPrueba.tsx')) && /fila\.verElPase/.test(leer('src/components/route/hoy/TarjetaDeLaPrueba.tsx')) && /tipo: 'prueba_otro_dia'[\s\S]{0,400}verElPase: false/.test(leer('src/lib/diaDePrueba.ts')), 'pase', 'HOY antes del viaje: el [Ver el Pase Roma] de la tarjeta del día de prueba ya no se repite')

@@ -118,7 +118,9 @@ const comprobar0093 = fs.readFileSync('docs/dias/COMPROBAR_0093.sql', 'utf8')
   await db.exec(fs.readFileSync('supabase/migrations/0095_documentos_de_entrada.sql', 'utf8'))
   await db.exec(fs.readFileSync('supabase/migrations/0095_documentos_de_entrada.sql', 'utf8')) // idempotente: pegada dos veces
   const f95 = (await db.query(fs.readFileSync('docs/dias/COMPROBAR_0095.sql', 'utf8'))).rows
-  debe(f95.length === 1 && f95[0].todo === true, 'migracion', 'COMPROBAR_0095.sql da UNA fila con todo = true tras la 0095 (pegada dos veces)')
+  // (V113t: la 0099 añade tres reglas más, «… transporte», a la misma tabla; la columna `cuatro_reglas` del COMPROBAR_0095 ya solo vale antes de la 0099.) Se comprueba cada cosa de la 0095 por su nombre.
+  const reglas95 = (await db.query("select count(*)::int as n from pg_policies where schemaname = 'public' and tablename = 'documentos_de_entrada' and policyname in ('documentos_de_entrada select', 'documentos_de_entrada insert', 'documentos_de_entrada update', 'documentos_de_entrada delete')")).rows[0].n
+  debe(f95.length === 1 && f95[0].tabla === true && f95[0].con_seguridad_por_filas === true && f95[0].empezar_de_cero_la_incluye === true && reglas95 === 4, 'migracion', `tras la 0095 (pegada dos veces): tabla, sus cuatro reglas, RLS y empezar_de_cero con ella (${JSON.stringify(f95[0])}, reglas ${reglas95})`)
 }
 debe((await db.query(comprobar0086)).rows[0]?.migracion_0086?.aplicada === true && (await db.query(comprobar0086)).rows[0]?.migracion_0086?.faltan === 0, 'migracion', 'y «true» y 0 que faltan tras la 0086 (pegada dos veces)')
 debe((await db.query(comprobar0085)).rows[0]?.migracion_0085?.aplicada === true && (await db.query(comprobar0085)).rows[0]?.migracion_0085?.faltan === 0, 'migracion', 'COMPROBAR_0085.sql dice «true» y 0 que faltan con la 0085 aplicada')

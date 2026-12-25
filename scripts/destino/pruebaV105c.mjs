@@ -18,6 +18,8 @@ const debe = (cond, regla, texto) => {
   if (!cond) fallos.push({ regla, texto })
 }
 const BLANCO = 'rgb(255, 253, 248)'
+// (V111b/V111k/V113n) lo reservado y la vuelta que falta son un BILLETE blanco (`BilleteMarmol`): ya no hay tarjetas verdes ni rosas; lo que falta por reservar sigue en su tarjeta blanca.
+const BILLETE = 'billete'
 // (V106a §1) Lo reservado, verde muy suave; solo la vuelta que falta, rosa muy suave; lo que falta (entradas por reservar), blanco.
 const VERDE = 'rgb(242, 248, 243)'
 const ROSA = 'rgb(253, 243, 244)'
@@ -52,7 +54,7 @@ async function parteDestino(lanza) {
   const hay = (s) => ev(`Boolean(document.querySelector(${JSON.stringify(s)}))`)
   const t = (s) => ev(`(document.querySelector(${JSON.stringify(s)})?.innerText ?? '').replace(/\\s+/g, ' ').trim()`)
   const lista = (s, attr) => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => e.getAttribute('${attr}'))`)
-  const fondo = (s) => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => getComputedStyle(e).backgroundColor)`)
+  const fondo = (s) => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => { const b = e.querySelector('[data-billete-arriba]'); if (b && e.getAttribute('data-blk') !== 'coche') return /rgb\\(255, 255, 255\\)/.test(getComputedStyle(b).backgroundImage + ' ' + getComputedStyle(b).backgroundColor) ? 'billete' : getComputedStyle(b).backgroundImage; return getComputedStyle(e).backgroundColor })`)
   const sinPase = (v) => ev(`(await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(${v}) ?? true`)
   const pedir = async (bloque) => {
     await ev(`(await import('/src/store/useReservasFocusStore.ts')).useReservasFocusStore.getState().pedir('${bloque}') ?? true`)
@@ -93,26 +95,26 @@ async function parteDestino(lanza) {
     /* ── B. Tarjetas blancas y botones ── */
     await x.abrirLlegadaYVuelta()
     await pedir('aloj')
-    await todasBlancas('[data-blk="llegada"] [data-mitad]', 'vuelos', VERDE)
-    await todasBlancas('[data-tarjeta-crema="aloj"]', 'alojamiento', VERDE)
-    debe(/Con el Pase/.test(await t('[data-blk="aloj"]')), `${NOM}·aloj-abierto-con-linea`, 'abierto y sin pase, la línea del pase sí sale')
+    await todasBlancas('[data-blk="llegada"] [data-mitad]', 'vuelos', BILLETE)
+    await todasBlancas('[data-tarjeta-crema="aloj"]', 'alojamiento', BILLETE)
+    debe(!/Con el Pase/.test(await t('[data-blk="aloj"]')), `${NOM}·aloj-abierto-sin-linea`, '(V109b) el bloque de Alojamiento no pinta el pase: vive solo dentro de «Tu alojamiento»')
     await foto('03_vuelos_blancos', '[data-blk="llegada"]')
     await foto('04_alojamiento_blanco', '[data-blk="aloj"]')
     await pedir('entradas')
     await todasBlancas('[data-blk="entradas"] [data-tarjeta-por-reservar]', 'por-reservar')
-    await todasBlancas('[data-blk="entradas"] [data-tarjeta-crema]', 'entrada-reservada', VERDE)
+    await todasBlancas('[data-blk="entradas"] [data-tarjeta-crema]', 'entrada-reservada', BILLETE)
     const botones = await ev("[...document.querySelectorAll('[data-blk=\"entradas\"] [data-reservar]')].map((b) => [b.getAttribute('data-reservar'), b.textContent.trim(), getComputedStyle(b).backgroundImage])")
     debe(botones.length > 0 && botones.every((b) => b[0] === 'claro' && b[2] === 'none'), `${NOM}·ningun-dorado`, JSON.stringify(botones.map((b) => `${b[1]}:${b[0]}`)))
     await foto('05_entradas', '[data-blk="entradas"]')
     await foto('06_por_reservar', '[data-seccion-por-reservar]')
     await pedir('excursiones')
-    await todasBlancas('[data-blk="excursiones"] [data-tarjeta-crema]', 'excursion-reservada', VERDE)
+    await todasBlancas('[data-blk="excursiones"] [data-tarjeta-crema]', 'excursion-reservada', BILLETE)
     await pedir('extra-ferry')
     await clicSel('[data-cabecera-extra="ferry"]')
     await a.esp(900)
     if (!(await hay('[data-tarjeta-crema^="extra-"]'))) await clicSel('[data-cabecera-extra="ferry"]')
     await a.esp(900)
-    await todasBlancas('[data-tarjeta-crema^="extra-"]', 'ferry', VERDE)
+    await todasBlancas('[data-tarjeta-crema^="extra-"]', 'ferry', BILLETE)
     if (lanza) {
       await pedir('coche')
       debe((await fondo('[data-blk="coche"]')).join() === BLANCO && (await hay('[data-coche-tarjeta]')), `${NOM}·blanco·coche`, 'la reserva del coche va en el bloque blanco')
@@ -136,7 +138,7 @@ async function parteDestino(lanza) {
     /* ── D. «Falta añadir la vuelta» ── */
     await montar({ ruta: { departureFlightTime: null, departureCodigo: null, departureCompania: null, departureOtroPunto: null, departureOtraHora: null, departurePointId: null } })
     await x.abrirLlegadaYVuelta()
-    await todasBlancas('[data-blk="llegada"] [data-mitad="departure"]', 'falta-la-vuelta', ROSA)
+    await todasBlancas('[data-blk="llegada"] [data-mitad="departure"]', 'falta-la-vuelta', BILLETE)
     await foto('10_falta_la_vuelta', '[data-blk="llegada"]')
 
     /* ── E. El buscador de alojamiento y su flecha ── */

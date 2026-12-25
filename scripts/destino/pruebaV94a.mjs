@@ -169,7 +169,7 @@ async function partePura() {
   const textos = sinComentarios(leer('src/lib/textosCompanero.ts')) + sinComentarios(leer('shared/avisos/textosDeNotificaciones.js'))
   // (V104e, Eric) El botón de la notificación es «❤ Me ha gustado» tal cual (guía §1.16b): es el único dibujo permitido.
   // (V113k, Eric) Las 6 notificaciones del móvil llevan su emoji en el título (🎁 🏅 📖 ⏳ 🎟️ ☀️): son los únicos permitidos, además del botón.
-  const mala = textos.replace("'❤ Me ha gustado'", "''").replace(/[\u{1F381}\u{1F3C5}\u{1F4D6}\u{23F3}\u{1F39F}\u{2600}]\uFE0F?/gu, '').match(PROHIBIDAS)
+  const mala = textos.replace("'❤ Me ha gustado'", "''").replace(/[\u{1F381}\u{1F3C5}\u{1F4D6}\u{23F3}\u{1F39F}\u{2600}\u{2728}\u{1F686}\u{1F68C}\u{26F4}\u{2708}]\uFE0F?/gu, '') /* (V113t) billete de tren/bus/barco/avión; (V117b) «✨» del resumen del viaje */.match(PROHIBIDAS)
   debe(!mala, 'palabras-prohibidas', mala ? textos.slice(Math.max(0, mala.index - 80), mala.index + 60) : 'ninguna')
   const conParo = []
   const mirar = (dir) => {

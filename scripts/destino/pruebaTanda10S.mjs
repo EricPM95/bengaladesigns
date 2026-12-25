@@ -93,59 +93,7 @@ console.log('2. La cama en HOY')
   }
 }
 
-/* ───────── 3. La ✕ de la lista del pase ───────── */
-console.log('3. La ✕ de la lista del pase no pisa nada')
-const medirX = (a) =>
-  a.evaluar(`(() => {
-    const cont = document.querySelector('[data-lista-pase]')
-    const x = document.querySelector('[data-lista-del-pase] [data-pelicula-cerrar]')
-    if (!cont || !x) return null
-    const rx = x.getBoundingClientRect()
-    const rc = cont.getBoundingClientRect()
-    let pisados = 0
-    let ejemplo = ''
-    const w = document.createTreeWalker(cont, NodeFilter.SHOW_TEXT)
-    for (let n = w.nextNode(); n; n = w.nextNode()) {
-      if (!n.textContent.trim()) continue
-      const r = document.createRange()
-      r.selectNodeContents(n)
-      for (const q of r.getClientRects()) {
-        // lo que se ve de ese texto: recortado a la zona de scroll
-        const t = Math.max(q.top, rc.top), b = Math.min(q.bottom, rc.bottom)
-        if (b - t <= 0.5) continue
-        const ix = Math.min(q.right, rx.right) - Math.max(q.left, rx.left)
-        const iy = Math.min(b, rx.bottom) - Math.max(t, rx.top)
-        if (ix > 0.5 && iy > 0.5) { pisados++; ejemplo = n.textContent.trim().slice(0, 40) }
-      }
-    }
-    const centro = document.elementFromPoint(rx.left + rx.width / 2, rx.top + rx.height / 2)
-    return { pisados, ejemplo, xb: rx.bottom, ct: rc.top, xEncima: Boolean(centro && (centro === x || x.contains(centro))), max: cont.scrollHeight - cont.clientHeight }
-  })()`)
-for (const [w, h] of [[390, 844], [375, 667]]) {
-  const a = await conViaje(SIN, w, h)
-  try {
-    await a.evaluar("window.dispatchEvent(new CustomEvent('trazo:pagar')); true")
-    for (let i = 0; i < 30 && !(await a.evaluar("Boolean(document.querySelector('[data-lista-del-pase] [data-lista-pase]')) && /Todo lo que incluye/.test(document.querySelector('[data-lista-del-pase]').innerText)")); i++) await a.esp(500)
-    await a.esp(600)
-    for (const frac of [0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1]) {
-      await a.evaluar(`(() => { const l = document.querySelector('[data-lista-pase]'); l.scrollTop = ${frac} * (l.scrollHeight - l.clientHeight); return true })()`)
-      await a.esp(200)
-      const m = await medirX(a)
-      debe(m !== null, 'x', `${w}x${h} (${frac}): la ✕ y la lista existen`)
-      if (!m) continue
-      debe(m.pisados === 0, 'x', `${w}x${h} al bajar ${Math.round(frac * 100)} %: ningún texto de la lista queda bajo la ✕ (pisados ${m.pisados} ${m.ejemplo})`)
-      debe(m.xEncima, 'x', `${w}x${h} al bajar ${Math.round(frac * 100)} %: la ✕ sigue encima y se puede tocar`)
-      debe(m.ct >= m.xb - 0.5, 'x', `${w}x${h}: la zona que se desplaza empieza debajo de la ✕ (${Math.round(m.ct)} frente a ${Math.round(m.xb)})`)
-      if (w === 390 && (frac === 0.55 || frac === 1)) await a.captura(foto(frac === 1 ? 'lista_x_final' : 'lista_x_medio'))
-      if (w === 375 && frac === 1) await a.captura(foto('lista_x_375_final'))
-    }
-    // El botón fijo y su degradado se quedan.
-    const fijo = await a.evaluar("(() => { const f = document.querySelector('[data-elegir-pase-fijo]'); return f ? { pos: getComputedStyle(f).position, fondo: getComputedStyle(f).backgroundImage } : null })()")
-    debe(fijo && fijo.pos === 'absolute' && /linear-gradient/.test(fijo.fondo), 'boton', `${w}x${h}: [Elegir mi pase] fijo con su degradado`)
-  } finally {
-    a.cerrar()
-  }
-}
+// 3. (V111i) La lista del pase ya no existe (es un libro con la X fuera de las páginas): lo vigila pruebaV111i.
 
 /* ───────── 4. La línea de fechas de la tarjeta de Mis viajes ───────── */
 console.log('4. La línea de fechas de la tarjeta de Mis viajes, sin «N días»')

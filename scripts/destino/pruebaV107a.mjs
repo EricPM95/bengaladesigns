@@ -76,6 +76,11 @@ async function parteDestino(lanza, aMano) {
         }
       }
       return true })()`)
+  /** (V113d) La entrada de la ficha es el billete de RESERVAS y entra cerrado: se abre «Datos de la entrada» antes de mirar dentro. */
+  const abrirBillete = async () => {
+    await a.esp(700)
+    await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); if (t && !t.querySelector('[data-seccion-datos], [data-tu-entrada-codigo]')) t.querySelector('[data-reserva-flecha]')?.click(); return true })()")
+  }
   const quitarDoc = () => ev(`(async () => { const st = ${R}.getState(); const res = st.reservations.find((q) => q.id === 'res-v107a'); const tid = (await import('/src/store/useSyncStore.ts')).useSyncStore.getState().activeTripId ?? null; ${B}.getState().quitarEntrada(tid, res.refId); return true })()`)
   const ponerDoc = (u) => ev(`(async () => { const st = ${R}.getState(); const res = st.reservations.find((q) => q.id === 'res-v107a'); const tid = (await import('/src/store/useSyncStore.ts')).useSyncStore.getState().activeTripId ?? null; ${B}.getState().ponerEntrada(tid, res.refId, { personas: 1, localizador: 'TMF4K7QX', codigo: { texto: 'M1', formato: 'qr', imagen: null, dibujo: ${JSON.stringify(u)} }, dueno: 'p1' }); return true })()`)
   const abrirFicha = async () => {
@@ -90,6 +95,7 @@ async function parteDestino(lanza, aMano) {
     /* ── Una persona, con documento ── */
     debe(await abrirFicha(), `${NOM}·abre-ficha`, 'la ficha se abre desde [Reservar entrada]')
     await ponerEntrada('uno')
+    await abrirBillete()
     await a.esp(1500)
     const f = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); if (!t) return null; const ic = t.querySelector('[data-icono-documento=\"si\"] span'); const bl = t.querySelector('[data-tu-entrada-codigo]'); const qr = bl?.querySelector('[data-billete-codigo-qr]'); const am = bl?.querySelector('[data-billete-ampliar]'); return { texto: t.innerText.replace(/\\s+/g, ' ').trim(), icono: ic ? getComputedStyle(ic).backgroundColor : null, bloque: Boolean(bl), qr: Boolean(qr), ampliar: am ? getComputedStyle(am).backgroundImage.slice(0, 20) : null, verEntrada: Boolean(t.querySelector('[data-ver-entrada]')), fondoBloque: bl ? getComputedStyle(bl.firstElementChild?.firstElementChild ?? bl).backgroundColor : null } })()")
     debe(f && f.bloque && f.qr && /Enséñala en la puerta/.test(f.texto) && /Ampliar/.test(f.texto), `${NOM}·ficha-bloque`, JSON.stringify(f))
@@ -100,8 +106,8 @@ async function parteDestino(lanza, aMano) {
     // Al tocar [Ampliar]: pantalla completa en blanco
     await clicSel('[data-ficha-panel] [data-tu-entrada-codigo] [data-billete-ampliar]')
     await a.esp(900)
-    const g = await ev("(() => { const p = document.querySelector('[data-billete-pantalla-completa]'); return p ? { fondo: getComputedStyle(p).backgroundColor, titulo: p.querySelector('[data-billete-grande-titulo]')?.innerText, cuando: p.querySelector('[data-billete-grande-cuando]')?.innerText, pie: p.querySelector('[data-billete-grande-pie]')?.innerText.replace(/\\s+/g, ' '), hoja: Boolean(document.querySelector('[data-hoja-codigos-entrada]')), brillo: /brillo/i.test(p.innerText) } : null })()")
-    debe(g && g.fondo === 'rgb(255, 255, 255)' && /\d{1,2}:\d{2}/.test(g.cuando ?? '') && /LOCALIZADOR/.test(g.pie ?? '') && !g.hoja && !g.brillo, `${NOM}·pantalla-completa`, JSON.stringify(g))
+    const g = await ev("(() => { const p = document.querySelector('[data-billete-pantalla-completa]'); return p ? { fondo: getComputedStyle(p).backgroundImage + ' ' + getComputedStyle(p).backgroundColor, titulo: p.querySelector('[data-billete-grande-titulo]')?.innerText, cuando: p.querySelector('[data-billete-grande-cuando]')?.innerText, pie: p.querySelector('[data-billete-grande-pie]')?.innerText.replace(/\\s+/g, ' '), hoja: Boolean(document.querySelector('[data-hoja-codigos-entrada]')), brillo: /brillo/i.test(p.innerText) } : null })()")
+    debe(g && /gradient|rgb\((2\d|1\d), \d\d, \d\d\)/.test(g.fondo) && !/255, 255, 255/.test(g.fondo) && /^TU ENTRADA · /.test(g.cuando ?? '') && !/\d{1,2}:\d{2}/.test(g.cuando ?? '') && /Nº DE RESERVA/.test(g.pie ?? '') && !g.hoja && !g.brillo, `${NOM}·pantalla-completa`, JSON.stringify(g)) // (V113z) azul noche, «TU ENTRADA · DÍA», sin hora
     await foto('02_codigo_pantalla_completa')
     await clicSel('[data-billete-cerrar]')
     await a.esp(500)
@@ -125,13 +131,17 @@ async function parteDestino(lanza, aMano) {
     const srcRes = await srcQr('[data-blk="entradas"] [data-tarjeta-crema]')
     const rs = await ev("(() => { const c = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); const ic = c?.querySelector('[data-icono-documento=\"si\"] span'); return { icono: ic ? getComputedStyle(ic).backgroundColor : null, hay: Boolean(c) } })()")
     debe(rs.hay && rs.icono === 'rgb(255, 255, 255)', `${NOM}·reservas-icono-blanco`, JSON.stringify(rs))
+    // (V113p) En RESERVAS, con un solo documento no hay código pequeño dentro: solo el QR de arriba lo abre en grande, y es el mismo código que el de la ficha.
+    await clicSel('[data-blk="entradas"] [data-tarjeta-crema] [data-icono-documento="si"]')
+    await a.esp(900)
+    const srcRes2 = await srcQr('[data-billete-pantalla-completa]')
+    debe(Boolean(srcRes2) && srcRes2 === srcFicha, `${NOM}·mismo-qr`, `ficha ${String(srcFicha).slice(-30)} · RESERVAS ${String(srcRes2).slice(-30)}`)
+    await clicSel('[data-billete-cerrar]')
+    await a.esp(500)
     await ev("(() => { document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema] [data-reserva-flecha]')?.click(); return true })()")
     await a.esp(900)
-    const srcRes2 = await srcQr('[data-blk="entradas"] [data-tarjeta-crema] [data-bloque-codigo]')
-    debe(Boolean(srcRes2) && srcRes2 === srcFicha, `${NOM}·mismo-qr`, `ficha ${String(srcFicha).slice(-30)} · RESERVAS ${String(srcRes2 ?? srcRes).slice(-30)}`)
+    debe(!(await hay('[data-blk="entradas"] [data-tarjeta-crema] [data-billete-codigo-pequeno]')) && !(await hay('[data-blk="entradas"] [data-tarjeta-crema] [data-billete-ampliar]')), `${NOM}·reservas-sin-codigo-dentro`, 'abierto, sin código pequeño ni [Ampliar] (V113p)')
     await foto('03_reservas_misma_entrada')
-    const oscuro = await ev("(() => { const e = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema] [data-billete-codigo-pequeno]'); return e ? { claro: e.hasAttribute('data-codigo-claro'), fondo: getComputedStyle(e).backgroundImage.slice(0, 40) } : null })()")
-    debe(oscuro && !oscuro.claro && /gradient/.test(oscuro.fondo), `${NOM}·reservas-sigue-oscuro`, JSON.stringify(oscuro))
 
     /* ── Sentido 1: borrar el documento en RESERVAS → desaparece en la ficha ── */
     await quitarDoc()
@@ -148,6 +158,7 @@ async function parteDestino(lanza, aMano) {
     /* ── Ficha sin documento: «+ Añade tu entrada»; subir desde un sitio lo ve el otro ── */
     await abrirFicha()
     await ponerEntrada('ninguno')
+    await abrirBillete()
     await a.esp(1400)
     const sd = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); return t ? { boton: t.querySelector('[data-ver-entrada]')?.innerText.trim(), bloque: Boolean(t.querySelector('[data-tu-entrada-codigo]')), iconoDoc: Boolean(t.querySelector('[data-icono-documento]')) } : null })()")
     // (V108c) Sin documento, arriba va el icono gris del QR (con «+» o candado): es la forma de entrada nueva.
@@ -178,6 +189,7 @@ async function parteDestino(lanza, aMano) {
     /* ── Dos personas ── */
     await abrirFicha()
     await ponerEntrada('dos', 2)
+    await abrirBillete()
     await a.esp(1600)
     const dos = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-tu-entrada-codigo]'); if (!t) return null; return { slides: t.querySelectorAll('[data-codigo-slide]').length, rotulos: [...t.querySelectorAll('[data-codigo-rotulo]')].map((e) => e.innerText), puntos: t.querySelectorAll('[data-codigo-puntos] span').length, hoja: Boolean(document.querySelector('[data-hoja-codigos-entrada]')) } })()")
     debe(dos && dos.slides === 2 && /TU ENTRADA · 1 DE 2/.test(dos.rotulos[0]) && /2 DE 2/.test(dos.rotulos[1]) && dos.puntos === 2 && !dos.hoja, `${NOM}·dos-personas`, JSON.stringify(dos))
@@ -193,8 +205,11 @@ async function parteDestino(lanza, aMano) {
     await pedir('entradas')
     await ev("(() => { document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema] [data-reserva-flecha]')?.click(); return true })()")
     await a.esp(900)
-    const rdos = await ev("(() => { const t = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); return { slides: t?.querySelectorAll('[data-codigo-slide]').length ?? 0, primero: t?.querySelector('[data-codigo-slide=\"0\"] img')?.getAttribute('src') ?? null } })()")
-    debe(rdos.slides === 2 && rdos.primero === srcPrimero, `${NOM}·dos-mismo-en-reservas`, `${rdos.slides} códigos, mismo primero: ${rdos.primero === srcPrimero}`)
+    await clicSel('[data-blk="entradas"] [data-tarjeta-crema] [data-icono-documento="si"]')
+    await a.esp(900)
+    const primeroRes = await srcQr('[data-billete-pantalla-completa]')
+    debe(Boolean(primeroRes) && primeroRes === srcPrimero, `${NOM}·dos-mismo-en-reservas`, `el QR de RESERVAS abre el mismo primer código que la ficha: ${primeroRes === srcPrimero}`)
+    await clicSel('[data-billete-cerrar]')
   } finally {
     await a.cerrar()
   }

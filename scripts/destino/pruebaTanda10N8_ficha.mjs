@@ -32,13 +32,15 @@ console.log('1. El código')
   debe(/CandadoRedondo/.test(e) && !/linear-gradient\(135deg,#1C2230,#252F55/.test(e), '6', 'Elegir: el candado dorado sobre azul (CandadoRedondo) en la esquina y fuera el azul oscuro')
   const x = sinComentarios(leer('src/components/route/ExplorePanel.tsx'))
   debe(/grayscale\(1\)/.test(x) && !/AZUL_PASE/.test(x), '6', 'Baños y Fuentes: tarjeta en gris con candado, sin azul')
-  for (const f of ['perfil/EliminarViajeHost.tsx', 'route/freeDay/UndoToast.tsx', 'logros/visto/Hojas.tsx'])
+  // (V113y) Borrar un viaje ya no saca aviso de abajo: solo, arriba, el de error.
+  debe(/<AvisoArriba/.test(leer('src/components/perfil/EliminarViajeHost.tsx')) && !/AvisoSobreLaBarra/.test(sinComentarios(leer('src/components/perfil/EliminarViajeHost.tsx'))), '8b-h', '(V113y) perfil/EliminarViajeHost.tsx: solo el aviso de error, arriba')
+  for (const f of ['route/freeDay/UndoToast.tsx', 'logros/visto/Hojas.tsx'])
     debe(/AvisoSobreLaBarra/.test(leer('src/components/' + f)), '8b-h', `${f}: el aviso de abajo usa AvisoSobreLaBarra`)
   // (V45, 24-nov) Los avisos que SOLO informan (los de [Enlazar / Enviar la propuesta]: «Enlace copiado»…) van ARRIBA (`AvisoArriba`, 5 s); los de abajo son los que llevan [Deshacer].
   debe(/AvisoArriba/.test(leer('src/components/propuesta/BotonesDeViaje.tsx')), '8b-h', 'propuesta/BotonesDeViaje.tsx: sus avisos solo informan y van arriba (AvisoArriba, V45)')
   const sd = leer('src/components/route/dayDetail/StopDetailSheet.tsx')
   // (V105c) La flecha de volver es la pieza común `ui/FlechaVolverFlotante`: el borde de la fecha, en la ficha; el de la flecha, en la pieza.
-  debe(/<FlechaVolverFlotante/.test(sd) && /border-\[1\.5px\] border-accent/.test(sd) && /border-\[1\.5px\] border-accent/.test(leer('src/components/ui/FlechaVolverFlotante.tsx')), '8b-e', 'ficha: volver y fecha con el borde marrón')
+  debe(/<FlechaVolverFlotante/.test(sd) && /border-\[1\.5px\] border-accent/.test(sd) && /ESTILO_FLECHA_NOCHE/.test(leer('src/components/ui/FlechaVolverFlotante.tsx')), '8b-e', '(V111a) ficha: la fecha con el borde marrón y la flecha de volver en azul noche')
 }
 
 /* 2. Con pase: fichas */
@@ -82,8 +84,8 @@ console.log('2. Fichas')
       if (clave === 'Trevi') debe(m.pildoras.some((q) => q.t === 'Abierto 24 h' && /43, 127, 69/.test(q.color)), '8b-g', `Fontana di Trevi: «Abierto 24 h» en verde (${JSON.stringify(m.pildoras.map((q) => [q.t, q.color]))})`)
       if (clave === 'DosLineas') debe(m.modo === 'fila' || m.nombreH < 40, '8b-g', `nombre largo (${m.nombreH.toFixed(0)} px, modo ${m.modo})`)
       if (clave === 'Coliseo') debe(!m.pildoras.some((q) => q.t === 'Abierto 24 h'), '8b-g', 'Coliseo: sin «Abierto 24 h»')
-      const borde = await a.evaluar(`(() => { const e = document.querySelector('[aria-label="Volver"]'); return e ? getComputedStyle(e).borderTopWidth + ' ' + getComputedStyle(e).borderTopColor : null })()`)
-      debe(borde && /^1(\.5)?px rgb\(166, 124, 82\)/.test(borde), '8b-e', `${clave}: la flecha de volver con el borde marrón (${borde})`)
+      const borde = await a.evaluar(`(() => { const e = document.querySelector('[aria-label="Volver"]'); return e ? getComputedStyle(e).backgroundImage + ' ' + getComputedStyle(e).backgroundColor : null })()`)
+      debe(borde && /rgb\((28, 34, 48|3\d, 4\d, [67]\d)\)/.test(borde), '8b-e', `${clave}: (V111a) la flecha de volver en azul noche (${borde})`)
       await a.evaluar(`(() => { document.querySelector('[aria-label="Volver"]')?.click(); return true })()`)
       await esp(800)
     }

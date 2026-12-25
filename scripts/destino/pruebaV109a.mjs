@@ -81,8 +81,10 @@ async function partePerfil() {
       return JSON.stringify({ navs, aviso: b && { t: Math.round(b.top), h: Math.round(b.height) }, alto: innerHeight, linea: Boolean(a?.querySelector('[data-aviso-linea]')) })
     })()`))
     console.log('   medidas:', JSON.stringify(m))
-    debe(m.aviso && m.navs.length > 0 && m.navs.every((x) => x.t === m.aviso.t && x.h === m.aviso.h), 'p1-tapa', 'el aviso ocupa justo el sitio del menú del Perfil (todos los menús están debajo de él)')
-    debe(m.aviso && m.aviso.t + m.aviso.h === m.alto, 'p1-borde', 'el aviso llega al borde de abajo de la pantalla')
+    // (V113y §1, Eric) Borrar con éxito ya NO enseña «Viaje eliminado» ni [Deshacer]: el viaje desaparece y ya está (el aviso solo sale si falla). La medida «el aviso tapa el menú» ya no existe.
+    const queda = await ev(`Boolean(document.querySelector('[data-eliminar-viaje="${ids.hecho}"]'))`)
+    debe(!m.aviso && !queda, 'p1-sin-aviso', `borrado con éxito: sin aviso y el viaje ya no está (aviso ${JSON.stringify(m.aviso)}, sigue ${queda})`)
+    debe(m.navs.length > 0, 'p1-menu', 'el menú del Perfil sigue ahí')
     if (CAPTURAS) await app.captura(`${DIR}/p1_viaje_eliminado_en_el_perfil.jpg`)
   } finally {
     await app.cerrar()

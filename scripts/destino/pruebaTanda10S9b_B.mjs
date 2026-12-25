@@ -2,7 +2,7 @@
 // antes → ahora → decisión de Eric (10S10, 1-nov): RESERVAS entra con todos los bloques cerrados; la prueba abre «Entradas» tocando su cabecera.
 //   1 · el código (sin navegador): la hoja usa CampoDeHora/HojaDeHora y no la rueda abierta; la hora no se pone sola; el día sigue en sus cuadrados.
 //   2 · la hoja de la entrada del Coliseo en la app (390 px): día en cuadrados, hora en casilla con ejemplo en gris, [Guardar] sin activar hasta elegirla,
-//       tocar fuera de la rueda vacía sin moverla la deja vacía, el ✓ guarda lo que se ve, tocar fuera con la hora elegida la guarda.
+//       cerrar la rueda vacía sin moverla la deja vacía, el ✓ guarda lo que se ve, tocar fuera con la hora elegida la guarda.
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10S9b_B.mjs
 // Imprime «N comprobaciones, M fallos» y sale con 1 si falla.
 import fs from 'node:fs'
@@ -86,10 +86,10 @@ try {
   const ruedas = await a.evaluar("document.querySelectorAll('[data-hoja-de-hora] [role=\"listbox\"]').length")
   debe(ruedas === 1, 'a7', `con una sola columna: las horas de ese sitio (${ruedas} rueda)`)
   await a.captura(foto('2_rueda'))
-  await clic(a, '[data-hoja-de-hora-fondo]')
+  await clic(a, '[data-campo-de-hora="anadir"]') // (V114b) la rueda va dentro de la hoja: tocar el campo otra vez la cierra sin guardar
   await esp(700)
   h = await hoja()
-  debe(h?.hojaDeHora === false && h?.campo?.vacia === '1' && h?.guardarActivo === false, 'a8', `tocar fuera de la rueda vacía sin moverla la deja vacía (${JSON.stringify(h?.campo)})`)
+  debe(h?.hojaDeHora === false && h?.campo?.vacia === '1' && h?.guardarActivo === false, 'a8', `cerrar la rueda vacía sin moverla la deja vacía (${JSON.stringify(h?.campo)})`)
 
   // (V49, 24-nov) El ✓ SIN mover la rueda NO guarda la hora de ejemplo (nunca se guarda lo que el viajero no escribe).
   await clic(a, '[data-campo-de-hora="anadir"]')
@@ -117,7 +117,7 @@ try {
   const otra2 = await a.evaluar(`(() => { const o = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')).map((x) => x.textContent.trim()).filter((t) => t !== ${JSON.stringify(otra)}); return o[0] ?? null })()`)
   await a.evaluar(`(() => { const o = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')).find((x) => x.textContent.trim() === ${JSON.stringify(otra2)}); o?.click(); return true })()`)
   await esp(500)
-  await clic(a, '[data-hoja-de-hora-fondo]')
+  await clic(a, '[data-campo-de-hora="anadir"]') // (V114b) la rueda va dentro de la hoja: tocar el campo otra vez la cierra sin guardar
   await esp(800)
   h = await hoja()
   debe(otra2 && h?.campo?.texto === otra && h.campo.vacia === '0', 'a11', `elegir otra hora y tocar fuera NO la guarda (V50) (${otra2} → ${h?.campo?.texto}, sigue ${otra})`)

@@ -94,7 +94,10 @@ async function probar(lanza) {
     // 4. El título de «Añadir parada — …» se lee entero.
     await montar({ iso: dia(1), min: 9 * 60 })
     await verDia(2)
-    await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^\\+ Añadir parada$/.test(x.innerText.trim())); b?.click(); return Boolean(b) })()")
+    // (V111e, V97c) en el hueco pone «+ Añadir» y abre la hoja «Añadir»: su fila «Añadir parada».
+    await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^\\+ Añadir$/.test(x.innerText.trim())); b?.click(); return Boolean(b) })()")
+    await a.esp(900)
+    await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('[role=dialog] button')).find((x) => /^Añadir parada/.test(x.innerText.trim())); b?.click(); return Boolean(b) })()")
     await a.esp(2500)
     const titulo = await a.evaluar("(() => { const e = document.querySelector('[data-titulo-explorador]'); return e ? { t: e.textContent, ancho: e.scrollWidth - e.clientWidth, alto: e.scrollHeight - e.clientHeight } : null })()")
     debe(Boolean(titulo) && /Añadir parada — /.test(titulo.t) && titulo.ancho <= 1 && titulo.alto <= 3, `${nombre}/titulo`, `el título se ve entero (${JSON.stringify(titulo)})`)

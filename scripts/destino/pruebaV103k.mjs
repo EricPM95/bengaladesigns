@@ -71,13 +71,15 @@ debe(C.revisarCierre(entrada('2027-07-12', '17:00'), datos) === null && C.revisa
 // ── 4. Con el cobro apagado se pueden subir documentos ──
 version('x')
 globalThis.location = new URL('http://localhost/?cuentas=off&logros=on')
-C.fijarSinPaseParaDocumentos(false)
+// (V114a) Una sola fuente del pase: el candado de los documentos es el mismo estado que todo lo demás.
+C.fijarServidorDiceSinPase(false)
 const libre = C.estadoDelPaseParaDocumentos()
-C.fijarSinPaseParaDocumentos(true)
-debe(libre !== 'sin' && C.estadoDelPaseParaDocumentos() !== 'con', `el candado de los documentos sigue lo que diga el servidor (${libre})`)
-C.fijarSinPaseParaDocumentos(false)
+C.fijarServidorDiceSinPase(true)
+const conServidorSin = C.estadoDelPaseParaDocumentos()
+debe(libre !== 'sin' && conServidorSin === 'sin', `el candado de los documentos sigue lo que diga el servidor (${libre} / ${conServidorSin})`)
+C.fijarServidorDiceSinPase(false)
 const paseEstado = fs.readFileSync('src/lib/paseEstado.ts', 'utf8')
-debe((paseEstado.match(/fijarSinPaseParaDocumentos\(c\.cobro && !c\.conPase\)/g) ?? []).length === 2 && /fijarSinPaseParaDocumentos\(r\.cobro && r\.pases\.length === 0\)/.test(paseEstado), 'cobro apagado: los documentos no llevan candado')
+debe((paseEstado.match(/fijarPaseDeLaCache\(c\.cobro && !c\.conPase\)/g) ?? []).length === 2 && /fijarServidorDiceSinPase\(r\.cobro && r\.pases\.length === 0/.test(paseEstado), 'cobro apagado: los documentos no llevan candado')
 debe(/if \(\(await cobroPara\(usuario\.id\)\) && !\(await tienePaseVigente/.test(fs.readFileSync('server/billete/lectura.js', 'utf8')) && /cobroPara: async \(uid\) => cobroListo\(\)/.test(fs.readFileSync('server/index.js', 'utf8')), 'el servidor exige el pase para leer un billete solo con el cobro encendido')
 
 // ── 5. La Graciosa: los avisos calculan con la hora del billete ──
@@ -93,7 +95,8 @@ debe(salida([billete('17:30'), billete('9:00')]) === 465, 'manda el primero del 
 // El aviso de «sal ya» del barco, a la hora de salir de casa (no 20 min antes del barco).
 const planLz = planDelViaje({ route: { destination: 'Lanzarote', answers: { dateRange: { start: '2027-05-05', end: '2027-05-05' } }, days: [{ ...dg, id: 'd1', dayNumber: 1 }] }, reservations: [billete('9:00', { name: 'Ferry a La Graciosa', dayNumber: 1 })], zona: 'Atlantic/Canary' })
 const turno = planLz.find((x) => x.tipo === 'turno')
-debe(turno?.min === 465, `La Graciosa: el aviso del barco va a la hora de salir, 7:45 (${turno?.min})`)
+// (V113k) Al móvil solo van 6 notificaciones y el «sal ya» es solo para una ENTRADA con hora: el barco ya no avisa fuera de la app.
+debe(turno === undefined, `La Graciosa: el billete del barco no manda notificación al móvil (V113k) (${turno?.min})`)
 
 // ── 6. Lanzarote: poner la zona antes del viaje no manda nada a «Lugares pendientes» ──
 const caso = { id: 'k-lz', destino: 'Lanzarote', dias: 6, inicio: '2027-05-03', llegada: null, vuelta: null, quien: { companion: 'couple' }, gustos: [], ft: null, excursion: null, cronotipo: 'normal', zona: null, coche: 'alquiler' }

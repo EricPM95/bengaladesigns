@@ -1,0 +1,2 @@
+// (Batería 25-dic) Para pruebas con viajes de fechas fijas: el «hoy real» del Chrome de la prueba es `iso` (la app bloquea los días pasados con la fecha real, `diaBloqueado`). El reloj sigue avanzando.
+export const relojEn = (iso) => `(() => { const R = Date; const off = new R('${iso}T12:00:00').getTime() - R.now(); class F extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off) } static now() { return R.now() + off } } window.Date = F })()`

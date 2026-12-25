@@ -147,6 +147,9 @@ try {
   }
   const cuantos = (r, p, id) => r.filter((x) => x.p === p && x.id === id).length
 
+  // (V111h) Roma y Lanzarote tienen película (suena su .mp3, sin golpe de escena): las dos filas se comprueban con la escena de Pompeya, que sigue siendo de las de siempre.
+  const conEscena = async () => { await a.evaluar("document.querySelector('[data-ver-escena=\"pompeya\"]')?.click(); true"); await a.esp(2000) }
+  await conEscena()
   let r = await programado()
   debe(cuantos(r, 'emblema', 'estallido') === 1 || cuantos(r, 'emblema', 'estallido') === 2, 'programado', `el estallido se programa en el suspense (${cuantos(r, 'emblema', 'estallido')})`)
   debe(cuantos(r, 'emblema', 'emblema') === 0, 'programado', 'y el golpe del emblema NO se programa en el suspense')

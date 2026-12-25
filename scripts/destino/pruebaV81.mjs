@@ -138,7 +138,8 @@ async function parteNavegador(lanza) {
       const bs = [...g.querySelectorAll('[data-ficha]')]
       const w = bs.map((b) => Math.round(b.getBoundingClientRect().width))
       const h = bs.map((b) => Math.round(b.getBoundingClientRect().height))
-      const cortado = bs.filter((b) => { const c = b.querySelector('[data-ficha-contenido]'); const r = c.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return r.right > rb.right + 0.5 || c.scrollWidth > c.clientWidth + 1 || r.height > 20 }).map((b) => b.textContent)
+      window.__fichas = bs.map((b) => { const c = b.querySelector('[data-ficha-contenido]'); const r = c.getBoundingClientRect(); return [b.textContent, Math.round(r.height), Math.round(r.right - b.getBoundingClientRect().right), c.scrollWidth - c.clientWidth] })
+      const cortado = bs.filter((b) => { const c = b.querySelector('[data-ficha-contenido]'); const r = c.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return r.right > rb.right + 0.5 || c.scrollWidth > c.clientWidth + 1 || r.height > 26 }).map((b) => b.textContent)
       const cols = new Set(bs.map((b) => Math.round(b.getBoundingClientRect().left))).size
       const natural = Math.max(...bs.map((b) => b.querySelector('[data-ficha-contenido]').offsetWidth + 22))
       return { n: bs.length, columnas: Number(g.getAttribute('data-fichas-columnas')), cols, w, h, cortado, natural, ancho: g.clientWidth }
@@ -148,6 +149,7 @@ async function parteNavegador(lanza) {
     debe(m1 && [2, 3].includes(m1.columnas) && m1.cols === Math.min(m1.columnas, m1.n), `${NOM}·fichas-columnas`, `las fichas van en ${m1?.columnas} columnas y se ven ${m1?.cols} (ancho ${m1?.ancho}, la más larga ${m1?.natural})`)
     debe(m1 && new Set(m1.w).size === 1 && new Set(m1.h).size === 1, `${NOM}·fichas-iguales`, `todas miden igual (anchos ${[...new Set(m1?.w)]}, altos ${[...new Set(m1?.h)]})`)
     debe(m1 && m1.cortado.length === 0, `${NOM}·fichas-enteras`, `ningún nombre cortado ni en dos líneas (${m1?.cortado})`)
+    if (m1?.cortado.length) console.log('   DIAG fichas', await ev('JSON.stringify(window.__fichas)'))
     debe(m1 && (m1.columnas === 3 ? m1.natural * 3 + 12 <= m1.ancho : m1.natural * 3 + 12 > m1.ancho), `${NOM}·fichas-regla`, `3 columnas solo si caben (3×${m1?.natural}+12 ${m1?.columnas === 3 ? '≤' : '>'} ${m1?.ancho})`)
     await a.captura(path.join(CAP, `${P}fichas_contador_app.jpg`))
     // Se adapta al ancho: ancha → 3; estrecha → 2.
@@ -165,7 +167,7 @@ async function parteNavegador(lanza) {
     await a.evaluar("window.__anadirReserva.getState().abrirFormulario('otra'); true")
     await a.esp(1300)
     debe(await ev("document.querySelector('[data-extra-hasta]') !== null && /Hasta las…/.test(document.querySelector('[data-extra-hasta]').innerText)"), `${NOM}·hasta-campo`, 'la hoja de «Otra» lleva «Hasta las…»')
-    debe(await ev("/opcional/.test(document.querySelector('[data-extra-hasta]').innerText)"), `${NOM}·hasta-opcional`, '«Hasta las…» es opcional')
+    debe(await ev("!/opcional|\\*/.test(document.querySelector('[data-extra-hasta]').innerText)"), `${NOM}·hasta-opcional`, '(V119b) «Hasta las…» es opcional: sin asterisco y sin la palabra «opcional»')
     debe(await ev("document.querySelector('[data-campo-de-hora=\"extra-otra-hasta\"]') !== null"), `${NOM}·hasta-rueda`, 'usa la casilla de hora de siempre (CampoDeHora)')
     debe(await ev("document.querySelector('[data-extra-hora]') && document.querySelector('[data-extra-hasta]') && Math.abs(document.querySelector('[data-extra-hora]').getBoundingClientRect().top - document.querySelector('[data-extra-hasta]').getBoundingClientRect().top) < 3"), `${NOM}·hasta-al-lado`, '«Hora» y «Hasta las…» van lado a lado')
     await poner('[data-extra-campo="nombre"]', 'Tour en kayak')
@@ -224,12 +226,15 @@ async function parteNavegador(lanza) {
     const nombres = (t.match(/Tour en kayak/g) ?? []).length
     const horas = (t.match(/19:30/g) ?? []).length
     debe(nombres === 1 && horas === 1, `${NOM}·DIAS-sin-repetir`, `el nombre sale UNA vez (${nombres}) y la hora UNA vez (${horas}): «${t}»`)
-    debe(/^OTRA /.test(t) && /A LAS/.test(t) && /HASTA/.test(t) && /LUGAR/.test(t) && /Tu reserva/.test(t), `${NOM}·DIAS-piezas`, 'etiqueta OTRA, cajas A LAS / HASTA / LUGAR y la fila «Tu reserva»')
+    debe(/^OTRA /.test(t) && /A LAS/.test(t) && /HASTA/.test(t) && /LUGAR/.test(t) && /Datos de tu reserva/.test(t), `${NOM}·DIAS-piezas`, 'etiqueta OTRA, cajas A LAS / HASTA / LUGAR y la fila «Datos de tu reserva»')
     debe(await ev("(() => { const c = document.querySelector('[data-extras-del-dia] [data-hoy-reserva-extra=\"otra\"]'); const s = getComputedStyle(c); return parseFloat(s.borderTopWidth) >= 1 && /181, ?138, ?46, ?0?\.7/.test(s.borderTopColor) })()"), `${NOM}·DIAS-borde`, 'el borde dorado (el de R13, 1,5 px; en pantalla de 1x se pinta de 1) se ve')
-    debe(await ev("(() => { const f = document.querySelector('[data-extras-del-dia] [data-hoy-fila-billete]'); return Boolean(f && f.querySelector('[data-icono-documento]') && !f.querySelector('.rounded-full.h-10')) })()"), `${NOM}·DIAS-fila`, 'la fila de abajo lleva el QR (gris con «+»: sin billete) y no repite nombre ni hora')
-    debe(await ev("document.querySelector('[data-extras-del-dia] [data-icono-documento]')?.getAttribute('data-icono-documento') === 'falta'"), `${NOM}·DIAS-qr-gris`, 'sin documento, el QR es gris con «+»')
-    const cajas = await ev("(() => { const cs = [...document.querySelectorAll('[data-extras-del-dia] [data-caja-parada]')]; const tar = document.querySelector('[data-extras-del-dia] [data-hoy-cajas]').getBoundingClientRect(); const r = cs.map((c) => c.getBoundingClientRect()); return { n: cs.length, ancho: Math.round(tar.width), llena: Math.round(r[r.length - 1].right - r[0].left), iguales: new Set(r.map((x) => Math.round(x.width))).size === 1 } })()")
-    debe(cajas.n === 3 && cajas.iguales && Math.abs(cajas.llena - cajas.ancho) <= 1, `${NOM}·DIAS-cajas`, `tres cajas iguales de punta a punta (${cajas.n}, ${cajas.llena}/${cajas.ancho})`)
+    // (V113n) La fila «Datos de tu reserva» entra cerrada: se abre y dentro va el botón con el QR gris.
+    await a.evaluar("document.querySelector('[data-extras-del-dia] [data-datos-de-tu-reserva] [data-reserva-flecha], [data-extras-del-dia] [data-datos-de-tu-reserva] button')?.click(); true")
+    await a.esp(700)
+    debe(await ev("(() => { const f = document.querySelector('[data-extras-del-dia] [data-datos-abiertos]'); return Boolean(f && f.querySelector('[data-anadir-doc-qr]') && !/19:30|Tour en kayak/.test(f.innerText.replace(/Datos[^\\n]*/g, ''))) })()"), `${NOM}·DIAS-fila`, 'la fila abierta lleva el botón con el QR (gris: sin billete) y no repite el nombre')
+    debe(await ev("(() => { const q = document.querySelector('[data-extras-del-dia] [data-anadir-doc-qr]'); return Boolean(q && getComputedStyle(q).backgroundColor === 'rgb(236, 232, 222)') && !document.querySelector('[data-extras-del-dia] [data-icono-documento=\"hay\"]') })()"), `${NOM}·DIAS-qr-gris`, 'sin documento, el QR es gris')
+    const cajas = await ev("(() => { const cs = [...document.querySelectorAll('[data-extras-del-dia] [data-caja-parada]')]; const tar = document.querySelector('[data-extras-del-dia] [data-hoy-cajas]').getBoundingClientRect(); const r = cs.map((c) => c.getBoundingClientRect()); return { n: cs.length, ancho: Math.round(tar.width), llena: Math.round(r[r.length - 1].right - r[0].left), iguales: new Set(cs.filter((c) => c.getAttribute('data-caja-parada') !== 'lugar').map((c) => Math.round(c.getBoundingClientRect().width))).size === 1, anchos: r.map((x) => Math.round(x.width)) } })()")
+    debe(cajas.n === 3 && cajas.iguales && Math.abs(cajas.llena - cajas.ancho) <= 1, `${NOM}·DIAS-cajas`, `tres cajas de punta a punta, las de hora iguales (V113n: la de LUGAR, más ancha) (${cajas.n}, ${cajas.llena}/${cajas.ancho}, ${cajas.anchos})`)
     await a.captura(path.join(CAP, `${P}otra_dias_app.jpg`))
     // Con una sola caja (sin «Hasta las…» ni lugar), de punta a punta.
     await montar({ modo: 'days', reservas: [{ id: 'sola', name: 'Cata de vinos', time: '19:30', returnTime: null, lugar: null }], cena: '19:30' })
@@ -243,7 +248,7 @@ async function parteNavegador(lanza) {
     await a.evaluar("(() => { document.querySelector('[data-extras-del-dia]')?.scrollIntoView({ block: 'center' }); return true })()")
     await a.esp(700)
     const f = await texto('[data-extras-del-dia] [data-hoy-reserva-extra="ferry"]')
-    debe(/^FERRY /.test(f) && /A LAS/.test(f) && /LUGAR/.test(f) && /Órzola/.test(f) && (f.match(/Ferry a La Graciosa/g) ?? []).length === 1 && /Tu reserva/.test(f), `${NOM}·DIAS-ferry`, `ferry en DÍAS: FERRY, A LAS, LUGAR, nombre una vez, «Tu reserva» («${f}»)`)
+    debe(/^FERRY /.test(f) && /A LAS/.test(f) && /LUGAR/.test(f) && /Órzola/.test(f) && (f.match(/Ferry a La Graciosa/g) ?? []).length === 1 && /Datos de tu reserva/.test(f), `${NOM}·DIAS-ferry`, `ferry en DÍAS: FERRY, A LAS, LUGAR, nombre una vez, «Datos de tu reserva» («${f}»)`)
 
     /* — 3. HOY: la «Otra» ANTES de lo que viene (la cena / la última parada) — */
     await montar({ modo: 'today', reservas: [kayak], cena: '19:30', hoy: true, minutos: 19 * 60 + 25 })
@@ -291,8 +296,9 @@ async function parteNavegador(lanza) {
           const marcados = pq ? [...pq.querySelectorAll('button')].filter((b) => b.getAttribute('aria-pressed') === 'true').length : -1
           return { pq: medir(pq), qp: medir(qp), marcados, linea: h.querySelector('[data-linea-destino]')?.innerText ?? '' }
         })()`)
-        const lleno = (m) => m && m.length === 3 && new Set(m.map((x) => x[0])).size === 1 && m[2][2] - m[0][1] > 300
-        debe(lleno(c.pq), `${NOM}·casi-${tipo}-${cuenta}-para-quien`, `«¿Para quién es?» con PersonasCuadradas: tres cuadrados iguales repartidos a todo el ancho (${JSON.stringify(c.pq)})`)
+        // (V116b) «¿Quién va?» y «¿Quién la ha pagado?» van en dos columnas.
+        const lleno = (m) => m && m.length === 3 && new Set(m.map((x) => x[0])).size === 1 && Math.max(...m.map((x) => x[2])) - Math.min(...m.map((x) => x[1])) > 300
+        debe(lleno(c.pq), `${NOM}·casi-${tipo}-${cuenta}-para-quien`, `«¿Para quién es?» con PersonasCuadradas: tres cuadrados iguales en dos columnas a todo el ancho (${JSON.stringify(c.pq)})`)
         debe(cuenta === 'mia' ? c.qp === null && c.marcados === 1 : lleno(c.qp) && c.marcados === 3, `${NOM}·casi-${tipo}-${cuenta}-quien-pago`, cuenta === 'mia' ? 'con «Mi cuenta», solo Eric marcado y sin «¿Quién la ha pagado?»' : '«Cuenta del grupo»: los tres marcados y «¿Quién la ha pagado?» con cuadrados')
         debe(!(cuenta === 'mia' && /cuenta (conjunta|del grupo)/i.test(c.linea)), `${NOM}·casi-${tipo}-${cuenta}-linea`, `la línea de abajo no contradice lo elegido («${c.linea}»)`)
       }

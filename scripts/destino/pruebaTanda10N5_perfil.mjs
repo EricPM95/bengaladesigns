@@ -45,7 +45,7 @@ console.log('1. El código')
   debe(/leerPerfilGuardado/.test(cuerpo) && /guardarPerfil/.test(cuerpo) && /mismoPerfil/.test(cuerpo), 'rápido', 'lo último que se vio se guarda y se enseña al instante; lo nuevo solo cambia si cambia')
   debe(/Ver todos \(\{viajes\.length\}\)/.test(cuerpo) && /scrollSnapType: 'x mandatory'/.test(cuerpo), 'viajes', '«Ver todos (N)» y la fila con deslizar de lado')
   const tarjeta = sinComentarios(leer('src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx'))
-  debe(/width: ancho/.test(tarjeta) && /height: 150/.test(tarjeta) && /borderRadius: 26/.test(tarjeta) && /Abrir el viaje a/.test(tarjeta), 'tarjeta', 'la tarjeta: ancho por modo (10N8: 100 % o 60 %), portada de 150 (10N9, Design), radio 26 y «Abrir este viaje»')
+  debe(/width: ancho/.test(tarjeta) && /height: 136/.test(tarjeta) && /borderRadius: 26/.test(tarjeta) && /Abrir el viaje a/.test(tarjeta), 'tarjeta', 'la tarjeta: ancho por modo (100 % o 72 %, V114c), portada de 136 (V118a), radio 26 y el botón que abre el viaje')
   debe(!/Sin fotos|textoDeFotos|Cambiar portada\s*<\/button>|Cambiar portada\n/.test(tarjeta.replace(/aria-label=\{`Cambiar la portada[^`]*`\}/, '')), 'tarjeta', 'sin pastilla de fotos y sin el texto «Cambiar portada» (solo el icono de la cámara)')
   debe(!/marginTop: 52|\+ 52/.test(cuerpo), 'orden', 'los 70 px de aire de la 10N3 ya no están')
   const lista = sinComentarios(leer('src/components/logros/pantallas/perfil/ListaDeViajes.tsx'))
@@ -126,7 +126,7 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
         expLinea: d.querySelector('[data-exp-linea]')?.innerText,
         ver: d.querySelector('[data-numero-de-viajes]')?.innerText,
         tarjetas: Array.from(d.querySelectorAll('[data-tarjeta-de-viaje]')).map((c) => ({ id: c.dataset.tarjetaDeViaje, etiqueta: c.querySelector('[data-etiqueta-texto]')?.innerText ?? null, destino: c.querySelector('[data-fechas-del-viaje]').previousElementSibling.innerText, fechas: c.querySelector('[data-fechas-del-viaje]').innerText, ancho: Math.round(c.getBoundingClientRect().width), x: Math.round(c.getBoundingClientRect().left), camara: c.querySelector('[data-cambiar-portada]')?.innerText, boton: c.querySelector('[data-abrir-este-viaje]')?.innerText })),
-        fila: (() => { const f = d.querySelector('[data-fila-de-viajes]'); return { desborda: f.scrollWidth > f.clientWidth, overflow: getComputedStyle(f).overflowX } })(),
+        fila: (() => { const f = d.querySelector('[data-fila-de-viajes]'); const cs = getComputedStyle(f); return { ancho: f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), desborda: f.scrollWidth > f.clientWidth, overflow: getComputedStyle(f).overflowX } })(),
         antes: d.querySelector('[data-viajes-de-antes]')?.innerText.split(String.fromCharCode(10)).join(' | '),
         mas: (() => { const b = d.querySelector('[data-anadir-viaje]').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), cx: Math.round(b.left + b.width / 2), bajo: menu ? Math.round(menu.top - b.bottom) : -999 } })(),
         horizontal: d.scrollWidth <= d.clientWidth + 1,
@@ -134,15 +134,15 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     })()`)
     debe(!o.palabraPerfil, 'PERFIL', 'no sale la palabra «PERFIL»')
     debe(o.ajustes.w === 40 && !o.cerrar && o.enLaTarjeta && o.ajustes.x > 300 && o.ajustes.y < 120, 'arriba', `sin ✕; los ajustes en la tarjeta «Hola», arriba a la derecha (${JSON.stringify(o.ajustes)})`)
-    debe(o.hola === 'Hola, Viajes', 'nombre', `«Hola, Viajes» con la primera en mayúscula (sale «${o.hola}»)`)
+    debe(o.hola === 'Hola, VIAJES', 'nombre', `(V120b) «Hola, VIAJES», el nombre en mayúscula (sale «${o.hola}»)`)
     debe(/^Nivel \d+ · \S+/.test(o.nivel ?? ''), 'cabecera', `«${o.nivel}» (nivel y rango de verdad)`)
     debe(/^[\d.]+ de [\d.]+ EXP para el nivel \d+ Te faltan [\d.]+ EXP · [\d.]+ EXP en total$/.test((o.expLinea ?? '').replace(/\s+/g, ' ')), 'EXP', `la EXP en pequeño (V8, P2b: «N de M EXP para el nivel X», lo que falta y la EXP en total): «${o.expLinea}»`)
     debe(o.cabecera < o.exp && o.exp < o.viajes && o.viajes < o.vitrina && o.vitrina < o.pasaporte && o.pasaporte < o.billete, 'orden', `orden de arriba abajo: cabecera ${o.cabecera} < EXP ${o.exp} < Mis viajes ${o.viajes} < vitrina ${o.vitrina} < pasaporte ${o.pasaporte} < sorteo ${o.billete}`)
     debe(o.mas.w === 72 && o.mas.h === 72 && Math.abs(o.mas.cx - 195) <= 1 && o.mas.bajo >= 0 && o.mas.bajo <= 20, '[+]', `el [+] mide 72 (V31), va en medio y justo encima del menú (V93c) (${JSON.stringify(o.mas)})`)
     debe(o.fila.desborda && o.fila.overflow === 'auto', 'viajes', '«Mis viajes» se desliza de lado')
-    debe(o.tarjetas.length === 4 && o.tarjetas.every((t) => t.ancho === 210), 'viajes', `4 tarjetas de 210 de ancho (10N8: con varios viajes, el 60 %) (las 3 de la prueba y el viaje abierto; salen ${o.tarjetas.length})`)
+    debe(o.tarjetas.length === 4 && o.tarjetas.every((t) => t.ancho === o.tarjetas[0].ancho && Math.abs(t.ancho - Math.round(o.fila.ancho * 0.72)) <= 2), 'viajes', `4 tarjetas al 72 % de la fila (V114c) (las 3 de la prueba y el viaje abierto; salen ${o.tarjetas.length})`)
     debe(/^HOY\s*· Día/.test(o.tarjetas[0]?.etiqueta ?? '') && /^(Faltan \d+ días|En 2 días|Mañana|Próximo)$/.test(o.tarjetas[1]?.etiqueta ?? '') && /Viaje hecho/.test(o.tarjetas[2]?.etiqueta ?? ''), 'viajes', `(V8: el ya hecho sin etiqueta) el en curso primero, luego el próximo y luego el ya hecho (${o.tarjetas.map((t) => t.etiqueta).join(', ')})`)
-    debe(o.tarjetas[0]?.x === 20 && o.tarjetas[1]?.x < 390 && o.tarjetas[1]?.x > 210, 'viajes', 'la siguiente tarjeta asoma por la derecha')
+    debe(o.tarjetas[0]?.x === 20 && o.tarjetas[1]?.x < 390 && o.tarjetas[1]?.x > o.tarjetas[0]?.ancho, 'viajes', 'la siguiente tarjeta asoma por la derecha')
     debe(o.tarjetas.every((t) => /^(\d+ – \d+ \w+ \d{4}|[^·]+)$/.test(t.fechas) && /paradas?/.test(t.boton ?? '') && t.camara === undefined), 'viajes', `cada tarjeta: fechas y días («${o.tarjetas[0]?.fechas}»), la fila de abajo con las paradas (V8) y (V113l) sin camarita fuera de Editar`)
     debe(o.ver === 'Ver todos (4)', 'viajes', `«${o.ver}»`)
     debe(/^Antes de la app \| \d+ países?$/.test(o.antes ?? ''), 'viajes', `«Antes de la app» como una tarjeta más, al final (${o.antes})`)
@@ -203,7 +203,10 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     debe(!(await ev("Boolean(document.querySelector('[data-lista-de-viajes]'))")), 'ver todos', '[‹] vuelve al perfil')
 
     // 2e. Abrir un viaje desde su tarjeta: el Perfil se cierra y se abre ese viaje.
+    // (V116a) Tocar el viaje abre su pagina; alli, [Abrir el viaje].
     await ev("document.querySelector('[data-tarjeta-de-viaje=\"t-prox\"] [data-abrir-este-viaje]').click(); true")
+    await esperar("Boolean(document.querySelector('[data-abrir-el-viaje]'))", 20, 300)
+    await ev("document.querySelector('[data-abrir-el-viaje]')?.click(); true")
     const abierto = await esperar("__imp('/src/store/useRouteStore.ts').then((m) => m.useRouteStore.getState().route?.id === 't-prox')", 20, 300)
     debe(abierto, 'abrir', '«Abrir este viaje» de la tarjeta abre ese viaje y cierra el Perfil')
 
@@ -247,7 +250,7 @@ console.log('3. Sin logros')
       return { texto: d.innerText.split(String.fromCharCode(10)).join(' | '), viajes: y('[data-mis-viajes]'), pasaporte: y('[data-abrir-pasaporte]'), vitrina: Boolean(d.querySelector('[data-vitrina-del-perfil]')), exp: Boolean(d.querySelector('[data-exp-pequena]')), billete: Boolean(d.querySelector('[data-billete-sorteo]')), mas: Boolean(d.querySelector('[data-anadir-viaje]')), tarjetas: d.querySelectorAll('[data-tarjeta-de-viaje]').length, ajustes: Boolean(d.querySelector('[data-ajustes]')) }
     })()`)
     debe(!sin.vitrina && !sin.exp && !sin.billete && !/\bEXP\b|Nivel \d|vitrina|sorteo/i.test(sin.texto), 'sin logros', 'sin EXP, vitrina ni sorteo')
-    debe(/Hola, Viajes/.test(sin.texto) && sin.tarjetas >= 1 && sin.mas && sin.ajustes && sin.viajes < sin.pasaporte, 'sin logros', 'con su «Hola», sus viajes (antes que el pasaporte), los ajustes y el [+]')
+    debe(/Hola, VIAJES/.test(sin.texto) && sin.tarjetas >= 1 && sin.mas && sin.ajustes && sin.viajes < sin.pasaporte, 'sin logros', 'con su «Hola», sus viajes (antes que el pasaporte), los ajustes y el [+]')
     await ev("document.querySelector('[data-anadir-viaje]').click(); true")
     await esperar("Boolean(document.querySelector('[data-hoja=\"anadir-viaje\"]'))", 20, 250)
     const tarj = await ev("Array.from(document.querySelectorAll('[data-hoja=\"anadir-viaje\"] [data-opcion-hoja]')).map((b) => b.querySelector('[data-opcion-titulo]').innerText)")

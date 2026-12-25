@@ -18,6 +18,8 @@ const debe = (cond, regla, texto) => {
 const VERDE = 'rgb(242, 248, 243)'
 const ROSA = 'rgb(253, 243, 244)'
 const BLANCO = 'rgb(255, 253, 248)'
+// (V111b/V111k/V113n) lo reservado y la vuelta que falta son un BILLETE blanco (`BilleteMarmol`): ya no hay tarjetas verdes ni rosas; lo que falta por reservar sigue en su tarjeta blanca.
+const BILLETE = 'billete'
 const leer = (p) => fs.readFileSync(p, 'utf8')
 
 function partePura() {
@@ -39,7 +41,7 @@ async function parteDestino(lanza) {
   const { a, ev, clicSel, montar, IDA } = x
   const hay = (s) => ev(`Boolean(document.querySelector(${JSON.stringify(s)}))`)
   const t = (s) => ev(`(document.querySelector(${JSON.stringify(s)})?.innerText ?? '').replace(/\\s+/g, ' ').trim()`)
-  const fondos = (s) => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => getComputedStyle(e).backgroundColor)`)
+  const fondos = (s) => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map((e) => { const b = e.querySelector('[data-billete-arriba]'); if (b) return /rgb\\(255, 255, 255\\)/.test(getComputedStyle(b).backgroundImage) ? 'billete' : getComputedStyle(b).backgroundImage; return getComputedStyle(e).backgroundColor })`)
   const sinPase = (v) => ev(`(await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(${v}) ?? true`)
   const pedir = async (bloque) => {
     await ev(`(await import('/src/store/useReservasFocusStore.ts')).useReservasFocusStore.getState().pedir('${bloque}') ?? true`)
@@ -66,12 +68,12 @@ async function parteDestino(lanza) {
     await x.abrirLlegadaYVuelta()
     await pedir('aloj')
     const vuelos = await fondos('[data-blk="llegada"] [data-mitad]')
-    debe(vuelos.length > 0 && vuelos.every((c) => c === VERDE), `${NOM}·verde·vuelos`, [...new Set(vuelos)].join(' '))
+    debe(vuelos.length > 0 && vuelos.every((c) => c === BILLETE), `${NOM}·verde·vuelos`, [...new Set(vuelos)].join(' '))
     await pedir('entradas')
     const porReservar = await fondos('[data-blk="entradas"] [data-tarjeta-por-reservar]')
     debe(porReservar.length > 0 && porReservar.every((c) => c === BLANCO), `${NOM}·blanco·por-reservar`, `${porReservar.length} tarjetas: ${[...new Set(porReservar)].join(' ')}`)
     const reservadas = await fondos('[data-blk="entradas"] [data-tarjeta-crema]')
-    debe(reservadas.length > 0 && reservadas.every((c) => c === VERDE), `${NOM}·verde·entrada`, [...new Set(reservadas)].join(' '))
+    debe(reservadas.length > 0 && reservadas.every((c) => c === BILLETE), `${NOM}·verde·entrada`, [...new Set(reservadas)].join(' '))
 
     /* ── 2. Lo reservado va CERRADO ── */
     const cerrada = await ev("(() => { const c = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); if (!c) return null; return { estado: c.querySelector('[data-reserva-plegable]')?.getAttribute('data-reserva-plegable'), linea: (c.querySelector('[data-reserva-linea]')?.innerText ?? '').trim(), iconos: c.querySelectorAll('[data-icono-documento], [data-papelera]').length + (c.querySelector('[aria-label^=\"Cambiar\"]') ? 1 : 0), flecha: Boolean(c.querySelector('[data-reserva-flecha]')), abierta: Boolean(c.querySelector('[data-reserva-abierta]')), miniatura: c.querySelector('[data-miniatura-reserva]')?.getAttribute('data-miniatura-reserva') } })()")
@@ -79,8 +81,8 @@ async function parteDestino(lanza) {
     await foto('01_entradas_cerradas', '[data-blk="entradas"]')
     await clicSel('[data-blk="entradas"] [data-reserva-flecha]')
     await a.esp(700)
-    const abierta = await ev("(() => { const c = document.querySelector('[data-blk=\"entradas\"] [data-reserva-abierta]'); return c ? { texto: c.innerText.replace(/\\s+/g, ' ').trim(), cajaDia: Boolean(c.querySelector('[data-caja-dia]')), cajaHora: Boolean(c.querySelector('[data-caja-hora]')) } : null })()")
-    debe(abierta && /DATOS DE LA ENTRADA|Datos de la entrada/i.test(abierta.texto) && !abierta.cajaDia && !abierta.cajaHora && !/11:15/.test(abierta.texto), `${NOM}·entrada-abierta-sin-repetir`, JSON.stringify(abierta))
+    const abierta = await ev("(() => { const c = document.querySelector('[data-blk=\"entradas\"] [data-reserva-abierta]'); return c ? { titulo: (c.closest('[data-tarjeta-crema]') ?? c.parentElement).textContent, texto: c.innerText.replace(/\\s+/g, ' ').trim(), cajaDia: Boolean(c.querySelector('[data-caja-dia]')), cajaHora: Boolean(c.querySelector('[data-caja-hora]')) } : null })()")
+    debe(abierta && /Datos de la entrada/i.test(abierta.titulo) /* (V111k) abierto, la fila que despliega pasa a ser el título */ && !abierta.cajaDia && !abierta.cajaHora && !/11:15/.test(abierta.texto), `${NOM}·entrada-abierta-sin-repetir`, JSON.stringify(abierta))
     await foto('02_entrada_abierta', '[data-blk="entradas"] [data-reserva-plegable]')
 
     await pedir('excursiones')

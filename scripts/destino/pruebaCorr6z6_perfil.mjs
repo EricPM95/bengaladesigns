@@ -53,11 +53,11 @@ const TODOS = [
   guardado(ruta('v6', 'Lisboa', [['Lisboa', 38.72, -9.14], ['Lisboa', 38.71, -9.13]], ['2026-09-01', '2026-09-02']), 6),
 ]
 const estadoBase = useRouteStore.getState()
-function pinta({ n, albumDe = null, version = 'gratis', open = true }) {
+function pinta({ n, albumDe = null, version = 'gratis', open = true, vista = 'viaje', hoy = '2026-10-10' }) {
   ponerVersion(version)
   useSyncStore.setState({ savedTrips: TODOS.slice(0, n), activeTripId: null })
-  useRouteStore.setState({ ...estadoBase, route: null, dev_simulated_today_iso: '2026-10-10' })
-  usePerfilUi.setState({ abierto: open, albumDe })
+  useRouteStore.setState({ ...estadoBase, route: null, dev_simulated_today_iso: hoy })
+  usePerfilUi.setState({ abierto: open, albumDe, vista })
   return renderToStaticMarkup(createElement(PerfilSheet, { open, onClose() {} }))
 }
 
@@ -105,21 +105,27 @@ for (const n of [0, 1, 6]) {
 
 /* ---------------- P5. Ficha y álbum a pantalla completa ---------------- */
 for (const version of ['gratis', 'completa']) {
-  const html = pinta({ n: 6, albumDe: 'v1', version })
+  // (V118a §1) Tocar un viaje abre su PÁGINA a pantalla completa; (V115b §2) el álbum se abre desde ella, con su flecha de volver.
+  const pagina = pinta({ n: 6, albumDe: 'v1', version })
+  debe(/role="dialog"[^>]*aria-label="Viaje a Roma"/.test(pagina) && /class="fixed inset-0 /.test(pagina) && /data-pagina-del-viaje=/.test(pagina) && /aria-label="Volver"/.test(pagina), 'P5', `${version}: la página del viaje no es pantalla completa con su flecha de volver`)
+  const html = pinta({ n: 6, albumDe: 'v1', version, vista: 'album' })
   const t = aTexto(html)
-  debe(/role="dialog"[^>]*aria-label="Viaje a Roma"/.test(html) && /class="fixed inset-0 /.test(html), 'P5', `${version}: la ficha no es pantalla completa`)
-  debe(/<header[\s\S]*?aria-label="Volver a mis viajes"[\s\S]*?‹[\s\S]*?Volver[\s\S]*?<\/header>/.test(html), 'P5', `${version}: la cabecera de la ficha no tiene [‹ Volver]`)
-  debe(/Álbum del viaje/.test(html) && (version === 'completa' ? /Añadir fotos/.test(t) : !/Añadir foto/.test(t)), 'P5', `${version}: 6y4: el álbum debe llevar [Añadir fotos] solo en la de pago`)
-  debe(!/aria-label="Perfil"/.test(html) && !/Mis viajes/.test(t.replace(/Volver a mis viajes/, '')), 'P5', `${version}: con la ficha abierta sigue pintada la lista (y su mapa)`)
-  // (V93c §2) La ficha lleva el menú debajo de lo que se desliza (en su sitio, no encima): ya no hace falta relleno para la barra.
-  debe(/overflow-y-auto/.test(html) && html.indexOf('data-menu-del-perfil') > html.indexOf('overflow-y-auto'), 'P5', `${version}: la ficha no lleva el menú de abajo debajo de su contenido`)
+  debe(/role="dialog"[^>]*aria-label="Viaje a Roma"/.test(html) && /class="fixed inset-0 /.test(html), 'P5', `${version}: el álbum no es pantalla completa`)
+  debe(/<header[\s\S]*?aria-label="Volver al viaje"[\s\S]*?‹[\s\S]*?<\/header>/.test(html), 'P5', `${version}: la cabecera del álbum no tiene la flecha de volver`)
+  // (V116a §2) fotos desde el primer día; (V114a) sin límite ni diferencia por el pase.
+  const durante = aTexto(pinta({ n: 6, albumDe: 'v1', version, vista: 'album', hoy: '2031-10-13' }))
+  debe(/data-album-del-viaje/.test(html) && !/Añadir foto/.test(t) && /Añadir fotos/.test(durante), 'P5', `${version}: el álbum no ofrece [Añadir fotos] desde el primer día del viaje (y solo desde entonces)`)
+  debe(!/aria-label="Perfil"/.test(html) && !/data-mis-viajes/.test(html + pagina), 'P5', `${version}: con el viaje abierto sigue pintada la lista (y su mapa)`)
+  // (V93c §2) Lleva el menú debajo de lo que se desliza (en su sitio, no encima): ya no hace falta relleno para la barra.
+  for (const h of [pagina, html]) debe(/overflow-y-auto/.test(h) && h.indexOf('data-menu-del-perfil') > h.indexOf('overflow-y-auto'), 'P5', `${version}: la ficha no lleva el menú de abajo debajo de su contenido`)
   if (version === 'gratis') debe(!/Una foto por parada/.test(t), 'P5', '6y4: gratis: el álbum ya no dice «Una foto por parada» (no hay títulos ni notas por parada)')
 }
 const fuenteFicha = leer('src/components/perfil/FichaDeViaje.tsx')
-debe(/onClick=\{onVolver\}/.test(fuenteFicha) && /cerrarAlbum/.test(fuentePerfil), 'P5', '[‹ Volver] no vuelve a la lista (cerrarAlbum)')
+debe(/<PaginaDelViaje viaje=\{viaje\} onVolver=\{onVolver\}/.test(fuenteFicha) && /onClick=\{onVolver\}/.test(leer('src/components/perfil/PaginaDelViaje.tsx')) && /<FichaDeViaje viaje=\{ficha\} onVolver=\{cerrarAlbum\}/.test(fuentePerfil), 'P5', '[‹ Volver] no vuelve a la lista (cerrarAlbum)')
 debe(/onAbrirAlbum=\{abrirAlbum\}/.test(fuentePerfil), 'P5', 'tocar un viaje no abre la ficha (abrirAlbum)')
 const fuenteAlbum = leer('src/components/perfil/AlbumDeViaje.tsx')
-debe(/Eliminar/.test(fuenteAlbum) && /etiquetaAnadirFoto/.test(fuenteAlbum), 'P5', 'el álbum perdió [Añadir fotos] o «Eliminar»')
+// (V103i) Borrar una foto: la papelera de la foto en grande, con su «¿Borrar esta foto?».
+debe(/onBorrar=\{\(f\) => void eliminar\(f\)\}/.test(fuenteAlbum) && /aria-label="Borrar foto"/.test(leer('src/components/route/fotos/FotoEnGrande.tsx')) && /Añadir fotos/.test(fuenteAlbum), 'P5', 'el álbum perdió [Añadir fotos] o «Eliminar»')
 // Con el Perfil cerrado no pinta nada
 debe(pinta({ n: 6, open: false }) === '', 'P5', 'el Perfil cerrado pinta algo')
 

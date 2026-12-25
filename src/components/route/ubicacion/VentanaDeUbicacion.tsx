@@ -87,7 +87,7 @@ function Puerta({ route }: { route: Route }): ReactNode {
     const intentar = async () => {
       if (!vivo || vista(viaje) || avisosDeUbicacionApagados() || apagadaEnPruebas()) return
       const conRegalo = () => Boolean(regaloRef.current.regalo) && !ventanaDelRegaloVista(regaloRef.current.tripId)
-      const ocupada = () => document.visibilityState !== 'visible' || conRegalo() || hayCapaAbierta() || document.querySelector('[data-visto]:not(input)') !== null
+      const ocupada = () => document.visibilityState !== 'visible' || conRegalo() || hayCapaAbierta() || document.querySelector('[data-visto]:not(input):not([data-hoy-aire-fila])') !== null
       if (ocupada()) {
         reloj = window.setTimeout(() => void intentar(), 1500)
         return

@@ -81,7 +81,8 @@ for (const version of ['completa', 'gratis']) {
       // Tocar la ficha del seguro: baja a su tarjeta y la abre
       await ev("document.querySelector('[data-clave-resumen=\"util-seguro\"]').click(); true")
       await a.esp(1500)
-      debe(/Seguro de viaje/.test(await ev("(document.querySelector('[role=dialog]')?.innerText ?? document.body.innerText)")) && (await ev("Boolean(document.querySelector('[data-util-tarjeta=\"seguro\"]'))")), 'ficha', 'tocar la ficha «Seguro de viaje» baja a su tarjeta y la abre')
+      // (V120e) la ficha abre la hoja «Tu seguro», cuyo rótulo es «SEGURO DE VIAJE».
+      debe(/Seguro de viaje/i.test(await ev("(document.querySelector('[role=dialog]')?.innerText ?? document.body.innerText)")) && (await ev("Boolean(document.querySelector('[data-util-tarjeta=\"seguro\"]'))")), 'ficha', 'tocar la ficha «Seguro de viaje» baja a su tarjeta y la abre')
       await ev("Array.from(document.querySelectorAll('button[aria-label=Cerrar]')).pop()?.click(); true")
       await a.esp(600)
     }
@@ -92,7 +93,7 @@ for (const version of ['completa', 'gratis']) {
     await ev("document.querySelector('[data-ya-lo-tengo=\"seguro\"]').click(); true")
     await a.esp(600)
     const hoja = await ev("(document.querySelector('[data-hoja-ya-lo-tengo]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-    debe(/Ya tengo seguro/.test(hoja) && /¿Cuál\?/.test(hoja) && /opcional/.test(hoja) && !/€|precio/i.test(hoja), `ya_tengo ${version}`, `solo pregunta «¿Cuál?», opcional y sin precio (${hoja})`)
+    debe(/Ya tengo seguro/.test(hoja) && /¿Cuál\?/.test(hoja) && !/opcional/.test(hoja) /* (V119b) ningún campo dice «opcional» */ && !/€|precio/i.test(hoja), `ya_tengo ${version}`, `solo pregunta «¿Cuál?», sin «opcional» y sin precio (${hoja})`)
     await ev("(() => { const e = document.querySelector('[data-campo-cual]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, 'El de mi tarjeta'); e.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-guardar-ya-lo-tengo]').click(); return true })()")
     await a.esp(900)
     f = await fichas(a)
@@ -100,7 +101,7 @@ for (const version of ['completa', 'gratis']) {
     debe(seguro?.verde, `ya_tengo ${version}`, '«Ya tengo seguro» deja la ficha en verde con ✓')
     const t2 = await titulo(a)
     debe(/^\d+ de \d+ reservas? listas?$/.test(t2) && Number(t2.match(/^(\d+)/)[1]) >= 1, `seguro ${version}`, `y suma en «X de N reservas listas» (${t2})`)
-    debe(/Lo tienes · El de mi tarjeta/.test(await ev("document.querySelector('[data-util-tarjeta=\"seguro\"]')?.innerText.replace(/\\s+/g, ' ')")), `ya_tengo ${version}`, 'y su tarjeta dice «Lo tienes · El de mi tarjeta»')
+    debe(/Ya tienes seguro · El de mi tarjeta/.test(await ev("document.querySelector('[data-util-tarjeta=\"seguro\"]')?.innerText.replace(/\\s+/g, ' ')")), `ya_tengo ${version}`, 'y su tarjeta dice «Ya tienes seguro · El de mi tarjeta» (V120e)')
     if (version === 'completa') await a.captura(`${CAP}/seguro_ya_tengo.jpg`)
 
     if (version === 'completa') {

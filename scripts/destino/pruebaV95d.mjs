@@ -119,7 +119,7 @@ async function parteRoma() {
     await cerrarPanel(v)
     await esperar(v, hay('[data-dorado-tarjeta]'))
     let t = await tarjeta(v)
-    debe(t.n === 1 && t.tipo === 'cerca' && t.texto === 'A unos 300 m' && /Un Dorado de prueba anda cerca/.test(t.leido), 'tarjeta-a-300', t.leido)
+    debe(t.n === 1 && t.tipo === 'cerca' && t.texto === 'A unos 300 m' && /DORADO 1 DE 1.*Hay un Dorado cerca/i.test(t.leido), 'tarjeta-a-300', t.leido)
     await foto(v, '2_tarjeta_300_m', '[data-dorado]')
     for (const m of [200, 100, 60]) {
       await donde(v, aMetros({ lat: g.prueba.lat, lng: g.prueba.lng }, -m))
@@ -219,7 +219,7 @@ async function parteLanzarote() {
     await cerrarPanel(v)
     await esperar(v, hay('[data-dorado-tarjeta]'))
     let t = await tarjeta(v)
-    debe(t.n === 1 && t.texto === 'A unos 2 km' && /Un Dorado de prueba anda cerca/.test(t.leido), 'coche-a-2-km', t.leido)
+    debe(t.n === 1 && t.texto === 'A unos 2 km' && /DORADO 1 DE 1.*Hay un Dorado cerca/i.test(t.leido), 'coche-a-2-km', t.leido)
     await foto(v, '5_lanzarote_2_km', '[data-dorado]')
     const P = { lat: g.prueba.lat, lng: g.prueba.lng }
     await donde(v, aMetros(P, -98))

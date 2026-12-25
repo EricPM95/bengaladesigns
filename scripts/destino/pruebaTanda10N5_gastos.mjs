@@ -1,5 +1,6 @@
 // Tanda 10N5 §6d (ajustada en la 10N10 §6): sin «¿Para quién es?» (va a la pestaña), «¿Quién lo ha pagado?» en cuadrados, quien añade el primero y espacio entre bloques.
 //   API_URL=http://localhost:8854 node scripts/destino/pruebaTanda10N5_gastos.mjs
+// (V120b, Eric 24-dic) Los nombres de las personas se enseñan SIEMPRE EN MAYÚSCULAS (shared/nombres/nombreVisible.js): los textos esperados van así.
 import fs from 'node:fs'
 import { prepararSSR } from './_ssr.mjs'
 
@@ -49,7 +50,7 @@ console.log('1. La hoja')
   debe(est.luis === '1' && est.eric === '1' && est.ana === undefined, '6', `en cuadrados, solo Luis y Eric (quienes pagaron y entran): ${JSON.stringify(est)}`)
   poner('ana', true)
   const t2 = plano(aTexto(hoja({ editar: { ...gasto, pagadoPor: ['ana'], entre: [], autorId: 'ana' }, pestana: 'comun', cuenta: 'grupo' })))
-  debe(/Ana María/.test(t2) && !/ana maría/.test(t2) && /Eric/.test(t2) && !/ERIC/.test(t2), 'nombres', 'los nombres con la primera en mayúscula: «Eric», «Ana María»')
+  debe(/ANA MARÍA/.test(t2) && !/ana maría|Ana María/.test(t2) && /ERIC/.test(t2) && !/Eric/.test(t2) && /LUIS/.test(t2) && !/Luis/.test(t2), 'nombres', '(V120b) los nombres, siempre en mayúsculas: «ERIC», «ANA MARÍA», «LUIS»')
   const q = hoja({ editar: { ...gasto, pagadoPor: ['ana'], entre: [], autorId: 'ana' }, pestana: 'comun', cuenta: 'grupo' })
   const pagan = [...q.slice(q.indexOf('data-personas-cuadradas="pagado"')).matchAll(/data-persona-cuadrada="([^"]+)"/g)].map((m) => m[1])
   debe(pagan[0] === 'ana', '6d-2', `quien añade (Ana) va primero en «¿Quién lo ha pagado?»: ${pagan.join()}`)

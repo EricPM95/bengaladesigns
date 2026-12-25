@@ -85,7 +85,8 @@ ponerVersion('completa')
   const flujo = fuente('src/components/trazo/TrazoFlow.tsx')
   // (6y4: ya no hay espera al elegir, así que TrazoFlow no lleva la tarjeta «tocada»; la función sigue aceptándola.)
   debe(/const stepNames = visibleStepNamesFor\(plan, step, null, answers\.days\)/.test(flujo) && /stepCounterLabel\(step, stepNames\)/.test(flujo) && !/stepNamesFor\(plan\)/.test(flujo), '1 barra', 'TrazoFlow no saca los pasos y el contador de visibleStepNamesFor(plan, step) / stepCounterLabel')
-  debe((flujo.match(/stepNames\.map\(/g) ?? []).length === 2, '1 barra', 'la barra y el panel no salen de la misma lista de pasos')
+  // (V114c §2) La barra del móvil es la cabecera común `CabeceraDePaso`: sus rayitas salen de `total={stepNames.length}`; el panel de escritorio sigue pintando `stepNames.map`.
+  debe((flujo.match(/stepNames\.map\(/g) ?? []).length === 1 && (flujo.match(/<CabeceraDePaso [^\n]*total=\{stepNames\.length\}/g) ?? []).length === 2 && /Array\.from\(\{ length: total \}/.test(fuente('src/components/trazo/CabeceraDePaso.tsx')), '1 barra', 'la barra y el panel no salen de la misma lista de pasos')
 }
 
 // ── 2. Acortar las fechas de una ruta a mano ──

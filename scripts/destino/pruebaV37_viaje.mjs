@@ -125,6 +125,7 @@ try {
     salida.nuevaYaSubida = C.copiaPendienteDeSubir(nueva.id) === null
     salida.romaAntes = bytes(nueva) // la ruta con su copia, como se subía antes
     salida.romaAhora = bytes(payloadNuevo.route)
+    salida.romaSinCopia = bytes((({ originalRoute, ...resto }) => resto)(nueva))
     salida.idNuevo = idNuevo
 
     // === B. Viaje VIEJO: la nube lo trae con la copia ===
@@ -200,7 +201,8 @@ debe(r.payloadNuevoSinCopia === true, 'lo que se manda a guardar no la lleva')
 debe(r.postNuevo && r.postNuevo.tieneCopia === false, `el cuerpo de la petición al crear el viaje no lleva «originalRoute» (${JSON.stringify(r.postNuevo)})`)
 console.log(`   Roma (${r.romaDestino}): antes ${r.romaAntes} bytes (${KB(r.romaAntes)}) · ahora ${r.romaAhora} bytes (${KB(r.romaAhora)}) · ${(100 * r.romaAhora / r.romaAntes).toFixed(1)} %`)
 console.log(`   Lanzarote subido por la app (cuerpo del PATCH): ${r.viejoLimpioBytes} bytes (${KB(r.viejoLimpioBytes)}) frente a ${r.lzAntes} con la copia`)
-debe(r.romaAhora <= 0.55 * r.romaAntes, `Roma: lo que se sube pesa ≤ 55 % (${(100 * r.romaAhora / r.romaAntes).toFixed(1)} %)`)
+// (V113i y siguientes) la ruta lleva más datos además de los días: lo que se exige es que no suba NADA de la copia (y que eso siga ahorrando al menos el 40 %).
+debe(r.payloadNuevoSinCopia === true && r.romaAhora <= 0.6 * r.romaAntes, `Roma: lo que se sube es la ruta sin la copia original y pesa ≤ 60 % (${(100 * r.romaAhora / r.romaAntes).toFixed(1)} %; sin copia ${r.romaSinCopia} bytes, sube ${r.romaAhora})`)
 debe(r.viejoSinCopiaAlBajar === true && r.viejoCopiaEnElMovil === true, 'un viaje viejo baja sin la copia y la deja en el móvil')
 debe(r.viejoCopiaEnMemoria === true && r.viejoCopiaIgual === true, 'al abrirlo vuelve a tener su copia original (la del móvil) en memoria')
 debe(r.payloadViejoSinCopia === true && r.viejoLimpioTieneCopia === false, 'lo que se guarda de un viaje viejo ya no la lleva')

@@ -39,14 +39,15 @@ async function partePura() {
   }
   const e = V.esquemaDelDia(datos)
   debe(e.paradas === 3 && e.hora === '13:45' && e.sitio === 'los Museos', 'esquema-datos', JSON.stringify({ p: e.paradas, h: e.hora, s: e.sitio }))
-  debe(e.nodos.H && e.nodos.C && e.nodos.E, 'esquema-nodos', 'hotel, centro y entrada')
+  // V114c: el dibujo enseña todas las zonas del día (Z1…); sin zona en los datos, una «Centro».
+  debe(e.nodos.H && e.nodos.Z1 && e.nodos.E && e.zonas.length >= 1 && e.zonas[0].nombre === 'Centro', 'esquema-nodos', 'hotel, zona y entrada')
   const etSin = e.sin.map((a) => a.etiqueta)
   debe(etSin.includes('vas') && etSin.includes('vuelves'), 'esquema-sin', etSin.join(','))
   debe(e.con.length >= 1 && e.con.filter((a) => a.a === 'E').length === 1 && e.con.find((a) => a.a === 'E').etiqueta === 'una sola vez', 'esquema-con', 'con el pase: una sola vez al sitio de la entrada')
   const sinHotel = V.esquemaDelDia({ ...datos, hotel: null })
   debe(!sinHotel.nodos.H && sinHotel.sin.every((a) => a.de !== 'H' && a.a !== 'H'), 'esquema-sin-hotel', 'sin alojamiento, no se pinta el hotel')
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
-  debe(dist(e.nodos.C, e.nodos.E) >= 100, 'esquema-separado', 'el centro y el sitio de la entrada no se tapan')
+  debe(dist(e.nodos.Z1, e.nodos.E) >= 100, 'esquema-separado', 'el centro y el sitio de la entrada no se tapan')
 
   console.log('   Código')
   const hoja = leer('src/components/route/reservas/HojaRevisaLasHoras.tsx')
@@ -86,7 +87,7 @@ async function parteApp(lanza, aMano = false) {
     return ok
   }
   try {
-    await ev("window.localStorage.removeItem('jutrip:aviso-del-pase'); window.__antes = JSON.stringify(route()); return true")
+    await ev("window.localStorage.removeItem('jutrip:aviso-del-pase'); const mas = (iso) => new Date(Date.parse(iso + 'T12:00:00Z') + 119 * 86400000).toISOString().slice(0, 10); const rr = route(); if (rr.answers.dateRange.start < new Date().toISOString().slice(0, 10)) S.setState({ route: { ...rr, answers: { ...rr.answers, dateRange: { ...rr.answers.dateRange, start: mas(rr.answers.dateRange.start), end: mas(rr.answers.dateRange.end) } } } }); window.__antes = JSON.stringify(route()); return true")
     if (aMano) await ev("S.setState((s) => ({ route: { ...s.route, planMode: 'manual' } })); return true")
 
     // ── 1 · «Revisa las horas» con línea de tiempo: la entrada ANTES de aterrizar (T) ──
@@ -138,7 +139,11 @@ async function parteApp(lanza, aMano = false) {
           if (${!lanza} && !/Coliseo|Museos Vaticanos|Galería Borghese/.test(s.name)) continue
           for (const hora of ['09:15', '12:00', '16:00', '17:00', '11:00', '10:00', '15:00']) {
             const res = { id: 'x', kind: 'entrada', refId: s.name, name: s.name, placeNames: [s.name], dateIso: B.dateOfDay(r, d), dayNumber: d.dayNumber, time: hora }
-            const datos = V.compararConElPase(r, C.colocarEnSuHora(r, res, d), res)
+            // (V114c) la franja usa la cuenta de [Reorganizar]: sin cambio de Reorganizar no hay franja.
+            const despues = C.colocarEnSuHora(r, res, d)
+            S.setState({ route: despues, reservations: [res] })
+            const datos = await (await import('/src/lib/ventanaConReorganizar.ts')).ventanaConReorganizar(despues, res)
+            S.setState({ route: r, reservations: [] })
             if (datos) return { dayId: d.id, dayNumber: d.dayNumber, nombre: s.name, hora, fecha: res.dateIso, min: datos.gananciaMin }
           }
         }
@@ -173,7 +178,7 @@ async function parteApp(lanza, aMano = false) {
     await esp(1500)
     let v = await a.evaluar(VENTANA)
     debe(v && v.pagina === '1' && v.texto.includes('Así está tu día') && /tiene(n)? hora fija/.test(v.texto) && v.texto.includes(caso.hora), `${NOM}·V1-textos`, v?.texto)
-    debe(v && v.completa && v.marmol && v.cruzArribaDerecha && !v.flecha && v.dorados === 1 && v.dialogos === 1 && v.botones.every(Boolean), `${NOM}·V1-pantalla-completa`, JSON.stringify(v))
+    debe(v && v.completa && v.marmol && v.cruzArribaDerecha && !v.flecha && v.dorados === 1 && v.dialogos === 1 && v.botones[0] && !v.botones[1], `${NOM}·V1-pantalla-completa`, JSON.stringify(v))
     debe(/Ver el Pase/.test(v?.texto ?? '') && !/Ahora no/.test(v?.texto ?? '') && /km/.test(v?.texto ?? ''), `${NOM}·V1-botones-y-cifras (V114a: sin «Ahora no»)`, v?.texto)
     const mapa = await a.evaluar("(() => { const m = document.querySelector('[data-mapa-del-pase]'); return m ? { centro: Boolean(m.querySelector('[data-nodo-centro]')), entrada: Boolean(m.querySelector('[data-nodo-entrada]')), hotel: Boolean(m.querySelector('[data-nodo-hotel]')), puntos: m.querySelectorAll('circle').length, hora: m.querySelector('[data-hora-de-la-reserva]')?.textContent ?? null, texto: m.textContent } : null })()")
     debe(mapa && mapa.centro && mapa.entrada && mapa.hora === caso.hora && mapa.puntos <= 4, `${NOM}·V1-mapa-sencillo`, JSON.stringify(mapa))
@@ -211,11 +216,12 @@ async function parteApp(lanza, aMano = false) {
       await pulsar(`[data-punto-de-pagina="${pg}"]`)
       await esp(1500)
       const m = await a.evaluar(VENTANA)
-      debe(m && m.sobra <= 1 && m.botones.every(Boolean), `${NOM}·360x640-pagina-${pg}`, JSON.stringify({ sobra: m?.sobra, botones: m?.botones }))
+      debe(m && m.sobra <= 1 && m.botones[0] && !m.botones[1], `${NOM}·360x640-pagina-${pg}`, JSON.stringify({ sobra: m?.sobra, botones: m?.botones }))
       if (pg === 1) await foto('V1_360x640', 200)
     }
-    await pulsar('[data-ventana-del-pase] [data-ahora-no]')
-    debe(!(await a.evaluar(VENTANA)), `${NOM}·ahora-no-cierra`, '')
+    // (V114a/V114c) Sin «Ahora no»: se cierra con su cruz.
+    await pulsar('[data-ventana-del-pase] [data-cruz-de-hoja], [data-ventana-del-pase] [aria-label="Cerrar"]')
+    debe(!(await a.evaluar(VENTANA)), `${NOM}·la-cruz-cierra`, '')
     await a.cdp('Emulation.clearDeviceMetricsOverride', {})
     a.cerrar()
     app = null

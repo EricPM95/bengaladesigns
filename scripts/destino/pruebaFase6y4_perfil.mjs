@@ -56,11 +56,11 @@ const TODOS = [
   guardado(ruta('v6', 'Lisboa', [['Lisboa', 'pt', 38.72, -9.14], ['Lisboa', 'pt', 38.71, -9.13]], ['2031-09-01', '2031-09-02']), 6),
 ]
 const estadoBase = useRouteStore.getState()
-function pinta({ n, albumDe = null, version = 'gratis', open = true, guardados = TODOS }) {
+function pinta({ n, albumDe = null, version = 'gratis', open = true, guardados = TODOS, vista = 'viaje', hoy = null }) {
   ponerVersion(version)
   useSyncStore.setState({ savedTrips: guardados.slice(0, n), activeTripId: null })
-  useRouteStore.setState({ ...estadoBase, route: null })
-  usePerfilUi.setState({ abierto: open, albumDe })
+  useRouteStore.setState({ ...estadoBase, route: null, dev_simulated_today_iso: hoy })
+  usePerfilUi.setState({ abierto: open, albumDe, vista })
   return renderToStaticMarkup(createElement(PerfilSheet, { open, onClose() {} }))
 }
 
@@ -94,7 +94,8 @@ for (const n of [0, 1, 6]) {
   // (V37) antes → ahora → decisión de Eric (V31, Design «Boton Mas» versión C): el círculo del [+] pasó de 64 a 72 px (`BotonMas.tsx`); la prueba seguía pidiendo 64.
   debe(/width:72px;height:72px/.test(marco.slice(iNuevo - 300, iNuevo + 800)), 'A', `con ${n} viajes: el [+] flotante no es el círculo de 72 px del diseño (V31)`)
   // El cuerpo SIN logros: el perfil nuevo sin EXP, vitrina ni billete.
-  debe(/data-cabecera-sin-logros/.test(html) && /Hola, <em>Viajero<\/em>/.test(html), 'A', `con ${n} viajes y sin logros: falta «Hola, <em>Viajero</em>» en la cabecera del perfil nuevo`)
+  // (V120b §1) los nombres se enseñan en mayúsculas.
+  debe(/data-cabecera-sin-logros/.test(html) && /Hola, <em>VIAJERO<\/em>/.test(html), 'A', `con ${n} viajes y sin logros: falta «Hola, <em>Viajero</em>» en la cabecera del perfil nuevo`)
   // (V97d: mientras carga, la hoja enseña la pantalla de carga; los Ajustes se miran en el cuerpo, donde van desde la V93c.)
   debe(/data-editar-perfil/.test(html) && /data-ajustes/.test(html), 'A', `con ${n} viajes y sin logros: faltan la foto que se toca y los Ajustes`)
   debe(!/data-vitrina-del-perfil|data-nivel-y-rango|data-titulo-del-perfil|data-cabecera-con-marco|Mi vitrina|Nivel \d|billete|sorteo|data-abrir-vitrina|data-anadir-viaje-previo|data-viajes-de-antes/i.test(html), 'A', `con ${n} viajes y sin logros: sale algo de los logros (EXP, vitrina, billete, título o «Añadir un viaje que ya hiciste»)`)
@@ -108,7 +109,8 @@ for (const n of [0, 1, 6]) {
   const filas = html.match(/data-viaje-del-perfil="/g) ?? []
   debe(filas.length === n, 'A', `con ${n} viajes se pintan ${filas.length} tarjetas`)
   const lista = viajesDelPerfil(TODOS.slice(0, n), null, '2031-01-01')
-  for (const v of lista) debe(t.includes(v.destino) && t.includes(v.cuando) && t.includes(`${v.dias} ${v.dias === 1 ? 'día' : 'días'}`) && !/\d fotos/.test(t), 'A', `con ${n} viajes: la tarjeta de «${v.rotulo}» no lleva el destino y su fecha (sin pastilla de fotos desde la 10N5)`)
+  // (V113l) las cifras «2 días · 2 paradas» van en su fila, con el número y la unidad separados.
+  for (const v of lista) debe(t.includes(v.destino) && t.includes(v.cuando) && t.replace(/\n/g, ' ').includes(`${v.dias} ${v.dias === 1 ? 'día' : 'días'}`) && !/\d fotos/.test(t), 'A', `con ${n} viajes: la tarjeta de «${v.rotulo}» no lleva el destino y su fecha (sin pastilla de fotos desde la 10N5)`)
   if (n === 0) debe(!/Aún no tienes viajes/.test(t), 'A', 'con 0 viajes sigue el hueco «Aún no tienes viajes guardados…» (V93c: fuera)')
 }
 // Un solo Perfil: el código del viejo ya no existe.
@@ -126,7 +128,7 @@ debe(/if \(!conLogros \|\| perfilInicial/.test(fuenteCuerpo) && /logrosActivos\(
   debe(!/\d+ fotos?/.test(aTexto(fila(155))) && !/Sin fotos/.test(aTexto(fila(0))), 'A', 'la tarjeta todavía lleva la pastilla de fotos (10N5: fuera)')
   debe(!/data-fotos-del-viaje/.test(fila(null)), 'A', 'mientras se cuentan las fotos, la tarjeta enseña un «Sin fotos» falso')
   debe(!/>Abierto</.test(fila(3, true)) && !/>Abierto</.test(fila(3, false)), 'A', 'la pastilla «Abierto» no debería existir')
-  debe(aTexto(fila(3)).includes('13 – 14 oct 2031') && aTexto(fila(3)).includes('2 días'), 'A', 'la tarjeta no lleva su fecha («13 – 14 oct 2031 · 2 días»)')
+  debe(aTexto(fila(3)).includes('13 – 14 oct 2031') && aTexto(fila(3)).replace(/\n/g, ' ').includes('2 días'), 'A', 'la tarjeta no lleva su fecha («13 – 14 oct 2031 · 2 días»)')
   debe(textoDeFotos(0) === 'Sin fotos' && textoDeFotos(1) === '1 foto' && textoDeFotos(155) === '155 fotos', 'A', 'textoDeFotos')
 }
 
@@ -158,16 +160,23 @@ debe(/if \(!conLogros \|\| perfilInicial/.test(fuenteCuerpo) && /logrosActivos\(
   debe(ordenDelAlbum(mezcla).map((f) => f.id).join('') === 'bcfgead', 'D', `el orden del álbum (por día y hora): ${ordenDelAlbum(mezcla).map((f) => f.id).join('')} (esperado bcfgead)`)
 
   for (const version of ['gratis', 'completa']) {
-    const h = pinta({ n: 6, albumDe: 'v1', version })
+    // (V118a §1) Tocar un viaje abre SU PÁGINA a pantalla completa; el álbum (V115b §2) se abre desde ella.
+    const pagina = pinta({ n: 6, albumDe: 'v1', version })
+    debe(/role="dialog"[^>]*aria-label="Viaje a Roma"/.test(pagina) && /class="fixed inset-0 /.test(pagina) && /data-pagina-del-viaje="antes"/.test(pagina), 'D', `${version}: la página del viaje no es pantalla completa`)
+    debe(/aria-label="Volver"/.test(pagina) && aTexto(pagina).includes('13 – 14 oct 2031') && /Abrir el viaje/.test(aTexto(pagina)), 'D', `${version}: la página del viaje no lleva volver, su fecha y [Abrir el viaje]`)
+    const h = pinta({ n: 6, albumDe: 'v1', version, vista: 'album' })
     const x = aTexto(h)
     debe(/role="dialog"[^>]*aria-label="Viaje a Roma"/.test(h) && /class="fixed inset-0 /.test(h), 'D', `${version}: el álbum no es pantalla completa`)
-    debe(/<header[\s\S]*?aria-label="Volver a mis viajes"[\s\S]*?‹[\s\S]*?Volver[\s\S]*?<\/header>/.test(h), 'D', `${version}: falta [‹ Volver]`)
-    debe(/<h2[^>]*>Roma<\/h2>/.test(h) && x.includes('13 – 14 oct 2031'), 'D', `${version}: el álbum no lleva el título «Roma» y su fecha`)
-    debe(!/<select/.test(h) && !/<h[3-6]/.test(h) && !/Todo el día|Parada a la que añadir|Día al que añadir|Una foto por parada/.test(h + x), 'D', `${version}: el álbum lleva selectores o títulos por día/lugar`)
+    debe(/<header[\s\S]*?aria-label="Volver al viaje"[\s\S]*?‹[\s\S]*?<\/header>/.test(h), 'D', `${version}: falta la flecha de volver del álbum`)
+    debe(/<h2[^>]*>Álbum · (<!-- -->)?Roma<\/h2>/.test(h) && x.includes('13 – 14 oct 2031'), 'D', `${version}: el álbum no lleva el título «Álbum · Roma» y su fecha`)
+    debe(/Ver todas/.test(x) && /Ver por lugar/.test(x), 'D', `${version}: el álbum no lleva [Ver todas] / [Ver por lugar]`)
+    debe(!/<select/.test(h) && !/Todo el día|Parada a la que añadir|Día al que añadir|Una foto por parada/.test(h + x), 'D', `${version}: el álbum lleva selectores`)
     debe(!/Abrir este viaje|paradas/.test(x), 'D', `${version}: el álbum lleva más que el título, la fecha y las fotos (resumen o [Abrir este viaje])`)
-    debe(!/Mis viajes/.test(x.replace('Volver a mis viajes', '')) && !/aria-label="Perfil"/.test(h), 'D', `${version}: con el álbum abierto sigue pintada la lista (y su mapa)`)
-    if (version === 'gratis') debe(!/Añadir foto/.test(x) && !/aria-label="Añadir foto/.test(h) && /desde la ficha de cada parada/.test(x), 'D', 'gratis: el álbum lleva [Añadir fotos] (se añaden desde la ficha de la parada)')
-    else debe(/Añadir fotos/.test(x) && /aria-label="Añadir fotos"/.test(h), 'D', 'de pago: el álbum no lleva [Añadir fotos]')
+    debe(!/data-mis-viajes/.test(h) && !/aria-label="Perfil"/.test(h), 'D', `${version}: con el álbum abierto sigue pintada la lista (y su mapa)`)
+    // (V116a §2) fotos desde el primer día del viaje; (V114a) sin límite ni diferencia por el pase.
+    debe(!/Añadir foto/.test(x), 'D', `${version}: antes del viaje el álbum ofrece [Añadir fotos]`)
+    const durante = pinta({ n: 6, albumDe: 'v1', version, vista: 'album', hoy: '2031-10-13' })
+    debe(/Añadir fotos/.test(aTexto(durante)) && /aria-label="Añadir fotos"/.test(durante), 'D', `${version}: desde el primer día el álbum no lleva [Añadir fotos]`)
   }
   // Todas las fotos van al mismo viaje: el botón de la de pago lleva el id del viaje del álbum y NO una parada.
   const fuenteAlbum = leer('src/components/perfil/AlbumDeViaje.tsx')
@@ -193,8 +202,8 @@ debe(/if \(!conLogros \|\| perfilInicial/.test(fuenteCuerpo) && /logrosActivos\(
     ponerVersion(version)
     useRouteStore.setState({ ...estadoBase, route: TODOS[0].route })
     const th = renderToStaticMarkup(createElement(TarjetaRecuerdos, { route: TODOS[0].route }))
-    debe((th.match(/<input[^>]*type="file"/g) ?? []).length === 4, 'D', `${version}: «Guarda tus recuerdos» debería tener 4 selectores de foto (3 casillas y [Subir mis fotos]) y tiene ${(th.match(/<input[^>]*type="file"/g) ?? []).length}`)
-    debe((th.match(/aria-label="Subir mis fotos"/g) ?? []).length === 3 && /Subir mis fotos/.test(aTexto(th)) && /dashed/.test(th), 'D', `${version}: «Guarda tus recuerdos» perdió sus 3 casillas de rayas o [Subir mis fotos]`)
+    debe((th.match(/<input[^>]*type="file"/g) ?? []).length === 5, 'D', `${version}: «Guarda tus recuerdos» debería tener 5 selectores de foto (V114a: 4 casillas y [Subir mis fotos]) y tiene ${(th.match(/<input[^>]*type="file"/g) ?? []).length}`)
+    debe((th.match(/aria-label="Subir mis fotos"/g) ?? []).length === 4 && /Subir mis fotos/.test(aTexto(th)) && /dashed/.test(th), 'D', `${version}: «Guarda tus recuerdos» perdió sus 4 casillas de rayas o [Subir mis fotos]`)
   }
 }
 
@@ -349,14 +358,14 @@ debe(/if \(!conLogros \|\| perfilInicial/.test(fuenteCuerpo) && /logrosActivos\(
     setup(b) {
       b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: 'sb', namespace: 'falso' }))
       b.onResolve({ filter: /tripPersistence$/ }, () => ({ path: 'tp', namespace: 'falso' }))
-      b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const fetchDeDesarrollo = (...a) => fetch(...a); ', loader: 'js' }))
+      b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const usuarioLocal = async () => ({ data: { user: null } }); export const fetchDeDesarrollo = (...a) => fetch(...a); ', loader: 'js' }))
       b.onLoad({ filter: /^tp$/, namespace: 'falso' }, () => ({ contents: 'export const bootstrapTraveler = async () => "u-1"', loader: 'js' }))
       b.onResolve({ filter: /\/pago$/ }, () => ({ path: 'pago', namespace: 'falso' }))
-      b.onLoad({ filter: /^pago$/, namespace: 'falso' }, () => ({ contents: 'export const pagoActivo = () => globalThis.__pago === true', loader: 'js' }))
+      b.onLoad({ filter: /^pago$/, namespace: 'falso' }, () => ({ contents: 'export const pagoActivo = () => globalThis.__pago === true; export const estadoDelPaseParaPintar = () => (globalThis.__pago === true ? "con" : "sin"); export const fijarEsperaDelSinPase = () => {}; export const fijarPaseDeLaCache = () => {}; export const fijarPaseDesconocido = () => {}; export const fijarServidorDiceSinPase = () => {}', loader: 'js' }))
     },
   }
   const salida = path.join(carpeta, 'fotos.cjs')
-  await build({ entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [falsos] })
+  await build({ define: { 'import.meta.env': '{}' }, entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [falsos] })
   const F = require(salida)
   const silenciar = console.warn
   console.warn = () => {}

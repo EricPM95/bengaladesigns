@@ -149,6 +149,9 @@ async function parteResumen() {
     debe(!t.includes('Ver todos mis logros') && !(await hay('[data-resumen-ver-logros]')), 'viaje-sin-ver-todos', 'el pie del Resumen del viaje no lleva «Ver todos mis logros»')
     const pie = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('[data-resumen-pie] button')].map((b) => b.innerText.trim()))"))
     debe(pie.join('|') === 'Compartir mi viaje|Ver mi pasaporte', 'viaje-pie-dos-botones', `el pie queda con [Compartir mi viaje] y [Ver mi pasaporte]: ${pie.join('|')}`)
+    // (V110c/V118b) la tarjeta va dentro de lo que se desliza: se la lleva a la vista antes de medir que el pie no la tapa.
+    await ev("(() => { document.querySelector('[data-sorpresas-por-reclamar]')?.scrollIntoView({ block: 'end' }); return true })()")
+    await a.esp(600)
     const g = JSON.parse(await ev("(() => { const p = document.querySelector('[data-resumen-pie]').getBoundingClientRect(); const c = document.querySelector('[data-resumen-cuerpo]'); const t = document.querySelector('[data-sorpresas-por-reclamar]').getBoundingClientRect(); return JSON.stringify({ pieBottom: p.bottom, alto: window.innerHeight, pieAlto: p.height, cuerpoBottom: c.getBoundingClientRect().bottom, pieTop: p.top, tarjBottom: t.bottom, tarjTop: t.top }) })()"))
     debe(g.pieBottom >= g.alto - 1 && g.pieAlto <= 120, 'pie-pegado-al-borde', `el pie está pegado al borde de abajo y es bajo: ${g.pieAlto}px (abajo en ${g.pieBottom} de ${g.alto})`)
     debe(g.cuerpoBottom <= g.pieTop + 1 && g.tarjBottom <= g.pieTop, 'sorpresas-no-tapada', `la tarjeta «Te quedan 2 sorpresas por reclamar» se ve entera, por encima del pie (${Math.round(g.tarjTop)}-${Math.round(g.tarjBottom)} < ${Math.round(g.pieTop)})`)

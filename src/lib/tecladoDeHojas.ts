@@ -147,7 +147,8 @@ export function instalarTecladoDeHojas(): void {
     raiz.setAttribute('data-teclado', '1')
     raiz.style.setProperty('--vv-top', `${arriba}px`)
     raiz.style.setProperty('--vv-bottom', `${abajo + BARRA_DE_SAFARI}px`)
-    const tope = Math.floor(vv.height * 0.92)
+    // (V120h) La barra de Safari tampoco es sitio: sin restarla, con poco alto a la vista la hoja se salía por arriba y el título no se veía.
+    const tope = Math.floor((vv.height - BARRA_DE_SAFARI) * 0.92)
     for (const p of paneles()) {
       if (!altos.has(p)) altos.set(p, p.offsetHeight)
       p.style.setProperty('max-height', `${tope}px`, 'important')

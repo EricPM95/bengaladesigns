@@ -248,6 +248,8 @@ export async function navegador(app, debe, { capturas = false, expDe } = {}) {
     const p = await centro('[data-fechas-del-viaje=editable]')
     await clicEn(p.x, p.y)
     await hasta("Boolean(document.querySelector('[data-dates-calendar]'))", 40, 150)
+    // (V117b) Con el viaje acabado puede haber otra pantalla encima (el resumen): el boton se pulsa en el DOM.
+    if (!(await ev("Boolean(document.querySelector('[data-dates-calendar]'))"))) { await ev("document.querySelector('[data-fechas-del-viaje=editable]')?.click() ?? true"); await hasta("Boolean(document.querySelector('[data-dates-calendar]'))", 40, 150) }
     await app.esp(600)
   }
   const cerrarCalendario = async () => {

@@ -26,8 +26,9 @@ for (const lanza of [false, true]) {
       await new Promise((x) => setTimeout(x, 2500))
       return { n, despues: v.getState().gente.map((p) => p.nombre), ruta: st.getState().route.personasSinJutrip?.length ?? 0, colocados: st.getState().route.miembrosColocados ?? [] }
     })()`)
-    debe(antes.n.includes('Persona 2'), `antes: ${antes.n}`)
-    debe(antes.despues.includes('Alicia') && !antes.despues.includes('Persona 2'), `el dueño ve a Alicia y ya no «Persona 2»: ${antes.despues}`)
+    // (V120b) los nombres de personas salen siempre en MAYÚSCULA
+    debe(antes.n.includes('PERSONA 2'), `antes: ${antes.n}`)
+    debe(antes.despues.includes('ALICIA') && !antes.despues.includes('PERSONA 2'), `el dueño ve a Alicia y ya no «Persona 2»: ${antes.despues}`)
     debe(antes.ruta === 0 && antes.colocados.includes('alicia'), `guardado en la ruta: quedan ${antes.ruta}, colocados ${antes.colocados}`)
 
     console.log(' 2. RUTA después del viaje')

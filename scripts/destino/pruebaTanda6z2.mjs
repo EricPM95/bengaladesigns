@@ -147,7 +147,9 @@ console.log('Stay22 y código')
       if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
       const sinSimbolosDeNivel = linea.replace(/['"]€{1,3}['"]/g, '').replace(/'€{1,3}'\s*\|/g, '')
       // los comentarios al final de la línea no cuentan
-      const codigo = sinSimbolosDeNivel.replace(/\{\/\*.*?\*\/\}/g, '').replace(/\s\/\/.*$/, '')
+      let codigo = sinSimbolosDeNivel.replace(/\{\/\*.*?\*\/\}/g, '').replace(/\s\/\/.*$/, '')
+      // (V111i) El libro del pase es el dibujo de Design: su ejemplo ilustrativo del tren «32 min · 14 €» (no es un precio de venta ni del viaje). Cualquier otro «€» en esos archivos sigue fallando.
+      if (/pase[\\/]libro[\\/](ejemplosDelDestino|paginasDelLibro)\.ts$/.test(archivo)) codigo = codigo.replaceAll('32 min · 14 €', '')
       ok(!codigo.includes('€'), `${archivo}:${i + 1}: «€» escrito a mano en el código`)
     })
   }

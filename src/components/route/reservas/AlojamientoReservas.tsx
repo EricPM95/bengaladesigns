@@ -232,7 +232,7 @@ export function AlojamientoReservas({
           <>
             {/* (10S8 §5, A1/A2) La cabecera clara: icono, título y el estado SIN línea de texto debajo. (V109b) El estado cuenta las noches: «Listo», «Falta 1 noche», «Faltan 2 noches» o «Revisa las noches». */}
             <div data-aloj-cabecera>
-              <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado={cuenta.texto ?? 'Listo'} hecho={cuenta.estado === 'listo' || cuenta.estado === 'sin'} abierto={desplegado} className="px-0.5" naranja={cuenta.estado === 'falta' || cuenta.estado === 'revisa'} />
+              <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado={cuenta.texto ?? (miHotel ? 'Listo' : 'Falta')} hecho={cuenta.estado === 'listo' || (cuenta.estado === 'sin' && miHotel !== null)} abierto={desplegado} className="px-0.5" naranja={cuenta.estado === 'falta' || cuenta.estado === 'revisa'} />
             </div>
             {/* (V105c) Un bloque cerrado enseña solo la cabecera. */}
             {desplegado && (

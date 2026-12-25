@@ -131,7 +131,8 @@ console.log('4. Los logros y los avisos de los demás: todo abierto')
 {
   const { crearServicioLogros } = await import('../../server/logros/servicio.js')
   const fuente = leer('server/logros/servicio.js')
-  debe(/cobroDe = async \(userId\) => Boolean\(cobro\) && \(!cobroSoloAdmins/.test(fuente) && (fuente.match(/const cobro = await cobroDe\(userId\)/g) ?? []).length === 2, 'logros', 'el servicio de logros pregunta por cuenta si se cobra (nunca con el «cobro» global)')
+  // (V111g, V113j y V117c) las preguntas son `sinPase ? true : await cobroDe(userId)` (cargar, puedeGanar, estadoDelPase y regaloDe); el «cobro» global solo se lee dentro de cobroDe.
+  debe(/cobroDe = async \(userId\) => Boolean\(cobro\) && \(!cobroSoloAdmins/.test(fuente) && (fuente.match(/sinPase \? true : await cobroDe\(userId\)/g) ?? []).length === 4 && (fuente.match(/Boolean\(cobro\)/g) ?? []).length === 1, 'logros', 'el servicio de logros pregunta por cuenta si se cobra (nunca con el «cobro» global)')
   debe(/cobroSoloAdmins\(env\)/.test(leer('server/avisosViaje.js')), 'avisos', 'los avisos del móvil también: quien no es administrador recibe todos, como con el cobro apagado')
   debe(typeof crearServicioLogros === 'function', 'logros', 'el servicio de logros carga')
   // Con datos de verdad: puedeGanar de una viajera normal con el cobro solo para administradores

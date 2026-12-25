@@ -125,8 +125,9 @@ try {
     await adm.esp(f.id === 'sello' ? 3200 : f.id === 'emblema_maravilla' ? 5800 : 1700)
     // (P1, V86i) El nivel y el rango se pintan fuera del marco de la animación (cuerpo de la página, `position: fixed`) y su pieza es `lazy`: se espera hasta 15 s a que salga y se mira ahí.
     if (['nivel', 'rango'].includes(f.id)) await esperar(adm, `(document.querySelector('[data-visor-iframe]').contentDocument.body.innerText ?? '').trim().length > 0`, 60)
-    const r = await J(adm, `JSON.stringify((() => { const d = document.querySelector('[data-visor-iframe]').contentDocument; const raiz = d.querySelector('[data-visor-de-animacion]'); return { texto: (raiz?.innerText ?? '').replace(/\\s+/g, ' ').trim(), golpe: Boolean(d.querySelector('[data-golpe-del-sello]')), contenido: (d.body.textContent ?? '').replace(/s+/g, ' ').trim(), pasaporte: Boolean(d.querySelector('[data-visor-pasaporte]')), hijos: raiz ? raiz.children.length : 0 } })())`)
-    textos[f.id] = r.texto
+    const r = await J(adm, `JSON.stringify((() => { const d = document.querySelector('[data-visor-iframe]').contentDocument; const raiz = d.querySelector('[data-visor-de-animacion]'); return { texto: (raiz?.innerText ?? '').replace(/\\s+/g, ' ').trim(), golpe: Boolean(d.querySelector('[data-golpe-del-sello]')), contenido: (d.body.textContent ?? '').replace(/s+/g, ' ').trim(), pasaporte: Boolean(d.querySelector('[data-visor-pasaporte]')), pelicula: d.querySelector('[data-pelicula-de-emblema]')?.getAttribute('data-pelicula-de-emblema') ?? '', hijos: raiz ? raiz.children.length : 0 } })())`)
+    // (V111h/V112f) La película va en un <canvas>: lo que distingue una tarjeta de otra es qué emblema se ve.
+    textos[f.id] = r.pelicula ? `${r.texto} [película ${r.pelicula}]` : r.texto
     debe(r.hijos > 0 || (['nivel', 'rango'].includes(f.id) && r.contenido.length > 0), 'marco', `${f.id}: se ve algo en el marco`)
     for (const m of MARCAS[f.id] ?? []) debe(new RegExp(m, 'i').test(r.texto), 'marco', `${f.id}: el marco enseña «${m}»`)
     if (f.id === 'sello') {

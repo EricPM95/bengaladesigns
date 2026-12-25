@@ -34,7 +34,7 @@ const { M, ponerVersion } = await prepararSSR('scripts/destino/_6z6b_entrada.tsx
     { filtro: /map\/StopsMapView$/, exporta: 'StopsMapView' },
   ],
 })
-const { createElement, renderToStaticMarkup, PerfilSheet, CuerpoConLogros, RouteOverview, TarjetaRecuerdos, TarjetaRecuerdosEnRuta, ultimasTresFotos, verTarjetaRecuerdosEnRuta, BotonFotoParada, etiquetaAnadirFoto, limiteDeFotos, modoDeFoto, agruparFotos, plural, cifrasDelPerfil, textoDeFotos, resumenDeViaje, viajePorId, viajesDelPerfil, usePerfilUi, useRouteStore, useSyncStore } = M
+const { createElement, renderToStaticMarkup, PerfilSheet, CuerpoConLogros, RouteOverview, TarjetaRecuerdos, TarjetaRecuerdosEnRuta, ultimasTresFotos, verTarjetaRecuerdosEnRuta, BotonFotoParada, etiquetaAnadirFoto, AlbumDeViaje, limiteDeFotos, modoDeFoto, agruparFotos, plural, cifrasDelPerfil, textoDeFotos, resumenDeViaje, viajePorId, viajesDelPerfil, usePerfilUi, useRouteStore, useSyncStore } = M
 const consolaError = console.error
 console.error = (...a) => (/useLayoutEffect|Warning:/.test(String(a[0])) ? undefined : consolaError(...a))
 const aTexto = (html) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '\n').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s*\n\s*/g, '\n')
@@ -93,12 +93,12 @@ const falsos = {
   setup(b) {
     b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: 'sb', namespace: 'falso' }))
     b.onResolve({ filter: /tripPersistence$/ }, () => ({ path: 'tp', namespace: 'falso' }))
-    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const fetchDeDesarrollo = (...a) => fetch(...a)', loader: 'js' }))
+    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const usuarioLocal = async () => ({ data: { user: null } }); export const fetchDeDesarrollo = (...a) => fetch(...a)', loader: 'js' }))
     b.onLoad({ filter: /^tp$/, namespace: 'falso' }, () => ({ contents: 'export const bootstrapTraveler = async () => "u-1"', loader: 'js' }))
   },
 }
 const salida = path.join(carpeta, 'fotos.cjs')
-await build({ entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [falsos] })
+await build({ define: { 'import.meta.env': '{}' }, entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [falsos] })
 const F = require(salida)
 function crearFalso({ fallaSubida = false } = {}) {
   const estado = { objetos: new Map(), filas: new Map(), llamadas: [], n: 0 }
@@ -156,59 +156,40 @@ const args = (stopName, dayNumber = 1) => ({ tripId: 'r1', dayId: `r1d${dayNumbe
 const silenciar = console.warn
 console.warn = () => {}
 
-// Gratis
+// (V114a, Eric 22-dic) Fotos SIN LÍMITE también sin pase: en las dos versiones caben varias por parada, ninguna sustituye a otra y el botón nunca pasa a «Cambiar foto».
+let e
+for (const version of ['gratis', 'completa']) {
+  ponerVersion(version)
+  debe(F.limiteDeFotos().porParada === null, 'A1', `${version}: hay un límite de fotos (${F.limiteDeFotos().porParada})`)
+  e = crearFalso()
+  const f1 = (await F.subirRespetandoLimite(args('Coliseo'), nuevaFoto())).foto
+  debe(!!f1 && e.filas.size === 1, 'A2', `${version}: la primera foto de la parada no se sube`)
+  debe(F.modoDeFoto([f1], 1, 'Coliseo') === 'anadir', 'A2', `${version}: con su foto, la parada pasa a «Cambiar foto»`)
+  for (let i = 0; i < 4; i++) await F.subirRespetandoLimite(args('Coliseo'), nuevaFoto())
+  debe(e.filas.size === 5 && e.objetos.size === 5 && e.filas.has(f1.id), 'A1', `${version}: 5 fotos en la misma parada deberían quedar 5 y hay ${e.filas.size}`)
+  debe(!e.llamadas.includes('remove'), 'A3', `${version}: subir una foto borra alguna de antes (${e.llamadas.join()})`)
+}
+// Si falla la subida de la nueva, la de antes se queda.
 ponerVersion('gratis')
-debe(F.limiteDeFotos().porParada === 1, 'A1', `gratis: el límite por parada es ${F.limiteDeFotos().porParada}, no 1`)
-let e = crearFalso()
-const f1 = (await F.subirRespetandoLimite(args('Coliseo'), nuevaFoto())).foto
-debe(!!f1 && e.filas.size === 1, 'A2', 'gratis: la primera foto de la parada no se sube')
-debe(F.modoDeFoto([f1], 1, 'Coliseo') === 'cambiar', 'A2', 'gratis: con su foto, la parada no pasa a «Cambiar foto»')
-debe(F.modoDeFoto([f1], 1, 'Foro Romano') === 'anadir' && F.modoDeFoto([f1], 2, 'Coliseo') === 'anadir' && F.modoDeFoto([f1], 1, null) === 'anadir', 'A2', 'gratis: otra parada, otro día o «todo el día» deberían seguir en «Añadir foto»')
-const f2 = (await F.subirRespetandoLimite(args('Coliseo'), nuevaFoto())).foto
-debe(e.filas.size === 1 && e.objetos.size === 1 && !e.filas.has(f1.id) && e.filas.has(f2.id), 'A2', `gratis: la segunda foto no sustituye a la primera (filas ${e.filas.size}, objetos ${e.objetos.size})`)
-debe(e.llamadas.join() === 'upload,upload,remove', 'A3', `gratis: el orden no es subir la nueva y luego borrar la vieja (${e.llamadas.join()})`)
-await F.subirRespetandoLimite(args('Foro Romano'), nuevaFoto())
-await F.subirRespetandoLimite(args(null), nuevaFoto())
-await F.subirRespetandoLimite(args(null), nuevaFoto())
-debe(e.filas.size === 3, 'A1', `gratis: tras Coliseo×2, Foro y «todo el día»×2 debería haber 3 fotos y hay ${e.filas.size}`)
-const porSitio = new Map()
-for (const fila of e.filas.values()) porSitio.set(`${fila.day_number}|${fila.stop_name}`, (porSitio.get(`${fila.day_number}|${fila.stop_name}`) ?? 0) + 1)
-debe([...porSitio.values()].every((n) => n === 1), 'A1', 'gratis: algún sitio tiene más de una foto')
-// Si falla la subida de la nueva, la vieja se queda.
 e = crearFalso()
 const vieja = (await F.subirRespetandoLimite(args('Panteón'), nuevaFoto())).foto
 const fallida = crearFalso({ fallaSubida: true })
 fallida.filas.set(vieja.id, { ...e.filas.get(vieja.id) })
 const r = await F.subirRespetandoLimite(args('Panteón'), nuevaFoto())
-debe(!r.foto && !!r.error && fallida.filas.has(vieja.id), 'A3', 'gratis: si falla la subida de la nueva, la vieja se pierde')
-// Con fotos de antes de un límite (varias en el mismo sitio), al cambiar queda una.
-e = crearFalso()
-ponerVersion('completa')
-await F.subirRespetandoLimite(args('Panteón'), nuevaFoto())
-await F.subirRespetandoLimite(args('Panteón'), nuevaFoto())
-ponerVersion('gratis')
-await F.subirRespetandoLimite(args('Panteón'), nuevaFoto())
-debe(e.filas.size === 1, 'A2', `gratis: al cambiar la foto de una parada con varias de antes debería quedar una y hay ${e.filas.size}`)
-
-// De pago
-ponerVersion('completa')
-debe(F.limiteDeFotos().porParada === null, 'A1', 'de pago: hay un límite de fotos')
-e = crearFalso()
-for (let i = 0; i < 5; i++) await F.subirRespetandoLimite(args('Coliseo'), nuevaFoto())
-debe(e.filas.size === 5 && e.objetos.size === 5, 'A1', `de pago: 5 fotos en la misma parada deberían quedar 5 y hay ${e.filas.size}`)
-debe(F.modoDeFoto([...e.filas.values()].map((x) => ({ dayNumber: x.day_number, stopName: x.stop_name })), 1, 'Coliseo') === 'anadir', 'A2', 'de pago: con fotos, la parada pasa a «Cambiar foto»')
+debe(!r.foto && !!r.error && fallida.filas.has(vieja.id), 'A3', 'gratis: si falla la subida de la nueva, la de antes se pierde')
 console.warn = silenciar
 
 // Las etiquetas
-ponerVersion('gratis')
-debe(etiquetaAnadirFoto('anadir') === 'Añadir foto' && etiquetaAnadirFoto('cambiar') === 'Cambiar foto', 'A2', `etiquetas de la gratis: «${etiquetaAnadirFoto('anadir')}» / «${etiquetaAnadirFoto('cambiar')}»`)
-ponerVersion('completa')
-debe(etiquetaAnadirFoto('anadir') === 'Añadir fotos', 'A2', `etiqueta de pago: «${etiquetaAnadirFoto('anadir')}»`)
+for (const version of ['gratis', 'completa']) {
+  ponerVersion(version)
+  debe(etiquetaAnadirFoto('anadir') === 'Añadir fotos', 'A2', `etiqueta (${version}): «${etiquetaAnadirFoto('anadir')}»`)
+}
 
 // La regla, en un solo sitio: las pantallas de fotos no deciden por su cuenta.
 const leer = (f) => fs.readFileSync(f, 'utf8')
 const pantallasDeFotos = ['src/components/perfil/AlbumDeViaje.tsx', 'src/components/perfil/FichaDeViaje.tsx', 'src/components/route/fotos/BotonFoto.tsx', 'src/components/route/fotos/BotonFotoParada.tsx', 'src/components/layout/PerfilSheet.tsx']
-for (const f of pantallasDeFotos) debe(!/pagoActivo/.test(leer(f)), 'A4', `${f} decide por su cuenta con pagoActivo (la regla es limiteDeFotos en fotosViaje.ts)`)
+// (V117b y V117c) BotonFoto sí pregunta por el pase, pero solo para reclamar recompensas o contar para el sello, nunca para decidir cuántas fotos caben.
+for (const f of pantallasDeFotos) debe(leer(f).split('\n').filter((l) => /pagoActivo/.test(l)).every((l) => /^import |reclamarConFotos\(|enviarFotoDeGaleria\(/.test(l.trim())), 'A4', `${f} decide por su cuenta con pagoActivo (la regla es limiteDeFotos en fotosViaje.ts)`)
 
 /* ---------------- B. El Perfil ---------------- */
 const estadoBase = useRouteStore.getState()
@@ -246,10 +227,11 @@ debe(rot.r5 === 'Lisboa · octubre · 3 días · 2 noches', 'B5', `rótulo de un
 debe(rot.r3 === 'Madrid · 1 – 3 may 2026 · 3 días · 2 noches', 'B5', `rótulo de Madrid: «${rot.r3}»`)
 const textoPerfil = pintaPerfil({ version: 'completa' })
 // 6y4: cada viaje se pinta en dos líneas (el destino y «fecha · N días»), no en un rótulo suelto.
-for (const v of lista) debe(textoPerfil.includes(v.destino) && (!v.cuando || textoPerfil.includes(v.cuando)) && textoPerfil.includes(`${v.dias} ${v.dias === 1 ? 'día' : 'días'}`), 'B5', `el Perfil no lista el viaje «${v.rotulo}» (${plano(textoPerfil).slice(0, 400)})`)
+for (const v of lista) debe(textoPerfil.includes(v.destino) && (!v.cuando || textoPerfil.includes(v.cuando)) && textoPerfil.replace(/\n/g, ' ').includes(`${v.dias} ${v.dias === 1 ? 'día' : 'días'}`), 'B5', `el Perfil no lista el viaje «${v.rotulo}» (${plano(textoPerfil).slice(0, 400)})`)
 {
   const pos = (id) => textoPerfil.indexOf(lista.find((v) => v.id === id).cuando)
-  debe(pos('r1') < pos('r2') && pos('r2') < pos('r3') && pos('r5') < pos('r1'), 'B5', 'el Perfil no pinta los viajes en orden')
+  // (V120a §3) en la fila: los que vienen con fecha (el más cercano primero), después los de solo mes y al final los hechos.
+  debe(pos('r1') < pos('r2') && pos('r2') < pos('r5') && pos('r5') < pos('r4') && pos('r4') < pos('r3'), 'B5', 'el Perfil no pinta los viajes en orden')
 }
 // (V37) Desde la V31 el [+] vive en `BotonMas.tsx` (lo pinta PerfilSheet): antes se buscaba `data-anadir-viaje` en PerfilSheet y fallaba sin que nada se hubiera roto.
 debe(/<BotonMas /.test(fs.readFileSync('src/components/layout/PerfilSheet.tsx', 'utf8')) && /data-anadir-viaje/.test(fs.readFileSync('src/components/primeraVez/BotonMas.tsx', 'utf8')) && !/Tips del viaje/.test(textoPerfil), 'B5', 'falta el [+] Añadir un viaje (10N5) en el Perfil, o sigue ahí [Tips del viaje] (ahora es la bombilla de RUTA)')
@@ -264,14 +246,23 @@ debe(resumenDeViaje(sinSitio, null, hoy).destinos.length === 0, 'B6', 'una parad
 const FichaR1 = (version) => pintaPerfil({ version, albumDe: 'r1' })
 for (const version of ['gratis', 'completa']) {
   const t = FichaR1(version)
-  const htmlDelPerfil = renderToStaticMarkup(createElement(PerfilSheet, { open: true, onClose() {} }))
-  debe(/Roma/.test(t) && t.includes('13 – 16 oct 2026') && !t.includes('4 días · 11 paradas'), 'B7', `${version}: 6y4: la ficha solo lleva el título y la fecha (sin el resumen «4 días · 11 paradas») (${plano(t).slice(0, 300)})`)
-  debe(/Aquí irán las fotos de tu viaje/.test(t) && /Álbum del viaje/.test(renderToStaticMarkup(createElement(PerfilSheet, { open: true, onClose() {} }))), 'B7', `${version}: la ficha no tiene su álbum`)
-  debe(!/Abrir este viaje/.test(t), 'B7', `${version}: 6y4: la ficha ya no lleva [Abrir este viaje] (solo título, fecha y álbum)`)
-  debe(!/Parada a la que añadir/.test(htmlDelPerfil) && !/Día al que añadir/.test(htmlDelPerfil), 'B7', `${version}: 6y4: el álbum no lleva selectores de día ni de parada`)
+  // (V118a §1) La ficha es la PÁGINA DEL VIAJE: título, «fechas · N días», [Abrir el viaje] y «Tus días»; el álbum se abre desde su bloque.
+  debe(/Roma/.test(t) && t.includes('13 – 16 oct 2026 · 4 días') && !t.includes('4 días · 11 paradas'), 'B7', `${version}: la página del viaje no lleva el título y «fechas · 4 días» (${plano(t).slice(0, 300)})`)
+  debe(/Abrir el viaje/.test(t) && /Tus días/.test(t) && [1, 2, 3, 4].every((n) => t.includes(`DÍA ${n}`)), 'B7', `${version}: la página del viaje no lleva [Abrir el viaje] y sus 4 días`)
+  const albumEn = (hoyIso) => {
+    ponerVersion(version)
+    useRouteStore.setState({ ...estadoBase, route: null, dev_simulated_today_iso: hoyIso })
+    return renderToStaticMarkup(createElement(AlbumDeViaje, { viaje: lista.find((v) => v.id === 'r1') }))
+  }
+  const antesDeIr = albumEn(HOY)
+  const yaDeViaje = albumEn('2026-10-14')
+  // (V115b §2 y V116a §2) El álbum: [Ver todas] / [Ver por lugar]; se añaden fotos desde el primer día del viaje (también sin pase, V114a).
+  debe(/data-album-del-viaje/.test(antesDeIr) && /Ver todas/.test(antesDeIr) && /Ver por lugar/.test(antesDeIr) && /Tus fotos del viaje saldrán aquí/.test(antesDeIr), 'B7', `${version}: la ficha no tiene su álbum`)
+  debe(!/Añadir fotos/.test(antesDeIr), 'B7', `${version}: antes del viaje el álbum ofrece [Añadir fotos]`)
+  debe(/Añadir fotos/.test(yaDeViaje), 'B7', `${version}: desde el primer día el álbum no ofrece [Añadir fotos]`)
+  debe(!/Parada a la que añadir|Día al que añadir|<select/.test(antesDeIr + yaDeViaje), 'B7', `${version}: el álbum lleva selectores de día o de parada`)
 }
-debe(!/Añadir foto/.test(FichaR1('gratis')) && /desde la ficha de cada parada/.test(FichaR1('gratis')), 'B7', 'gratis: 6y4: el álbum no debe ofrecer [Añadir fotos] (se añaden desde la ficha de la parada)')
-debe(/Añadir fotos/.test(FichaR1('completa')), 'B7', 'de pago: el álbum no ofrece «Añadir fotos»')
+debe(/<AlbumDeViaje /.test(fs.readFileSync('src/components/perfil/FichaDeViaje.tsx', 'utf8')) && /onClick=\{onAlbum\}/.test(fs.readFileSync('src/components/perfil/PaginaDelViaje.tsx', 'utf8')), 'B7', 'desde la página del viaje no se llega al álbum')
 const fichaMulti = pintaPerfil({ version: 'completa', albumDe: 'r2' })
 debe(/Roma y Florencia/.test(fichaMulti) && !/Roma · Florencia/.test(fichaMulti), 'B7', '6y4: la ficha de Roma y Florencia lleva el título del viaje, sin lista de destinos ni resumen')
 debe(viajePorId(lista, 'fila-1')?.id === 'r1' && viajePorId(lista, 'r1')?.id === 'r1' && viajePorId(lista, 'nada') === null, 'B7', 'viajePorId no encuentra por id de ruta o de fila guardada')
@@ -296,10 +287,11 @@ function pintaRuta(route, version, hoySimulado) {
 }
 const tarjeta = (t) => /Guarda tus recuerdos/.test(t)
 const despues = pintaRuta(R3, 'gratis', HOY)
-debe(tarjeta(despues) && /Subir mis fotos/.test(despues), 'C9', `gratis, después del viaje: falta la tarjeta con [Subir mis fotos] en RUTA (${plano(despues).slice(0, 300)})`)
-debe(despues.indexOf('Guarda tus recuerdos') >= 0 && despues.indexOf('Guarda tus recuerdos') < despues.indexOf('Madrid'), 'C9', 'la tarjeta no sale ARRIBA del todo de RUTA (antes de los destinos)')
-debe(/Una foto por parada/.test(despues), 'C9', 'la tarjeta de la gratis no avisa «Una foto por parada»')
-debe(!tarjeta(pintaRuta(R3, 'completa', HOY)), 'C9', 'de pago: sale la tarjeta en RUTA (en la de pago está en HOY)')
+debe(tarjeta(despues) && /Subir mis fotos/.test(despues), 'C9', `después del viaje: falta la tarjeta con [Subir mis fotos] en RUTA (${plano(despues).slice(0, 300)})`)
+// (V115b §5) Con el viaje acabado, la tarjeta va DENTRO del bloque del destino, encima de «Tu viaje en el mapa», con pase y sin él.
+debe(despues.indexOf('Guarda tus recuerdos') > despues.indexOf('Madrid') && despues.indexOf('Guarda tus recuerdos') < despues.indexOf('Tu viaje en el mapa'), 'C9', 'la tarjeta no sale dentro del bloque del destino, antes del mapa')
+debe(!/Una foto por parada/.test(despues), 'C9', 'la tarjeta sigue avisando «Una foto por parada» (las fotos ya no tienen límite, V114a)')
+debe(tarjeta(pintaRuta(R3, 'completa', HOY)), 'C9', 'de pago, después del viaje: no sale la tarjeta en RUTA')
 debe(!tarjeta(pintaRuta(R1, 'gratis', HOY)), 'C9', 'gratis, ANTES del viaje: sale la tarjeta')
 debe(!tarjeta(pintaRuta(R1, 'gratis', '2026-10-14')), 'C9', 'gratis, DURANTE el viaje: sale la tarjeta')
 debe(!tarjeta(pintaRuta(R4, 'gratis', HOY)), 'C9', 'gratis, viaje sin fechas: sale la tarjeta')
@@ -309,18 +301,18 @@ debe(verTarjetaRecuerdosEnRuta(R3, HOY) === true && verTarjetaRecuerdosEnRuta(R1
 // 6z6c: tres cuadros (vacíos con cámara y rayas), línea del mapa con el destino, sin [Ver mis recuerdos] con 0 fotos
 useRouteStore.setState({ ...estadoBase, route: R3 })
 const htmlTarjeta = renderToStaticMarkup(createElement(TarjetaRecuerdos, { route: R3 }))
-debe((htmlTarjeta.match(/aria-label="Subir mis fotos"/g) ?? []).length === 3 && /dashed/.test(htmlTarjeta), 'C9', '6z6c: con 0 fotos no salen tres cuadros vacíos de rayas que abren subir')
-// V97d: la línea cambia (el mapa de viajes no existe).
-debe(/Sube tus fotos del viaje y guárdalas en tu perfil/.test(aTexto(despues).replace(/\n/g, ' ')), 'C9', '6z6c: falta la línea de subir las fotos')
+debe((htmlTarjeta.match(/aria-label="Subir mis fotos"/g) ?? []).length === 4 && /dashed/.test(htmlTarjeta), 'C9', 'V114a: con 0 fotos no salen cuatro cuadros vacíos de rayas que abren subir')
+// V114a: la línea de debajo de la fila de fotos.
+debe(/Sube tus fotos del viaje y guarda tus recuerdos/.test(aTexto(despues).replace(/\n/g, ' ')), 'C9', '6z6c: falta la línea de subir las fotos')
 debe(!/Ver mis recuerdos/.test(despues), 'C9', '6z6c: con 0 fotos sale [Ver mis recuerdos]')
 const fx = (id, dayNumber, createdAt) => ({ id, dayNumber, createdAt })
 debe(ultimasTresFotos([]).length === 0 && ultimasTresFotos([fx('a', 1, '2026-10-01')]).length === 1, 'C9', '6z6c: ultimasTresFotos con 0 o 1 foto')
 debe(ultimasTresFotos([fx('a', 1, '1'), fx('b', 3, '2'), fx('c', 2, '9'), fx('d', 3, '5'), fx('e', 1, '8')]).map((f) => f.id).join() === 'd,b,c', 'C9', '6z6c: ultimasTresFotos no devuelve las tres últimas por día y fecha')
 const codigoTarjeta = leer('src/components/route/fotos/TarjetaRecuerdos.tsx')
-debe(/abrirAlbum\(route\.id\)/.test(codigoTarjeta), 'C9', '[Subir mis fotos] no abre el álbum del viaje (abrirAlbum)')
+debe(/abrirAlbum\(route\.id, 'album'\)/.test(codigoTarjeta), 'C9', '[Subir mis fotos] no abre el álbum del viaje (abrirAlbum)')
 // Una sola línea en RUTA y en la ficha de parada
 const lineasEn = (f, re) => leer(f).split('\n').filter((l) => re.test(l))
-debe(lineasEn('src/components/route/RouteOverview.tsx', /<TarjetaRecuerdosEnRuta /).length === 1, 'C9', 'RUTA no monta la tarjeta con una sola línea')
+debe(lineasEn('src/components/route/RouteOverview.tsx', /<TarjetaRecuerdos route=\{route\} dentro \/>/).length === 1, 'C9', 'RUTA no monta la tarjeta con una sola línea')
 const enFicha = lineasEn('src/components/route/dayDetail/StopDetailSheet.tsx', /<TusRecuerdos /) // (Tanda 10N6: la cámara de encima de la foto se cambió por «Tus recuerdos»)
 debe(enFicha.length === 1, 'C9', `la ficha de parada no monta «Tus recuerdos» con una sola línea (${enFicha.length})`)
 // El botón de la ficha de parada: «Añadir foto» con el icono de cámara

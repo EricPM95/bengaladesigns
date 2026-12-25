@@ -1,6 +1,6 @@
 // V115a punto 3: la hoja «Tu cámara de viaje» SIEMPRE primero cuando toca.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV115a_camara.mjs [roma|lanza]
-//   Antes: hoja. Durante: la primera vez hoja, la segunda directa. Después: hoja (pasados 30 días no hay botón). Con fecha real y con fecha simulada guardada; botón flotante y foto de una parada.
+//   Antes: hoja. Durante: la primera vez hoja, la segunda directa. Después: sin botón (V117b). Con fecha real y con fecha simulada guardada; botón flotante y foto de una parada.
 import { abrirViaje, R } from './_montajeV84.mjs'
 
 const QUE = process.argv[2] ?? 'todo'
@@ -51,7 +51,8 @@ for (const lanza of [false, true]) {
     // Fecha real.
     await caso('real-antes', [mas(20), mas(23), null, { explicada: false }], /^hoja:antes$/)
     await caso('real-antes-ya-explicada', [mas(264), mas(267), null, { explicada: true }], /^hoja:antes$/)
-    await caso('real-despues', [mas(-10), mas(-7), null, { explicada: true }], /^hoja:despues$/)
+    // V117b: la cámara flotante no existe después del viaje (se reclama con «Subir mis fotos»).
+    await caso('real-despues', [mas(-10), mas(-7), null, { explicada: true }], /^sin-boton$/)
     await caso('real-2026-09-14', ['2026-09-14', '2026-09-17', null, { explicada: true }], /^(sin-boton|hoja:despues|hoja:antes)$/)
     await caso('real-2027-09-14', ['2027-09-14', '2027-09-17', null, { explicada: true }], /^(hoja:(antes|despues))|sin-boton$/)
     await caso('real-durante-primera', [mas(-1), mas(2), null, { explicada: false }], /^hoja:primera_vez$/)
@@ -60,7 +61,7 @@ for (const lanza of [false, true]) {
     await caso('simulada-antes', ['2027-09-14', '2027-09-17', '2027-09-01', { explicada: true }], /^hoja:antes$/)
     await caso('simulada-durante-primera', ['2026-09-14', '2026-09-17', '2026-09-15', { explicada: false }], /^hoja:primera_vez$/)
     await caso('simulada-durante-segunda', ['2026-09-14', '2026-09-17', '2026-09-15', { explicada: true }], /^(camara|menu)$/)
-    await caso('simulada-despues', ['2026-09-14', '2026-09-17', '2026-09-20', { explicada: true }], /^hoja:despues$/)
+    await caso('simulada-despues', ['2026-09-14', '2026-09-17', '2026-09-20', { explicada: true }], /^sin-boton$/)
 
     // La otra puerta: la foto de una parada, la primera vez durante el viaje, pide la hoja antes.
     await poner(mas(-1), mas(2), null, { explicada: false })

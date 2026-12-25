@@ -253,7 +253,8 @@ async function parteHojas() {
     const s1 = await snap()
     debe(s0 === s1, 'p6-parada', 'abrir el menú de una parada no mueve nada de la pantalla de debajo')
     // P5: «Cambiar parada» con su subtítulo.
-    debe(/Cambiar parada Elige otro sitio(?! para)/.test(await texto('[role="dialog"]')), 'p5-cambiar', (await texto('[role="dialog"]')).slice(0, 200))
+    // V114b: el menú de una parada, solo títulos (sin línea gris en lo que sí se puede usar).
+    debe(/Cambiar parada Mover a otro día/.test(await texto('[role="dialog"]')) && !/Elige otro sitio/.test(await texto('[role="dialog"]')), 'p5-cambiar', (await texto('[role="dialog"]')).slice(0, 200))
     await foto(a, 'roma_P5_menu_parada')
     await clic('[data-hoja-cerrar]')
     await a.esp(500)
@@ -284,7 +285,9 @@ async function parteHojas() {
     debe(verde === null || verde === 'rgb(43, 127, 69)', 'p5-abierto-siempre', `«Abierto siempre» en verde (${verde ?? 'ninguna parada de este día lo dice'})`)
     // Las demás hojas con cuadrito: «¿De qué sitio es esta foto?» solo con una foto de verdad.
     const camara = leer('src/components/route/hoy/CamaraViaje.tsx')
-    debe(/foto=\{foto\.url\}/.test(camara), 'p4-camara', 'la hoja de la cámara pasa la foto hecha (real)')
+    // V115b: al hacer o subir una foto no se pregunta nada (ya no hay «¿De qué sitio es esta foto?» con cuadrito).
+    const sinComentarios = camara.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+    debe(!/De qué (sitio|parada) es/.test(sinComentarios) && !/HojaDeParadas/.test(sinComentarios), 'p4-camara', 'la cámara ya no pregunta de qué sitio es la foto (V115b)')
     const ho = leer('src/components/ui/HojaOpciones.tsx')
     debe(/function FotoDeLaHoja/.test(ho) && /if \(!foto \|\| fallo === foto\) return null/.test(ho) && !/linear-gradient\(160deg,#C8B79A,#8A7A5A\)/.test(ho), 'p4-pieza', 'la pieza común solo pinta el cuadrito con una foto de verdad (y lo quita si no carga)')
     debe(!/foto=\{null\}/.test(leer('src/components/descanso/HojasDeDescanso.tsx')), 'p4-anadir-codigo', '«Añadir» ya no pide el cuadrito')

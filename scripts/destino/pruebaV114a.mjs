@@ -17,6 +17,8 @@ const archivos = (dir, out = []) => {
   return out
 }
 
+// BotonFoto (V117b y V117c) lo lee dentro de `alElegir` (un gesto): permitido SOLO ahí, hasta el `return (` del componente; fuera de ese tramo sigue fallando.
+const GESTOS = { 'src/components/route/fotos/BotonFoto.tsx': [/^\s*async function alElegir\(/, /^  return \($/] }
 // 1) EL PASE: ningún componente pregunta por el pase SIN hook al pintar (salvo en gestos y efectos, que lo leen al momento).
 const PERMITIDOS_SIN_HOOK = new Set([
   'src/components/logros/visto/VistoFlujo.tsx', // `hojaSegunRespuesta`: lo lee al llegar la respuesta del servidor
@@ -30,7 +32,11 @@ for (const f of archivos('src/components')) {
   const rel = f.replace(/\\/g, '/')
   if (PERMITIDOS_SIN_HOOK.has(rel)) continue
   const t = leer(f).split('\n')
+  const tramo = GESTOS[rel]
+  const desde = tramo ? t.findIndex((l) => tramo[0].test(l.replace(/\r$/, ''))) : -1
+  const hasta = desde >= 0 ? t.findIndex((l, i) => i > desde && tramo[1].test(l.replace(/\r$/, ''))) : -1
   t.forEach((linea, i) => {
+    if (desde >= 0 && i > desde && i < hasta) return
     if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
     if (/(?<![A-Za-z.])pagoActivo(EnHoy)?\(\)/.test(linea)) sueltos.push(`${rel}:${i + 1}`)
   })

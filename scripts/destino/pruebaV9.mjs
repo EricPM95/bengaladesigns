@@ -141,11 +141,11 @@ try {
   const r = await ev(`(() => {
     const d = document.querySelector('[data-resumen-del-viaje]'); const t = d.innerText
     return { texto: t.split(String.fromCharCode(10)).join(' | '), llaves: /\\{[a-z_]+\\}/i.test(t), cifras: d.querySelector('[data-cifras-del-viaje]')?.innerText.split(String.fromCharCode(10)).join(' '),
-      emblemas: Array.from(d.querySelectorAll('[data-emblema-del-resumen]')).map((e) => ({ id: e.dataset.emblemaDelResumen, dibujo: Boolean(e.querySelector('[data-emblema-lanza],svg,img,canvas')), alto: e.querySelector('[data-emblema-lanza]')?.getBoundingClientRect().height ?? 0 })),
+      emblemas: Array.from(d.querySelectorAll('[data-emblema-del-resumen]')).map((e) => ({ id: e.dataset.emblemaDelResumen, dibujo: Boolean(e.querySelector('[data-emblema-cristal],[data-emblema-lanza],svg,img,canvas')), alto: e.querySelector('[data-emblema-cristal],[data-emblema-lanza]')?.getBoundingClientRect().height ?? 0 })),
       sorpresa: d.querySelector('[data-sorpresas-por-reclamar]')?.innerText.split(String.fromCharCode(10)).join(' | '), ancho: d.scrollWidth <= d.clientWidth + 1,
       hayRejillaDeInterrogaciones: /\\?/.test(d.querySelector('[data-resumen-emblemas]')?.innerText ?? ''), nuevo: Boolean(d.querySelector('[data-resumen-viajero]')) }
   })()`)
-  debe(!r.llaves && /Lanzarote 2026/.test(r.texto), 'resumen', `ningún texto con {…} y «Lanzarote 2026» con su nombre bien puesto (${r.texto.slice(r.texto.indexOf('Logros de viajero'), r.texto.indexOf('Logros de viajero') + 60)})`)
+  debe(!r.llaves && !r.nuevo, 'resumen', '(V110a/V113k) ningún texto con {…} y el resumen ya no lleva logros de viajero ni exclusivos (van en su pantalla)')
   debe(/DÍAS|DÍA/.test(r.texto) && /PARADAS/.test(r.cifras ?? '') && /FOTOS|FOTO/.test(r.cifras ?? ''), 'resumen', `(V79) los días van en la cabecera («TU VIAJE A … · N DÍAS»); las cifras, paradas y fotos (${r.cifras})`)
   debe(/aún esconde 8 secretos: vuelve cuando quieras/.test(r.texto), 'resumen', '(V79) la línea de abajo dice «… aún esconde 8 secretos: vuelve cuando quieras»')
   debe(r.emblemas.length === 3 && r.emblemas.every((e) => e.dibujo && e.alto > 30), 'emblemas', `los 3 emblemas encontrados salen todos con su dibujo (${JSON.stringify(r.emblemas)})`)

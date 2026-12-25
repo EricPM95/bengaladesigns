@@ -417,6 +417,9 @@ async function parteTren({ a, ev, clic, clicSel, poner, hora, montar, abrirLlega
   await montar({ modo: 'bookings', reservas: [LE_IDA] })
   await a.evaluar("(async () => { (await import('/src/store/useAnadirReservaStore.ts')).useAnadirReservaStore.getState().abrirFormulario('tren', 'res-tren-ida'); return true })()")
   await a.esp(1300)
+  // (V114d) El asiento va en «Más datos», plegado si no había nada.
+  await a.evaluar("(() => { const b = document.querySelector('[data-mas-datos-boton]'); if (b && !document.querySelector('[data-extra-campo=\"asiento\"]')) b.click(); return true })()")
+  await a.esp(600)
   await poner('[data-extra-campo="asiento"]', '12A')
   await clicSel('[data-guardar-extra="tren"]')
   await a.esp(1300)

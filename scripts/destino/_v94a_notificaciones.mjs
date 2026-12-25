@@ -103,10 +103,12 @@ export async function comprobarEnvio(ok) {
   }
   const solo = mundo()
   await solo.tic('2026-11-10T08:56:00Z')
-  ok(solo.enviados[0]?.titulo === '¡Buenos días, Eric!' && /^¡.*(nos espera|tenemos por delante)/.test(solo.enviados[0]?.cuerpo) && solo.enviados[0]?.url === '/?hoy=1', `V94a envío: sale con el nombre en el título (${solo.enviados[0]?.titulo})`)
-  ok(solo.base.estado.llamadas.filter((n) => n === 'travelers').length === 1, 'V94a envío: el nombre se lee una sola vez, solo al mandar')
+  ok(solo.enviados[0]?.titulo === '¡Buenos días, ERIC!' /* (V120b) nombres en mayúscula */ && /^¡.*(nos espera|tenemos por delante)/.test(solo.enviados[0]?.cuerpo) && solo.enviados[0]?.url === '/?hoy=1', `V94a envío: sale con el nombre en el título (${solo.enviados[0]?.titulo})`)
+  // (V117b) `travelers` se lee dos veces en la primera vuelta: la zona del móvil al planificar y el nombre al mandar.
+  const lecturas = solo.base.estado.llamadas.filter((n) => n === 'travelers').length
+  ok(lecturas === 2, `V94a envío: el nombre se lee una sola vez, solo al mandar (lecturas de travelers: ${lecturas}, una es la zona)`)
   await solo.tic('2026-11-10T09:01:00Z')
-  ok(solo.base.estado.llamadas.filter((n) => n === 'travelers').length === 1, 'V94a envío: en la vuelta siguiente (ya mandado) no se vuelve a leer')
+  ok(solo.base.estado.llamadas.filter((n) => n === 'travelers').length === lecturas, 'V94a envío: en la vuelta siguiente (ya mandado) no se vuelve a leer')
   const sin = mundo({ nombres: {} })
   await sin.tic('2026-11-10T08:56:00Z')
   ok(sin.enviados[0]?.titulo === '¡Buenos días!', 'V94a envío: sin nombre, «¡Buenos días!»')

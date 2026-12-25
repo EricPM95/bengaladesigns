@@ -135,7 +135,7 @@ const avisosDe = (uid, tipo) => S('select * from public.avisos where user_id = $
   const conAmiga = await servicio.expDe(luis.uid)
   debe(conAmiga.exp === base + 200, 'invitaciones', `+200 EXP cuando el amigo completa su primer viaje con HOY (2 de 4 días): ${base} → ${conAmiga.exp}`)
   const av = await avisosDe(luis.uid, 'amigo_viaje')
-  debe(av.length === 1 && textoDelAviso({ tipo: 'amigo_viaje', payload: av[0].payload }) === 'Berta ha hecho su primer viaje con HOY: +200 EXP', 'invitaciones', `el aviso de la campana de quien invita: «${av[0] ? textoDelAviso({ tipo: 'amigo_viaje', payload: av[0].payload }) : '(ninguno)'}»`)
+  debe(av.length === 1 && textoDelAviso({ tipo: 'amigo_viaje', payload: av[0].payload }) === 'BERTA ha hecho su primer viaje con HOY: +200 EXP', 'invitaciones', `el aviso de la campana de quien invita: «${av[0] ? textoDelAviso({ tipo: 'amigo_viaje', payload: av[0].payload }) : '(ninguno)'}»`)
   await servicio.expDe(berta.uid)
   await servicio.estado(berta.uid, berta.trip)
   await servicio.registrarInvitacion(luis.uid, berta.uid)

@@ -172,9 +172,9 @@ await sec('6. Guardar en mi galería', async () => {
   debe(r.android.res === 'descargada' && r.android.descargas.length === 1 && /^jutrip-\d{4}-\d{2}-\d{2}-\d{4}\.jpg$/.test(r.android.descargas[0].nombre) && r.android.descargas[0].href === 'blob:', '7', `Android: descarga la foto (${JSON.stringify(r.android.descargas)})`)
   const grande = fs.readFileSync('src/components/route/fotos/FotoEnGrande.tsx', 'utf8')
   const boton = fs.readFileSync('src/components/route/fotos/BotonGuardarEnGaleria.tsx', 'utf8')
-  debe(/<BotonGuardarEnGaleria foto={foto.url}/.test(grande) && /Guardar en mi galería/.test(boton), '7', 'la foto en grande del álbum (FotoEnGrande, la de todos los álbumes) lleva [Guardar en mi galería] con la copia grande')
+  debe(/<BotonGuardarEnGaleria foto=\{foto\.urlOriginal \|\| foto\.url\}/.test(grande) && /Guardar en mi galería/.test(boton), '7', 'la foto en grande del álbum (FotoEnGrande, la de todos los álbumes) lleva [Guardar en mi galería] con la copia grande')
   const cam = fs.readFileSync('src/components/route/hoy/CamaraViaje.tsx', 'utf8')
-  debe(/data-camara-viaje="miniatura"/.test(cam) && /<FotoEnGrande foto=\{verFoto\}/.test(cam), '7', '(V103i) la miniatura del aviso de la cámara abre la foto en grande, que lleva [Guardar en mi galería]')
+  // (V115b) La cámara ya no enseña aviso ni miniatura al hacer una foto: sin equivalente.
 })
 
 /* ───────────── 7. El Tempietto cerrado pasa a su mirador (motor) ───────────── */

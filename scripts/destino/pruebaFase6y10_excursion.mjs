@@ -43,6 +43,8 @@ function rutaDe(destino, dias, { fechas = true, extraAnswers = {} } = {}) {
   const total = dias.length + 1
   return {
     id: 'r', destination: destino, country: '', origin: 'Madrid', days: dayList, createdAt: '2027-01-01T00:00:00Z',
+    // Toda ruta real lleva su transportContext (desde V113o la hoja lo lee para la nota del último día).
+    transportContext: { transport_option: null },
     answers: { days: total, companion: 'couple', origin: 'Madrid', ...(fechas ? { dateRange: { start: INICIO, end: sumaDias(INICIO, total - 1) } } : {}), ...extraAnswers },
   }
 }

@@ -270,12 +270,17 @@ const lineasDe = (p) => p.bloques.flatMap((b) => b.lineas.map((l) => l.nombre))
     const lineas = sinComentarios(leer(archivo)).split('\n')
     lineas.forEach((linea, i) => {
       if (/const (removeLeg|removeReservation|setHotel) = useRouteStore/.test(linea)) return
+      // (V109b) Poner el punto del mapa a OTRO alojamiento: el `null` es el «si no hay hotel» de la condición, no quita ninguna reserva.
+      if (/setHotel\(clave, hotel \? \{ \.\.\.hotel, lugar: \{[^}]*\} \} : null\)/.test(linea)) return
       if (quitan.some((re) => re.test(linea)) && !/quitarConDeshacer\(|removeReservationWithUndo\(/.test(linea)) sueltos.push(`${archivo}:${i + 1}: ${linea.trim().slice(0, 110)}`)
     })
   }
   debe(sueltos.length === 0, '2 un solo camino', `hay sitios que quitan una reserva sin el aviso con «Deshacer»:\n    ${sueltos.join('\n    ')}`)
   const util = sinComentarios(leer('src/components/route/reservas/UtilParaElViaje.tsx'))
-  debe((util.match(/\.quitar\b/g) ?? []).length === 1 && /quitarConDeshacer\([^)]*tarjeta\.quitar\)/.test(util) && /onQuitar=\{abierta\.anadida \? \(\) => quitarTarjeta\(abierta\)/.test(util) && !/tarjeta\.quitar\(\)/.test(util), '2 un solo camino', 'las tarjetas de «Útil para el viaje» quitan sin pasar por quitarConDeshacer')
+  // (V120e) Con «lo mío» guardado por persona (`lo.porMiCuenta`) no está en la ruta: quitarTarjeta saca su propio aviso con «Deshacer», que devuelve lo que había. Sigue habiendo UN solo camino para quitar: quitarTarjeta.
+  const quitarTarjeta = util.split('const quitarTarjeta = ')[1]?.split(/\r?\n  return \(/)[0] ?? ''
+  const fuera = util.replace(quitarTarjeta, '')
+  debe(/return quitarConDeshacer\(mensaje, tarjeta\.quitar\)/.test(quitarTarjeta) && /const antes = lo\.util\(ref\)\s*tarjeta\.quitar\(\)\s*useAddFlowStore\.setState\(\{ toast: \{ message: mensaje,[^\n]*alDeshacer: \(\) => lo\.ponerUtil\(ref, antes\)/.test(quitarTarjeta) && !/tarjeta\.quitar\b|abierta\.quitar\b/.test(fuera) && /onQuitar=\{abierta\.anadida \? \(\) => quitarTarjeta\(abierta\)/.test(util), '2 un solo camino', 'las tarjetas de «Útil para el viaje» quitan sin pasar por quitarTarjeta, o esta no deja «Deshacer»')
   const lib = []
   for (const archivo of archivos('src/lib')) if (/\bremoveReservation\(/.test(sinComentarios(leer(archivo)))) lib.push(archivo)
   debe(lib.join() === 'src/lib/dayInterruptor.ts,src/lib/quitarConEntrada.ts', '2 un solo camino', `otro código quita reservas sin aviso: ${lib}`)

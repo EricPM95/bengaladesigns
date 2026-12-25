@@ -137,7 +137,7 @@ const clic = async (a, x, y) => {
   debe(rotas.length === 0, 'fuera', `y ninguna imagen sale rota (${rotas.join(' ') || 'ninguna'})`)
 
   // ¿Cuántos sois? con 4 (lo de siempre), 1 y 2.
-  debe(await clicEnTexto(a, 'Elegir mi pase'), 'cuantos', 'se puede tocar [Elegir mi pase]')
+  debe(await a.evaluar("(() => { const b = document.querySelector('[data-elegir-pase]'); if (!b) return false; b.click(); return true })()"), 'cuantos', '(V111i) se puede tocar [Conseguir el pase] del libro')
   await a.esp(1500)
   let t = await textoDe(a)
   debe(/¿Cuántos sois\?/.test(t) && /4 personas/.test(t), 'cuantos', 'abre «¿Cuántos sois?», con 4 personas')

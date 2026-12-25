@@ -202,8 +202,12 @@ const horas = (texto) => veces(texto, /10:30/g)
   debe(horas(fichaEntradas) === 1, '6 ficha', `la ficha del Coliseo enseña la hora ${horas(fichaEntradas)} veces: ${fichaEntradas.slice(0, 600)}`)
   // (V108c) La tarjeta «Tu entrada» tiene forma de entrada: la matriz del día («MIÉ 10 MAR»), «TU ENTRADA», el icono del QR (aquí «+»), la hora 10:30 en grande y el nombre.
   debe(/MIÉ 10 MAR\s+TU ENTRADA\s*\+?\s*10:30\s+Coliseo/.test(fichaEntradas), '6 ficha', 'la ficha no dice «Tu entrada» con la hora 10:30 en grande, el día y el nombre (Tanda 10N4; V108c)')
-  debe(/Llega unos 30 minutos antes: /.test(fichaEntradas) && !/Llega a las|Ya tienes entrada|Entrada 10:30|Entrada\s+10:30/.test(fichaEntradas), '6 ficha', `la ficha no dice «Llega unos 30 minutos antes» o conserva textos viejos (${fichaEntradas.slice(0, 600)})`)
-  debe(!/Fijada/.test(fichaEntradas) && !/Cambiar hora/.test(fichaEntradas) && /Añade tu entrada/.test(fichaEntradas), '6 ficha', 'la ficha de la entrada reservada lleva «Fijada» o [Cambiar hora] (V108b: fuera) o le falta «Añade tu entrada» (V69; V108c: botón oscuro «Añade tu entrada»)')
+  // (V113d) La entrada de la ficha es el billete de RESERVAS, cerrado por defecto: la nota de llegada y [Añade tu entrada] van dentro («Datos de la entrada»); fuera queda el icono del documento con «+».
+  const htmlEntradas = hoja(coliseoRuta, { initialTab: 'tickets' })
+  const stopReservation = leer('src/components/route/reservas/StopReservation.tsx')
+  const cajasEntrada = leer('src/components/route/reservas/CajasEntrada.tsx')
+  debe(/^Llega unos 30 minutos antes: /.test(notaDeLlegadaSinHora(coliseoRuta.arrivalNote, coliseoRuta.arrivalMinutes) ?? '') && /notaDeLlegadaSinHora\(found\?\.stop\.arrivalNote, found\?\.stop\.arrivalMinutes\)/.test(stopReservation) && /<TuEntrada[\s\S]*\{nota\}<\/p>[\s\S]*<\/TuEntrada>/.test(stopReservation) && /Datos de la entrada/.test(fichaEntradas) && !/Llega a las|Ya tienes entrada|Entrada 10:30|Entrada\s+10:30/.test(fichaEntradas), '6 ficha', `la ficha no lleva «Llega unos 30 minutos antes» dentro de «Datos de la entrada» o conserva textos viejos (${fichaEntradas.slice(0, 600)})`)
+  debe(!/Fijada/.test(fichaEntradas) && !/Cambiar hora/.test(fichaEntradas) && /data-icono-documento="falta"/.test(htmlEntradas) && /textoVerEntrada = 'Añade tu entrada'/.test(cajasEntrada) && /<BotonAnadirDocumento estilo="fila" texto=\{textoVerEntrada\}/.test(cajasEntrada), '6 ficha', 'la ficha de la entrada reservada lleva «Fijada» o [Cambiar hora] (V108b: fuera) o le falta el icono del documento o «Añade tu entrada» (V69; V113d)')
   const foroRuta = ruta.days[0].stops.find((s) => s.name === 'Foro Romano y Palatino')
   if (foroRuta) {
     const fichaForo = plano(aTexto(hoja(foroRuta, { initialTab: 'tickets' })))
@@ -224,7 +228,8 @@ const horas = (texto) => veces(texto, /10:30/g)
   // Con el aviso «Tienes la entrada reservada a las…» abierto (al pulsar [No me da tiempo] en una parada reservada), la caja de abajo no repite la hora: el filtro está en el código.
   debe(/confirmarReservada && entrada\.id === reservaSiguiente\?\.id/.test(leer('src/components/route/hoy/HoyDurante.tsx')), '6 HOY pago', 'HOY repite la hora de la entrada mientras el aviso de «No me da tiempo» está abierto')
   // RESERVAS: la línea verde, una vez.
-  const reservas = plano(aTexto(pinta(EntradasYFreeTour, { route: ruta, info, abierto: true, onToggle() {} }, ruta, { mode: 'reservas', reservas: [reserva] })))
+  // (V113d) En el billete, «Miércoles 10 · 10:30» va solo para el lector de pantalla (sr-only): se cuenta lo que se VE.
+  const reservas = plano(aTexto(pinta(EntradasYFreeTour, { route: ruta, info, abierto: true, onToggle() {} }, ruta, { mode: 'reservas', reservas: [reserva] }).replace(/<span class="sr-only" data-reserva-linea[^>]*>[\s\S]*?<\/span>/g, '')))
   debe(horas(reservas) === 1, '6 RESERVAS', `RESERVAS enseña la hora de la entrada ${horas(reservas)} veces: ${reservas.slice(0, 400)}`)
 }
 
@@ -255,9 +260,9 @@ const hojaSimple = (stop, { version = 'completa', extra = {}, voces } = {}) => {
   const fuenteFicha = leer('src/components/route/dayDetail/StopDetailSheet.tsx')
   debe(fuenteFicha.split(String.fromCharCode(10)).filter((l) => /<TusRecuerdos /.test(l)).length === 1 && !/<BotonFotoParada /.test(fuenteFicha), 'A2 recuerdos', 'la ficha no monta «Tus recuerdos» con una sola línea o conserva la cámara')
   debe(/subirFoto\(/.test(leer('src/components/route/fotos/TusRecuerdos.tsx')), 'A2 recuerdos', '«Tus recuerdos» no sube con `subirFoto`')
-  // Gratis: una foto por parada (la segunda pasa a «Cambiar foto»); de pago, sin límite.
+  // (V114a) Fotos sin límite también sin pase: nunca «Cambiar foto».
   ponerVersion('gratis')
-  debe(limiteDeFotos().porParada === 1 && modoDeFoto([{ dayNumber: 1, stopName: 'Coliseo' }], 1, 'Coliseo') === 'cambiar' && modoDeFoto([], 1, 'Coliseo') === 'anadir', 'A2 recuerdos', 'gratis: no es una foto por parada')
+  debe(limiteDeFotos().porParada === null && modoDeFoto([{ dayNumber: 1, stopName: 'Coliseo' }, { dayNumber: 1, stopName: 'Coliseo' }], 1, 'Coliseo') === 'anadir' && modoDeFoto([], 1, 'Coliseo') === 'anadir', 'A2 recuerdos', 'sin pase: hay límite de fotos por parada (V114a: sin límite)')
   ponerVersion('completa')
   debe(limiteDeFotos().porParada === null && modoDeFoto([{ dayNumber: 1, stopName: 'Coliseo' }, { dayNumber: 1, stopName: 'Coliseo' }], 1, 'Coliseo') === 'anadir', 'A2 recuerdos', 'de pago: hay límite de fotos por parada')
   for (const version of ['gratis', 'completa']) debe(veces(hojaSimple(coliseoCat, { version }), /aria-label="(Añadir|Cambiar) foto"/g) === 0, 'A2 recuerdos', `${version}: sale la cámara vieja en la ficha`)

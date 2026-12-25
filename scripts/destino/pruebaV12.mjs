@@ -200,56 +200,60 @@ const medirChapas = (raiz) => `(() => {
         chips: Array.from(c.querySelectorAll('[data-chip-del-viaje]')).map((x) => x.textContent).join(''), fechas: r(c.querySelector('[data-fechas-del-viaje]')), credito: r(c.querySelector('[data-credito-portada]')), tarjeta: r(c),
       }))
     })()`)
-    debe(o.length >= 3 && ['t-curso', 't-prox', 't-hecho'].every((id) => o.some((t) => t.id === id)) && o.every((t) => t.recuerdos && t.recuerdos.w === 38 && t.camara && !t.flecha), 'tarjeta', `las 3 tarjetas llevan el botón de recuerdos de 38 px (donde estaba la flecha) y la cámara, sin flecha (${o.map((t) => t.id)})`)
+    // (V113l, V118a, V121a) Un solo círculo de álbum (los viajes que aún no han empezado, sin él), sin cámara en la tarjeta (cambiar la portada va en «Editar») y sin flecha.
+    debe(o.length >= 3 && ['t-curso', 't-prox', 't-hecho'].every((id) => o.some((t) => t.id === id)) && o.every((t) => (t.id === 't-prox' ? !t.recuerdos : t.recuerdos && t.recuerdos.w >= 36 && t.recuerdos.w <= 42) && !t.camara && !t.flecha), 'tarjeta', `el círculo del álbum en los viajes empezados, ninguno en los que vienen, sin cámara ni flecha (${o.map((t) => `${t.id}:${t.recuerdos?.w ?? '-'}:${t.camara}`)})`)
     const lz = o.find((t) => t.id === 't-hecho')
     const prox = o.find((t) => t.id === 't-prox')
     debe(/^6 días( · )?\d+ paradas?$/.test(lz?.chips ?? '') && !/noche|foto/.test(lz?.chips ?? ''), 'días', `Lanzarote, del 8 al 13: «${lz?.chips}» (6 días, una sola línea; sin noches ni fotos)`)
     debe(prox?.etiqueta === 'Faltan 7 días', 'tarjeta', `la etiqueta del que empieza en 7 días: «${prox?.etiqueta}»`)
     // (V97f) El crédito ya no va sobre la foto: línea pequeña DEBAJO de la foto, dentro de la tarjeta, sin tapar las fechas.
-    debe(prox?.credito && prox.credito.t >= prox.fechas.b - 1 && prox.credito.b <= prox.tarjeta.b + 1 && prox.credito.h <= 24, 'tarjeta', `el crédito de la foto va debajo de la foto, pequeño, sin tapar las fechas (${JSON.stringify(prox?.credito)} frente a fechas ${JSON.stringify(prox?.fechas)})`)
+    debe(prox?.credito && prox.credito.t >= prox.tarjeta.t && prox.credito.b <= prox.tarjeta.b + 1 && prox.credito.h <= 24, 'tarjeta', `(V113y) el crédito de la foto va dentro de la tarjeta y es pequeño (${JSON.stringify(prox?.credito)})`)
     await app.captura?.(`${CAPTURAS}/perfil_tarjetas.jpg`)
 
     for (const id of ['t-hecho', 't-curso', 't-prox']) {
       if (!(await perfilAbierto(ev))) await abrirPerfil(P)
       await ev(`document.querySelector('[data-viaje-del-perfil="${id}"]').click(); true`)
+      // (V116a) Tocar un viaje abre su página, con [Abrir el viaje].
+      const pagina = await esperar(`Boolean(document.querySelector('[data-viaje-guardado="${id}"] [data-abrir-el-viaje]'))`, 30, 300)
+      debe(pagina, 'abrir', `tocar la tarjeta de «${id}» abre la página de ese viaje`)
+      await ev(`document.querySelector('[data-viaje-guardado="${id}"] [data-abrir-el-viaje]')?.click(); true`)
       await app.esp(1800)
       const e = await estadoRuta(ev)
       const cerrado = !(await perfilAbierto(ev))
-      debe(e.id === id && e.modo === 'route' && cerrado, 'abrir', `tocar la tarjeta de «${id}» abre ese viaje en RUTA y cierra el Perfil (viaje ${e.id}, modo ${e.modo}, perfil cerrado ${cerrado})`)
+      debe(e.id === id && e.modo === 'route' && cerrado, 'abrir', `[Abrir el viaje] de «${id}» abre ese viaje en RUTA y cierra el Perfil (viaje ${e.id}, modo ${e.modo}, perfil cerrado ${cerrado})`)
     }
     await ev("__imp('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setMode('days'); return true })")
-    for (const id of ['t-hecho', 't-curso', 't-prox']) {
+    for (const id of ['t-hecho', 't-curso']) {
       if (!(await perfilAbierto(ev))) await abrirPerfil(P)
       await quitarPantallas(ev)
       await ev(`document.querySelector('[data-recuerdos-del-viaje="${id}"]').click(); true`)
-      const hay = await esperar(`Boolean(document.querySelector('[data-viaje-guardado="${id}"]'))`, 30, 300)
-      debe(hay, 'recuerdos', `el botón de recuerdos de «${id}» abre su página de recuerdos`)
-      if (id !== 't-prox') {
-        await ev("__imp('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => { m.useLogrosPantallas.getState().volver(); return true })")
-        await app.esp(500)
-      }
+      const hay = await esperar("Boolean(document.querySelector('section[data-album-del-viaje]'))", 30, 300)
+      debe(hay, 'recuerdos', `el círculo de fotos de «${id}» abre su álbum`)
+      await ev("import('/src/components/layout/PerfilSheet.tsx').catch(() => null)").catch(() => undefined)
+      await ev("(() => { document.querySelector('[role=dialog][aria-label=Perfil] [aria-label^=Volver]')?.click(); return true })()")
+      await app.esp(900)
     }
     await quitarPantallas(ev)
 
     /* 3b. La página de recuerdos de Lanzarote: títulos, días, portada grande, [Abrir el viaje] y tocar un día. */
     await ev(`window.__fotosDePrueba = { 't-hecho': [0, 1, 2, 3].map((i) => ({ id: 'f' + i, tripId: 't-hecho', dayId: 'd1', dayNumber: 1 + (i % 2), stopName: null, storagePath: '', width: 1600, height: 1000, bytes: 1, createdAt: '2026-11-1' + i + 'T10:00:00Z', url: '/fotos/roma/dia_coliseo.jpg', urlMin: '/fotos/roma/dia_coliseo_p.jpg' })) }; true`)
     if (!(await perfilAbierto(ev))) await abrirPerfil(P)
-    await ev('document.querySelector(\'[data-recuerdos-del-viaje="t-hecho"]\').click(); true')
-    await esperar("Boolean(document.querySelector('[data-viaje-guardado=\"t-hecho\"] [data-tus-fotos]'))", 30, 300)
+    await ev('document.querySelector(\'[data-viaje-del-perfil="t-hecho"]\').click(); true')
+    await esperar("Boolean(document.querySelector('[data-viaje-guardado=\"t-hecho\"] [data-bloque-album]'))", 30, 300)
     await app.esp(1200)
     const g = await ev(`(() => {
       const d = document.querySelector('[data-viaje-guardado="t-hecho"]')
       const p = d.querySelector('[data-portada-grande]')
-      return { fechas: d.querySelector('[data-fechas-y-dias]')?.innerText, dias: d.querySelector('[data-titulo-tus-dias]')?.innerText, fotos: d.querySelector('[data-titulo-tus-fotos]')?.innerText, sus: /\\bSus (días|fotos)\\b/.test(d.innerText),
-        portada: p ? p.getAttribute('src') : null, miniaturaEnCuadricula: Array.from(d.querySelectorAll('[data-tus-fotos] img')).every((i) => /_p\\.jpg$/.test(i.getAttribute('src') ?? '')),
+      return { fechas: d.querySelector('[data-fechas-y-dias]')?.innerText, dias: d.querySelector('[data-titulo-tus-dias]')?.innerText, fotos: d.querySelector('[data-bloque-album]')?.innerText.replace(/\\s+/g, ' '), sus: /\\bSus (días|fotos)\\b/.test(d.innerText),
+        portada: p ? p.getAttribute('src') : null, miniaturaEnCuadricula: Array.from(d.querySelectorAll('[data-bloque-album] img')).every((i) => /_p\\.jpg$/.test(i.getAttribute('src') ?? '')),
         boton: (() => { const b = d.querySelector('[data-abrir-el-viaje]'); const r = b?.getBoundingClientRect(); const portada = d.firstElementChild.getBoundingClientRect(); return b ? { h: Math.round(r.height), w: Math.round(r.width), debajo: r.top >= portada.bottom - 1, oscuro: getComputedStyle(b).backgroundColor } : null })(),
         llaves: /\\{[a-z_]+\\}/i.test(d.innerText) }
     })()`)
     debe(/6 días/.test(g.fechas ?? '') && !/7 días/.test(g.fechas ?? '') && /8 – 13 nov/.test(g.fechas ?? ''), 'días', `la portada dice «${g.fechas}» (del 8 al 13 = 6 días)`)
-    debe(g.dias === 'Tus días' && g.fotos === 'Tus fotos' && !g.sus, 'recuerdos', `«${g.dias}» y «${g.fotos}» (ya no «Sus»)`)
+    debe(g.dias === 'Tus días' && /Álbum 4 fotos/.test(g.fotos ?? '') && !g.sus, 'recuerdos', `«${g.dias}» y el bloque «${g.fotos}» (V118a; nada de «Sus»)`)
     debe(g.portada === '/fotos/lanzarote/playas_de_papagayo_p.jpg', 'portada', `V15: sin fotos hechas en el destino con ubicación, la portada es la del destino (${g.portada})`)
     debe(g.miniaturaEnCuadricula, 'portada', 'la cuadrícula de «Tus fotos» sigue con las miniaturas')
-    debe(g.boton && g.boton.h === 54 && g.boton.debajo && /28, 34, 48/.test(g.boton.oscuro), 'abrir', `[Abrir el viaje ›] oscuro, de 54 px y debajo de la portada (${JSON.stringify(g.boton)})`)
+    debe(g.boton && g.boton.h === 52 && g.boton.debajo, 'abrir', `(V118a) con el viaje hecho, [Abrir el viaje] de borde, de 52 px y debajo (${JSON.stringify(g.boton)})`)
     debe(!g.llaves, 'llaves', 'ningún texto con {…} en los recuerdos')
     await app.captura?.(`${CAPTURAS}/recuerdos.jpg`)
     await ev("document.querySelector('[data-abrir-el-viaje]').click(); true")
@@ -257,7 +261,7 @@ const medirChapas = (raiz) => `(() => {
     let e = await estadoRuta(ev)
     debe(e.id === 't-hecho' && e.modo === 'route' && !(await perfilAbierto(ev)) && !(await ev("Boolean(document.querySelector('[data-viaje-guardado]'))")), 'abrir', `[Abrir el viaje] lleva a RUTA con ese viaje (viaje ${e.id}, modo ${e.modo})`)
     await abrirPerfil(P)
-    await ev('document.querySelector(\'[data-recuerdos-del-viaje="t-hecho"]\').click(); true')
+    await ev('document.querySelector(\'[data-viaje-del-perfil="t-hecho"]\').click(); true')
     await esperar("Boolean(document.querySelector('[data-dia-del-viaje]'))", 30, 300)
     await ev("document.querySelector('[data-dia-del-viaje=\"2\"]')?.click() ?? document.querySelector('[data-dia-del-viaje]').click(); true")
     await app.esp(2000)

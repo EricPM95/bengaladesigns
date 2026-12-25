@@ -119,29 +119,34 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
     await poner({ arrivalFlightTime: '10:00' }, true)
     await sinPase(true)
     l = await abrirDia(0)
-    const billete = () => a.evaluar(`(() => {
-      const b = document.querySelector('[data-billete=llegada]')
-      if (!b) return null
-      const pie = b.querySelector('[data-billete-pie=falta]')
-      const ic = b.querySelector('[data-icono-documento=falta]')
-      return { pie: pie ? { candado: pie.getAttribute('data-con-candado'), tieneCandado: Boolean(pie.querySelector('[data-candado-redondo]')), mas: /^\\s*\\+/.test(pie.innerText), texto: pie.innerText.replace(/\\s+/g, ' ').trim(), color: getComputedStyle(pie.firstElementChild).color } : null, icono: ic ? { candado: Boolean(ic.querySelector('[data-candado-redondo]')), mas: /\\+/.test(ic.innerText) } : null }
-    })()`)
+    // (V114c) El billete de DÍAS es el MISMO de RESERVAS: icono del QR en la cabecera y, al abrir «Datos del vuelo», el botón «+ Añade tu tarjeta de embarque» (V113p).
+    const billete = async () => {
+      await a.evaluar("(() => { document.querySelector('[data-billete-abre-ficha=\"llegada\"] [data-fila-despliega][aria-expanded=false]')?.click(); return true })()")
+      await a.esp(700)
+      return a.evaluar(`(() => {
+        const b = document.querySelector('[data-billete-abre-ficha="llegada"]')
+        if (!b) return null
+        const pie = b.querySelector('[data-anadir-doc]')
+        const ic = b.querySelector('[data-icono-documento=falta]')
+        return { pie: pie ? { texto: pie.innerText.replace(/\\s+/g, ' ').trim() } : null, icono: ic ? { candado: Boolean(ic.querySelector('[data-candado-redondo]')), mas: /\\+/.test(ic.innerText) } : null }
+      })()`)
+    }
     let bl = await billete()
-    debe(Boolean(bl?.pie) && bl.pie.candado === '1' && bl.pie.tieneCandado && !bl.pie.mas, `${destino}-P2-sin-pase-pie`, `sin pase: «${bl?.pie?.texto}» con candado, sin «+» (${bl?.pie?.color})`)
+    debe(/Añade tu tarjeta de embarque/.test(bl?.pie?.texto ?? ''), `${destino}-P2-sin-pase-pie`, `sin pase, al abrir «Datos del vuelo»: «${bl?.pie?.texto}»`)
     debe(Boolean(bl?.icono) && bl.icono.candado && !bl.icono.mas, `${destino}-P2-sin-pase-icono`, `sin pase: el icono del QR gris lleva candado y no «+»`)
     await foto('3_billete_sin_pase')
-    // Al tocar, la página del pase.
-    await a.evaluar("(() => { document.querySelector('[data-billete=llegada] [data-billete-pie=falta]')?.click(); return true })()")
+    // Al tocar el icono con candado, la página del pase (V109e).
+    await a.evaluar("(() => { document.querySelector('[data-billete-abre-ficha=\"llegada\"] [data-icono-documento=falta]')?.click(); return true })()")
     await a.esp(2200)
-    const paseAbre = await a.evaluar("[...document.querySelectorAll('[role=dialog]')].some((d) => /Todo lo que incluye/.test(d.innerText))")
-    debe(paseAbre, `${destino}-P2-abre-el-pase`, 'al tocar el pie, se abre la página del pase (no la hoja de subir)')
-    await a.evaluar("(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((x) => /Todo lo que incluye/.test(x.innerText)); d?.querySelector('[aria-label=Cerrar]')?.click(); return true })()")
+    const paseAbre = await hay('[data-lista-del-pase]')
+    debe(paseAbre, `${destino}-P2-abre-el-pase`, 'al tocar el icono con candado, se abre la página del pase (no la hoja de subir)')
+    await a.evaluar("(() => { document.querySelector('[data-lista-del-pase] [data-cruz-de-hoja], [data-lista-del-pase] [aria-label=Cerrar]')?.click(); return true })()")
     await a.esp(1500)
     // Con pase.
     await sinPase(false)
     await a.esp(1500)
     bl = await billete()
-    debe(Boolean(bl?.pie) && bl.pie.candado === '0' && !bl.pie.tieneCandado && bl.pie.mas, `${destino}-P2-con-pase-pie`, `con pase: «${bl?.pie?.texto}» con «+» y sin candado`)
+    debe(/Añade tu tarjeta de embarque/.test(bl?.pie?.texto ?? ''), `${destino}-P2-con-pase-pie`, `con pase: «${bl?.pie?.texto}»`)
     debe(Boolean(bl?.icono) && !bl.icono.candado && bl.icono.mas, `${destino}-P2-con-pase-icono`, 'con pase: el icono del QR gris lleva «+», como hoy')
     await foto('4_billete_con_pase')
 
@@ -182,11 +187,11 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       debe(/Roma|Excursi/.test(l?.interruptor?.textos ?? '') && (l?.interruptor?.iconos ?? 0) >= 1, `${destino}-P4-iconos`, `los iconos se quedan como hoy (${l?.interruptor?.iconos} dibujos)`)
       debe(l && !l.desborda, `${destino}-P4-ancho`, 'nada se sale por los lados', true)
       await foto('6_dia_con_interruptor_abierto')
-      // Plegado: a la vista, debajo de la tarjeta, como siempre.
+      // (V114c) El interruptor [destino][Excursión] solo sale con el día abierto.
       await a.evaluar("(() => { document.querySelector('[data-cabecera-del-dia=abierta]')?.click(); return true })()")
       await a.esp(1200)
       const plegado = await a.evaluar("(() => { const c = document.querySelector('[data-interruptor-del-dia]'); return c ? { donde: c.getAttribute('data-interruptor-del-dia'), dentro: Boolean(c.closest('[data-cabecera-del-dia]')) } : null })()")
-      debe(plegado?.donde === 'tarjeta' && !plegado.dentro, `${destino}-P4-plegado`, 'con el día plegado el interruptor sigue a la vista (debajo de la tarjeta)')
+      debe(plegado === null, `${destino}-P4-plegado`, '(V114c) con el día plegado el interruptor no sale')
       await foto('6b_dia_con_interruptor_plegado')
     }
 

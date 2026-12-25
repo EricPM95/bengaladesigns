@@ -157,9 +157,9 @@ async function parteNavegador(lanza) {
 
     // §2 El contenido del resumen (los datos del servidor de prueba).
     const t2 = await texto('[data-resumen-del-viaje]')
-    debe(t2.includes(`Resumen de tu viaje a ${nombre}`) && new RegExp(`TU VIAJE A ${nombre.toUpperCase()} · \\d+ DÍAS`).test(t2), 'resumen-cabecera', t2.split('\n').slice(0, 3).join(' | '))
-    debe(t2.includes('Has conseguido') && t2.includes('en este viaje'), 'resumen-medalla-frase', 'la tarjeta de la medalla dice «Has conseguido … en este viaje»')
-    debe(/Gemas? nuevas?/.test(t2) && /Emblemas? Ocultos?/.test(t2) && /Logros? de viajero/.test(t2), 'resumen-secciones', '(V84, la pieza del resumen del día) pedazos por colección, emblemas ocultos y logros de viajero')
+    debe(t2.includes(`${nombre}, ya es tuya`) && new RegExp(`Tu viaje a ${nombre} · \\d+ días`, 'i').test(t2), 'resumen-cabecera', t2.split('\n').slice(0, 3).join(' | ')) // (V110c)
+    debe(/Medalla de /i.test(await texto('[data-resumen-medalla]')) && /Bronce|Plata|Oro|Diamante/.test(await texto('[data-resumen-medalla]')), 'resumen-medalla-frase', '(V110c) la tarjeta de la medalla dice «Medalla de …» y su grado')
+    debe((await hay('[data-fila-resumen="pedazo"]')) && (await hay('[data-fila-resumen="emblema"]')) && !/Logros? de viajero/i.test(t2), 'resumen-secciones', '(V110c, V110a) gemas por colección y emblemas; los logros de viajero NO salen en el resumen')
     debe(/aún esconde \d+ secretos?: vuelve cuando quieras/.test(t2), 'resumen-secretos', 'la línea «… aún esconde N secretos: vuelve cuando quieras»')
     debe(!t2.includes('Estampar mi sello') && t2.includes('Ver mi pasaporte'), 'resumen-pasaporte', 'el botón dice [Ver mi pasaporte]')
     const fondo = await ev("getComputedStyle(document.querySelector('[data-ver-pasaporte]')).backgroundImage")
@@ -168,10 +168,7 @@ async function parteNavegador(lanza) {
       debe(!t2.includes('Más medallas') && !(await hay('[data-fila-resumen="mas_medallas"]')), 'lanzarote-sin-mas-medallas', 'Lanzarote: nunca «Más medallas»')
     } else {
       debe(t2.includes('Más medallas') && (await hay('[data-resumen-mas-medalla="vaticano"]')), 'roma-mas-medallas', 'Roma, con el Vaticano ganado en este viaje: «Más medallas» con la medalla del Vaticano')
-      debe((await ev("document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-bandera-redonda]').length")) === 1, 'pais-con-bandera', 'el país nuevo lleva su bandera redonda')
-      // Un 4.º país: su chapa es la del nivel 2, la misma que «Trotamundos» (el 3.er país).
-      const chapas = await ev("(() => { const g = [...document.querySelectorAll('[data-fila-resumen=\"viajero\"] [data-miniatura]')].slice(0, 3).map((c) => c.querySelector('svg, img, canvas, [class*=chapa]') ? c.innerHTML.length : 0); return g })()")
-      debe(chapas.every((n) => n > 0), 'chapas-dibujadas', `las tarjetas de logros dibujan su chapa: ${JSON.stringify(chapas)}`)
+      debe(!(await hay('[data-fila-resumen="pais"]')) && !(await hay('[data-fila-resumen="viajero"]')), 'sin-pais-en-el-resumen', '(V110a) el país nuevo y los logros de viajero van en su pantalla aparte, no en el resumen')
     }
     // Tocar una medalla o una colección sube la ficha en grande.
     for (let i = 0; i < 40 && !(await a.evaluar("typeof window.__demoGanados === 'object'").catch(() => false)); i++) await a.esp(500)
@@ -200,7 +197,7 @@ async function parteNavegador(lanza) {
     await ev(`${UI}.getState().abrirResumenViaje()`)
     await a.esp(2500)
     const t3 = await texto('[data-resumen-del-viaje]')
-    debe(/Gemas? nuevas?/.test(t3) && !t3.includes('Emblema') && !/Logros? de viajero/.test(t3) && !t3.includes('Más medallas'), 'pocos-logros-en-pantalla', 'con pocos logros: colección sí; emblemas, logros de viajero y más medallas NO salen')
+    debe((await hay('[data-fila-resumen="pedazo"]')) && !(await hay('[data-fila-resumen="emblema"]')) && !/Logros? de viajero/i.test(t3) && !t3.includes('Más medallas'), 'pocos-logros-en-pantalla', 'con pocos logros: colección sí; emblemas, logros de viajero y más medallas NO salen')
     debe(t3.includes('Ver mi pasaporte') && /vuelve cuando quieras/.test(t3), 'pocos-logros-no-vacio', 'con pocos logros no queda vacío: medalla, colección, línea de secretos y [Ver mi pasaporte]')
     await cerrarResumen()
     await poner(D)

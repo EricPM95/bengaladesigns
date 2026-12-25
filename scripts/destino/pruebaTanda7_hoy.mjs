@@ -164,7 +164,9 @@ console.log('A. El día de llegada, antes de la primera parada')
   // (10N11: sin pase la pestaña HOY enseña la pantalla de Design «HOY, tu guía del día»; nunca la llegada, la vuelta, [Cómo llegar] ni el botón del alojamiento.)
   debe(soloPantallaSinPase(gratis), 'A gratis', `en la gratis HOY enseña solo la pantalla de sin pase: ${gratis.slice(0, 120)}`)
   ponerVersion('gratis')
-  debe(!renderToStaticMarkup(createElement(BotonComoLlegarAlojamiento, { direccion: DIRECCION })).includes('data-como-llegar-alojamiento'), 'A gratis', 'el botón del alojamiento sale en la gratis (sin pase solo puede salir la cajita del pase, nunca el botón)')
+  // (V109b, Eric 19-dic) La dirección del alojamiento es GRATIS: sin pase, [Cómo llegar a tu alojamiento] sale y sin candado. (La pantalla de HOY sin pase sigue sin él: la línea de arriba.)
+  const botonGratis = renderToStaticMarkup(createElement(BotonComoLlegarAlojamiento, { direccion: DIRECCION }))
+  debe(botonGratis.includes('data-como-llegar-alojamiento') && !/candado/i.test(botonGratis), 'A gratis', 'en la gratis falta [Cómo llegar a tu alojamiento] o lleva candado (es gratis, V109b)')
   ponerVersion('completa')
 }
 

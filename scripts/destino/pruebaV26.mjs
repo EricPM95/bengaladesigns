@@ -125,7 +125,8 @@ console.log('3. Las preguntas repetidas: una sola vez y nunca en segundo plano')
 console.log('4. Las fotos nuevas: caché de un año y miniatura en las listas')
 {
   const f = leer('src/lib/fotosViaje.ts')
-  debe((f.match(/cacheControl: CACHE_DE_LAS_FOTOS/g) ?? []).length === 2 && /CACHE_DE_LAS_FOTOS = '31536000'/.test(f), 'cache', 'la foto y su miniatura se suben con caché de un año')
+  // (V115b) Ahora son tres subidas: la buena, la de ver y la miniatura; TODAS con caché.
+  debe((f.match(/\.upload\(/g) ?? []).length === 3 && (f.match(/cacheControl: CACHE_DE_LAS_FOTOS/g) ?? []).length === 3 && /CACHE_DE_LAS_FOTOS = '31536000'/.test(f), 'cache', 'la foto, su copia de ver y su miniatura se suben con caché de un año')
   const usos = []
   const recorre = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {

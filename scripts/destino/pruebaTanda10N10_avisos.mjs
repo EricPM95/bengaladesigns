@@ -14,7 +14,7 @@ const debe = (cond, regla, texto) => {
   if (!cond) fallos.push({ regla, texto })
 }
 const esp = (ms) => new Promise((r) => setTimeout(r, ms))
-globalThis.window = { localStorage: { getItem: () => null, setItem: () => undefined }, __sonidosPedidos: [], setTimeout }
+globalThis.window = { localStorage: { getItem: () => null, setItem: () => undefined }, __sonidosPedidos: [], setTimeout, addEventListener: () => undefined, removeEventListener: () => undefined }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'n10avisos-'))
 const R = (p) => path.resolve(p).replace(/\\/g, '/')
@@ -24,12 +24,13 @@ const app = await import('file://' + path.join(tmp, 'app.mjs').replace(/\\/g, '/
 
 console.log('1. Los textos')
 {
+  // (V120b §1) Los nombres de las personas se enseñan siempre en mayúsculas.
   const v = { tipo: 'reserva_grupo', payload: { caso: 'vuelo_propio', con_horas: true, quien: 'Viajes', detalle: 'ida jue 29 · 11:20, vuelta sáb 31 · 18:05' } }
-  debe(app.textoDelAviso(v) === 'Viajes ha puesto su vuelo: ida jue 29 · 11:20, vuelta sáb 31 · 18:05.', 'vuelo invitado', app.textoDelAviso(v))
-  debe(app.franjaDelAviso(v).titulo === 'Viajes ha puesto su vuelo' && /ida jue 29/.test(app.franjaDelAviso(v).detalle), 'vuelo invitado', 'la franja: ' + JSON.stringify(app.franjaDelAviso(v)))
-  debe(app.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_propio', quien: 'Ana', detalle: 'Llegada a Roma' } }) === 'Ana ha puesto su propio vuelo.', 'vuelo viejo', 'el aviso de siempre se queda igual')
+  debe(app.textoDelAviso(v) === 'VIAJES ha puesto su vuelo: ida jue 29 · 11:20, vuelta sáb 31 · 18:05.', 'vuelo invitado', app.textoDelAviso(v))
+  debe(app.franjaDelAviso(v).titulo === 'VIAJES ha puesto su vuelo' && /ida jue 29/.test(app.franjaDelAviso(v).detalle), 'vuelo invitado', 'la franja: ' + JSON.stringify(app.franjaDelAviso(v)))
+  debe(app.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'vuelo_propio', quien: 'Ana', detalle: 'Llegada a Roma' } }) === 'ANA ha puesto su propio vuelo.', 'vuelo viejo', 'el aviso de siempre se queda igual')
   const ft = app.franjaDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', destino: 'Roma', cambio: { id: 'c1', quitadas: [{ nombre: 'Free Tour de Roma' }], n_quitadas: 1, dias_antes: 5, dias_despues: 5 } } })
-  debe(ft.titulo === 'Eric ha quitado el Free Tour', 'free tour', ft.titulo)
+  debe(ft.titulo === 'ERIC ha quitado el Free Tour', 'free tour', ft.titulo)
 }
 
 console.log('2. La base de datos (0058 + 0059 + 0061 + 0065)')
@@ -68,7 +69,7 @@ const paso = async (uid, despues, accion = null) => {
   await paso(eric, { ...actual, days: actual.days.map((d, i) => (i === 0 ? { ...d, stops: [...d.stops, { id: 'n1', name: 'Ara Pacis' }] } : d)) })
   const a2 = await avisosDe(viajes)
   debe(a1.length === 1 && a2.length === 2 && a2[0].id === a1[0].id, 'dos seguidos', `dos cambios seguidos = dos avisos, el primero se queda (${a1.length} → ${a2.length})`)
-  debe(app.textoDelAviso({ tipo: 'viaje_cambiado', payload: a2[0].payload }) === 'Eric ha quitado el Free Tour.', 'dos seguidos', 'el primero sigue diciendo lo suyo: ' + app.textoDelAviso({ tipo: 'viaje_cambiado', payload: a2[0].payload }))
+  debe(app.textoDelAviso({ tipo: 'viaje_cambiado', payload: a2[0].payload }) === 'ERIC ha quitado el Free Tour.', 'dos seguidos', 'el primero sigue diciendo lo suyo: ' + app.textoDelAviso({ tipo: 'viaje_cambiado', payload: a2[0].payload }))
   debe(/Ara Pacis/.test(app.textoDelAviso({ tipo: 'viaje_cambiado', payload: a2[1].payload })), 'dos seguidos', 'y el segundo lo suyo')
   // Un paso más de la MISMA acción (mismo id) se junta con el aviso de esa acción; no con otro.
   const mismoId = actual.ultimoCambio
@@ -88,7 +89,7 @@ const paso = async (uid, despues, accion = null) => {
   await como(viajes, () => q('select public.poner_lo_suyo_para($1, $2::jsonb, null, $3::uuid[], $4)', [viaje, JSON.stringify({ ...vuelo, puestoPor: viajes, para: [viajes] }), [viajes], det]))
   const av = await avisosDe(eric, 'reserva_grupo')
   debe(av.length === 1, 'vuelo invitado', `al administrador le llega 1 aviso (${av.length})`)
-  debe(av[0] && app.textoDelAviso({ tipo: 'reserva_grupo', payload: av[0].payload }) === 'Viajes ha puesto su vuelo: ida jue 29 · 11:20, vuelta sáb 31 · 18:05.', 'vuelo invitado', av[0] ? app.textoDelAviso({ tipo: 'reserva_grupo', payload: av[0].payload }) : 'sin aviso')
+  debe(av[0] && app.textoDelAviso({ tipo: 'reserva_grupo', payload: av[0].payload }) === 'VIAJES ha puesto su vuelo: ida jue 29 · 11:20, vuelta sáb 31 · 18:05.', 'vuelo invitado', av[0] ? app.textoDelAviso({ tipo: 'reserva_grupo', payload: av[0].payload }) : 'sin aviso')
   // El alojamiento «solo para mí» en cuenta conjunta sigue sin avisar (10N7).
   await como(viajes, () => q('select public.poner_lo_suyo_para($1, null, $2::jsonb, $3::uuid[], $4)', [viaje, JSON.stringify({ name: 'Hotel Prati', puestoPor: viajes, para: [viajes] }), [viajes], 'Hotel Prati']))
   debe((await avisosDe(eric, 'reserva_grupo')).length === 1, 'alojamiento', 'el alojamiento solo para él en cuenta conjunta no avisa (como decidió la 10N7)')

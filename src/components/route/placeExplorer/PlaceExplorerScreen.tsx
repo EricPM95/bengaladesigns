@@ -1,8 +1,7 @@
 import { geo } from '../../../lib/ubicacionDelMovil'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
-import { useFlotantes } from '../../flotantes/flotantes'
+import { altoDeLaPestana, useFlotantes } from '../../flotantes/flotantes'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Coordinates, Excursion, Route, Stop } from '../../../lib/types'
 import { isOsmPoint, type DestinationPlace } from '../../../lib/destinationPlacesApi'
@@ -384,11 +383,11 @@ export function PlaceExplorerScreen({
   onClose,
 }: PlaceExplorerScreenProps) {
   // (Tanda 10N4 §0b) El hueco al final de la lista para que el lápiz y los logros no tapen el último sitio.
-  const huecoAlFinal = useHuecoAlFinal(40)
   // (V106e §1) Sin el hueco en blanco del final: la lista acaba justo sobre el menú de abajo (suelo de los botones + un poco de aire) y la pestaña oscura NO se pliega: las últimas tarjetas, que quedan a su altura, se estrechan lo que ella mide para no ir debajo.
   const { suelo: sueloDeLaPestana } = useFlotantes()
   const huecoPequeno = Math.max(40, sueloDeLaPestana + 16)
-  const tarjetasEstrechas = Math.max(0, Math.ceil((huecoAlFinal - huecoPequeno) / 98))
+  // (V120h) Desde la V114b `useHuecoAlFinal` ya no lleva el alto de la pestaña: se cuenta aquí, o la última tarjeta quedaba debajo de ella.
+  const tarjetasEstrechas = Math.max(0, Math.ceil((sueloDeLaPestana + altoDeLaPestana() - huecoPequeno) / 98))
   /** Ruta a mano (Tanda 6y): la lista va en el orden de la ruta a mano y lo que ya está en otro día lleva «En tu día 2». */
   const manualOrder = isManualRoute(route)
   /** Solo las atracciones se pueden marcar en el modo elegir varios. */

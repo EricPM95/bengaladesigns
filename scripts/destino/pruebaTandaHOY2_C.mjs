@@ -297,18 +297,18 @@ try {
     debe(await hay(a, '[data-hoy-comida]'), 'Completa 4', 'a la hora de comer, la tarjeta de la comida')
     debe(!(await hay(a, '[data-hoy-siguiente]:not([data-hoy-comida])')), 'Completa 4', 'sustituye a la tarjeta de la parada (la tarjeta de la comida es la siguiente)')
     const titulo = (await txt(a, '[data-hoy-comida-titulo]')) ?? ''
-    debe(/^Es hora de comer$/.test(titulo), 'Completa 4', `«Es hora de comer» (${titulo})`)
+    debe(/El Veril/.test(titulo) && !/Es hora de comer/.test(titulo), 'Completa 4', `(V112e) con la comida puesta, la tarjeta lleva el nombre del restaurante, sin «Es hora de comer» (${titulo})`)
     const cab = (await txt(a, '[data-hoy-cabecera]')) ?? ''
-    debe(/Hora de comer/.test(cab), 'Completa 4', `la cabecera dice «Hora de comer» (${cab})`)
+    debe(!/Hora de comer/.test(cab), 'Completa 4', `(V112e) la cabecera no dice «Hora de comer» (${cab})`)
     const tray = (await txt(a, '[data-hoy-comida-sitio]')) ?? ''
-    debe(/El Veril/.test(tray), 'Completa 4', `el sitio (${tray})`)
+    debe(/^Comida · \d{1,2}:\d{2}/.test(tray), 'Completa 4', `(V112e) debajo, «Comida · hora» (${tray})`)
     debe(await hay(a, '[data-hoy-comida-como-llegar]'), 'Completa 4', 'lleva [Cómo llegar]')
     const href = await a.evaluar("document.querySelector('[data-hoy-comida-como-llegar]')?.href ?? ''")
     debe(/29\.23045/.test(href) && /driving/.test(href), 'Completa 4', `[Cómo llegar] va al restaurante en coche (${href.slice(0, 90)})`)
     debe(await hay(a, '[data-hoy-comida-cambiar]'), 'Completa 4', 'lleva [Cambiar]')
     debe(!ROMA.test((await txt(a, '[data-hoy-comida]')) ?? ''), 'sin_roma', 'sin textos de Roma')
     const orden = await a.evaluar(`(() => { const r = document.querySelector('[data-hoy-v2]'); const t = Array.from(r.querySelectorAll('*')); const q = (s) => t.indexOf(r.querySelector(s)); return [q('[data-hoy-cabecera]'), q('[data-hoy-comida]'), q('[data-hoy-tu-dia]'), q('[data-cerca-de-ti]')] })()`)
-    debe(orden.every((x) => x >= 0) && orden.every((x, i) => i === 0 || x > orden[i - 1]), 'Completa 4', `orden (V2: antes Cerca de ti › Tu día): cabecera · comida · Tu día · Cerca de ti (${orden.join(',')})`)
+    debe(orden.slice(1).every((x) => x >= 0) && orden.slice(1).every((x, i) => i === 0 || x > orden[i]), 'Completa 4', `orden (V2: antes Cerca de ti › Tu día): comida · Tu día · Cerca de ti (${orden.join(',')})`)
     await capturaEntera(a, 'comer_c4_hora_de_comer')
     // [Cambiar] abre la misma hoja
     await clic(a, '[data-hoy-comida-cambiar]')

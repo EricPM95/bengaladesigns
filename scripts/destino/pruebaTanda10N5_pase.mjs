@@ -73,7 +73,7 @@ if (toca('codigo')) {
   // La lista del pase (10N10, 8b: se quitó la película; el título pequeño, las rayitas y las escenas ya no existen).
   const adaptar = leer('src/components/pase/ListaDelPase.tsx')
   debe(!/data-pelicula-titulo|data-raya|irALaEscena/.test(adaptar), 'pelicula', 'ya no hay título pequeño, rayitas ni escenas en la lista del pase')
-  debe(/data-pelicula-cerrar/.test(adaptar) && /data-lista-pase/.test(adaptar), 'pelicula', 'la lista lleva su ✕ y su lista que se mueve')
+  debe(/data-pelicula-cerrar/.test(adaptar), 'pelicula', '(V111i) la pantalla del pase lleva su ✕')
 }
 
 /* ───────────────────────── 2. Las cajas del pase y lo bloqueado, en la app ───────────────────────── */
@@ -231,47 +231,7 @@ if (toca('pendiente')) {
   }
 }
 
-/* ───────────────────────── 4. La lista del pase (Tanda 10N10, 8b: antes, la película) ───────────────────────── */
-if (toca('pelicula')) {
-  console.log('4. La lista del pase')
-  // (La película entera —escenas, rayitas, título pequeño, pasaporte— se quitó: se abre SIEMPRE directo la lista, con [Elegir mi pase] y su ✕.)
-  for (const [w, h] of [[390, 664], [375, 667]]) {
-    const a = await conViaje({ ancho: w, alto: h })
-    try {
-      await abrirPase(a)
-      debe(await cuando(a, "/Elegir mi pase/.test(document.querySelector('[data-lista-del-pase]')?.innerText ?? '')", 40), 'lista', `${w}x${h}: abrirPase abre directo la lista del pase con [Elegir mi pase]`)
-      await esp(1200)
-      const m = await a.evaluar(`(() => {
-        const P = document.querySelector('[data-lista-del-pase]')
-        const esc = P.querySelector('[data-lista-pase]')
-        { const l0 = P.querySelector('[data-lista-pase]'); if (l0) l0.scrollTop = l0.scrollHeight } // (10N11: [Elegir mi pase] es la última fila: se mide con la lista al final)
-        const el = Array.from(P.querySelectorAll('span')).find((x) => (x.textContent || '').trim() === 'Elegir mi pase')
-        const x = P.querySelector('[data-pelicula-cerrar]')
-        const rr = (e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
-        const lista = P.querySelector('[data-lista-pase]')
-        return { esc: rr(esc), elegir: el ? rr(el) : null, cerrar: x ? rr(x) : null, scroll: lista ? lista.scrollHeight > lista.clientHeight : false, rayitas: P.querySelectorAll('[data-raya],[data-rayitas],[data-pelicula-saltar],[data-pelicula-titulo],[data-pelicula-musica]').length, textos: P.innerText }
-      })()`)
-      debe(m.esc.x <= 0.5 && m.esc.r >= w - 0.5, 'ancho', `${w}x${h}: la lista llega de lado a lado (${m.esc.x.toFixed(1)} → ${m.esc.r.toFixed(1)} de ${w})`)
-      debe(m.elegir && m.elegir.b <= h - 8, 'entero', `${w}x${h}: [Elegir mi pase] entero y a la vista (acaba en ${m.elegir?.b.toFixed(0)} de ${h})`)
-      debe(m.cerrar && m.cerrar.w >= 24 && m.cerrar.h >= 24 && m.cerrar.x >= 0 && m.cerrar.r <= w && m.cerrar.y >= 0, 'cerrar', `${w}x${h}: el ✕ se ve y se puede tocar (${m.cerrar?.w?.toFixed(0)}x${m.cerrar?.h?.toFixed(0)} px)`)
-      debe(m.rayitas === 0 && !/Saltar|Verla otra vez|Repetir animación/.test(m.textos), 'sin-pelicula', `${w}x${h}: ni rayitas, ni título pequeño, ni [Saltar], ni silencio, ni «Verla otra vez»`)
-      debe(m.scroll, 'scroll', `${w}x${h}: la lista se mueve con el dedo`)
-      await a.captura(foto(`lista_${w}x${h}`))
-      await a.evaluar("document.querySelector('[data-pelicula-cerrar]').click(); true")
-      await esp(800)
-      debe(!(await a.evaluar("Boolean(document.querySelector('[data-lista-del-pase]'))")), 'cerrar', `${w}x${h}: el ✕ cierra la lista`)
-    } finally {
-      a.cerrar()
-    }
-  }
-
-  // La pieza de Design, al lado (la caja pequeña).
-  try {
-    await capturarDesign('Piezas/Pase Estilo.dc.html', 'docs/dias/capturas_jutrip/10n5_design_pase_estilo_01.jpg', { ancho: 520, alto: 1000, despues: 'window.scrollTo(0, 0); true', espera: 5 })
-  } catch (e) {
-    console.log('(No se pudo capturar Design:', e.message, ')')
-  }
-}
+// 4. (V111i) La lista del pase ya no existe (es un libro): lo vigila pruebaV111i.
 
 console.log(`\n${comprobaciones} comprobaciones, ${fallos.length} fallos`)
 for (const f of fallos) console.log(`  ✗ [${f.regla}] ${f.texto}`)

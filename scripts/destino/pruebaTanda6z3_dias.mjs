@@ -166,7 +166,9 @@ for (const fechas of [true, false]) {
     paginas++
     // (El panel entero trae el bloque «Entradas y Free Tour» cerrado: se pinta abierto, que es donde la reserva enseña su hora.)
     const bloque = pinta(EntradasYFreeTour, { route, info, abierto: true, onToggle() {} }, route, [reserva])
-    debe((bloque.match(/16:40/g) ?? []).length === 1, '5 reservado', `RESERVAS · ${etiquetaViaje}: la hora de la reserva (16:40) no sale una sola vez (${(bloque.match(/16:40/g) ?? []).length} veces)`)
+    // (V111b) El billete lleva además su línea «Miércoles 10 · 16:40» solo para el lector de pantalla (sr-only): a la vista, la hora sale una vez.
+    const aLaVista = aTexto(ultimoHtml.replace(/<span class="sr-only" data-reserva-linea[^>]*>[\s\S]*?<\/span>/g, ''))
+    debe((aLaVista.match(/16:40/g) ?? []).length === 1, '5 reservado', `RESERVAS · ${etiquetaViaje}: la hora de la reserva (16:40) no sale una sola vez a la vista (${(aLaVista.match(/16:40/g) ?? []).length} veces)`)
     if (fechas) debe(!DIA_N.test(texto), '1 «Día n» con fechas', `RESERVAS · ${etiquetaViaje}: sale «${texto.match(DIA_N)?.[0]}» (${plano(texto.slice(Math.max(0, (texto.match(DIA_N)?.index ?? 0) - 50), (texto.match(DIA_N)?.index ?? 0) + 70))})`)
   }
 

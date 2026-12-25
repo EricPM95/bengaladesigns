@@ -37,7 +37,7 @@ console.log('A. El código')
   debe(/accommodationPoint\?:/.test(leer('src/lib/types.ts')) && /'accommodationPoint'/.test(leer('src/lib/datosDelViajero.ts')), 'campo', 'campo nuevo opcional del viaje, y no se pierde al rehacer la ruta')
   debe(/Pon tu alojamiento en el mapa/.test(hoja) && /BOTON_CLARO/.test(hoja) && !/linear-gradient/.test(hoja + mapa), 'm1', '(V100c, Eric) M1: botón claro (botonesOro.ts, sin degradado propio) «Pon tu alojamiento en el mapa»')
   debe(/data-alojamiento-direccion/.test(hoja), 'texto libre', 'el campo de texto de la dirección se conserva (solo se añade el mapa)')
-  debe(/puntoDelAlojamiento\(route\) \?\?/.test(hoy) && /puntoDelAlojamiento/.test(dir), 'hoy', 'HOY cuenta los minutos desde el punto guardado si existe')
+  debe(/puntoDelDia\(/.test(hoy) && /: puntoDelAlojamiento\(route\)/.test(leer('src/lib/hotelDelDia.ts')) && /puntoDelAlojamiento/.test(dir), 'hoy', '(V120d) HOY cuenta los minutos desde el hotel de esa noche; sin otro, desde el punto guardado')
   debe(/Mi alojamiento está aquí/.test(mapa) && /¿Dónde te alojas\?/.test(mapa), 'm2', 'M2: «¿Dónde te alojas?» y [Mi alojamiento está aquí]')
 }
 if (process.env.SOLO_SECO) {
@@ -213,7 +213,10 @@ try {
   /* — Un viaje de antes (sin punto) sigue igual — */
   await R(`R.useRouteStore.setState({ route: { ...route(), accommodationZone: 'centro', accommodationAddress: 'Via Cavour 12, Roma', accommodationPoint: undefined } }); return true`)
   await a.esp(1200)
-  const viejo = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: Array.from(b.querySelectorAll('[data-direccion-tarjeta]')).map((x) => x.textContent.trim()), href: b.querySelector('[data-como-llegar-alojamiento]')?.getAttribute('href') ?? '' } })()`)
+  // (V113p/V116b) Sin punto, la dirección va en «Datos del alojamiento», que entra cerrado: se abre.
+  await ev("(() => { document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click()); return true })()")
+  await a.esp(800)
+  const viejo = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: b.innerText.match(/Via Cavour 12, Roma/g) ?? [], href: b.querySelector('[data-como-llegar-alojamiento]')?.getAttribute('href') ?? '' } })()`)
   const hoyViejo = await R(`return { p: D.puntoDelAlojamiento(route()), e: D.enlaceComoLlegarAlojamiento(D.direccionDelAlojamiento(route()), route().destination, null) }`)
   debe(!viejo.mapa && viejo.dirs.length === 1 && viejo.dirs[0] === 'Via Cavour 12, Roma', 'viejo tarjeta', `sin punto: la tarjeta de siempre, con su dirección en texto (${JSON.stringify(viejo.dirs)})`)
   debe(/destination=Via\+Cavour\+12%2C\+Roma/.test(viejo.href) && hoyViejo.p === null && /destination=Via\+Cavour/.test(hoyViejo.e ?? ''), 'viejo enlace', `sin punto: «Cómo llegar» va a la dirección en texto como antes y HOY usa la zona (${viejo.href})`)

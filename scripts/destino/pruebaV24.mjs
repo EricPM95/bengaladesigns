@@ -138,7 +138,9 @@ try {
   debe(!p.d2.pasado && !p.d2.marca && p.d2.hecho === '', 'hoy', 'el día de hoy (2) sale normal, no en «Hecho»')
   debe(!p.hoy, 'sin-HOY', 'sin etiqueta «HOY» en el día de hoy')
   // (V27, decisión de Eric) El día pasado ya NO va en gris: el fondo es el de un día normal; solo se distingue por el ✓ verde y «Hecho · …».
-  debe(p.d1.fondo !== 'rgb(243, 238, 226)' && p.d1.fondo === p.d2.fondo, 'gris', `el día pasado tiene el fondo de un día normal, sin gris (${p.d1.fondo} · ${p.d2.fondo})`)
+  // (V111e) El día ABIERTO ya no lleva tarjeta blanca: el pasado se compara con otro día PLEGADO que no ha pasado.
+  const otroFondo = await app.evaluar(`(() => { const e = [...document.querySelectorAll('[data-day-id]')].find((x) => x.dataset.diaPasado !== '1' && x.dataset.dayId !== '${d2}' && getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)'); return e ? getComputedStyle(e).backgroundColor : '' })()`)
+  debe(p.d1.fondo !== 'rgb(243, 238, 226)' && p.d1.fondo === otroFondo, 'gris', `el día pasado tiene el fondo de un día normal, sin gris (${p.d1.fondo} · ${otroFondo})`)
   await arriba(app)
   await app.captura(`${CAP}/dias_dia1_hecho.jpg`)
   const asa = await app.evaluar(`(() => { const t = document.querySelector('[data-day-id="${d1}"]'); const cont = t.parentElement; const e = cont.querySelector('[data-edit-tool]'); return { tieneAsa: Boolean(e), visible: e ? getComputedStyle(e).display !== 'none' && e.offsetParent !== null : false, menu: Boolean(t.querySelector('button[aria-haspopup], button[aria-label*="Más"], button[aria-label*="opciones"]')) } })()`)

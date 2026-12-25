@@ -140,9 +140,9 @@ console.log('4. Mis viajes: el icono de logros abre el Resumen de ESE viaje (aun
     await ev("document.querySelector('[data-mis-viajes]')?.scrollIntoView({ block: 'start' }); true")
     await app.esp(800)
     const toque = async (id) => {
-      await ev(`document.querySelector('[data-tarjeta-de-viaje="${id}"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); true`)
+      await ev(`document.querySelector('[data-tarjeta-de-viaje="${id}"]')?.scrollIntoView({ inline: 'center', block: 'center' }); true`) // (V111e) el menú flota sobre la lista: la tarjeta, al centro
       await app.esp(800)
-      const r = JSON.parse(await ev(`JSON.stringify((() => { const b = document.querySelector('[data-tarjeta-de-viaje="${id}"] [data-logros-del-viaje]'); if (!b) return null; const q = b.getBoundingClientRect(); const x = q.left + q.width / 2, y = q.top + q.height / 2; const e = document.elementFromPoint(x, y); return { x, y, libre: b === e || b.contains(e) } })())`))
+      const r = JSON.parse(await ev(`JSON.stringify((() => { const b = document.querySelector('[data-tarjeta-de-viaje="${id}"] [data-logros-del-viaje]'); if (!b) return null; const q = b.getBoundingClientRect(); const x = q.left + q.width / 2, y = q.top + q.height / 2; const e = document.elementFromPoint(x, y); return { x, y, libre: b === e || b.contains(e), tapa: b.contains(e) ? null : (e?.outerHTML ?? '').slice(0, 160), cuerpo: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 120) } })())`))
       if (!r) return null
       await app.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', clickCount: 1 })
       await app.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', clickCount: 1 })
@@ -168,7 +168,7 @@ console.log('4. Mis viajes: el icono de logros abre el Resumen de ESE viaje (aun
     await ev(`document.querySelector('[data-tarjeta-de-viaje="v-roma-2"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); true`)
     await app.esp(500)
     await ev(`document.querySelector('[data-tarjeta-de-viaje="v-roma-2"] [data-recuerdos-del-viaje]')?.click(); true`)
-    debe(await esperar({ evaluar: ev, esp: app.esp }, "Boolean(document.querySelector('[aria-label=\"ViajeGuardado\"]'))", 20, 300), '4-album', 'el botón del álbum abre los recuerdos del viaje')
+    debe(await esperar({ evaluar: ev, esp: app.esp }, "Boolean(document.querySelector('[aria-label=\"Álbum del viaje\"]'))", 20, 300), '4-album', 'el botón del álbum abre los recuerdos del viaje')
   } finally {
     app.cerrar()
   }

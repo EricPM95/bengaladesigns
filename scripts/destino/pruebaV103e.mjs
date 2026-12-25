@@ -25,7 +25,7 @@ const LEER = `(() => {
   const q = (s) => tarjeta.querySelector(s)
   const txt = (s) => (q(s) ? q(s).textContent.trim() : null)
   const cifras = [...tarjeta.querySelectorAll('[data-hueco-de-cifras] [data-cifras-del-dia] > span')].map((s) => ({ valor: s.children[0].textContent, etiqueta: s.children[1].textContent, px: parseFloat(getComputedStyle(s.children[0]).fontSize), cabe: s.children[1].scrollWidth <= s.clientWidth + 1 }))
-  const vuelo = q('[data-billete], [data-billete-vuelo], [data-falta-vuelo], [data-barra-llegada-vuelta]') || [...tarjeta.querySelectorAll('button, div')].find((e) => /^(Llegada|Vuelta|LLEGADA|VUELTA) ·/i.test((e.textContent || '').trim()) && e.getBoundingClientRect().height > 40)
+  const vuelo = q('[data-billete-ancho-dias], [data-billete], [data-billete-vuelo], [data-falta-vuelo], [data-barra-llegada-vuelta]') || [...tarjeta.querySelectorAll('button, div')].find((e) => /^(Llegada|Vuelta|LLEGADA|VUELTA) ·/i.test((e.textContent || '').trim()) && e.getBoundingClientRect().height > 40)
   const sal = q('[data-sal-del-alojamiento]')
   const frase = sal && sal.querySelector('[data-sal-texto]')
   const manana = q('[data-period-header]')

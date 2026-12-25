@@ -56,6 +56,8 @@ const irAReservas = async () => {
 }
 /** Toca una opción de una columna de la rueda (hora o minutos). */
 const rueda = (columna, texto) => ev(`(() => { const o = Array.from(document.querySelectorAll('[role="dialog"] [data-rueda-columna="${columna}"] [role="option"]')).find((x) => x.textContent.trim() === ${JSON.stringify(texto)}); if (!o) return false; o.click(); return true })()`)
+// (V114b) La rueda se abre DENTRO de la hoja y tocar el campo otra vez la cierra: se toca solo si esta cerrada.
+const abrirRueda = () => ev("(() => { if (!document.querySelector('[data-hoja-de-hora]')) document.querySelector('[data-campo-de-hora=\"roma\"]')?.click(); return true })()")
 const cerrarHoja = async () => {
   await ev("document.querySelector('[role=\"dialog\"] button[aria-label=\"Cerrar\"]')?.click(); true")
   await a.esp(600)
@@ -135,7 +137,7 @@ try {
 
   // Ida: aeropuerto y hora 14:25.
   await clic(`[data-mi-vuelo-punto-opcion="${puntos[0]}"]`)
-  await clic('[data-campo-de-hora="roma"]')
+  await abrirRueda()
   await a.esp(500)
   await rueda('Horas', '14')
   await a.esp(300)
@@ -158,7 +160,7 @@ try {
   // (10S6, 31-oct) antes «Hora de salida» (cabecera de la rueda dentro de la hoja) → ahora la casilla dice «Sale a las» (la rueda tiene su propia hoja) → decisión de Eric.
   debe(/Día de vuelta/i.test(hojaVuelta) && /Sale a las/i.test(hojaVuelta), '3a', 'en la vuelta, «Día de vuelta» y «Sale a las»')
   await clic(`[data-mi-vuelo-punto-opcion="${puntos[1]}"]`)
-  await clic('[data-campo-de-hora="roma"]')
+  await abrirRueda()
   await a.esp(500)
   await rueda('Horas', '19')
   await a.esp(300)
@@ -170,6 +172,7 @@ try {
   debe(r.ida === null && r.vuelta === null, '2', 'con la ida y la vuelta rellenas, la ruta sigue sin tocar hasta pulsar el botón')
   await rellenarVuelo(ev, (ms) => a.esp(ms), ['ida', 'vuelta'])
   const botonActivo = await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled === false")
+  if (!botonActivo) console.log('DIAG', await ev("JSON.stringify({ vacias: [...document.querySelectorAll('[role=dialog] [data-campo-de-hora][data-vacia]')].map((x) => x.getAttribute('data-campo-de-hora') + ':' + x.getAttribute('data-vacia')), inputs: [...document.querySelectorAll('[role=dialog] input')].map((x) => (x.getAttribute('aria-label') ?? x.placeholder) + '=' + x.value), falta: [...document.querySelectorAll('[role=dialog] [data-falta]')].map((x) => x.getAttribute('data-falta') || x.textContent.slice(0, 40)), texto: document.querySelector('[role=dialog]')?.innerText.replace(/\\s+/g, ' ').slice(0, 600) })"))
   debe(botonActivo, '2', 'con la ida y la vuelta puestas, el botón se enciende')
   await a.captura(foto(''))
   await ev("window.__antes = { id: window.__ruta.getState().route.ultimoCambio?.id ?? null, ruta: JSON.parse(JSON.stringify(window.__ruta.getState().route)) }; true")
@@ -231,7 +234,7 @@ try {
   debe(m.precio, '3a', '(10N10) y con precio también en la del invitado')
   debe(m.botonEnPie && m.pegadoAbajo, '3a', 'y con el botón pegado al pie')
   await clic('[data-mi-vuelo-lado="ida"]')
-  await clic('[data-campo-de-hora="roma"]')
+  await abrirRueda()
   await a.esp(400)
   await rueda('Horas', '09')
   await a.esp(400)

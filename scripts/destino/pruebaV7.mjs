@@ -235,7 +235,8 @@ if (abrirApp && BASE) {
     // [Yo también estaba]: su momento por la fila (los pedazos y el emblema).
     await app.evaluar("document.querySelector('[data-companero=yo-tambien]')?.click(); true")
     let momento = ''
-    for (let i = 0; i < 40 && !/gema|emblema/i.test(momento); i++) { await app.esp(500); momento = await app.evaluar("(document.querySelector('[role=dialog]')?.innerText || '').slice(0, 300)") }
+    // (V111h) El momento puede ser la película de un emblema: su texto es la frase de suspense, sin la palabra «emblema».
+    for (let i = 0; i < 40 && !/gema|emblema/i.test(momento); i++) { await app.esp(500); momento = await app.evaluar("(document.querySelector('[data-pelicula-de-emblema]') ? 'película de emblema ' : '') + (document.querySelector('[role=dialog]')?.innerText || '').slice(0, 300)") }
     debe(/gema|emblema/i.test(momento), 'y3', `[Yo también estaba] da su momento por la fila (${momento.replace(/\n/g, ' ').slice(0, 60)})`)
     await app.esp(2500)
     await app.captura(`${CAPTURAS}/Y3_momento.jpg`)

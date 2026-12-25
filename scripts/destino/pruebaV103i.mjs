@@ -306,9 +306,11 @@ async function partePantallas(lanza) {
     // Después del viaje: reclamar desde la cámara flotante.
     await v.a.evaluar('(() => { window.__bd.trip_photos = []; return true })()')
     await limpiar(v)
-    c = await camara(masDias(fin, 2), 'despues')
-    debe(/¿Te falta algo\? Sube tus fotos del viaje y reclámalo\./.test(c) && /Te quedan 29 días/.test(c) && /Subir de la galería/.test(c) && !/Tus recompensas/.test(c), `${pref}-despues`, `después: ${c}`)
-    await pulsar(v, '[data-camara-viaje="subir"]')
+    // (V117b) Con el viaje acabado la cámara flotante no existe: lo que falte se reclama con las fotos de la galería («Subir mis fotos» y el álbum).
+    await v.montar({ iso: masDias(fin, 2), min: 12 * 60, limpiarMarcas: true })
+    await limpiar(v)
+    await v.a.esp(800)
+    debe(!(await v.hay('[data-camara-viaje="boton"]')), `${pref}-despues`, 'después del viaje, sin cámara flotante')
     await v.a.evaluar(`(async () => { window.__demo.reiniciar(); window.__demo.hoy('${masDias(fin, 2)}'); return true })()`)
     const sitio = lanza ? coordenadasDeSitio({ lanzarote: cargarCatalogo('lanzarote') }, 'lanzarote', 'jameos_del_agua') : { lat: 41.9009, lng: 12.4833 }
     debe(Boolean(await v.hay('[data-reclamar="entrada"]')), `${pref}-galeria`, 'la galería de «Reclamar con tus fotos» está montada')
@@ -323,7 +325,8 @@ async function partePantallas(lanza) {
     // Pasado el plazo, la cámara no sale.
     await v.montar({ iso: masDias(fin, 30), min: 12 * 60 })
     await limpiar(v)
-    debe(Boolean(await hasta(v, '[data-camara-viaje="boton"]', 10)), `${pref}-dia-30`, 'el día 30 la cámara sigue saliendo')
+    await v.a.esp(800)
+    debe(!(await v.hay('[data-camara-viaje="boton"]')), `${pref}-dia-30`, 'el día 30, sin cámara flotante (V117b)')
     await v.montar({ iso: masDias(fin, 31), min: 12 * 60 })
     await limpiar(v)
     await v.a.esp(800)

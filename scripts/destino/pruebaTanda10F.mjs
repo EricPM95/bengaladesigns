@@ -343,7 +343,7 @@ await clic('[data-confirmar-eliminar]')
 await app.esp(1500)
 est = await estado()
 debe(est.ruta === 'ruta-proximo' && est.activa === 'fila-proximo' && est.pantalla === 'route', 'abierto', `si era el viaje abierto, la app abre el siguiente guardado (${est.ruta})`)
-debe(!(await hay('[aria-label="Cerrar el Perfil"]')) && (await hay('[data-aviso-viaje-eliminado]')) && !(await hay('[data-deshacer-eliminar]')), 'abierto', 'el Perfil se cierra y se ve el aviso, SIN [Deshacer]')
+debe(!(await hay('[aria-label="Cerrar el Perfil"]')) && !(await hay('[data-aviso-viaje-eliminado]')) && !(await hay('[data-deshacer-eliminar]')), 'abierto', '(V113y) el Perfil se cierra, sin aviso ni [Deshacer] (el viaje desaparece y ya esta)')
 
 // (V112a §5) El ÚNICO viaje, y es el abierto: al borrarlo la persona SE QUEDA en el Perfil (no salta a la pantalla del origen) y «Mis viajes» sale como el de un viajero nuevo.
 est = await estado()

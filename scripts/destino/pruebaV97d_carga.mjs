@@ -62,7 +62,7 @@ if (va('codigo')) {
   const res = sinCom(leer('src/components/route/ReservasPanel.tsx'))
   debe(!/data-titulo-reservas/.test(res) && !/aria-label="Cerrar"/.test(res) && /BotonAnadirUnaReserva/.test(res), 'reservas-codigo', 'RESERVAS: sin título «Reservas» ni cruz, con [+ Añadir una reserva]')
   const rec = sinCom(leer('src/components/route/fotos/TarjetaRecuerdos.tsx'))
-  debe(/Sube tus fotos del viaje y guárdalas en tu perfil/.test(rec) && !/mapa de viajes/.test(rec) && /Ver mis recuerdos ›/.test(rec) && /BOTON_CLARO/.test(rec) && !/BOTON_ORO|botonChampan/.test(rec), 'despues-tarjeta', 'la tarjeta de recuerdos: frase nueva, [Subir mis fotos] claro, enlace «Ver mis recuerdos ›», sin dorado')
+  debe(/Sube tus fotos del viaje y guarda tus recuerdos\./.test(rec) && !/mapa de viajes/.test(rec) && !/Ver mis recuerdos ›/.test(rec) && /data-recuerdos-fila/.test(rec) && /BOTON_CLARO/.test(rec) && !/BOTON_ORO|botonChampan/.test(rec), 'despues-tarjeta', 'la tarjeta de recuerdos: (V114a) fila de cuadros, [Subir mis fotos] claro, sin enlace aparte ni dorado')
   for (const f of ['src/components/route/hoy/HoyDespues.tsx', 'src/components/route/hoy/v2/HoyDespuesV2.tsx']) {
     const t = sinCom(leer(f))
     debe(/BOTON_CLARO/.test(t) && !/>\s*Nuevo viaje[\s\S]{0,5}$/.test('') && !/style=\{BOTON_ORO\}>\s*<Icono nombre="anadir"/.test(t), `despues-nuevo-${f.split('/').pop()}`, `${f.split('/').pop()}: [+ Nuevo viaje] en crema con borde dorado`)
@@ -176,7 +176,7 @@ async function parteDespues(lanza = false, ancho = 390) {
           const cuadros = tarjeta ? tarjeta.querySelectorAll('img').length : -1
           const tj = tarjeta?.getBoundingClientRect(); const nv = Array.from(document.querySelectorAll('div')).find((d) => /¿A dónde vamos/.test(d.innerText ?? '') && d.className.includes('border-dashed') || /¿A dónde vamos/.test(d.firstElementChild?.innerText ?? '') && d.className.includes('rounded-[22px]'))?.getBoundingClientRect()
           const ult = enlace?.getBoundingClientRect() ?? subir?.getBoundingClientRect()
-          return { hay: Boolean(tarjeta), frase: /Sube tus fotos del viaje y guárdalas en tu perfil/.test(tarjeta?.innerText ?? ''), mapa: /mapa de viajes/.test(tarjeta?.innerText ?? ''), resumenDorado: dorado(resumen), nuevoDorado: dorado(nuevo), subirDorado: dorado(subir), subir: Boolean(subir), enlace: Boolean(enlace), cuadros, dorados: todos.map((b) => (b.textContent ?? '').trim().slice(0, 30)), aire: nv && ult ? Math.round(nv.top - ult.bottom) : null, solapa: tj && nv ? nv.top < tj.bottom : null, ancho: document.documentElement.scrollWidth - window.innerWidth }
+          return { hay: Boolean(tarjeta), frase: /Sube tus fotos del viaje y guarda tus recuerdos\\./.test(tarjeta?.innerText ?? ''), mapa: /mapa de viajes/.test(tarjeta?.innerText ?? ''), resumenDorado: dorado(resumen), nuevoDorado: dorado(nuevo), subirDorado: dorado(subir), subir: Boolean(subir), enlace: Boolean(enlace), cuadros, huecos: tarjeta ? tarjeta.querySelectorAll('[data-recuerdos-fila] button[aria-label="Subir mis fotos"]').length : -1, dorados: todos.map((b) => (b.textContent ?? '').trim().slice(0, 30)), aire: nv && ult ? Math.round(nv.top - ult.bottom) : null, solapa: tj && nv ? nv.top < tj.bottom : null, ancho: document.documentElement.scrollWidth - window.innerWidth }
         })())`),
       )
     // Después del viaje: un día muy posterior a las fechas del viaje.
@@ -190,7 +190,7 @@ async function parteDespues(lanza = false, ancho = 390) {
     await a.evaluar("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenViaje(); return true })()")
     await a.esp(800)
     const cero = await medir()
-    debe(cero.hay && cero.frase && !cero.mapa, 'despues-0-frase', 'sin fotos: «Sube tus fotos del viaje y guárdalas en tu perfil» (y nada del «mapa de viajes»)')
+    debe(cero.hay && cero.frase && !cero.mapa, 'despues-0-frase', 'sin fotos: «Sube tus fotos del viaje y guarda tus recuerdos» (y nada del «mapa de viajes»)')
     debe(cero.cuadros === 0 && cero.subir && !cero.enlace, 'despues-0-cuadros', `sin fotos: los tres cuadros con rayas (${cero.cuadros} fotos), [Subir mis fotos] y sin el enlace «Ver mis recuerdos ›»`)
     debe(!cero.subirDorado && !cero.nuevoDorado, 'despues-0-claros', '[Subir mis fotos] y [+ Nuevo viaje] van en crema con borde dorado (no dorados)')
     debe(cero.dorados.length <= 1 && (cero.dorados.length === 0 || /resumen/i.test(cero.dorados[0])), 'despues-0-un-dorado', `un solo dorado en la pantalla (${cero.dorados.join(' | ') || 'ninguno visible'})`)
@@ -203,16 +203,16 @@ async function parteDespues(lanza = false, ancho = 390) {
     await poner(3)
     await a.esp(2500)
     const tres = await medir()
-    debe(tres.cuadros === 3 && tres.subir && tres.enlace, 'despues-3-cuadros', `con 3 fotos: las tres en los cuadros (${tres.cuadros}), [Subir mis fotos] como botón y «Ver mis recuerdos ›» como enlace`)
+    debe(tres.cuadros === 3 && tres.huecos === 1 && tres.subir && !tres.enlace, 'despues-3-cuadros', `con 3 fotos: las tres en los cuadros (${tres.cuadros}), y 1 hueco, [Subir mis fotos] como botón, sin enlace aparte`)
     debe(!tres.subirDorado && !tres.nuevoDorado && tres.frase, 'despues-3-claros', 'con fotos: los botones siguen en crema y la frase es la misma')
     debe(tres.dorados.length <= 1, 'despues-3-un-dorado', `un solo dorado (${tres.dorados.join(' | ') || 'ninguno visible'})`)
-    debe(tres.aire !== null && tres.aire >= 8 && tres.solapa === false, 'despues-3-aire', `con el enlace «Ver mis recuerdos ›» hay aire hasta «¿A dónde vamos ahora?»: ${tres.aire}px, nada montado`)
+    debe(tres.aire !== null && tres.aire >= 8 && tres.solapa === false, 'despues-3-aire', `bajo [Subir mis fotos] hay aire hasta «¿A dónde vamos ahora?»: ${tres.aire}px, nada montado`)
     if (CAPTURAS) await a.captura(`${DIR}/despues_3_fotos.jpg`, 82)
     // Una foto: los huecos que faltan siguen con rayas.
     await poner(1)
     await a.esp(2000)
     const una = await medir()
-    debe(una.cuadros === 1 && una.enlace, 'despues-1-huecos', `con 1 foto: 1 cuadro con foto y los otros dos con rayas (${una.cuadros})`)
+    debe(una.cuadros === 1 && una.huecos === 3 && !una.enlace, 'despues-1-huecos', `con 1 foto: 1 cuadro con foto y los otros tres con rayas (${una.cuadros})`)
     await a.evaluar('(() => { window.__listaDeFotosDePrueba = undefined; return true })()')
   } finally {
     a.cerrar()

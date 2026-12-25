@@ -105,16 +105,16 @@ console.log('1. Lo puro')
   debe(sale.personas.some((p) => p.id === 'luis') && sale.personas.reduce((t, p) => t + p.saldo, 0) === 0, '5a', 'si Luis sale, lo ya apuntado no cambia y sus deudas siguen en las cuentas')
 
   // 6 · los textos y la línea pequeña
-  debe(preguntaParaQuien('vuelo') === '¿Para quién es este vuelo?' && preguntaParaQuien('alojamiento') === '¿Para quién es el alojamiento?' && preguntaParaQuien('entradas') === '¿Para quién son las entradas?' && preguntaParaQuien('freetour') === '¿Para quién son las entradas?' && preguntaParaQuien('excursion') === '¿Para quién es la excursión?' && preguntaParaQuien('coche') === '¿Para quién es el coche?' && preguntaParaQuien('gasto') === null, '6', 'las preguntas de «¿Para quién…?» de cada hoja, con los textos del prompt; el gasto suelto no pregunta')
-  debe(preguntaDeReserva('entrada') === '¿Para quién son las entradas?' && preguntaDeReserva('alojamiento') === '¿Para quién es el alojamiento?', '6', 'y la función antigua usa los mismos textos')
+  debe(preguntaParaQuien('vuelo') === '¿Quién va en este vuelo?' && preguntaParaQuien('alojamiento') === '¿Quién se aloja aquí?' && preguntaParaQuien('entradas') === '¿Quién va?' && preguntaParaQuien('freetour') === '¿Quién va?' && preguntaParaQuien('excursion') === '¿Quién va?' && preguntaParaQuien('coche') === '¿Quién va en este coche?' && preguntaParaQuien('gasto') === null, '6', '(V120b) las preguntas de «¿Quién va…?» de cada hoja, con los textos del prompt; el gasto suelto no pregunta')
+  debe(preguntaDeReserva('entrada') === '¿Quién va?' && preguntaDeReserva('alojamiento') === '¿Quién se aloja aquí?', '6', 'y la función antigua usa los mismos textos')
   debe(tituloAnadirGasto('mia') === 'Añadir a Mi cuenta' && tituloAnadirGasto('conjunta') === 'Añadir a la cuenta conjunta' && tituloAnadirGasto('grupo') === 'Añadir a la cuenta del grupo', '6', 'los títulos de «Añadir gasto» según la pestaña')
   const L = (marcados, precio, cuenta, permiso = 'admin') => lineasDeDestino({ solo: false, marcados, yoId: 'eric', precio, cuenta, permiso, nombreAdmin: 'Eric' })
   debe(L(['eric', 'ana'], eur(180), 'conjunta')[0] === '90 € cada uno · Va a la cuenta conjunta', '6', '«90 € cada uno · Va a la cuenta conjunta»')
   debe(L(['eric', 'ana', 'luis'], eur(180), 'grupo')[0] === '60 € cada uno · Va a la cuenta del grupo', '6', '«60 € cada uno · Va a la cuenta del grupo»')
   debe(L(['eric'], eur(50), 'conjunta').join('|') === 'Va a Mi cuenta|Solo lo ves tú', '6', '«Va a Mi cuenta» y debajo «Solo lo ves tú»')
-  debe(L(['eric', 'ana'], eur(180), 'conjunta', 'recomendar')[1] === 'Se lo enviamos a Eric' && L(['eric', 'ana'], eur(180), 'conjunta', 'editar').length === 1, '6', 'quien solo recomienda: «Se lo enviamos a Eric»; quien edita: sin segunda línea (V116b)')
+  debe(L(['eric', 'ana'], eur(180), 'conjunta', 'recomendar')[1] === 'Se lo enviamos a ERIC' && L(['eric', 'ana'], eur(180), 'conjunta', 'editar').length === 1, '6', 'quien solo recomienda: «Se lo enviamos a Eric»; quien edita: sin segunda línea (V116b)')
   const B = (marcados, permiso) => textoDelBoton({ normal: 'Guardar el vuelo', solo: false, marcados, yoId: 'eric', permiso, nombreAdmin: 'Eric' })
-  debe(B(['eric', 'ana'], 'recomendar') === 'Enviar a Eric' && B(['eric'], 'recomendar') === 'Guardar el vuelo' && B(['eric', 'ana'], 'editar') === 'Guardar el vuelo', '6', 'el botón dice «Enviar a Eric» solo si recomienda algo para varios; lo suyo entra directo')
+  debe(B(['eric', 'ana'], 'recomendar') === 'Enviar a ERIC' && B(['eric'], 'recomendar') === 'Guardar el vuelo' && B(['eric', 'ana'], 'editar') === 'Guardar el vuelo', '6', 'el botón dice «Enviar a Eric» solo si recomienda algo para varios; lo suyo entra directo')
   debe(lineasDeDestino({ solo: true, marcados: [], yoId: 'eric', precio: eur(10), cuenta: 'conjunta', permiso: 'admin', nombreAdmin: 'Eric' }).length === 0, '6', 'viajando solo: ninguna línea ni pregunta')
 }
 

@@ -59,7 +59,7 @@ async function modoProbador() {
           if (!fila) return null
           const t = (s) => fila.querySelector('[data-probador="' + s + '"]')
           const txt = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : '')
-          return { antes: txt(t('antes')), despues: txt(t('despues')), nAntes: t('antes') ? t('antes').querySelectorAll('[data-probador-dia]').length : 0, nDespues: t('despues') ? t('despues').querySelectorAll('[data-probador-dia]').length : 0, aviso: document.body.innerText.includes('Algo ha ido mal'), billete: Boolean(t('despues') && t('despues').querySelector('[data-billete="vuelta"]')) }
+          return { antes: txt(t('antes')), despues: txt(t('despues')), nAntes: t('antes') ? t('antes').querySelectorAll('[data-probador-dia]').length : 0, nDespues: t('despues') ? t('despues').querySelectorAll('[data-probador-dia]').length : 0, aviso: document.body.innerText.includes('Algo ha ido mal'), billete: Boolean(t('despues') && t('despues').querySelector('[data-billete="vuelta"], [data-billete-abre-ficha="vuelta"]') /* (V114c) en DÍAS el billete es el de RESERVAS */) }
         })()`)
         debe(Boolean(info) && info.nAntes === 1 && info.nDespues === 1, caso, 'el último día sale ANTES y DESPUÉS (una tarjeta cada uno)')
         if (info) {

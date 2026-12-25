@@ -77,9 +77,9 @@ try {
   const reservasTexto = async () => {
     await ev(`${modulo('/src/store/useRouteStore.ts')}.then((m) => { m.useRouteStore.getState().setMode('bookings'); return true })`)
     await esp(2500)
-    await ev("(() => { const b = document.querySelector('[data-blk=\"entradas\"] div'); if (b) b.click(); return true })()")
+    for (let k = 0; k < 2; k++) { await ev("(() => { const e = document.querySelector('[data-blk=entradas]'); if (e && e.innerText.length < 120) (e.querySelector('[class*=cursor-pointer]') ?? e.querySelector('div'))?.click(); return true })()"); await esp(1200) }
     await esp(1500)
-    return ev("(() => { const e = document.querySelector('[data-blk=\"entradas\"]'); e?.scrollIntoView({ block: 'start' }); return Array.from(document.querySelectorAll('[data-entrada-fila], [data-entrada-color]')).map((x) => x.innerText.replace(/\\s+/g, ' ')).join(' || ') })()")
+    return ev("(() => { const e = document.querySelector('[data-blk=\"entradas\"]'); e?.scrollIntoView({ block: 'start' }); return (e?.innerText ?? '').replace(/\\s+/g, ' ') })()")
   }
   const volverADias = async () => {
     await ev(`${modulo('/src/store/useRouteStore.ts')}.then((m) => { m.useRouteStore.getState().setMode('days'); return true })`)
@@ -94,12 +94,12 @@ try {
   let b = await boton()
   debe(b && b.tipo === 'grupo' && b.cuantos === '2', '1l', `Eric no está en la de Ana: su botón de DÍAS es azul con dorado y dice cuántos la tienen (${JSON.stringify(b)})`)
   let f = await abrirFicha()
-  debe(f && f.tipo === 'entrada-del-grupo' && /Ana y Luis la tienen para el .+ · 11:00/.test(f.texto) && /Reservar la mía a la misma hora/.test(f.texto), '1l', `la ficha de Eric, en azul con dorado: «Ana y Luis la tienen para el … · 11:00» con [Reservar la mía a la misma hora] (${f && f.texto})`)
+  debe(f && f.tipo === 'entrada-del-grupo' && /Ana y Luis la tienen para el .+ · 11:00/i.test(f.texto) && /Reservar la mía a la misma hora/.test(f.texto), '1l', `la ficha de Eric, en azul con dorado: «Ana y Luis la tienen para el … · 11:00» con [Reservar la mía a la misma hora] (${f && f.texto})`)
   await a.captura(foto('a_eric_ficha_ana_y_luis'))
   await cerrarFicha()
   await volverADias()
   let r = await reservasTexto()
-  debe(/Ana y Luis la tienen para el/.test(r), '1l', `RESERVAS de Eric lo dice en plural (${r.slice(0, 200)})`)
+  debe(/Ya entran a las 11:00/i.test(r) && !/La compró/i.test(r), '1l', `(V120e) en RESERVAS de Eric, dentro de «Por reservar»: «(caras) Ya entran a las 11:00» (${r.slice(0, 200)})`)
 
   /* B · mira Luis (marcado) */
   console.log('B. Mira Luis (marcado por Ana)')
@@ -114,7 +114,7 @@ try {
   await cerrarFicha()
   await volverADias()
   r = await reservasTexto()
-  debe(/Tú y Ana/.test(r) && /La compró Ana/.test(r) && /11:00|11 /.test(r), '1l', `en el RESERVAS de Luis (V65): en PERSONAS «Tú y Ana · La compró Ana» (${r.slice(0, 200)})`)
+  debe(/11:00/.test(r) && !/La compró|Ya entran/i.test(r), '1l', `(V113z/V120e) Luis ve su reserva de las 11:00 en RESERVAS, sin «La compró» (${r.slice(0, 200)})`)
   await a.captura(foto('b_luis_reservas'))
 
   /* C · mira Ana, la que compró */
@@ -133,7 +133,7 @@ try {
   b = await boton()
   debe(b && b.tipo === 'grupo' && b.cuantos === '2', '1l', `Luis no tiene ninguna: azul con dorado y «2» (${JSON.stringify(b)})`)
   f = await abrirFicha()
-  debe(f && /Eric la tiene a las 9:15 · Ana a las 11:00/.test(f.texto), '1l', `dos horas distintas: «Eric la tiene a las 9:15 · Ana a las 11:00» (${f && f.texto})`)
+  debe(f && /Eric la tiene a las 9:15 · Ana a las 11:00/i.test(f.texto), '1l', `dos horas distintas: «Eric la tiene a las 9:15 · Ana a las 11:00» (${f && f.texto})`)
   await a.captura(foto('d_luis_dos_horas'))
   await cerrarFicha()
 
@@ -142,7 +142,7 @@ try {
   await estado({ admin: [reserva('e1', '09:15', ['p-eric', 'p-ana'])], inv: [] })
   await volverADias()
   f = await abrirFicha()
-  debe(f && /Eric y Ana la tienen para el .+ · 9:15/.test(f.texto), '1l', `«Eric y Ana la tienen para el … · 9:15» (${f && f.texto})`)
+  debe(f && /Eric y Ana la tienen para el .+ · 9:15/i.test(f.texto), '1l', `«Eric y Ana la tienen para el … · 9:15» (${f && f.texto})`)
   await a.captura(foto('e_luis_eric_y_ana'))
   await cerrarFicha()
 

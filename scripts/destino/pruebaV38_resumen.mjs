@@ -115,7 +115,7 @@ try {
     { fecha: '2026-11-13', dia: 5, sitio: 'jameos', nombre: 'Jameos del Agua', falta: ['pedazo'], colecciones: ['Manrique'] },
   ] }, texto_viaje: 'Un viaje', texto_viaje_tipo: 'wow' }
   await ev(`window.__demoGanados.poner('lleno'); Promise.all([__imp('/src/components/logros/momentos/api.ts'), __imp('/src/components/logros/momentos/useMomentosUI.ts'), __imp('/src/components/logros/pantallas/todos/api.ts')]).then(([api, ui, g]) => { api.datosDePrueba.estado = ${JSON.stringify(estado)}; api.datosDePrueba.resumen = ${JSON.stringify(resumenDemo)}; api.datosDePruebaViajero.v = ${JSON.stringify({ ok: true, logros: defs })}; g.useGanados.setState({ datos: null, estado: 'sin_pedir' }); ui.useMomentosUI.getState().abrirResumenViaje(); return true })`)
-  debe(await esperar("Boolean(document.querySelector('[data-chapa-igual]'))", 60, 400), 'resumen', 'el Resumen del viaje sale con sus logros de viajero')
+  debe(await esperar("Boolean(document.querySelector('[data-resumen-del-viaje] [data-chapa-igual]'))", 60, 400), 'resumen', 'el Resumen del viaje sale con lo ganado')
   if (fallos.some((x) => x.regla === 'resumen')) console.log('   diag:', JSON.stringify(await ev("__imp('/src/components/logros/momentos/api.ts').then((m) => JSON.stringify({ est: Boolean(m.datosDePrueba.estado), res: Boolean(m.datosDePrueba.resumen), v: Boolean(m.datosDePruebaViajero.v), res_ganado: m.datosDePrueba.resumen?.ganado?.length, url: performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('momentos/api')) }))")))
   await app.esp(2500)
 
@@ -127,9 +127,9 @@ try {
     const xr = x.getBoundingClientRect(), cr = circ.getBoundingClientRect(), tr = t.getBoundingClientRect()
     const rg = document.createRange(); rg.selectNodeContents(t); const rects = Array.from(rg.getClientRects()).filter((q) => q.width > 1)
     const chocaTitulo = rects.some((q) => q.left < xr.right && q.right > xr.left && q.top < xr.bottom && q.bottom > xr.top)
-    const cs = getComputedStyle(circ), color = getComputedStyle(circ).backgroundColor
+    const cs = getComputedStyle(circ), color = cs.backgroundColor, imagen = cs.backgroundImage
     const trazo = getComputedStyle(circ.querySelector('svg')).color
-    return JSON.stringify({ x: { l: Math.round(cr.left), t: Math.round(cr.top), r: Math.round(cr.right), b: Math.round(cr.bottom), w: Math.round(cr.width), h: Math.round(cr.height) }, entera: cr.top >= 0 && cr.left >= 0 && cr.right <= innerWidth && cr.bottom <= innerHeight, chocaTitulo, fondo: color, trazo, ancho: innerWidth, titulo: { t: Math.round(tr.top), b: Math.round(tr.bottom) } })
+    return JSON.stringify({ x: { l: Math.round(cr.left), t: Math.round(cr.top), r: Math.round(cr.right), b: Math.round(cr.bottom), w: Math.round(cr.width), h: Math.round(cr.height) }, entera: cr.top >= 0 && cr.left >= 0 && cr.right <= innerWidth && cr.bottom <= innerHeight, chocaTitulo, fondo: color, imagen, trazo, ancho: innerWidth, titulo: { t: Math.round(tr.top), b: Math.round(tr.bottom) } })
   })()`
   await ev("document.querySelector('[data-sorpresas-por-reclamar]').scrollIntoView({ block: 'center' }); document.querySelector('[data-sorpresas-por-reclamar]').click(); true")
   debe(await esperar("Boolean(document.querySelector('[data-hoja-sorpresas]'))", 30, 300), 'sorpresas', 'tocar la tarjeta abre la hoja de sorpresas')
@@ -140,7 +140,7 @@ try {
     const s = await J(medirSorpresas)
     debe(!s.falta && s.entera && !s.chocaTitulo && s.x.w >= 36 && s.x.h >= 36, 'sorpresas', `la X de «sorpresas por reclamar» se ve entera y el título no queda debajo a ${ancho}x${alto} (${JSON.stringify(s.x)}, entera=${s.entera}, choca=${s.chocaTitulo})`)
     if (ancho === 390) {
-      debe(/^rgb\(/.test(s.fondo) && !/rgba/.test(s.fondo) && s.fondo !== 'rgb(255, 253, 248)', 'sorpresas', `la X tiene su círculo con contraste sobre la hoja (${s.fondo}, trazo ${s.trazo})`)
+      debe((/gradient\(.*rgb\(/.test(s.imagen) || (/^rgb\(/.test(s.fondo) && s.fondo !== 'rgb(255, 253, 248)')), /* (V111a) círculo azul noche, con degradado */ 'sorpresas', `la X tiene su círculo con contraste sobre la hoja (${s.fondo}, trazo ${s.trazo})`)
       await app.captura(`${CAPTURAS}/sorpresas_${CAP}.jpg`)
     }
   }
@@ -154,31 +154,9 @@ try {
   await app.esp(500)
   debe(!(await ev("Boolean(document.querySelector('[data-hoja-sorpresas]'))")), 'sorpresas', 'tocar la X cierra la hoja de sorpresas')
 
-  // Tocar un logro de viajero abre su ficha (la misma pieza de la pestaña Logros).
-  const botones = await J("JSON.stringify(Array.from(document.querySelectorAll('[data-logro-de-viajero]')).map((b) => ({ id: b.dataset.logroDeViajero, texto: b.innerText.trim() })))")
-  debe(botones.length >= 3, 'ficha', `los logros de viajero del resumen se tocan (${botones.length}: ${botones.map((b) => b.texto).join(' / ')})`)
-  if (CAP === 'antes') {
-    await app.captura(`${CAPTURAS}/ficha_logro_viajero_${CAP}.jpg`)
-  } else {
-    await ev("(() => { const b = document.querySelector('[data-logro-de-viajero=\"viajes\"]') ?? document.querySelector('[data-logro-de-viajero]'); b.scrollIntoView({ block: 'center' }); b.click(); return true })()")
-    debe(await esperar("Boolean(document.querySelector('[data-ficha-del-resumen] [data-ficha]'))", 30, 300), 'ficha', 'tocar un logro de viajero abre su ficha')
-    await app.esp(900)
-    const f = await J(`(() => { const d = document.querySelector('[data-ficha-del-resumen] [data-ficha]'); if (!d) return JSON.stringify({}); const t = d.innerText; return JSON.stringify({ texto: t, dibujo: Boolean(d.querySelector('svg, img, [data-chapa-igual], canvas')), compartir: Array.from(d.querySelectorAll('button')).some((b) => /Compartir/.test(b.textContent)) }) })()`)
-    debe(/(CÓMO VIAJAS|EL MUNDO|COLECCIONISTA|EL TIEMPO|EXCLUSIVO)/i.test(f.texto ?? ''), 'ficha', `la ficha dice su grupo (la pieza de la pestaña Logros dice «CÓMO VIAJAS · VIAJES») (${(f.texto ?? '').split('\n').slice(0, 3).join(' | ')})`)
-    debe(/Conseguido el \d/.test(f.texto ?? ''), 'ficha', 'la ficha dice «Conseguido el…»')
-    debe(f.compartir && f.dibujo, 'ficha', 'la ficha lleva el dibujo grande y [Compartir]')
-    await app.captura(`${CAPTURAS}/ficha_logro_viajero_${CAP}.jpg`)
-    // Es la misma pieza: la ficha de la pestaña Logros, abierta con la misma clave, dice lo mismo.
-    const clave = await ev("document.querySelector('[data-ficha-del-resumen] [data-ficha]').dataset.ficha")
-    await ev("__imp('/src/components/logros/pantallas/todos/api.ts').then((m) => { m.useHojasDeLogros.getState().cerrarFicha(); return true })")
-    await app.esp(400)
-    debe(!(await ev("Boolean(document.querySelector('[data-ficha-del-resumen] [data-ficha]'))")), 'ficha', 'la ficha se cierra')
-    await ev(`__imp('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => { m.useLogrosPantallas.getState().abrir({ t: 'ficha', clave: ${JSON.stringify(clave)} }); return true })`)
-    await esperar("Boolean(document.querySelector('[data-pantalla-logros=\"FichaDeLogro\"] [data-ficha]'))", 30, 300)
-    const g = await ev("document.querySelector('[data-pantalla-logros=\"FichaDeLogro\"] [data-ficha]')?.innerText ?? ''")
-    debe(g === f.texto, 'ficha', 'la ficha del Resumen y la de la pestaña Logros son la misma pieza (mismo texto)')
-    await ev("__imp('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => { m.useLogrosPantallas.getState().cerrarTodo(); return true })")
-  }
+  // (V110a, V110c) Los logros de viajero ya NO salen dentro del Resumen (van en «¡Tu colección crece!»): aquí no hay ninguno que tocar.
+  const botones = await J("JSON.stringify(Array.from(document.querySelectorAll('[data-logro-de-viajero]')).map((b) => b.dataset.logroDeViajero))")
+  debe(botones.length === 0, 'ficha', `ningún logro de viajero dentro del Resumen del viaje (${botones.join(' / ')})`)
   const verSello = await ev("document.querySelector('[data-estampar-sello]')?.innerText ?? null")
   debe(verSello === null || /mi sello/i.test(verSello), 'sello', `el botón del pasaporte se queda (${verSello})`)
   await ev("__imp('/src/components/logros/momentos/useMomentosUI.ts').then((ui) => { ui.useMomentosUI.getState().cerrarResumenViaje(); return true })")

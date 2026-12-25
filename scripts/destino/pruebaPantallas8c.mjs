@@ -1,4 +1,6 @@
 globalThis.window ??= globalThis // (V12) los demos de logros miran window.__demo…; en Node no existe
+globalThis.window.addEventListener ??= () => undefined
+globalThis.window.removeEventListener ??= () => undefined
 // La prueba de las pantallas de la Tanda 8C2 (botón y hoja de logros, vitrina, destinos, colecciones, «¿Dónde has estado ya?», Perfil y marcos, pasaporte, EXP a la vista, Compartir).
 //   node scripts/destino/pruebaPantallas8c.mjs
 // No toca el motor de rutas. Cada parte de las pantallas tiene su archivo en `scripts/destino/pruebas8c/*.mjs`, que exporta `titulo` y una función por defecto `({ debe, leer, archivos, sinComentarios })`;

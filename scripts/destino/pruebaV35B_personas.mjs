@@ -213,15 +213,15 @@ const pasarBienvenida = async (a) => {
   await esperar(a, "Boolean(document.querySelector('[data-bienvenida-primera-vez]'))")
   await a.evaluar("document.querySelector('[data-empezar]')?.click(); true")
 }
-// Hasta la quinta pantalla (país): [Continuar] en las cuatro primeras sin marcar nada.
+// (V113y) Fuera «¿Con quién sueles viajar?»: quedan 4 y el país es la cuarta: [Continuar] en las tres primeras sin marcar nada.
 const hastaElPais = async (a) => {
   await pasarBienvenida(a)
   await esperar(a, "Boolean(document.querySelector('[data-pregunta=\"1\"]'))")
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     await clic(a, '[data-continuar]')
     await a.esp(250)
   }
-  return esperar(a, "Boolean(document.querySelector('[data-pregunta=\"5\"]'))", 20)
+  return esperar(a, "Boolean(document.querySelector('[data-pregunta=\"4\"]'))", 20)
 }
 const hayPeticionDeIp = (a) => a.peticiones.some((u) => /ipify|ipapi|ip-api|ipinfo|geoip|ifconfig|checkip|icanhazip|freegeoip|ipwho/i.test(u))
 
@@ -230,12 +230,12 @@ console.log('6. La pregunta del país en la primera vez: sale ya marcada con el 
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: NUEVA + CURADOS + IDIOMA(['es-ES', 'es']) })
   try {
     const llega = await hastaElPais(a)
-    debe(llega, 'pais', 'la quinta pantalla (la cuarta pregunta guardada, tras el año) existe')
+    debe(llega, 'pais', '(V113y) la cuarta pantalla (tras el año) existe')
     const q = await J(a, "JSON.stringify({ texto: document.body.innerText.replace(/\\s+/g, ' '), marcado: [...document.querySelectorAll('[data-pais][aria-pressed=\"true\"]')].map((e) => e.getAttribute('data-pais')), primero: document.querySelector('[data-pais]')?.getAttribute('data-pais'), n: document.querySelectorAll('[data-pais]').length, banderas: document.querySelectorAll('[data-pais] .fi').length, saltar: Boolean(document.querySelector('[data-saltar]')), atras: Boolean(document.querySelector('[data-atras]')), progreso: document.querySelector('[aria-label^=\"Pregunta \"]')?.getAttribute('aria-label'), geo: window.__geo })")
     debe(/En qué país vives/.test(q.texto) && !/Opcional/.test(q.texto) && /Ajustes/.test(q.texto), 'pais', `título «¿En qué país vives?» y la nota «…lo puedes cambiar en Ajustes» (V119b: sin «Opcional») (${q.texto.slice(0, 160)})`)
     debe(q.marcado.join() === 'ES' && q.primero === 'ES', 'idioma', `con el idioma del móvil «es-ES» sale marcado España, arriba del todo (${q.marcado})`)
     debe(q.n > 150 && q.banderas === q.n && /España/.test(q.texto) && /México/.test(q.texto), 'pais', `lista de países en español con su bandera cada uno (${q.n} países, ${q.banderas} banderas)`)
-    debe(!q.saltar && q.atras && q.progreso === 'Pregunta 5 de 5', 'pais', `(V102a) sin «Saltar», con la flecha, y la ruta dice «${q.progreso}»`)
+    debe(!q.saltar && q.atras && q.progreso === 'Pregunta 4 de 4', 'pais', `(V102a) sin «Saltar», con la flecha, y la ruta dice «${q.progreso}»`)
     debe(q.geo === 0 && !hayPeticionDeIp(a), 'sin_ip', `no se pide la ubicación (${q.geo} veces) ni se consulta ninguna IP`)
     await clic(a, '[data-continuar]')
     await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")

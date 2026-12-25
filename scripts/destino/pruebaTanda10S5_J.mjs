@@ -218,8 +218,11 @@ console.log('3. En la app: «Añadir parada», «Otros sitios» y la entrada dos
     await app.esp(800)
     await app.evaluar(`(() => { const e = document.querySelector('[data-day-id="' + ${JSON.stringify(diaId)} + '"] > div[role="button"]'); e?.scrollIntoView({ block: 'center' }); e?.click(); return Boolean(e) })()`)
     await app.esp(2000)
-    const abrirMas = await app.evaluar(`(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /Añadir parada/.test(x.textContent || '')); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
-    debe(abrirMas === true, 'buscar', 'hay un «Añadir parada» en DÍAS')
+    // (V111e/V93a) El boton dice «+ Añadir» y abre «Entre dos paradas»: alli, «Añadir parada».
+    const abrirMas = await app.evaluar(`(() => { const b = Array.from(document.querySelectorAll('button[data-edit-tool]')).find((x) => '+ Añadir' === (x.textContent || '').trim()); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
+    await app.esp(900)
+    await app.evaluar(`(() => { document.querySelector('[data-opcion="anadir-parada"], [data-anadir-parada]')?.click(); return true })()`)
+    debe(abrirMas === true, 'buscar', 'hay un «+ Añadir» en DÍAS')
     await app.esp(2500)
     await app.escribir('input[placeholder^="Buscar lugares"]', 'coliseo')
     const sale = await app.hasta(`document.querySelectorAll('[data-sitio-nuestro]').length > 0 && Boolean(document.querySelector('[data-otros-sitios]'))`, { segundos: 25 })

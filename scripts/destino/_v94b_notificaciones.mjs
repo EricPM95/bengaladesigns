@@ -80,7 +80,7 @@ export async function comprobarNotificaciones(debe) {
   const plan = planDeEspera({ route: RUTA, zona: ZONA, ahora: new Date('2026-12-01T00:00:00Z') })
   const cuando = (tipo) => plan.filter((p) => p.tipo === tipo).map((p) => `${p.fecha} ${String(Math.floor(p.min / 60)).padStart(2, '0')}:${String(p.min % 60).padStart(2, '0')}`)
   debe(cuando('espera_dia').join() === '2026-12-20 22:00,2026-12-21 22:00,2026-12-22 22:00', 'hora-resumen-dia', cuando('espera_dia').join())
-  debe(cuando('espera_viaje')[0] === '2026-12-23 20:00', 'hora-resumen-viaje', `${cuando('espera_viaje')} (2 h después del vuelo de las 18:00)`)
+  debe(cuando('espera_viaje')[0] === '2026-12-23 21:00', 'hora-resumen-viaje', `${cuando('espera_viaje')} (V117b/V121a: sin llegada el viaje acaba a la salida + 2 h y el resumen, 60 min después)`)
   debe(cuando('espera_vispera')[0] === '2026-12-19 20:00', 'hora-vispera', cuando('espera_vispera')[0])
   debe(cuando('espera_sorpresas')[0] === '2027-01-17 10:00', 'hora-sorpresas', `${cuando('espera_sorpresas')[0]} (25 días después del final: quedan 5 de los 30)`)
   debe(cuando('espera_vuelo')[0] === '2026-12-13 11:00', 'hora-reservas', `${cuando('espera_vuelo')[0]} (7 días antes)`)
@@ -144,11 +144,11 @@ export async function comprobarNotificaciones(debe) {
     debe(s.length === 0 && !m.base.reservados.has(`u1|${claveDeEspera('t1', 'espera_viaje')}`), 'nunca-dos-el-mismo-dia', String(s.length))
   }
   {
-    // El resumen del viaje, 2 h después del vuelo; las sorpresas, 25 días después, planificadas durante el viaje.
+    // El resumen del viaje, a las 21:00 (V117b/V121a); las sorpresas, 25 días después, planificadas durante el viaje.
     const m = mundo({ sorpresas: 2 })
     await m.vuelta('2026-12-23T08:00:00Z')
-    const r = deEspera(await m.vuelta('2026-12-23T19:00:00Z'))
-    debe(r.length === 1 && r[0].titulo === '📖 Tu resumen del viaje está listo' && r[0].cuerpo === 'Todo lo que has conseguido en 4 días, en una sola pantalla.', 'resumen-viaje-sale', r.map((n) => `${n.titulo}: ${n.cuerpo}`).join() || 'nada')
+    const r = deEspera(await m.vuelta('2026-12-23T20:00:00Z'))
+    debe(r.length === 1 && r[0].titulo === 'Tu resumen de Roma está listo ✨' && r[0].cuerpo === 'Todo lo que has vivido en 4 días, en una sola pantalla.', 'resumen-viaje-sale', r.map((n) => `${n.titulo}: ${n.cuerpo}`).join() || 'nada')
     const s = deEspera(await m.vuelta('2027-01-17T09:00:00Z'))
     debe(s.length === 0, 'sorpresas-ya-no-sale', s.map((n) => n.titulo).join() || 'nada')
     const a = deEspera(await m.vuelta('2027-12-20T10:00:00Z'))

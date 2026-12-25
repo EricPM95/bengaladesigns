@@ -105,7 +105,8 @@ for (const [clave, route] of Object.entries(rutas)) {
       const nombre = `RESERVAS · ${clave} fechas · ${version} · ${m.clave}`
       const html = pintaHtml(ReservasPanel, { route, onClose() {} }, route, { version, hoy: m.hoy })
       const texto = aTexto(html)
-      const iOscura = html.search(/rounded-\[\d+px\] bg-\[#1C2230\]/) /* (noche 24-nov) el radio de TarjetaOscura cambia con el diseño (28 → 26 px): se busca la tarjeta por su fondo, sin atarla al radio */
+      // (V111b) La tarjeta de la cuenta atrás ya no es oscura (blanca y dorada): se busca por su atributo.
+      const iOscura = html.indexOf('data-tarjeta-cuenta-atras')
       const iResumen = html.indexOf('data-blk="resumen"')
       const iBloque = html.search(/data-blk="(llegada|aloj|entradas)"/)
 
@@ -128,7 +129,7 @@ for (const [clave, route] of Object.entries(rutas)) {
       if (m.clave !== 'despues') {
         const claraTag = html.slice(Math.max(0, iResumen - 220), iResumen)
         debe(iResumen > iOscura && iOscura >= 0 && (iBloque < 0 || iResumen < iBloque), '1b clara', `${nombre}: la clara no va después de la oscura y antes de los bloques`)
-        debe(/bg-\[#FFFDF8\]/.test(claraTag) && !/#1C2230/.test(claraTag.slice(claraTag.lastIndexOf('<div'))), '1b clara', `${nombre}: la tarjeta del resumen no es clara`)
+        debe(/background:var\(--tarjeta-fondo\)/.test(claraTag.slice(claraTag.lastIndexOf('<div'))) /* (V111a) la tarjeta blanca común */ && !/#1C2230/.test(claraTag.slice(claraTag.lastIndexOf('<div'))), '1b clara', `${nombre}: la tarjeta del resumen no es clara`)
         const clara = html.slice(iResumen, html.indexOf('data-blk="', iResumen + 12))
         const claraTexto = aTexto(clara)
         const { enRuta } = buildEntradasBloque(route, info.entradasOrden, info.entradas, [], Object.keys(info.entradasPorSitio ?? {}))
@@ -160,7 +161,7 @@ for (const [clave, route] of Object.entries(rutas)) {
       if (m.clave !== 'despues' || true) {
         for (const [bloque, titulo, esperado] of bloques) {
           const t = trozoDe(html, bloque)
-          const est = t.match(/<span[^>]*data-estado="(falta|hecho)"[^>]*style="([^"]*)"[^>]*>([^<]*)</)
+          const est = t.match(/<span[^>]*data-estado="(falta|hecho)"[^>]*style="([^"]*)"[^>]*>(?:<span[^>]*>)?([^<]*)</) // (V111b) el texto va en su span, junto a la marca
           debe(Boolean(est) && est[1] === 'falta' && esperado.test(est[3]), '1d falta', `${nombre}: ${bloque} no dice ${esperado} con el componente común (${est?.[3]})`)
           if (est) {
             estilosFalta.add(est[2])
@@ -243,7 +244,7 @@ for (const [clave, route] of Object.entries(rutas)) {
     [
       'todo añadido',
       {
-        insuranceBooking: { provider: 'Seguro de viaje', startDate: '', endDate: '', precio: { amount: 33, currency: 'EUR' } },
+        insuranceBooking: { provider: 'Mi banco', startDate: '', endDate: '', precio: { amount: 33, currency: 'EUR' } }, // (V120e) la tarjeta del seguro enseña la compañía
         n26Added: true,
         esimSelections: { IT: 'booked' },
         esimPrecios: { IT: { amount: 12, currency: 'EUR' } },
@@ -264,12 +265,15 @@ for (const [clave, route] of Object.entries(rutas)) {
       const esperadas = esperadasPago
       debe(ids.join() === esperadas.join(), '3 tarjetas', `${nombre}: las tarjetas son ${ids.join()} y deberían ser ${esperadas.join()}`)
       // 3a. Sin la lista de debajo.
-      debe(!/¿Ya (lo|la) tienes\?|Añádelo|Añádela|min-h-\[40px\]/.test(html) && !/¿Ya (lo|la) tienes/.test(texto), '3a sin lista', `${nombre}: queda la lista de debajo (${plano(texto).slice(0, 300)})`)
+      // (V120e) La fila «✓ Tu seguro · precio» de la tarjeta del seguro mide 40 px: no es la lista vieja de debajo.
+      debe(!/¿Ya (lo|la) tienes\?|Añádelo|Añádela|min-h-\[40px\]/.test(html.replace(/<button[^>]*data-seguro-fila[^>]*>/g, '')) && !/¿Ya (lo|la) tienes/.test(texto), '3a sin lista', `${nombre}: queda la lista de debajo (${plano(texto).slice(0, 300)})`)
       debe(/Seguro de viaje/.test(texto) && (texto.match(/^Seguro de viaje$/gm) ?? []).length === 1, '3a sin lista', `${nombre}: «Seguro de viaje» sale más de una vez`)
       // 3b. Anchas, con 1,5 por pantalla a 375 px, y scroll-snap.
-      const ancho = Number(html.match(/data-util-tarjeta="\w+"[^>]*class="[^"]*w-\[(\d+)px\]/)?.[1] ?? html.match(/class="[^"]*w-\[(\d+)px\][^"]*"[^>]*data-util-tarjeta/)?.[1])
+      // (V120e, Design «Seguro y útil») Cada tarjeta mide el 72 % del carril: a 375 px, una y el comienzo de la siguiente.
+      const anchos = [...html.matchAll(/data-util-tarjeta="[\w-]+"[^>]*class="[^"]*w-\[(\d+)%\]/g)].map((x) => Number(x[1]))
+      const ancho = ((375 - 32) * (anchos[0] ?? 0)) / 100
       const visibles = (375 - 32) / (ancho + 10)
-      debe(ancho >= 200 && visibles > 1.35 && visibles < 1.65, '3b ancho', `${nombre}: a 375 px se ven ${visibles.toFixed(2)} tarjetas (ancho ${ancho}) y deberían verse ~1,5`)
+      debe(anchos.length === ids.length && anchos.every((a) => a === 72) && ancho >= 200 && visibles > 1.25 && visibles < 1.65, '3b ancho', `${nombre}: a 375 px se ven ${visibles.toFixed(2)} tarjetas (anchos ${anchos.join()} %) y deberían ser todas del 72 %`)
       debe(/snap-x/.test(html) && /snap-mandatory/.test(html) && (html.match(/snap-start/g) ?? []).length === ids.length && /overflow-x-auto/.test(html), '3b snap', `${nombre}: el carril no tiene scroll-snap en todas las tarjetas`)
       // 3c y 3d, tarjeta a tarjeta.
       for (const id of ids) {
@@ -279,6 +283,11 @@ for (const [clave, route] of Object.entries(rutas)) {
         const tt = aTexto(tarjeta)
         debe(/<svg/.test(tarjeta), '3c tarjeta', `${nombre}/${id}: sin icono`)
         const anadida = estado === 'todo añadido' && id !== 'vuelos'
+        if (id === 'seguro' && anadida) {
+          // (V120e) El seguro puesto es una reserva más: compañía, «Seguro de viaje», «✓ Tu seguro» y su precio; sin [Comprar] ni [Añadir].
+          debe(/✓/.test(tarjeta) && /Mi banco/.test(tt) && /Seguro de viaje/.test(tt) && /Tu seguro/.test(tt) && /33/.test(tt) && !/Comprar|^Añadir$/m.test(tt), '3d lo tienes', `${nombre}/seguro: la tarjeta del seguro puesto no lleva compañía, «✓ Tu seguro» y precio (${plano(tt)})`)
+          continue
+        }
         if (id === 'vuelos') {
           debe(/<a [^>]*href=/.test(tarjeta) && /Buscar/.test(tt) && !/Añadir|Lo tienes/.test(tt), '3c tarjeta', `${nombre}/vuelos: no es solo [Buscar]`)
           continue
@@ -290,7 +299,7 @@ for (const [clave, route] of Object.entries(rutas)) {
           debe(/<a [^>]*href="https?:[^"]+"[^>]*target="_blank"[^>]*>Comprar<\/a>/.test(tarjeta) && /<button[^>]*>Añadir<\/button>/.test(tarjeta) && !/Lo tienes/.test(tt), '3c tarjeta', `${nombre}/${id}: no tiene [Comprar] (enlace) y [Añadir]`)
         } else {
           // 3d. Ya añadida: «✓ Lo tienes» (con su precio) y ni Comprar ni Añadir.
-          debe(/✓/.test(tarjeta) && /Lo tienes/.test(tt) && !/Comprar|^Añadir$/m.test(tt), '3d lo tienes', `${nombre}/${id}: no dice «✓ Lo tienes» en vez de los botones (${plano(tt)})`)
+          debe(/✓/.test(tarjeta) && (id === 'alquiler' ? /Lo tienes/ : /La tienes/).test(tt) && !/Comprar|^Añadir$/m.test(tt), '3d lo tienes', `${nombre}/${id}: no dice «✓ Lo tienes / La tienes» en vez de los botones (${plano(tt)})`)
           const precio = { seguro: '33', esim: '12', alquiler: '140' }[id]
           if (precio) debe(new RegExp(precio).test(tt), '3d lo tienes', `${nombre}/${id}: no enseña su precio (${plano(tt)})`)
           else debe(!/\d+\s*€/.test(tt), '3d lo tienes', `${nombre}/${id}: la tarjeta sin precio enseña uno`)
@@ -318,7 +327,8 @@ for (const [clave, route] of Object.entries(rutas)) {
   const util = leer('src/components/route/reservas/UtilParaElViaje.tsx')
   const ancla = util.match(/<a href=\{tarjeta\.enlace\}[^>]*>\s*Comprar/)?.[0] ?? ''
   debe(ancla.length > 0 && !/onClick/.test(ancla), '3c tarjeta', 'el enlace de [Comprar] no existe o tiene onClick (comprar no marca nada)')
-  debe(/gestionar = \(tarjeta: Tarjeta\) => setHojaPrecio\(tarjeta\.id\)/.test(util) && (util.match(/onClick=\{\(\) => gestionar\(tarjeta\)\}/g) ?? []).length === 2, '3d lo tienes', '[Añadir] y la tarjeta añadida no abren la hoja de precio (gestionar)')
+  // (V120e) El seguro tiene su propia hoja: [Añadir] abre HojaSeguro y «✓ Ya tienes seguro» se quita con [Deshacer]; las demás, la hoja de precio.
+  debe(/gestionar = \(tarjeta: Tarjeta\) => \{\s*if \(tarjeta\.id !== 'seguro'\) return setHojaPrecio\(tarjeta\.id\)[\s\S]{0,200}?if \(tarjeta\.anadida\) return quitarTarjeta\(tarjeta\)\s*setHojaSeguro\(/.test(util) && /<HojaSeguro /.test(util) && /onEditar=\{\(\) => setHojaSeguro\(\{ inicial: s \}\)\}/.test(util) && /Quitar el seguro/.test(leer('src/components/route/reservas/HojaSeguro.tsx')) && (util.match(/onClick=\{\(\) => gestionar\(tarjeta\)\}/g) ?? []).length === 2, '3d lo tienes', '[Añadir] y la tarjeta añadida no abren la hoja de precio (gestionar)')
   debe(/<HojaPrecio/.test(util) && /onQuitar=\{abierta\.anadida/.test(util) && /Eliminar/.test(leer('src/components/route/reservas/HojaPrecio.tsx')), '3d lo tienes', 'la hoja de precio no tiene [Eliminar] para lo ya añadido')
   // 3e (fuente): ni en las tarjetas ni en la hoja hay nombres de empresa (las direcciones de los enlaces no cuentan).
   for (const f of ['UtilParaElViaje', 'HojaPrecio']) {

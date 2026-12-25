@@ -24,7 +24,7 @@ debe(/id: 'ventana_pase'/.test(leer('src/lib/sonidos/estudio.ts')), 'el estudio 
 
 const ruta = (version) => `/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=${version}`
 let app = null
-const ev = (cuerpo) => app.a.evaluar(`(async () => { const S = ${R}; const B = await import('/src/lib/bookings.ts'); const V = await import('/src/lib/ventanaDelPase.ts'); const C = await import('/src/lib/colocarEnSuHora.ts'); const route = () => S.getState().route; ${cuerpo} })()`)
+const ev = (cuerpo) => app.a.evaluar(`(async () => { const S = ${R}; const B = await import('/src/lib/bookings.ts'); const V = await import('/src/lib/ventanaDelPase.ts'); const C = await import('/src/lib/colocarEnSuHora.ts'); const W = await import('/src/lib/ventanaConReorganizar.ts'); const route = () => S.getState().route; ${cuerpo} })()`)
 const foto = (nombre) => app.a.captura(`${CAP}/${nombre}.jpg`, 82)
 const esp = (ms) => app.a.esp(ms)
 
@@ -60,7 +60,12 @@ const buscarCaso = (lanza) =>
         if (${!lanza} && !/Coliseo|Museos Vaticanos|Galería Borghese/.test(s.name)) continue
         for (const hora of ['12:00', '16:00', '17:00', '11:00', '10:00']) {
           const res = { id: 'x', kind: 'entrada', refId: s.name, name: s.name, placeNames: [s.name], dateIso: B.dateOfDay(r, d), dayNumber: d.dayNumber, time: hora }
-          const datos = V.compararConElPase(r, C.colocarEnSuHora(r, res, d), res)
+          // V114c: la franja usa la cuenta de [Reorganizar] (ventanaConReorganizar), no otra: sin cambio de Reorganizar no hay franja.
+          const despues = C.colocarEnSuHora(r, res, d)
+          S.setState({ route: despues, reservations: [res] })
+          const datos = await W.ventanaConReorganizar(despues, res)
+          if (!datos) { const Q = await import('/src/lib/reorganizarDia.ts'); const cs = await Q.diasQueCambian([d.id]); window.__diag = window.__diag || { n: 0, con: 0, ej: null }; window.__diag.n++; if (cs.length) { window.__diag.con++; if (!window.__diag.ej) window.__diag.ej = s.name + ' ' + hora + (cs[0].reconstruido ? ' reconstruido' : '') } }
+          S.setState({ route: r, reservations: [] })
           if (datos) return { dayId: d.id, dayNumber: d.dayNumber, nombre: s.name, hora, fecha: res.dateIso, min: datos.gananciaMin }
         }
       }
@@ -74,8 +79,9 @@ try {
   for (const [lanza, destino] of [[false, 'Roma'], [true, 'Lanzarote']]) {
     const et = destino.toLowerCase()
     app = await abrirViaje(lanza, { rutaApp: ruta('gratis') })
-    await ev("window.localStorage.removeItem('jutrip:aviso-del-pase'); window.__antes = JSON.stringify(route()); return true")
+    await ev("window.localStorage.removeItem('jutrip:aviso-del-pase'); const mas = (iso) => new Date(Date.parse(iso + 'T12:00:00Z') + 119 * 86400000).toISOString().slice(0, 10); const rr = route(); if (rr.answers.dateRange.start < new Date().toISOString().slice(0, 10)) S.setState({ route: { ...rr, answers: { ...rr.answers, dateRange: { ...rr.answers.dateRange, start: mas(rr.answers.dateRange.start), end: mas(rr.answers.dateRange.end) } } } }); window.__antes = JSON.stringify(route()); return true")
     const c = await buscarCaso(lanza)
+    if (!c) console.log('DIAG', await ev('return JSON.stringify(window.__diag ?? null)'))
     debe(Boolean(c), `${destino}: hay una entrada con la que el pase ahorra 10 min o más`)
     if (!c) {
       app.a.cerrar()
@@ -113,7 +119,7 @@ try {
     await app.a.cdp('Emulation.setTouchEmulationEnabled', { enabled: true })
     await deslizar(-160)
     v = await ventana()
-    debe(v?.pagina === '2' && v.atras && v.sobra <= 1 && /−\d+/.test(v.texto), `${destino}: deslizando se pasa a la 2, con flecha atrás (${JSON.stringify(v)})`)
+    debe(v?.pagina === '2' && v.atras && v.sobra <= 1 && /−\d+/.test(v.texto), `${destino}: deslizando se pasa a la 2, con flecha atrás (${JSON.stringify({ ...v, texto: undefined })})`)
     await esp(2000)
     await foto(`${et}_3_pagina2`)
     await deslizar(160)

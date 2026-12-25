@@ -89,9 +89,9 @@ try {
   })`)
   debe(logica.cinco === false && logica.seis === true, 'límite', 'con 5 fallos se puede seguir; con 6, no')
   debe(logica.viejos === false && logica.vigentes === 1, 'límite', 'los fallos de hace más de 15 minutos ya no cuentan')
-  debe(logica.franja.titulo === 'Te has unido al viaje a Roma de Eric' && logica.franja.linea === 'Ahora lo ves igual que él' && logica.franja.inicial === 'E', 'franja', `la franja dice «${logica.franja.titulo}» / «${logica.franja.linea}» (nombre con mayúscula inicial: «ERIC» → «Eric»)`)
+  debe(logica.franja.titulo === 'Te has unido al viaje a Roma de ERIC' && logica.franja.linea === 'Ahora lo ves igual que él' && logica.franja.inicial === 'E', 'franja', `la franja dice «${logica.franja.titulo}» / «${logica.franja.linea}» (V120b: el nombre en mayúscula)`)
   debe(logica.franjaSin.titulo === 'Te has unido al viaje a Roma' && !/ de /.test(logica.franjaSin.titulo), 'franja', 'sin nombre del que invita, la franja no se inventa uno')
-  debe(logica.ya.titulo === 'Ya estabas en el viaje a Roma de Eric', 'franja', 'si ya estaba dentro: «Ya estabas en el viaje…»')
+  debe(logica.ya.titulo === 'Ya estabas en el viaje a Roma de ERIC', 'franja', 'si ya estaba dentro: «Ya estabas en el viaje…»')
 
   console.log('3. La pantalla')
   // 3a. La primera pantalla.
@@ -249,7 +249,7 @@ try {
   debe(despues.perfilCerrado && !despues.hoja, 'abrir', 'se cierran la hoja y el Perfil, y el viaje nuevo queda a la vista')
   debe(despues.guardados.includes('trip-flo'), 'abrir', 'el viaje al que se unió queda en «Mis viajes»')
   const franja = await ev("(() => { const f = document.querySelector('[data-franja-union]'); return f ? { t: f.querySelector('[data-franja-titulo]').innerText, l: f.querySelector('[data-franja-linea]').innerText } : null })()")
-  debe(franja && franja.t === 'Te has unido al viaje a Florencia de Eric' && franja.l === 'Ahora lo ves igual que él', 'franja', `la franja de arriba dice «${franja?.t}» / «${franja?.l}»`)
+  debe(franja && franja.t === 'Te has unido al viaje a Florencia de ERIC' && franja.l === 'Ahora lo ves igual que él', 'franja', `la franja de arriba dice «${franja?.t}» / «${franja?.l}»`)
   const llamadas = await ev('window.__llamadas')
   debe(llamadas.some((x) => x.startsWith('canjear_invitacion')) && llamadas.some((x) => x.includes('FLOR2345')), 'abrir', 'con cuenta se canjea el código escrito')
   await esp(600)

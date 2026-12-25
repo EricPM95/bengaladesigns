@@ -48,15 +48,15 @@ try {
   debe(await ev(`${fila('Mover antes')}.disabled === true && getComputedStyle(${fila('Mover antes')}).borderStyle === 'dashed'`), 'apagada', 'la que no se puede («Mover antes», primera del día): borde a rayas y desactivada')
   debe((await estilo('Mover antes', 'opacity')) === '0.85' && !(await icono('Mover antes')).includes('gradient') || /none/.test(await icono('Mover antes')), 'apagada-icono', 'apagada, sin círculo dorado')
   debe(!(await ev(`!!${fila('Mover antes')}.querySelector('[data-opcion-flecha]')`)), 'apagada-sin-flecha', 'la apagada no lleva flecha')
-  debe(await ev(`!!${fila('Mover después')}.querySelector('[data-opcion-flecha]')`), 'flecha', 'la posible lleva su flecha en círculo')
+  debe(!(await ev(`!!${fila('Mover después')}.querySelector('[data-opcion-flecha]')`)), 'flecha', 'el menú de una parada va sin flechas (V114b)')
   debe(/rgba?\(200, 70, 70, 0\.3\)/.test(await estilo('Quitar parada', 'borderColor')) && (await ev(`${fila('Quitar parada')}.dataset.peligro`)) === '1', 'rojo', '«Quitar parada» con borde rojo suave')
-  debe(/Cambiar parada/.test(await texto(hoja)) && /Mover a otro día/.test(await texto(hoja)) && /Mover después/.test(await texto(hoja)) && /Elige otro sitio(?! para)/.test(await texto(hoja)), 'textos', 'mismos textos que antes (V104d: «Cambiar parada» dice «Elige otro sitio»)')
+  debe(/Cambiar parada/.test(await texto(hoja)) && /Mover a otro día/.test(await texto(hoja)) && /Mover después/.test(await texto(hoja)) && !/Elige otro sitio/.test(await texto(hoja)), 'textos', 'los mismos títulos; (V114b) sin línea gris en lo que sí se puede usar')
   if (process.env.CAPTURAS === '1') await a.captura('docs/dias/V97c_capturas/hoja_parada.jpg', 82)
   await clic('[data-hoja-cerrar]')
   await a.esp(700)
 
   // «+ Añadir» entre dos paradas → «Tomarse un descanso» abre «Un descanso».
-  const toco = await a.evaluar(`(() => { const b = [...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim() === '+ Añadir' && x.getClientRects().length); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
+  const toco = await a.evaluar(`(() => { const b = [...document.querySelectorAll('[data-trayecto-linea] button')].find((x) => (x.textContent || '').trim() === '+ Añadir' && x.getClientRects().length); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
   debe(toco, 'anadir-abre', 'se toca «+ Añadir»')
   await a.esp(900)
   const ah = '[data-hoja-opciones="anadir-en-hueco"]'

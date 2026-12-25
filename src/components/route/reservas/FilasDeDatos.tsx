@@ -1,3 +1,4 @@
+import { ICONOS as ICONOS_APP } from '../../../lib/iconos'
 import type { ReactNode } from 'react'
 import { precioEnVista } from '../../../lib/moneda'
 import { ChapitaDelGrupo } from './BilletesEnGrupo'
@@ -28,7 +29,7 @@ export interface FilaFina {
 /** Los trazos de iconos que solo usan las listas (los demás son `D_CAJAS`). */
 export const D_FILAS = {
   compania: 'M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18',
-  vuelo: 'M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z',
+  vuelo: ICONOS_APP.avion,
   tren: 'M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM4 11h16M8 21l2-3M16 21l-2-3M8.5 14.5h.01M15.5 14.5h.01',
   terminal: 'M4 21V9l8-5 8 5v12M9 21v-7h6v7',
   estacion: 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',

@@ -133,7 +133,7 @@ console.log('3. La ficha')
   const f = leer('src/components/route/dayDetail/StopDetailSheet.tsx')
   const iPanel = f.indexOf('data-ficha-panel')
   const apertura = f.slice(f.lastIndexOf('<div', iPanel), f.indexOf('>', iPanel) + 1)
-  debe(iPanel > 0 && /-mt-7/.test(apertura) && /\bbg-bg\b/.test(apertura) && /rounded-t-\[28px\]/.test(apertura) && /flex-col/.test(apertura) && /flex-1/.test(apertura), '3 panel', `el panel no sube 28 px con el fondo y las esquinas redondas: ${apertura}`)
+  debe(iPanel > 0 && /-mt-7/.test(apertura) && /\bbg-marmol\b/.test(apertura) /* (V111a) las fichas van sobre el mármol */ && /rounded-t-\[28px\]/.test(apertura) && /flex-col/.test(apertura) && /flex-1/.test(apertura), '3 panel', `el panel no sube 28 px con el fondo y las esquinas redondas: ${apertura}`)
   // El tirador está DENTRO del panel (justo después de abrirlo) y no lleva fondo ni margen negativo propios.
   const despues = f.slice(f.indexOf('>', iPanel) + 1, f.indexOf('>', iPanel) + 400)
   debe(/^\s*<div onPointerDown=\{handleDragStart\} className="[^"]*cursor-row-resize/.test(despues), '3 tirador', 'el tirador no está dentro del panel, justo al abrirlo')

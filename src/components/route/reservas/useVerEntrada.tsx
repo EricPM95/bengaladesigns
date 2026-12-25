@@ -81,7 +81,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
           {error}
         </span>
       )}
-      {ampliado && reservation && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
+      {ampliado && reservation && <CodigoPantallaCompleta rotulo="Tu entrada" codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
       {subir && <HojaAnadirDocumento clave="documento_entrada" onSubir={() => archivo.current?.click()} onEscribir={() => reservation && target && setSheet({ ...target, existing: reservation, masDatos: true })} onClose={() => setSubir(false)} />}
       {cadaUno && reservation && <HojaEntradasDeCadaUno reserva={reservation} tipo="entrada" año={anio} onClose={() => setCadaUno(false)} />}
       {hojaDeDia}

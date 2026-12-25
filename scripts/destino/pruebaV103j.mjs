@@ -167,8 +167,10 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
     // (V105d) Como en la app: al guardar sin pase la ventana NO se abre; se deja la franja del día. Con el cobro apagado, nada.
     C.useVentanaDelPase.setState({ avisos: {} })
     const s = await reservar(base, 'gratis', d, parada.name, hora, res.id)
+    // (V114c) La franja la pone la cuenta de Reorganizar (con el servidor): se comprueba en el navegador («está la franja con Ver cómo»). Aquí, el almacén.
+    debe(!s.ventana, `${destino}: al guardar sin pase no se abre la ventana`)
+    C.useVentanaDelPase.getState().poner(s.route.id, { reservaId: res.id, datos }, [res.id])
     const franja = C.useVentanaDelPase.getState().avisos[s.route.id]
-    debe(!s.ventana && Boolean(franja) && franja.reservaId === res.id && franja.datos.gananciaMin === datos.gananciaMin, `${destino}: al guardar sin pase se deja la franja y no se abre la ventana`)
     version('gratis', '0')
     debe(C.ventanaParaLaReserva(base, despues, res) === null, `${destino}: con el cobro apagado no hay ventana`)
     version('gratis')
@@ -186,6 +188,7 @@ console.log('\n' + resumen.join('\n'))
 // ── PARTE 2: un Chrome de verdad (con el Vite y la API ya encendidos). ──────────────────────────────────────────────────────
 if (!process.argv.includes('solo=puras')) {
   const { abrirViaje, R } = await import('./_montajeV84.mjs')
+  const { relojEn } = await import('./_relojEn.mjs') // (V114c) los viajes de la prueba son de oct/nov 2026: el «hoy» del Chrome va antes
   const CAP = 'docs/dias/V103j_capturas' // (V105d: ya no saca capturas de la ventana automática)
   const ruta = (version) => `/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=${version}`
   let app = null
@@ -239,7 +242,7 @@ if (!process.argv.includes('solo=puras')) {
     for (const [lanza, destino] of [[false, 'Roma'], [true, 'Lanzarote']]) {
       const et = destino.toLowerCase()
       // ── SIN PASE ──
-      app = await abrirViaje(lanza, { rutaApp: ruta('gratis') })
+      app = await abrirViaje(lanza, { rutaApp: ruta('gratis'), antes: relojEn(lanza ? '2026-11-01' : '2026-10-10') })
       await ev('window.__antes = JSON.stringify(route()); return true')
       // El caso con ventana, con su propio viaje (en Roma, además, un sitio con tarjeta en RESERVAS › Entradas).
       const c = await ev(`
@@ -286,13 +289,13 @@ if (!process.argv.includes('solo=puras')) {
       await app.a.esp(1200)
       v = await ventana()
       debe(v?.pagina === '1' && v.texto.includes('Así está tu día') && v.texto.includes(c.hora) && /km/.test(v.texto), `${destino}: página 1 (${v?.texto})`)
-      debe(v?.dorados === 1 && v.texto.includes(`Ver el Pase ${destino}`) && v.texto.includes('Ahora no'), `${destino}: un solo dorado y «Ahora no»`)
+      debe(v?.dorados === 1 && v.texto.includes(`Ver el Pase ${destino}`) && !v.texto.includes('Ahora no'), `${destino}: (V114a) un solo dorado y sin «Ahora no»`)
       debe(v?.tapaTodo === true && !(await pestanaALaVista()), `${destino}: la pestaña flotante no tapa la ventana`)
       debe(v?.sobra <= 1, `${destino}: la página 1 cabe sin bajar a 390 px (${v?.sobra})`)
       debe((await ev('return JSON.stringify(route())')) === despues, `${destino}: la ventana no cambia el día`)
-      await ev("document.querySelector('[data-ahora-no]').click(); return true")
+      await ev("document.querySelector('[data-ventana-del-pase] [data-cruz-de-hoja]').click(); return true")
       await app.a.esp(500)
-      debe(!(await ventana()), `${destino}: «Ahora no» la cierra`)
+      debe(!(await ventana()), `${destino}: la cruz la cierra`)
       // Otro día: la parada va a ese día y se resalta.
       const otro = await ev(`
         S.setState({ route: JSON.parse(window.__antes), reservations: [] })
@@ -308,7 +311,7 @@ if (!process.argv.includes('solo=puras')) {
       app = null
 
       // ── CON PASE ──
-      app = await abrirViaje(lanza, { rutaApp: ruta('completa') })
+      app = await abrirViaje(lanza, { rutaApp: ruta('completa'), antes: relojEn(lanza ? '2026-11-01' : '2026-10-10') })
       await ev('window.__antes = JSON.stringify(route()); return true')
       const c2 = await ev(`const r = route(); const d = r.days.find((x) => x.dayNumber === ${c.dayNumber}); return { dayId: d.id, fecha: B.dateOfDay(r, d) }`)
       await verElDia(c2.dayId)
@@ -330,7 +333,7 @@ if (!process.argv.includes('solo=puras')) {
     }
 
     // ── Móvil pequeño, «reducir movimiento» y cobro apagado (Roma). ──
-    app = await abrirViaje(false, { rutaApp: ruta('gratis') })
+    app = await abrirViaje(false, { rutaApp: ruta('gratis'), antes: relojEn('2026-10-10') })
     await app.a.cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true })
     await app.a.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     const poner = `const r = route(); const d = r.days.find((x) => x.stops.some((s) => s.name === 'Coliseo')); S.getState().addReservation({ id: 'res-p', kind: 'entrada', refId: 'Coliseo', name: 'Coliseo', placeNames: ['Coliseo'], dateIso: B.dateOfDay(r, d), dayNumber: d.dayNumber, time: '12:00' }); return true`

@@ -149,7 +149,8 @@ const dia = (iso) => Date.parse(`${iso}T00:00:00Z`) // Canarias = UTC en noviemb
 {
   // Los compañeros de un viaje compartido reciben lo mismo que el dueño y el día de prueba / el pase siguen mandando (HOY3 lo prueba a fondo; aquí, con la base nueva).
   const m = mundo({ miembros: [{ trip_id: 't1', user_id: 'u2' }] })
-  await m.correr(dia('2026-11-13'), dia('2026-11-14'))
+  // (V113k) Al movil solo van 6 avisos: se mira el dia 10, que tiene su «Buenos dias».
+  await m.correr(dia('2026-11-10'), dia('2026-11-11'))
   const u = (x) => [...m.base.reservados].filter((k) => k.startsWith(x + '|t1|')).length
   debe(u('u1') >= 1 && u('u1') === u('u2'), 'compañeros', `el dueño y el compañero reciben lo mismo (${u('u1')} y ${u('u2')})`)
 }

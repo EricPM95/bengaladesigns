@@ -132,8 +132,11 @@ try {
   const antes = await nombres()
   await app.captura(jpg('dia_abierto'))
   console.log('   botones con «Añadir»:', JSON.stringify(await app.evaluar(`Array.from(document.querySelectorAll('button')).filter((b) => /Añadir/.test(b.textContent || '')).map((b) => (b.textContent || '').trim().slice(0, 30))`)), 'día', diaId, 'abierto:', await app.evaluar(`document.querySelector('[data-day-id]') ? Array.from(document.querySelectorAll('[data-day-id]')).map((e) => e.getAttribute('data-day-id') + ':' + e.querySelectorAll('[data-stop-id]').length).join(',') : 'sin'`))
-  const abrirMas = await app.evaluar(`(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /Añadir parada/.test(x.textContent || '')); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
-  debe(abrirMas === true, 'entre_dos', 'hay un «+ Añadir parada» entre dos paradas en DÍAS')
+  // (V111e, V97c) el hueco pone «+ Añadir» y abre la hoja «Añadir», con la fila «Añadir parada».
+  await app.evaluar(`(() => { const b = Array.from(document.querySelectorAll('[data-trayecto-linea] button')).find((x) => /^\\+ Añadir$/.test((x.textContent || '').trim())); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
+  await app.esp(900)
+  const abrirMas = await app.evaluar(`(() => { const b = Array.from(document.querySelectorAll('[role=dialog] button')).find((x) => /^Añadir parada/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()`)
+  debe(abrirMas === true, 'entre_dos', 'hay un «+ Añadir» entre dos paradas en DÍAS y su «Añadir parada»')
   await app.esp(2800)
   const titulo = await app.evaluar(`document.querySelector('[data-titulo-explorador]')?.textContent ?? ''`)
   debe(/Añadir parada/.test(titulo), 'entre_dos', `se abre la pantalla «Añadir parada» (${titulo})`)

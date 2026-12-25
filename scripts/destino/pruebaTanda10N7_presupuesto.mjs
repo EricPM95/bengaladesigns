@@ -104,11 +104,11 @@ const ids = (p) => lineasDe(p).map((l) => l.id).join()
 
 console.log('1b. Las preguntas y la línea pequeña')
 {
-  debe(preguntaDeReserva('entrada') === '¿Para quién son las entradas?', '1c', preguntaDeReserva('entrada'))
-  debe(preguntaDeReserva('vuelo') === '¿Para quién es este vuelo?', '1c', preguntaDeReserva('vuelo'))
-  debe(preguntaDeReserva('alojamiento') === '¿Para quién es el alojamiento?', '1c', preguntaDeReserva('alojamiento'))
-  debe(preguntaDeReserva('excursion') === '¿Para quién es la excursión?', '1c', preguntaDeReserva('excursion'))
-  debe(preguntaDeReserva('coche') === '¿Para quién es el coche?', '1c', preguntaDeReserva('coche'))
+  debe(preguntaDeReserva('entrada') === '¿Quién va?', '1c', preguntaDeReserva('entrada'))
+  debe(preguntaDeReserva('vuelo') === '¿Quién va en este vuelo?', '1c', preguntaDeReserva('vuelo'))
+  debe(preguntaDeReserva('alojamiento') === '¿Quién se aloja aquí?', '1c', preguntaDeReserva('alojamiento'))
+  debe(preguntaDeReserva('excursion') === '¿Quién va?', '1c', preguntaDeReserva('excursion'))
+  debe(preguntaDeReserva('coche') === '¿Quién va en este coche?', '1c', preguntaDeReserva('coche'))
   const nombre = (id) => ({ eric: 'Eric', ana: 'Ana', luis: 'Luis' })[id]
   const l1 = lineaParaQuien(['eric'], 'eric', nombre)
   debe(l1.fuerte + l1.resto === 'Solo para ti: es un gasto tuyo y nadie más lo ve.', '1c', `solo tú: «${l1.fuerte}${l1.resto}»`)
@@ -117,9 +117,9 @@ console.log('1b. Las preguntas y la línea pequeña')
   const l3 = lineaParaQuien(['eric', 'ana', 'luis'], 'eric', nombre)
   debe(l3.fuerte === 'Para 3 personas:', '1c', 'con el número que toque (3)')
   const l4 = lineaParaQuien(['ana'], 'eric', nombre)
-  debe(l4.fuerte + l4.resto === 'Para Ana: entra en las cuentas del grupo.', '1c', `solo para otro: «${l4.fuerte}${l4.resto}»`)
+  debe(l4.fuerte + l4.resto === 'Para ANA: entra en las cuentas del grupo.', '1c', `solo para otro: «${l4.fuerte}${l4.resto}»`)
   const l5 = lineaParaQuien(['ana', 'luis'], 'eric', nombre)
-  debe(l5.fuerte === 'Para Ana y Luis:', '1c', `para otros, sin ti: «${l5.fuerte}»`)
+  debe(l5.fuerte === 'Para ANA y LUIS:', '1c', `para otros, sin ti: «${l5.fuerte}»`)
 }
 
 console.log('1c. El modo por defecto y cuando entra alguien (la API de M1)')

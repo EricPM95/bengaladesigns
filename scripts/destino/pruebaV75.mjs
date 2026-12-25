@@ -141,6 +141,9 @@ async function parteNavegador(lanza) {
       await a.esp(600)
       await clic(`[data-casilla-anadir="${tipo}"]`)
       await a.esp(1100)
+      // (V114d) coche, asiento y localizador van dentro de «Más datos», plegado.
+      await clic('[data-mas-datos="cerrado"] [data-mas-datos-boton]')
+      await a.esp(400)
       for (const [campo, valor] of Object.entries(campos)) await poner(`[data-extra-campo="${campo}"]`, valor)
       debe(await ev("document.querySelector('[data-guardar-extra]')?.disabled === true"), `${NOM}·${tipo}-sin-lo-obligatorio`, `${tipo}: sin día ni hora, [Guardar] está desactivado`)
       const dia = await ev(`document.querySelectorAll('[data-dia-cuadrado]')[${indiceDeDia}]?.getAttribute('data-dia-cuadrado') ?? null`)
@@ -174,7 +177,7 @@ async function parteNavegador(lanza) {
     const tren = lista.find((r) => r.kind === 'tren')
     const otra = lista.find((r) => r.kind === 'otra')
     debe(ferry && ferry.time === '10:00' && ferry.returnTime === '10:45' && ferry.locator === 'K7M2QX' && ferry.precio?.amount === 50 && /^Ferry a /.test(ferry.name), `${NOM}·ferry-datos`, `ferry: salida 10:00, llegada 10:45, localizador y 50 € (${JSON.stringify({ t: ferry?.time, r: ferry?.returnTime, l: ferry?.locator, p: ferry?.precio?.amount })})`)
-    debe(tren?.asiento === '12a' && tren?.coche === '5' && tren?.origen === 'Roma Termini' && tren?.destinoDeViaje === 'Florencia', `${NOM}·tren-datos`, 'tren: de, a, coche y asiento')
+    debe(tren?.asiento === '12A' /* (V114d) el asiento se escribe en mayúsculas */ && tren?.coche === '5' && tren?.origen === 'Roma Termini' && tren?.destinoDeViaje === 'Florencia', `${NOM}·tren-datos`, 'tren: de, a, coche y asiento')
     debe(otra?.name === 'Tour en kayak' && otra?.lugar === 'Playa de Famara', `${NOM}·otra-datos`, 'otra: nombre y lugar')
     // En su día: la fecha guardada es la del día que se tocó.
     const fechaDe = (id) => ev(`(async () => { const B = await import('/src/lib/bookings.ts'); const r = ${R}.getState().route; const d = r.days.find((x) => x.id === ${JSON.stringify(id)}); return { iso: B.dateOfDay(r, d), n: d.dayNumber } })()`)

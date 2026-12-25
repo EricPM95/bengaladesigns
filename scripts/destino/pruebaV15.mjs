@@ -146,7 +146,7 @@ console.log('2. El código')
   debe(/rangoDelViaje\?\.end/.test(ro) && /diasEntreFechas\(inicioDelTramo, rangoDelViaje\.end\)/.test(ro), 'fechas', 'la tarjeta de RUTA acaba el último tramo en la fecha de fin del viaje')
   const hook = leer('src/hooks/usePortadaDeViaje.ts')
   debe(/jutrip\.portadas_vistas/.test(hook) && /fotoDePortadaPorRegla/.test(hook), 'portada', 'la portada se guarda en el móvil y sigue la regla única (foto hecha en el destino)')
-  for (const f of ['src/components/logros/pantallas/ViajeGuardado.tsx', 'src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx', 'src/components/logros/pantallas/perfil/ListaDeViajes.tsx']) {
+  for (const f of ['src/components/perfil/PaginaDelViaje.tsx', 'src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx', 'src/components/logros/pantallas/perfil/ListaDeViajes.tsx']) {
     debe(/usePortadaDeViaje\(/.test(leer(f)), 'portada', `${f.split('/').pop()} usa la misma regla de portada`)
   }
   // El 500 de verdad: `trips` no tiene `created_at` (solo `updated_at`); pedirla rompía TODA llamada de «Yo también estaba». Ninguna lectura de `trips` del servidor pide una columna que no exista.
@@ -225,10 +225,10 @@ try {
   await ev("__imp('/src/store/useRouteStore.ts').then((m) => { const s = m.useRouteStore.getState(); const r = s.route; m.useRouteStore.setState({ route: { ...r, answers: { ...r.answers, dateRange: { start: '2026-11-08', end: '2026-11-13' } } } }); return true })")
   await app.esp(800)
   await ev("__imp('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setMode('route'); return true })")
-  await esperar("Boolean(document.querySelector('[data-duracion-del-viaje]'))", 40, 300)
-  const ruta = await ev("({ duracion: document.querySelector('[data-duracion-del-viaje]')?.innerText, fechas: document.querySelector('[data-duracion-del-viaje]')?.nextElementSibling?.innerText ?? '' })")
+  await esperar("Boolean(document.querySelector('[data-cifras-del-destino]'))", 40, 300)
+  const ruta = await ev(`({ duracion: (() => { const t = (c) => [...(document.querySelector('[data-cifra-del-destino="' + c + '"]')?.children ?? [])].map((x) => x.textContent).join(' ').toLowerCase(); return t('dias') + ' · ' + t('noches') })(), fechas: [...(document.querySelector('[data-cifra-del-destino="fechas"]')?.children ?? [])].map((x) => x.textContent).join(' ').toLowerCase() })`)
   const dias = await ev("__imp('/src/lib/duracionViaje.ts').then((m) => __imp('/src/store/useRouteStore.ts').then((r) => m.diasDelViaje(r.useRouteStore.getState().route)))")
-  debe(dias === 6 && /^6 días · 5 noches$/.test(ruta.duracion ?? '') && /13 nov/.test(ruta.fechas) && !/14 nov/.test(ruta.fechas), 'fechas', `RUTA: «${ruta.duracion}» y «${ruta.fechas}» (8 – 13 nov, 6 días y 5 noches; nunca el 14)`)
+  debe(dias === 6 && /^6 días · 5 noches$/.test(ruta.duracion ?? '') && /13/.test(ruta.fechas) && /nov/.test(ruta.fechas) && !/14/.test(ruta.fechas), 'fechas', `RUTA: «${ruta.duracion}» y «${ruta.fechas}» (8 – 13 nov, 6 días y 5 noches; nunca el 14)`)
   await app.captura(`${CAPTURAS}/ruta_fechas.jpg`)
   // El Perfil, el resumen y el pasaporte cuentan lo mismo.
   const perfilFechas = await ev("__imp('/src/lib/viajesPerfil.ts').then((m) => __imp('/src/store/useRouteStore.ts').then((r) => { const v = m.resumenDeViaje(r.useRouteStore.getState().route, null, '2026-11-18'); return { cuando: v.cuando, dias: v.dias } }))")

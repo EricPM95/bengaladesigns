@@ -120,6 +120,11 @@ console.log('2. En pantalla (demo de logros; ninguna llamada a producción)')
   }
   const suma = (coleccion, n, total, sitios) => ({ tipo: 'suma', cat: 'pedazo', coleccion, destino: 'roma', nombre: `Col ${coleccion}`, n, total, sitios, linea: `${n} de ${total}`, primera_vez: true })
   const meter = (app, nuevos) => app.evaluar(`(async () => { const L = await import('/src/store/useLogrosStore.ts'); L.useLogrosStore.getState().recibir(${JSON.stringify({ ok: true, nuevos })}); return true })()`)
+  // (V112c) Sin emblema, la gema sale en la tarjeta pequeña de abajo; la pantalla grande de siempre se abre al tocarla.
+  const enGrande = async (app) => {
+    for (let i = 0; i < 80 && !(await app.evaluar("Boolean(document.querySelector('[data-gema-abrir]'))")); i++) await app.esp(150)
+    return app.evaluar("(() => { const b = document.querySelector('[data-gema-abrir]'); if (!b) return false; window.__fases = []; b.click(); return true })()")
+  }
   const seguirVisible = `(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^Seguir/.test((x.textContent || '').trim())); if (!b) return false; let e = b; while (e) { if (parseFloat(getComputedStyle(e).opacity) < 0.9) return false; e = e.parentElement } return true })()`
   const lee = `(() => ({ fases: Array.from(document.querySelectorAll('[data-pedazo-fase]')).map((e) => Number(e.dataset.pedazoFase)), cuentas: Array.from(document.querySelectorAll('[data-cuenta-del-pedazo]')).map((e) => e.innerText), partes: document.querySelectorAll('[role=dialog] [data-insignia-partes]').length, titulo: (document.querySelector('[role=dialog]')?.innerText ?? '').split(String.fromCharCode(10))[0], seguir: ${seguirVisible} }))()`
   {
@@ -128,6 +133,7 @@ console.log('2. En pantalla (demo de logros; ninguna llamada a producción)')
       // (V92) Un observador dentro de la página apunta cada cambio de fase: la fase 2 dura 150 ms (1,2 s → 1,35 s) y un sondeo desde fuera se la perdía con la máquina cargada.
       await app.evaluar(`(() => { window.__fases = []; const t0 = performance.now(); new MutationObserver(() => { const e = document.querySelector('[data-pedazo-fase]'); if (!e) return; const f = Number(e.dataset.pedazoFase); const u = window.__fases[window.__fases.length - 1]; if (!u || u.f !== f) window.__fases.push({ f, ms: performance.now() - t0 }) }).observe(document.body, { attributes: true, subtree: true, childList: true, attributeFilter: ['data-pedazo-fase'] }); return true })()`)
       await meter(app, [suma('miguel_angel', 2, 4, ['basilica_de_san_pedro'])])
+      debe(await enGrande(app), 'momento', '(V112c) sale la tarjeta pequeña y al tocarla se abre la pantalla grande')
       const linea = []
       let t0 = null
       let tSeguir = null
@@ -161,6 +167,7 @@ console.log('2. En pantalla (demo de logros; ninguna llamada a producción)')
     const app = await nueva()
     try {
       await meter(app, [suma('miguel_angel', 2, 4, ['basilica_de_san_pedro']), suma('bernini', 3, 5, ['piazza_navona']), suma('roma_antigua', 2, 6, ['coliseo'])])
+      debe(await enGrande(app), 'varias', '(V112c) con 3 colecciones, tarjeta pequeña y al tocarla la pantalla grande')
       const llegada = [null, null, null]
       let pantallas = 0
       let t0 = null

@@ -210,8 +210,8 @@ for (const t of tamanos) {
 // Código: lo que esconde y lo que deja.
 {
   const f = fs.readFileSync('src/components/trazo/PrimeraPantalla.tsx', 'utf8')
-  debe(/onVolverAMiViaje && !enTransporte && !escribiendo/.test(f), 'teclado', '«Volver a mi viaje» se esconde mientras se escribe')
-  debe(/\{!escribiendo && \(\s*<span[^>]*>\s*<LogoPequeno/.test(f), 'teclado', 'el logo se esconde mientras se escribe')
+  debe(/\{!escribiendo && cabecera\}/.test(f) && /Volver a mi viaje/.test(fs.readFileSync('src/components/trazo/CabeceraDePaso.tsx', 'utf8')), 'teclado', '(V114c) «Volver a mi viaje» (en la cabecera comun) se esconde mientras se escribe')
+  debe(!/<LogoPequeno/.test(f + fs.readFileSync('src/components/trazo/CabeceraDePaso.tsx', 'utf8')), 'teclado', '(V114c) la cabecera de crear viaje ya no lleva logo')
 }
 
 console.log(`\n${comprobaciones} comprobaciones, ${fallos.length} fallos`)

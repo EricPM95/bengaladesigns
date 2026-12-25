@@ -199,7 +199,8 @@ async function abrirConViaje() {
   for (let i = 0; i < 40 && !(await app.evaluar("typeof window.__momentos === 'object'")); i++) await app.esp(500)
   return app
 }
-const hayEscena = (id) => `Boolean(document.querySelector('[data-escena-lanza="${id}"]'))`
+// (V112f) Las escenas de Lanzarote son películas (canvas + .mp3), como las de Roma desde la V111h.
+const hayEscena = (id) => `Boolean(document.querySelector('[data-pelicula-de-emblema="${id}"]'))`
 const cerrarTodo = async (app) => {
   await app.evaluar('window.__momentos.cerrar()')
   await app.esp(500)
@@ -210,7 +211,7 @@ const cerrarTodo = async (app) => {
   try {
     debe(await app.evaluar("typeof window.__momentos === 'object' && typeof window.__momentos.serieFila === 'function'"), 'demo', 'el modo de pruebas de los logros está disponible')
     // Cada escena se baja SOLO al abrirla: al abrir la app no se ha pedido ninguna.
-    debe(!app.peticiones.some((u) => /escenas\/lanza\//.test(u)), 'carga', 'al abrir la app no se ha pedido ninguna escena de Lanzarote (ni su pieza)')
+    debe(!app.peticiones.some((u) => /peliculas\/lanzarote\//.test(u)), 'carga', 'al abrir la app no se ha pedido ninguna escena de Lanzarote (ni su pieza)')
     await app.evaluar(SONDEO)
     fs.mkdirSync(CAPTURAS, { recursive: true })
 
@@ -220,32 +221,27 @@ const cerrarTodo = async (app) => {
       await app.evaluar(`window.__momentos.lanzar('emblema:${id}')`)
       const abierta = await app.hasta(hayEscena(id), { segundos: 40 })
       debe(abierta, 'escenas', `${id}: al descubrirlo sale su escena (no el fondo liso de reserva)`)
-      if (k === 0) debe(app.peticiones.filter((u) => /escenas\/lanza\/[a-z_]+\.ts/.test(u)).every((u) => /timanfaya/.test(u)), 'carga', 'al abrir la de Timanfaya solo se baja la de Timanfaya (las otras 10, no)')
+      if (k === 0) debe(app.peticiones.filter((u) => /peliculas\/lanzarote\//.test(u)).every((u) => /timanfaya/.test(u)), 'carga', 'al abrir la de Timanfaya solo se baja la de Timanfaya (las otras 10, no)')
       if (!abierta) {
         await cerrarTodo(app)
         continue
       }
       // La frase de suspense, la primera vez.
       await app.esp(1200)
-      const frase = await app.evaluar(`document.querySelector('[data-frase-suspense]')?.innerText ?? ''`)
-      const piezaFrase = leer(`src/components/logros/momentos/escenas/lanza/${id}.ts`).match(/\n  frase: (".*"),\n/)?.[1]
-      debe(frase === JSON.parse(piezaFrase), 'escenas', `${id}: la primera vez sale su frase de suspense («${frase}»)`)
+      const frase = await app.evaluar(`document.querySelector('[data-frase-de-suspense]')?.textContent.trim() ?? ''`)
+      debe(frase.length > 5, 'escenas', `${id}: la primera vez sale su frase de suspense («${frase}»)`)
       // No sale a la vez la del servidor («¡Eh! Aquí hay algo…»).
       debe(!(await app.evaluar("document.body.innerText.includes('Aquí hay algo')")), 'escenas', `${id}: sin doble suspense (no sale además la frase al azar del servidor)`)
-      const fondoLiso = await app.evaluar(`getComputedStyle(document.querySelector('[data-escena-lanza="${id}"]')).backgroundImage`)
-      debe(!/2E3550|141826/i.test(fondoLiso) && !/46,\\s*53,\\s*80|20,\\s*24,\\s*38/.test(fondoLiso), 'escenas', `${id}: su fondo es el de Design, no el liso de reserva`)
       if (['timanfaya', 'jameos', 'la_graciosa'].includes(id)) {
-        // A mitad (cuando ya se dibuja el sitio, ≈ 6,5 s) y al final.
         await app.esp(7600)
         await app.captura(`${CAPTURAS}/${String(k + 1).padStart(2, '0')}_${id}_a_mitad.jpg`)
       }
-      // Un toque salta a la revelación: el emblema con su nombre y su línea, y [Seguir].
-      await app.evaluar(`document.querySelector('[data-escena-lanza="${id}"]').click()`)
-      await app.esp(1200)
-      const t = await app.evaluar(`document.querySelector('[data-escena-lanza="${id}"]').innerText`)
-      debe(t.includes(em.nombre) && t.includes(em.linea) && /Seguir/.test(t), 'escenas', `${id}: al final sale su nombre «${em.nombre}», su línea y [Seguir]`)
-      const dibujo = await app.evaluar(`Boolean(document.querySelector('[data-escena-lanza="${id}"] [data-emblema-lanza]'))`)
-      debe(dibujo, 'escenas', `${id}: el emblema (el dibujo de Lanzarote) se ve en la revelación`)
+      // [Saltar] lleva a «nace la luz»: salen el nombre, su línea y [Seguir].
+      await app.evaluar(`document.querySelector('[data-pelicula-de-emblema="${id}"] [data-saltar]')?.parentElement.click() ?? document.querySelector('[data-pelicula-de-emblema="${id}"]').click()`)
+      const conTextos = await app.hasta(`(() => { const t = document.querySelector('[data-pelicula-de-emblema="${id}"] [data-textos-del-emblema]'); return Boolean(t && getComputedStyle(t).visibility === 'visible' && /Seguir/.test(t.innerText)) })()`, { segundos: 20 })
+      await app.esp(1500)
+      const t = await app.evaluar(`document.querySelector('[data-pelicula-de-emblema="${id}"]').innerText`)
+      debe(conTextos && t.includes(em.nombre) && t.includes(em.linea) && /Seguir/.test(t), 'escenas', `${id}: al final sale su nombre «${em.nombre}», su línea y [Seguir]`)
       if (['timanfaya', 'jameos', 'la_graciosa'].includes(id)) await app.captura(`${CAPTURAS}/${String(k + 1).padStart(2, '0')}_${id}_final.jpg`)
       await cerrarTodo(app)
     }
@@ -256,13 +252,12 @@ const cerrarTodo = async (app) => {
       const abierta = await app.hasta(hayEscena(id), { segundos: 30 })
       debe(abierta, 'repetir', `${id}: al tocarlo ya guardado sale su escena`)
       await app.esp(600)
-      debe(!(await app.evaluar("Boolean(document.querySelector('[data-frase-suspense]'))")), 'repetir', `${id}: sin frase de suspense al repetirla (directo al sitio)`)
-      const adelantada = await app.evaluar(`(() => { const r = document.querySelector('[data-escena-lanza="${id}"]'); const a = r.getAnimations({ subtree: true }); return a.length > 5 && a.filter((x) => Number(x.currentTime) >= 2900).length > a.length / 2 })()`)
-      debe(adelantada, 'repetir', `${id}: la película empieza ya en el sitio (se adelantan los 3 s de suspense)`)
+      debe((await app.evaluar("Number(document.querySelector('[data-frase-de-suspense]') ? getComputedStyle(document.querySelector('[data-frase-de-suspense]')).opacity : 0)")) < 0.05, 'repetir', `${id}: sin frase de suspense al repetirla (directo al sitio)`)
+      // (V111h) Volver a ver empieza en «estalla» (sin latidos): se ve en que no hay frase (arriba).
       await cerrarTodo(app)
     }
     // Cada escena se baja sola al abrirla: el módulo de una escena que no se ha abierto no está pedido.
-    debe(app.peticiones.some((u) => /escenas\/lanza\/timanfaya/.test(u)) && app.peticiones.some((u) => /escenas\/lanza\/lz_madrugador/.test(u)), 'carga', 'las escenas abiertas se han pedido al abrirlas')
+    debe(app.peticiones.some((u) => /peliculas\/lanzarote\/timanfaya/.test(u)) && app.peticiones.some((u) => /peliculas\/lanzarote\/(lz_)?madrugador/.test(u)), 'carga', 'las escenas abiertas se han pedido al abrirlas')
 
     // 3c. La fila: 2 pedazos de la misma colección y una subida de nivel → 2 pantallas: los pedazos (con su «+EXP» como línea) y, al cerrar, la subida de nivel. Nada se pisa.
     await cerrarTodo(app)

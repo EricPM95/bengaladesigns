@@ -27,26 +27,18 @@ const { pago, av, lib } = await import(pathToFileURL(path.join(temporal, 'salida
 process.on('exit', () => { try { fs.rmSync(temporal, { recursive: true, force: true }) } catch { /* nada */ } })
 
 console.log('1. El candado de los documentos: solo el pase')
-// Cobro apagado, el servidor dice que NO hay pase: lo de siempre (pagoActivo) abierto; los documentos, cerrados.
+// (V114a) Una sola fuente de verdad del pase: los documentos leen lo mismo que todo lo demás.
+const igual = () => pago.estadoDelPaseParaDocumentos() === pago.estadoDelPaseParaPintar()
 pago.fijarServidorDiceSinPase(false, 'viaje-1')
-pago.fijarSinPaseParaDocumentos(true)
-debe(pago.pagoActivo() === true, '1a', 'con el cobro apagado y sin pase, `pagoActivo()` sigue abierto (RUTA y HOY no cambian)')
-debe(pago.estadoDelPaseParaPintar() === 'con', '1b', 'el estado general sigue «con» (los demás candados no cambian)')
-debe(pago.estadoDelPaseParaDocumentos() === 'sin', '1c', 'los documentos, sin pase: «sin» (candado y aviso pequeño)')
-pago.fijarSinPaseParaDocumentos(false)
-debe(pago.estadoDelPaseParaDocumentos() === 'con', '1d', 'con pase: «con» (sin candado)')
-// Cobro encendido y sin pase: los dos cerrados.
+debe(pago.pagoActivo() === true && pago.estadoDelPaseParaPintar() === 'con', '1a', 'cobro apagado o con pase: abierto')
+debe(pago.estadoDelPaseParaDocumentos() === 'con' && igual(), '1b', 'y los documentos, igual (V103k: con el cobro apagado se suben documentos)')
 pago.fijarServidorDiceSinPase(true, 'viaje-1')
-pago.fijarSinPaseParaDocumentos(true)
-debe(pago.estadoDelPaseParaPintar() === 'sin' && pago.estadoDelPaseParaDocumentos() === 'sin', '1e', 'cobro encendido y sin pase: los dos, cerrados')
+debe(pago.estadoDelPaseParaPintar() === 'sin' && igual(), '1e', 'cobro encendido y sin pase: los dos, cerrados')
+debe(pago.avisoDelPaseSeEnsena('documento_entrada') === true && pago.avisoDelPaseSeEnsena('documento_excursion') === true, '1f2', 'sin pase, el aviso pequeño de un documento SÍ se enseña')
 // Mientras no se sabe: ni candado ni aviso.
 pago.fijarPaseDesconocido('viaje-2')
-debe(pago.estadoDelPaseParaDocumentos() === 'pendiente', '1f', 'mientras no se sabe si hay pase: «pendiente» (ni candado ni aviso)')
+debe(pago.estadoDelPaseParaDocumentos() === 'pendiente' && igual(), '1f', 'mientras no se sabe si hay pase: «pendiente» (ni candado ni aviso)')
 pago.fijarServidorDiceSinPase(false, 'viaje-2')
-pago.fijarSinPaseParaDocumentos(true)
-debe(pago.avisoDelPaseSeEnsena('documento_entrada') === true && pago.avisoDelPaseSeEnsena('documento_excursion') === true, '1f2', 'con el cobro apagado y sin pase, el aviso pequeño de un documento SÍ se enseña (antes, nunca con el cobro apagado)')
-debe(pago.avisoDelPaseSeEnsena('segunda_foto') === false, '1f3', '…y el de lo demás, no (como estaba)')
-pago.fijarSinPaseParaDocumentos(false)
 debe(pago.avisoDelPaseSeEnsena('documento_entrada') === false, '1f4', 'con pase, ningún aviso de documentos')
 
 const botones = leer('src/components/route/reservas/BotonesDeReserva.tsx')
@@ -56,7 +48,7 @@ const llegada = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
 const flujo = leer('src/components/route/reservas/FlujoDelBillete.tsx')
 debe(/estadoDelPaseParaDocumentos\(\) === 'sin'/.test(flujo) && !/estadoDelPaseParaPintar/.test(flujo) && !/estadoDelPaseParaPintar/.test(llegada) && /Cambiar el archivo/.test(llegada), '1h', '«Cambiar el archivo» del vuelo mira lo mismo')
 const estado = leer('src/lib/paseEstado.ts')
-debe((estado.match(/fijarSinPaseParaDocumentos\(/g) ?? []).length >= 5 && /fijarSinPaseParaDocumentos\(r\.cobro && r\.pases\.length === 0\)/.test(estado), '1i', 'el estado del pase del servidor alimenta el candado de los documentos (respuesta, caché, sin respuesta, forzado)')
+debe((estado.match(/fijarServidorDiceSinPase\(/g) ?? []).length >= 3 && /fijarServidorDiceSinPase\(r\.cobro && r\.pases\.length === 0, tripId\)/.test(estado), '1i', '(V114a) el estado del pase del servidor alimenta la única fuente de verdad (respuesta, sin respuesta, forzado)')
 const general = leer('src/lib/pago.ts')
 debe(/export function pagoActivo\(\)[\s\S]*?PAGO_ACTIVO && !servidorDiceSinPase/.test(general), '1j', '`pagoActivo()` no se ha tocado (el resto de la app, igual)')
 
@@ -134,15 +126,15 @@ try {
   const R = (js) => ev(`(async () => { const R = await import('/src/store/useRouteStore.ts'); const B = await import('/src/lib/bookings.ts'); const P = await import('/src/lib/pago.ts'); const st = () => R.useRouteStore.getState(); const route = () => st().route; ${js} })()`)
   const base = await R(`const r = route(); const d = r.days.filter((x) => !x.isReturnLeg && B.dateOfDay(r, x))[1] ?? r.days[0]; const s = d.stops.find((p) => !p.isFreeTour && !p.isNightExperience && !p.passThrough && !p.isBreak && p.name); return { dateIso: B.dateOfDay(r, d), nombre: s.name }`)
   await R(`st().addReservation({ id: 'res-10r-c', kind: 'entrada', refId: ${JSON.stringify(base.nombre)}, name: ${JSON.stringify(base.nombre)}, placeNames: [${JSON.stringify(base.nombre)}], dateIso: ${JSON.stringify(base.dateIso)}, dayNumber: null, time: '09:15' }, null, null); return true`)
-  // El servidor, con el cobro apagado y sin pase en la cuenta.
-  await R('P.fijarServidorDiceSinPase(false, null); P.fijarSinPaseParaDocumentos(true); return true')
+  // El servidor, con el cobro encendido y sin pase en la cuenta.
+  await R('P.fijarServidorDiceSinPase(true, null); return true')
   await R("st().setMode('bookings'); return true")
   await a.esp(1800)
   await ev("(() => { const b = document.querySelector('[data-blk=\"entradas\"]'); if (b && b.querySelectorAll('[data-tarjeta-crema]').length === 0) b.querySelector('[data-cabecera-clara]')?.click(); return true })()")
   await a.esp(1200)
   const boton = () => ev("(() => { const b = document.querySelector('[data-blk=\"entradas\"] [data-anadir-doc]'); return b ? JSON.stringify({ candado: b.getAttribute('data-con-candado'), texto: b.textContent.trim() }) : null })()").then((x) => (x ? JSON.parse(x) : null))
   const sinPase = await boton()
-  debe(sinPase && sinPase.candado === '1', '3a', `cobro apagado y sin pase: [Añadir tu entrada] con el candado (${JSON.stringify(sinPase)})`)
+  debe(sinPase && sinPase.candado === '1', '3a', `sin pase: [Añadir tu entrada] con el candado (${JSON.stringify(sinPase)})`)
   await ev("document.querySelector('[data-blk=\"entradas\"] [data-anadir-doc]')?.click(); true")
   await a.esp(900)
   // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
@@ -150,9 +142,9 @@ try {
   await ev("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
   await a.esp(500)
   const general = await R('return { activo: P.pagoActivo(), estado: P.estadoDelPaseParaPintar() }')
-  debe(general.activo === true && general.estado === 'con', '3c', `el resto de la app sigue como estaba con el cobro apagado (${JSON.stringify(general)})`)
+  debe(general.activo === false && general.estado === 'sin', '3c', `(V114a) el resto de la app dice lo mismo que los documentos (${JSON.stringify(general)})`)
   // Con pase.
-  await R('P.fijarSinPaseParaDocumentos(false); return true')
+  await R('P.fijarServidorDiceSinPase(false, null); return true')
   await a.esp(700)
   const conPase = await boton()
   debe(conPase && conPase.candado === '0', '3d', `con pase: sin candado (${JSON.stringify(conPase)})`)

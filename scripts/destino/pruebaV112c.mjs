@@ -39,7 +39,7 @@ function partePura() {
   const todo = ['src/components/ui/TarjetaDeAbajo.tsx', 'src/components/logros/momentos/GemaPequena.tsx', 'src/components/logros/visto/Hojas.tsx', 'src/components/logros/pantallas/perfil/ExpGanada.tsx', 'src/components/route/hoy/dorados/TarjetaDorado.tsx'].map(leer).join('\n')
   const frases = todo.split('\n').filter((l) => !/^\s*(import|\/\/|\*|\/\*)/.test(l)).join('\n').match(/['"`][^'"`\n]*\s[^'"`\n]*['"`]|>[^<>{}\n]+</g) ?? []
   debe(!frases.some((x) => /pedazo|trozo/i.test(x)), 'sin-pedazo', 'sin «pedazo» ni «trozo» en los textos que ve el viajero')
-  debe(!/>[^<]*\bsello\b/i.test(todo), 'sin-sello', 'ni «sello» en los textos')
+  debe(!/>[^<]*\bsello\b/i.test(todo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')), 'sin-sello', 'ni «sello» en los textos')
 }
 
 /* ═══ Ayudas de navegador ═══ */

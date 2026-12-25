@@ -70,9 +70,9 @@ try {
   await a.evaluar(`${store}.then((s) => { s.useRouteStore.getState().setMode('route'); return true })`)
   await esp(1500)
   await esp(1500)
-  const sin = await a.evaluar(`(() => { const e = document.querySelector('[data-pastilla-pase]'); if (!e) return null; const c = getComputedStyle(e); return { estado: e.dataset.pastillaPase, texto: e.innerText.trim(), fondo: c.backgroundColor, icono: Boolean(e.querySelector('svg')), w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) } })()`)
+  const sin = await a.evaluar(`(() => { const e = document.querySelector('[data-pastilla-pase]'); if (!e) return null; const c = getComputedStyle(e); return { estado: e.dataset.pastillaPase, texto: e.innerText.trim(), fondo: c.backgroundImage + ' ' + c.backgroundColor, icono: Boolean(e.querySelector('svg')), w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) } })()`)
   debe(sin && sin.estado === 'sin' && /^Pase /.test(sin.texto) && sin.icono, 'pastilla', `sin pase: «${sin?.texto}» con candado (${sin?.estado})`)
-  debe(sin && /28, 34, 48|27, 34, 48|rgb\(2\d, 3\d, 4\d\)/.test(sin.fondo), 'pastilla', `sin pase: azul oscuro (${sin?.fondo})`)
+  debe(sin && /linear-gradient/.test(sin.fondo) && /rgb\(42, 50, 80\)/.test(sin.fondo) && /rgb\(28, 34, 48\)/.test(sin.fondo), 'pastilla', `sin pase: azul noche (V111a, degradado) (${sin?.fondo})`)
   debe(con && sin && con.h === sin.h, 'pastilla', `la pastilla mide lo mismo con y sin pase en alto (${con?.h} / ${sin?.h})`)
   await a.captura(foto('pastilla_sin_pase'))
 

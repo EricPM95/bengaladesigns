@@ -67,10 +67,10 @@ const maravilla = (n) => m('maravilla', { id: ORDEN[n - 1], n, maravillas: ORDEN
   const cole = { ...maravilla(1), cat: 'maravilla' }
   const tal = P.planificar([emblema, cole])
   const alReves = P.planificar([cole, emblema])
-  debe(tal.map((p) => p.tipo).join() === 'emblema,maravilla_nueva' && alReves.map((p) => p.tipo).join() === 'emblema,maravilla_nueva', 'orden', `el Coliseo: primero el emblema (su película) y después «Una maravilla nueva», llegue como llegue (${tal.map((p) => p.tipo).join()} / ${alReves.map((p) => p.tipo).join()})`)
+  debe(tal.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,resumen_sitio' && alReves.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,resumen_sitio', 'orden', `(V112d) el Coliseo: primero el emblema (su película), después «Una maravilla nueva» y al final «Lo que has ganado en…», llegue como llegue (${tal.map((p) => p.tipo).join()} / ${alReves.map((p) => p.tipo).join()})`)
   const todo = P.planificar(P.ordenarComoElServidor([{ ...m('pais'), cat: 'pais' }, cole, { ...m('suma'), coleccion: 'imprescindibles', cat: 'pedazo' }, emblema, sello, { ...m('patrimonio'), cat: 'patrimonio' }]))
-  debe(todo.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,pedazos,sello,pais,patrimonio', 'orden', `(V91) la ronda entera del Coliseo: emblema, «Una maravilla nueva», gemas, medalla, país y Patrimonio, cada uno su pantalla (${todo.map((p) => p.tipo).join()})`)
-  debe(todo[3].momentos.length === 1, 'orden', 'sale de una en una')
+  debe(todo.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,sello,pais,resumen_sitio', 'orden', `(V112d) la ronda entera del Coliseo: emblema, «Una maravilla nueva», medalla, país y al final «Lo que has ganado en…» (gemas y Patrimonio dentro) (${todo.map((p) => p.tipo).join()})`)
+  debe(todo[2].momentos.length === 1 && ['suma', 'patrimonio'].every((t) => todo[4]?.momentos.some((x) => x.tipo === t)), 'orden', 'sale de una en una, y el resumen del sitio lleva la gema y el Patrimonio')
   const dos = P.planificar([maravilla(1), maravilla(2)])
   debe(dos.map((p) => p.tipo).join() === 'maravilla_nueva,maravilla_nueva', 'orden', 'dos maravillas en la misma ronda: una pantalla cada una (de una en una)')
   debe(P.sonidoDePantalla('maravilla_nueva') === 'maravilla_nueva' && P.sonidoDePantalla('final7') === 'maravilla', 'sonido', 'la pantalla suena «maravilla_nueva»; el final de las 7 sigue con «maravilla»')

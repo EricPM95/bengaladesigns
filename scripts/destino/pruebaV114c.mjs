@@ -30,7 +30,7 @@ try {
   const dia = leer('src/components/route/dayDetail/DayDetailPanel.tsx')
   debe(/VueloDeReservasEnDias/.test(dia) && !/<BilleteDeVuelo/.test(dia), '4: DÍAS pinta el mismo billete de RESERVAS (sin otro componente)')
   const rb = leer('src/components/route/reservas/BotonesDeReserva.tsx')
-  debe(/SoloParaMirarLaReserva/.test(rb) && /export function LapizDeReserva[\s\S]{0,600}soloMirar/.test(rb) && /export function PapeleraRoja[\s\S]{0,700}soloMirar/.test(rb), '4: en DÍAS el lápiz y la papelera no salen')
+  debe(/SoloParaMirarLaReserva/.test(rb) && ['LapizDeReserva', 'PapeleraRoja'].every((pieza) => /useContext\(SoloParaMirarLaReserva\)\r?\n\s*if \(soloMirar\) return null/.test(rb.split(`export function ${pieza}(`)[1]?.split(/\r?\n(?:export )?function /)[0] ?? '')), '4: en DÍAS el lápiz y la papelera no salen')
 
   // 5: excursión.
   debe(!/\{!expanded && interruptor\}/.test(leer('src/components/route/TarjetaDeDia.tsx')), '5: el interruptor no sale en la lista de días cerrados')

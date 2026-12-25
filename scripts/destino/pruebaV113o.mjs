@@ -3,6 +3,7 @@
 // Un solo Chrome cada vez. Sin Supabase real.
 import fs from 'node:fs'
 import { abrirViaje, R } from './_montajeV84.mjs'
+import { relojEn } from './_relojEn.mjs'
 
 const CAPTURAS = process.env.CAPTURAS === '1'
 const DIR = 'docs/dias/V113o_capturas'
@@ -225,13 +226,14 @@ const VENTANA_GEO = `(() => {
     franja: franja ? { entera: fr.bottom <= zr.bottom + 1 && fr.top >= zr.top - 1, texto: franja.textContent } : null, sobra: zona.scrollHeight - zona.clientHeight,
     ganancia: gan && sr ? { pisa: !(gan.top >= sr.bottom - 1 || gan.bottom <= sr.top + 1), sale: !dentro(d.querySelector('[data-ganancia]')) } : null,
     cifras: Boolean(d.querySelector('[data-numeros-del-dia]')) && dentro(d.querySelector('[data-numeros-del-dia]')),
-    botones: ['[data-ver-el-pase]', '[data-ahora-no]'].map((s) => { const b = d.querySelector(s)?.getBoundingClientRect(); return Boolean(b) && b.bottom <= window.innerHeight && b.height > 30 }) }
+    ahoraNo: Boolean(d.querySelector('[data-ahora-no]')), botones: ['[data-ver-el-pase]'].map((s) => { const b = d.querySelector(s)?.getBoundingClientRect(); return Boolean(b) && b.bottom <= window.innerHeight && b.height > 30 }) }
 })()`
 
 async function parteVerComo(lanza) {
   const NOM = lanza ? 'lanza' : 'roma'
   console.log(`1. «Ver cómo» · ${NOM}`)
-  const app = await abrirViaje(lanza, { rutaApp: '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=gratis' })
+  // «Ver cómo» usa la cuenta de Reorganizar (V114c), que no toca días pasados (fecha real): el «hoy» del Chrome es anterior al viaje.
+  const app = await abrirViaje(lanza, { rutaApp: '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=gratis', antes: relojEn(lanza ? '2026-11-01' : '2026-10-10') })
   const a = app.a
   const ev = (cuerpo) => a.evaluar(`(async () => { const S = ${R}; const B = await import('/src/lib/bookings.ts'); const V = await import('/src/lib/ventanaDelPase.ts'); const C = await import('/src/lib/colocarEnSuHora.ts'); const route = () => S.getState().route; ${cuerpo} })()`)
   const pulsar = async (sel) => { const ok = await a.evaluar(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true })()`); await a.esp(500); return ok }
@@ -283,8 +285,8 @@ async function parteVerComo(lanza) {
           debe(g && g.pagina === String(pg), `${et}·abierta`, g?.pagina)
           if (pg !== 3) {
             debe(g && g.cruzan.length === 0 && g.sobreTexto.length === 0 && g.sobreNodo.length === 0 && !g.entreSi && g.textosSobreCamino.length === 0, `${et}·nada-se-pisa`, JSON.stringify({ et: g?.etiquetas, cruzan: g?.cruzan, sobreTexto: g?.sobreTexto, sobreNodo: g?.sobreNodo, entreSi: g?.entreSi, texto: g?.textosSobreCamino }))
-            debe(g && g.sobra <= 1 && g.botones.every(Boolean), `${et}·cabe-sin-cortes`, `sobra ${g?.sobra} · botones ${g?.botones}`)
-          } else debe(g && g.sobra <= 1 && g.botones.every(Boolean), `${et}·cabe`, `sobra ${g?.sobra}`)
+            debe(g && g.sobra <= 1 && g.botones.every(Boolean) && !g.ahoraNo /* (V114c) sin «Ahora no» */, `${et}·cabe-sin-cortes`, `sobra ${g?.sobra} · botones ${g?.botones}`)
+          } else debe(g && g.sobra <= 1 && g.botones.every(Boolean) && !g.ahoraNo /* (V114c) sin «Ahora no» */, `${et}·cabe`, `sobra ${g?.sobra}`)
           if (pg === 1) debe(g && g.cifras && (!g.franja || g.franja.entera), `${et}·franja-rosa-entera`, JSON.stringify(g?.franja))
           if (pg === 2 && modo === 'con') debe(g && g.ganancia && !g.ganancia.pisa, `${et}·insignia-no-pisa-el-mapa`, JSON.stringify(g?.ganancia))
           if (CAPTURAS && w === 390 && !(lanza && false)) await a.captura(`${DIR}/${NOM}_ver_como_${pg}${modo ? '_' + modo : ''}_${w}.jpg`, 80)

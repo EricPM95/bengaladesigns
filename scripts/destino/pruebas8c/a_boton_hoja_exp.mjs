@@ -23,8 +23,8 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   debe(T.faseDelViaje(v('2026-10-29', '2026-11-01', '2026-10-20')) === 'antes', 'fase', 'antes del viaje')
   debe(T.faseDelViaje(v('2026-10-29', '2026-11-01', '2026-10-29')) === 'durante' && T.faseDelViaje(v('2026-10-29', '2026-11-01', '2026-11-01')) === 'durante', 'fase', 'el primer y el último día es durante')
   debe(T.faseDelViaje(v('2026-10-29', '2026-11-01', '2026-11-02')) === 'despues' && T.faseDelViaje(null) === 'antes', 'fase', 'después del viaje; sin viaje, antes')
-  debe(T.etiquetaDeFase('antes', v('2026-10-29', '2026-11-01', '2026-10-20'), 'Roma') === 'Antes del viaje · 29 oct – 1 nov', 'etiqueta', 'rango entre dos meses')
-  debe(T.etiquetaDeFase('despues', v('2026-10-13', '2026-10-16', '2026-10-20'), 'Roma') === 'Viaje terminado · 13 – 16 oct', 'etiqueta', 'rango en el mismo mes')
+  debe(T.etiquetaDeFase('antes', v('2026-10-29', '2026-11-01', '2026-10-20'), 'Roma') === 'Antes del viaje · 29 oct–1 nov' /* (V111f) el rango, pegado */, 'etiqueta', 'rango entre dos meses')
+  debe(T.etiquetaDeFase('despues', v('2026-10-13', '2026-10-16', '2026-10-20'), 'Roma') === 'Viaje terminado · 13–16 oct', 'etiqueta', 'rango en el mismo mes')
   debe(T.etiquetaDeFase('durante', v('2026-10-29', '2026-11-01', '2026-10-29'), 'Roma') === 'En curso · Jue 29 · día 1', 'etiqueta', 'día 1 (V19: la etiqueta empieza por «En curso»)')
   debe(T.etiquetaDeFase('durante', v('2026-10-29', '2026-11-01', '2026-11-01'), 'Roma') === 'En curso · Dom 1 · último día en Roma', 'etiqueta', 'último día (V19: «En curso»)')
   debe(T.textoDelSiguiente({ fase: 'durante', grado: null, siguiente: { grado: 'bronce', faltan: 1 } }) === 'Empieza en bronce', 'siguiente', 'sin grado')
@@ -65,7 +65,10 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   const visibles = archivos('src/components/logros/momentos').filter((f) => !/demoMomentos|ExpHost/.test(f))
   const pintaExp = visibles.filter((f) => /\bEXP\b|despues\.exp|\.exp\b/.test(sinComentarios(leer(f)).replace(/data-exp|ExpHost/g, '')))
   // (V3, orden de Eric) La EXP de la ronda va como UNA línea pequeña dentro de la primera pantalla de las sorpresas (la pinta el Reproductor y la coge el anfitrión); el resumen y el resto de pantallas siguen sin enseñarla.
-  const permitidos = pintaExp.filter((f) => !/MomentosHost|Reproductor|useMomentosUI|DestinoNuevo/.test(f)) // (V91) DestinoNuevo solo pasa lo que contesta el servidor (`exp`) al almacén; la pinta ExpHost
+  // (V110d/V117c) «¡Tu colección crece!» (al cerrar el viaje) enseña la EXP de lo apartado, y (V113r) la pantalla del exclusivo la suya: solo esas, una vez cada una.
+  const veces = (f, re) => (sinComentarios(leer(f)).match(re) ?? []).length
+  const unaSola = (f) => (/LogrosDeViajero/.test(f) && veces(f, /[\s>}]EXP\b/g) === 1 && veces(f, /<span data-exp /g) === 1) || (/momentos[\\/]pantallas\.tsx$/.test(f) && veces(f, /[\s>}]EXP\b/g) === 1 && veces(f, /data-exp-de-exclusivo/g) === 1)
+  const permitidos = pintaExp.filter((f) => !/MomentosHost|Reproductor|useMomentosUI|DestinoNuevo/.test(f) && !unaSola(f)) // (V91) DestinoNuevo solo pasa lo que contesta el servidor (`exp`) al almacén; la pinta ExpHost
   debe(permitidos.length === 0, 'exp', `fuera del cartel de ExpHost y de la línea «+N EXP» de la primera pantalla, nada enseña EXP: ${permitidos.join(', ')}`)
   const store = leer('src/store/useLogrosStore.ts')
   debe(/tomarExp/.test(store) && /s\.exp\.antes/.test(store), 'exp', 'la EXP se suma en el almacén, con el «antes» del primero')
@@ -84,7 +87,8 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   // (V18, Design B1) el botón es un trofeo de trazo fino como la cámara: ya NO hay aro de avance, ni a rayas ni lleno.
   debe(/export function BotonVisual/.test(boton) && !/strokeDasharray/.test(boton), 'boton', 'el botón es un trofeo sin aro de avance (V18)')
   debe(/logrosActivos\(\)\) return null/.test(boton), 'boton', 'con los logros apagados no se monta')
-  debe(/logrosActivos\(\) \? 'pb-28'/.test(leer('src/components/route/DayList.tsx')), 'dias', 'la lista de días deja hueco al final solo con los logros encendidos')
+  // (V111e y V114b) La lista deja el hueco del menú y ningún hueco vacío de más (ya no depende de los logros).
+  debe(/overflow-y-auto [^`'"]*pb-\[calc\(var\(--alto-menu\)\+1\.5rem\)\]/.test(leer('src/components/route/DayList.tsx')) && !/pb-28/.test(leer('src/components/route/DayList.tsx')), 'dias', 'la lista de días no deja el hueco del menú (o vuelve el hueco vacío al final)')
   const css = leer('src/components/logros/momentos/momentos.css')
   debe(/prefers-reduced-motion/.test(css) && /@keyframes moPop/.test(css), 'movimiento', 'reducir movimiento cubre la hoja')
   // --- Los números salen del servidor ---

@@ -23,7 +23,7 @@ import { AvisoDeVisto, EstilosDelVisto, FranjaSinConexion, HojaDePermisos, HojaD
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { hayExclusivosPorGanar } from '../../../lib/exclusivosDelViaje'
 import { faltaDe, gemasParaLaTarjeta, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo } from './decidir'
-import { GemaPequena, duracionDeLaGemaPequena, filasDeGemas, momentosEnGrande } from '../momentos/GemaPequena'
+import { duracionDeLaGemaPequena, momentosEnGrande } from '../momentos/gemaPequenaAlArrancar'
 import { animacionDeLaPantalla, ordenarComoElServidor, planificar, sonidoDeLaPantalla } from '../momentos/plan'
 import { pedirEstado, type EstadoLogros } from '../momentos/api'
 import { aplicarYa } from '../../../lib/sonidos/estudioDeEric'
@@ -43,6 +43,7 @@ import { abrirHoja, cerrarHoja, ocuparElVisto, useVistoStore, type DestinoDeFoto
 
 // (V71 §1) La hoja del Emblema Oculto es UNA sola, la de HOY (`JuegoCerca`): también al pulsar [He terminado]. Carga perezosa (arrastra la pantalla de HOY).
 const HojaDelEmblema = lazyReintentable(() => import('../../route/hoy/JuegoCerca').then((m) => ({ default: m.HojaLlegadaOculta })))
+const GemaPequena = lazyReintentable(() => import('../momentos/GemaPequena').then((m) => ({ default: m.GemaPequena })))
 
 const CLAVE_PERMISOS = 'trazo:logros:permisos-vistos'
 const MS_DEL_AVISO = 4000 // (V106d) «Has visto X · Deshacer»: 4 s como todas las barras de Deshacer
@@ -186,7 +187,7 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
     if (gemas.length > 0) {
       useLogrosStore.setState((st) => ({ momentos: st.momentos.filter((m) => !gemas.includes(m)) }))
       window.clearTimeout(reloj)
-      reloj = window.setTimeout(terminarAviso, duracionDeLaGemaPequena(filasDeGemas(gemas, null).length) + 400)
+      reloj = window.setTimeout(terminarAviso, duracionDeLaGemaPequena(new Set(gemas.map((g) => String(g.coleccion ?? ''))).size) + 400)
       const actual = useVistoStore.getState().aviso
       if (actual && actual.id === id) poner({ aviso: { ...actual, gema: { momentos: gemas } } })
       // Suena CON la tarjeta, con el mismo sonido y la misma animación del estudio que la pantalla grande.
@@ -266,7 +267,8 @@ function GemaDelAviso({ aviso, tripId }: { aviso: { id: number; nombre: string; 
     }
   }, [tripId])
   return (
-    <GemaPequena
+    <Suspense fallback={null}>
+        <GemaPequena
       momentos={aviso.gema.momentos}
       estado={estado}
       visto={aviso.nombre}
@@ -279,6 +281,7 @@ function GemaDelAviso({ aviso, tripId }: { aviso: { id: number; nombre: string; 
       }}
       onFin={() => undefined}
     />
+    </Suspense>
   )
 }
 

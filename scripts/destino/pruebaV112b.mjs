@@ -1,5 +1,5 @@
 // V112b «Decisiones de Eric sobre la V111 y el pase; fotos con más calidad».
-//   1. Código: letra única (títulos de hoja en Instrument Serif), X pequeñas en azul noche, «Por reservar» sin billete, 6 lunas y «+N», «Ver cómo» con 5 tarjetas,
+//   1. Código: letra única (títulos de hoja en Instrument Serif), X pequeñas en azul noche, «Por reservar» sin billete, 4 lunas y «+N» (V113d), «Ver cómo» con 5 tarjetas,
 //      «Tu país nº 2: Francia», 14 emblemas, textos del libro del pase (lluvia, sin «Atracciones»), cámara a máxima resolución y copia buena de ~2.500 px.
 //   2. Navegador (Roma y Lanzarote, «nuestra ruta» y «la hago yo», sin pase y con pase): el título de «¿Cuántos sois?» y de «Guarda un recuerdo» en serif, la página 4 y la 6 del libro,
 //      «Ver cómo» con sus 5 tarjetas y la medalla del destino.
@@ -56,7 +56,7 @@ async function parteCodigo() {
   debe(!/BilleteMarmol|TalonDelBillete/.test(porReservar), 'por-reservar', '«Por reservar» no usa el billete (el billete es solo para lo reservado)')
   // Lunas.
   const pleg = leer('src/components/route/reservas/ReservaPlegable.tsx')
-  debe(/Math\.min\(noches, 6\)/.test(pleg) && /data-lunas-mas/.test(pleg) && /noches - 6/.test(pleg), 'lunas', 'más de 6 noches: 6 lunas y «+N»')
+  debe(/Math\.min\(noches, 4\)/.test(pleg) && /data-lunas-mas/.test(pleg) && /noches - 4/.test(pleg), 'lunas', 'más de 4 noches: 4 lunas y «+N» (V113d)')
   // Ver cómo.
   const v = leer('src/components/pase/VentanaDelPase.tsx')
   debe((v.match(/<Ventaja /g) ?? []).length === 5 && /Gana todas tus gemas/.test(v), 'ver-como-5', '«Ver cómo» página 3: 5 tarjetas con «Gana todas tus gemas»')

@@ -155,7 +155,7 @@ async function parteDestino(lanza, aMano, pases) {
       await a.esp(800)
       debe(await hay('[data-hoja-opciones="tu-entrada-de-la-parada"]'), `${NOM}-${P}-B1-hoja`, 'el botón rojo abre «Tu entrada»')
       const hojaTxt = await ev("(document.querySelector('[role=dialog]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/Reservar entrada/.test(hojaTxt) && /Ya la tengo/.test(hojaTxt) && /Pon el día y la hora/.test(hojaTxt) && /Solo lo veré por fuera/.test(hojaTxt), `${NOM}-${P}-B1-filas`, hojaTxt)
+      debe(/Reservar entrada/.test(hojaTxt) && /Ya la tengo/.test(hojaTxt) && !/Pon el día y la hora/.test(hojaTxt) /* V114b: «Tu entrada» solo título e icono */ && /Solo lo veré por fuera/.test(hojaTxt), `${NOM}-${P}-B1-filas`, hojaTxt)
       await foto(`${P}_B1_tu_entrada`)
       await foto(`${P}_B1_tu_entrada`, 360)
       // «Solo lo veré por fuera»: si va con otros (el Coliseo con el Foro), pregunta C

@@ -339,7 +339,7 @@ function BloqueDeFila({ f, i }: { f: FilaDeResumen; i: number }): ReactNode {
       <div data-fila-resumen={f.clave} style={{ ...TARJETA_BLANCA, display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 14px 14px', ...aparece }}>
         <Titulo texto="Gemas" />
         {f.items.map((m) => (
-          <span key={m.clave} data-miniatura {...m.datos} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span key={m.clave} data-miniatura {...m.datos} {...(m.alTocar ? { role: 'button', tabIndex: 0, onClick: m.alTocar, onKeyDown: (e: TeclaDeReact) => { if (e.key === 'Enter' || e.key === ' ') m.alTocar?.() } } : {})} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: m.alTocar ? 'pointer' : undefined }}>
             <span style={{ flex: 'none', display: 'flex', width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>{m.chico ?? m.dibujo}</span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

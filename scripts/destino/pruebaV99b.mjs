@@ -114,7 +114,7 @@ async function app() {
     for (const [id, ciudad] of [['route-roma-111', 'Roma'], ['route-lanzarote-222', 'Lanzarote']]) {
       await ev('window.__llamadasDemo.length = 0; true')
       await clic(`[data-logros-del-viaje="${id}"]`)
-      const sale = await esperar(`new RegExp('Resumen de tu viaje a ${ciudad}', 'i').test(document.querySelector('[data-resumen-del-viaje]')?.innerText ?? '')`, 60, 250)
+      const sale = await esperar(`/* (V110c) el título es «Roma, ya es tuya» bajo «Tu viaje a Roma» */ new RegExp('Resumen de tu viaje a ${ciudad}|Tu viaje a ${ciudad}|${ciudad}, ya es tuya', 'i').test(document.querySelector('[data-resumen-del-viaje]')?.innerText ?? '')`, 60, 250)
       const ids = await J("JSON.stringify([...new Set(window.__llamadasDemo.filter((x) => /\\/(estado|resumen)\\?/.test(x.ruta)).map((x) => new URL(x.ruta, location.origin).searchParams.get('trip_id')))])")
       debe(sale && !(await ev("Boolean(document.querySelector('[data-reintentar-resumen]'))")), '1-abre', `Mis viajes: el botón de ${ciudad} abre su resumen, sin [Reintentar]`)
       debe(ids.join() === `fila-${id}`, '1-id-que-llega', `al servidor le llega ${ids.join()}`)
@@ -216,7 +216,7 @@ async function app() {
     await ev(`window.__servidorDemo = (ruta) => ruta === '/api/logros/viajero' ? { ok: true, logros: [{ id: 'pionero', grupo: 'exclusivos', nombre: 'Primeras huellas · {ciudad}' }] } : /\\/api\\/logros\\/resumen\\?/.test(ruta) ? { ok: true, ganado: [{ clave: ${JSON.stringify(clave)}, logro: 'viajero:pionero', escalon: '', destino: 'roma', en: new Date().toISOString() }], por_categoria: {}, pendiente: [] } : undefined; Object.keys(localStorage).filter((k) => /resumen:|viajero/.test(k)).forEach((k) => localStorage.removeItem(k)); true`)
     await ev(`${MU}.then((m) => { m.useMomentosUI.getState().abrirResumenViaje(); return true })`)
     const enResumen = await hay('[data-logro-de-viajero="pionero"]')
-    debe(enResumen, '2-huellas-en-el-resumen', 'Primeras huellas sale en el Resumen del viaje')
+    debe(!enResumen, '2-huellas-en-el-resumen', '(V110c) ningún logro de viajero ni exclusivo sale dentro del Resumen del viaje')
     if (enResumen) {
       await app.esp(1500)
       await clic('[data-logro-de-viajero="pionero"]')

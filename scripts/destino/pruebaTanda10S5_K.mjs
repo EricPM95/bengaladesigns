@@ -76,7 +76,7 @@ console.log('1. El presupuesto: «Vuelo a Roma» y la fecha entera')
     arrivalPrecio: eur(100), departurePrecio: null,
   })
   const reserva = { id: 'r1', kind: 'entrada', refId: 'Coliseo', name: 'Coliseo', placeNames: ['Coliseo'], dateIso: '2027-03-12', dayNumber: null, time: '10:00', precio: eur(50) }
-  const esperado = { flight: 'Vuelo a Roma', train: 'Tren a Roma', bus: 'Autobús a Roma', ferry: 'Barco a Roma', car: 'Ida a Roma' }
+  const esperado = { flight: 'Vuelo Barcelona – Roma', train: 'Tren Barcelona – Roma', bus: 'Autobús Barcelona – Roma', ferry: 'Barco Barcelona – Roma', car: 'Ida Barcelona – Roma' } // (V120g) la línea dice el trayecto
   for (const [opcion, texto] of Object.entries(esperado)) {
     const r = ruta(opcion)
     useRouteStore.setState({ screen: 'route', mode: 'days', route: r, reservations: [reserva], accommodationSelections: {}, transportBookings: {} })

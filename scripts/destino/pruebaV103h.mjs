@@ -3,6 +3,7 @@
 // Con navegador (390 px), Roma y Lanzarote, con la demo de logros. Nada toca Supabase.
 import fs from 'node:fs'
 import { abrirViaje, R } from './_montajeV84.mjs'
+import { relojEn } from './_relojEn.mjs' // (V114c) los viajes de la prueba son de oct/nov 2026: el «hoy» del Chrome va antes
 
 let comprobaciones = 0
 const fallos = []
@@ -116,7 +117,7 @@ const leerFreeTour = (a) => a.evaluar(`(() => { const p = document.querySelector
 // ───────── Roma ─────────
 async function roma() {
   console.log('2. Roma')
-  const v = await abrirViaje(false, { rutaApp: RUTA })
+  const v = await abrirViaje(false, { rutaApp: RUTA, antes: relojEn('2026-10-10') })
   const { a, dia } = v
   try {
     const { m, stops } = await rutaDias(a)
@@ -260,7 +261,7 @@ async function roma() {
 // ───────── Lanzarote ─────────
 async function lanzarote() {
   console.log('6. Lanzarote')
-  const v = await abrirViaje(true, { rutaApp: RUTA })
+  const v = await abrirViaje(true, { rutaApp: RUTA, antes: relojEn('2026-11-01') })
   const { a, dia } = v
   try {
     const { m, stops } = await rutaDias(a)

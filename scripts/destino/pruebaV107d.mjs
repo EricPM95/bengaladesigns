@@ -98,11 +98,16 @@ async function parteDestino(lanza, aMano) {
       if (!abierta) continue
       await ev(`(async () => { const b = [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.startsWith('Entradas')); b?.click(); return Boolean(b) })()`)
       let tarjetas = []
+      let antes = 0
+      let iguales = 0
       for (let i = 0; i < 40; i++) {
         await a.esp(700)
         await ev(`(async () => { const b = [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.startsWith('Entradas')); b?.click(); return Boolean(b) })()`)
         tarjetas = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('[data-ficha-panel] [data-entrada-ficha]')].map((e) => ({ nombre: e.dataset.entradaFicha, oficial: Boolean(e.querySelector('[data-etiqueta-oficial]')), foto: Boolean(e.querySelector('[data-entrada-foto] img')), nota: e.querySelector('[data-nota-entrada]')?.innerText ?? null, incluye: e.querySelector('[data-incluye-oficial]')?.innerText ?? null, precio: e.querySelector('[data-precio-entrada]')?.innerText ?? null })))`))
-        if (tarjetas.length) break
+        // Las actividades de Civitatis llegan después de las fijas: se espera a que la cuenta no cambie (3 vueltas) antes de mirar.
+        iguales = tarjetas.length && tarjetas.length === antes ? iguales + 1 : 0
+        antes = tarjetas.length
+        if (iguales >= 3 || tarjetas.length >= 4) break
       }
       console.log(`   ${sitio}: ${tarjetas.map((t) => `${t.oficial ? '[Web oficial] ' : ''}${t.nombre}`).join(' | ')}`)
       debe(tarjetas.length >= 1 && tarjetas.length <= 4, `${NOM}·${clave}·max4`, `${tarjetas.length} tarjetas (como mucho 4)`)

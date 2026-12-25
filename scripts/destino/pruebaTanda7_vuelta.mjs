@@ -605,7 +605,8 @@ function reservaVuelta(plan0, dias, inicio, sitio, hora) {
   const dorado = existsSync(RUTA_DORADO) ? JSON.parse(readFileSync(RUTA_DORADO, 'utf8')) : {}
   const nuevoDorado = {}
   // (V95b) La huella no mira los ganchos del compañero (V94a: campo nuevo en los datos de cada sitio; no cambia ningún día).
-  const huella = (v) => createHash('sha1').update(serial(JSON.parse(serial(v), (k, x) => (k === 'gancho' || k === 'gancho_destino' ? undefined : x)))).digest('hex')
+  // Tampoco `solo_por_dentro` (V113g: dato nuevo de cada sitio) ni `quitadosPorCierre` cuando está VACÍO (V113y: campo nuevo del plan). Si el motor quita algo por cierre, la lista no está vacía y la huella sí cambia.
+  const huella = (v) => createHash('sha1').update(serial(JSON.parse(serial(v), (k, x) => (k === 'gancho' || k === 'gancho_destino' || k === 'solo_por_dentro' || (k === 'quitadosPorCierre' && Array.isArray(x) && x.length === 0) ? undefined : x)))).digest('hex')
   const casos = [
     [1, '2027-07-13', null], [2, '2027-01-12', null], [3, '2027-05-05', null], [3, '2027-03-25', null], [4, '2026-12-22', null], [5, '2027-08-14', null], [6, '2027-10-25', null], [7, '2027-06-01', null], [3, '2027-03-09', 'ft'],
   ]

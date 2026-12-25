@@ -33,13 +33,13 @@ console.log('1. El código')
   debe(/guardar\(true\)\} aria-label="Guardar la hora"/.test(hoja) && /* (V103l) si la hora traída no está en la rueda (tope de la última entrada), se guarda la que se ve */ /onElegir\(valida && !tocada\.current && \(!items\?\.length \|\| items\.includes\(valida\)\) \? valida : elegidaRef\.current\)/.test(hoja), 'c1', '(V55, sustituye a V49) el ✓ guarda la hora que se ve, la haya movido o no')
   const vuelo = sinComentarios(leerArchivo('src/components/route/reservas/HojaDelVuelo.tsx'))
   debe(!/data-mi-vuelo-resumen/.test(vuelo) && !/resumen\(k\)/.test(vuelo) && /\{k === 'ida' \? 'Ida' : 'Vuelta'\}/.test(vuelo), 'c2', 'las pestañas del vuelo dicen siempre «Ida» y «Vuelta» (sin resumen con día y hora)')
-  debe(!/\?\? HORA_DE_SERIE/.test(vuelo) && /faltaHora/.test(vuelo) && /data-vuelo-falta-hora/.test(vuelo), 'c3', 'la hora de ejemplo ya no se guarda como si fuera elegida: sin hora elegida, [Guardar] se frena')
-  const aloj = sinComentarios(leerArchivo('src/components/route/reservas/ReservaDelAlojamiento.tsx'))
-  debe(!/tipo: 'time'/.test(aloj) && /<CampoDeHora/.test(aloj) && /'15:00'/.test(aloj) && /'11:00'/.test(aloj), 'c4', 'alojamiento: Entrada y Salida con la rueda nueva y 15:00 / 11:00 de ejemplo (sin <input type=time>)')
-  const exc = sinComentarios(leerArchivo('src/components/route/reservas/ExcursionConBillete.tsx'))
-  debe(!/tipo: 'time'/.test(exc) && /<CampoDeHora/.test(exc), 'c5', 'excursión: la hora de recogida con la rueda nueva')
+  debe(!/\?\? HORA_DE_SERIE/.test(vuelo) && /faltaHora/.test(vuelo) && /puedeGuardar = [^\n]*!faltaHora/.test(vuelo), 'c3', 'la hora de ejemplo no se guarda como si fuera elegida: sin hora elegida, [Guardar] se frena (V116b: sin frase de aviso)')
+  const aloj2 = sinComentarios(leerArchivo('src/components/route/alojamiento/HojaTuAlojamiento.tsx'))
+  const reserva = sinComentarios(leerArchivo('src/components/route/reservas/AddReservationSheet.tsx'))
+  debe(!/type="time"|tipo: 'time'/.test(aloj2) && /<CampoDeHora[^\n]*ejemplo="15:00"/.test(aloj2) && /<CampoDeHora[^\n]*ejemplo="11:00"/.test(aloj2), 'c4', 'alojamiento (V109b: «Tu alojamiento»): horas con la rueda y 15:00 / 11:00 de ejemplo (sin <input type=time>)')
+  debe(!/type="time"/.test(reserva) && /<CampoDeHora[\s\S]{0,200}?titulo=\{isExcursion \? 'Hora de recogida'/.test(reserva), 'c5', 'excursión (V113q: en la hoja de siempre): la hora de recogida con la rueda nueva')
   const tf = sinComentarios(leerArchivo('src/components/ui/TimeField.tsx'))
-  debe(/<HojaDeHora/.test(tf) && !/<PickerSheet|WheelSheet/.test(tf), 'c6', 'TimeField (la reserva a mano) abre la misma HojaDeHora')
+  debe(/<RuedaDeHoraEnLinea/.test(tf) && !/<PickerSheet|WheelSheet/.test(tf), 'c6', 'TimeField (la reserva a mano) usa la misma rueda, dentro de la hoja (V114b)')
   // Ningún <input type="time"> del sistema fuera del panel de desarrollo.
   const raiz = path.resolve('src')
   const todos = []
@@ -96,7 +96,7 @@ try {
   const hayPunto = await clic(a, '[role=dialog] [data-mi-vuelo-punto-opcion]')
   await esp(500)
   if (hayPunto) {
-    debe((await guardarActivo()) === false && /Elige la hora/.test(await aviso()), 'v4', `con el aeropuerto elegido pero sin hora, [Guardar] sigue sin activarse y dice qué falta (${await aviso()})`)
+    debe((await guardarActivo()) === false, 'v4', 'con el aeropuerto elegido pero sin hora, [Guardar] sigue sin activarse (V116b: sin frase de aviso)')
   } else console.log('   (esta ruta no ofrece aeropuertos que elegir: se pasa el aviso por la hora de fuera)')
 
   // (V49) El ✓ SIN mover la rueda no inventa la hora de ejemplo; moviéndola, guarda lo elegido: la hora de fuera de la ida, 08:30.

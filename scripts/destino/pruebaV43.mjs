@@ -33,8 +33,8 @@ function ficheros(dir, ext, salida = []) {
 {
   const todos = ficheros('src', ['.ts', '.tsx'])
   // (V103a: el logo dibujado, LogoJutripSvg, lleva ese tono en su degradado; no es un botón.)
-  const con9A = todos.filter((f) => !f.endsWith('botonesOro.ts') && !f.endsWith('LogoJutripSvg.tsx') && fs.readFileSync(f, 'utf8').split(/\r?\n/).some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && /#9A7228/i.test(l)))
-  debe(con9A.length === 0, 'boton_dorado', `un solo botón dorado: ningún #9A7228 en el código (salen en: ${con9A.join(', ')})`)
+  const con9A = todos.filter((f) => !f.endsWith('botonesOro.ts') && !f.endsWith('LogoJutripSvg.tsx') && fs.readFileSync(f, 'utf8').split(/\r?\n/).some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && /(border(?!-0)|background|gradient)[^;,}]{0,80}#9A7228/i.test(l) /* «border-0» es quitar el borde: un enlace de texto dorado no es un botón dorado */)) // (V111a) #9A7228 es tinta dorada de los textos; lo prohibido es el borde o el fondo de un botón
+  debe(con9A.length === 0, 'boton_dorado', `un solo botón dorado: ningún borde ni fondo #9A7228 en el código (salen en: ${con9A.join(', ')})`)
   const botones = fs.readFileSync('src/components/ui/botonesOro.ts', 'utf8')
   debe(/135deg/.test(botones) && !/#9A7228/i.test(botones.replace(/\/\*[\s\S]*?\*\//g, '')), 'boton_dorado', 'el dorado se escribe una vez, a 135° y sin borde, en botonesOro.ts')
   const duplicados = todos.filter((f) => !f.endsWith('botonesOro.ts') && /src[\\/]components[\\/]route[\\/]hoy/.test(f) && /linear-gradient\(\s*(135|180)deg,\s*#(F3E2B0|F8EBC4)/i.test(fs.readFileSync(f, 'utf8')))

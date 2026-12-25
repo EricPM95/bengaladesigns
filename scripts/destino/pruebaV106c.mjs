@@ -83,9 +83,10 @@ async function parteDestino(lanza, aMano) {
     const hoja = await ev("(() => ({ titulo: document.querySelector('#hoja-reserva-coche')?.innerText ?? null, quitar: Boolean(document.querySelector('[data-reserva-coche-quitar]')), compania: document.querySelector('[data-reserva-coche-campo=\"lugarRecogida\"]')?.value ?? null }))()")
     debe(hoja.titulo && !hoja.quitar && hoja.compania === '', `${NOM}·hoja-nueva-vacia`, `con un coche ya guardado, la hoja sale vacía y sin «Quitar la reserva»: ${JSON.stringify(hoja)}`)
     await foto('02_hoja_coche_nuevo', null)
-    await clicSel('[data-reserva-coche-mas-datos]')
+    // V114d: «Compañía» vive en el plegable «Más datos» de la hoja (pieza común).
+    await clicSel('[data-mas-datos-de="coche"] [data-mas-datos-boton]')
     await a.esp(300)
-    await poner('[data-reserva-coche-campo="compania"]', 'Sixt')
+    await poner('[data-mas-datos-campo="compania"]', 'Sixt')
     await poner('[data-reserva-coche-campo="lugarDevolucion"]', sitio)
     await hora('[data-reserva-coche-hora="horaRecogida"] [data-campo-de-hora]')
     await hora('[data-reserva-coche-hora="horaDevolucion"] [data-campo-de-hora]')
@@ -129,13 +130,15 @@ async function parteDestino(lanza, aMano) {
       await clicSel('[data-coche-tarjeta="2"] [data-reserva-flecha]')
       await a.esp(500)
       const abierta = await t('[data-coche-tarjeta="2"] [data-reserva-abierta]')
-      debe(/DEVOLUCIÓN/i.test(abierta) && /RECOGIDA/i.test(abierta) && /TU RESERVA/i.test(abierta) && /12:00/.test(abierta), `${NOM}·abierta`, abierta)
+      // V113v: las horas van en la tarjeta (bajo las fechas), la lista no las repite; V113p: sin el rótulo «Tu reserva».
+      const tarjeta2 = await t('[data-coche-tarjeta="2"]')
+      debe(/DEVOLUCIÓN/i.test(abierta) && /RECOGIDA/i.test(abierta) && /Añade tu reserva/i.test(abierta) && /12:00/.test(tarjeta2), `${NOM}·abierta`, abierta)
       await foto('04_bloque_coche_2', '[data-blk="coche"]', 'start')
     }
 
     /* ── 5. El precio cuenta en el presupuesto ── */
     const pres = await ev(`(async () => { const p = await import('/src/lib/precioVuela.ts'); const m = await import('/src/lib/presupuesto.ts'); const s = ${R}.getState(); const r = m.construirPresupuesto(p.entradaDeEstado(s, true, 'EUR')); const txt = JSON.stringify(r); return { ids: [...txt.matchAll(/"id":"(coche[^"]*)"/g)].map((q) => q[1]), n120: /"amount":120/.test(txt), n80: /"amount":80/.test(txt) } })()`)
-    debe(pres.ids.includes('coche') && pres.ids.includes('coche-2') && pres.n120 && pres.n80, `${NOM}·presupuesto`, JSON.stringify(pres))
+    debe(pres.ids.includes('coche') && pres.ids.some((x) => x.startsWith('coche:')) /* V113z: clave coche:<id> */ && pres.n120 && pres.n80, `${NOM}·presupuesto`, JSON.stringify(pres))
 
     /* ── 2. DÍAS: recogida y devolución en un destino sin coche ── */
     const dias = await ev(`(async () => { const r = ${R}.getState().route; const d = (iso) => { const ini = r.answers.dateRange.start; const n = Math.round((Date.parse(iso + 'T12:00:00Z') - Date.parse(ini + 'T12:00:00Z')) / 86400000); return r.days[n]?.id ?? null }; return { ida: d('${IDA}'), vuelta: d('${VUELTA}'), medio: r.days[1].id } })()`)

@@ -38,7 +38,8 @@ console.log('1. Mover sitios (otros ids al rehacer el día): no es «quitar» ni
   debe(av.length === 1, 'ap2', 'un aviso')
   const p = av[0].payload
   debe(p.anadidas.length === 0 && p.quitadas.length === 0 && p.movidas === 1 && p.movidas_lista[0].nombre === 'Coliseo' && p.movidas_lista[0].fecha === '2026-11-12', 'ap2', `se compara por nombre: 0 añadidas, 0 quitadas, 1 movida (${JSON.stringify({ a: p.anadidas.length, q: p.quitadas.length, m: p.movidas, l: p.movidas_lista })})`)
-  debe(texto(av[0]) === 'Viajes ha movido Coliseo al jueves 12.' || texto(av[0]) === 'Viajes ha movido el Coliseo al jueves 12.', 'ap2', `el aviso dice: «${texto(av[0])}»`)
+  // (V120b §1) Los nombres de las personas se enseñan en mayúsculas.
+  debe(texto(av[0]) === 'VIAJES ha movido Coliseo al jueves 12.' || texto(av[0]) === 'VIAJES ha movido el Coliseo al jueves 12.', 'ap2', `el aviso dice: «${texto(av[0])}»`)
 }
 
 console.log('2. Un cambio con nombre propio es SU aviso, con su acción')
@@ -49,16 +50,16 @@ console.log('2. Un cambio con nombre propio es SU aviso, con su acción')
   await actualiza(ana, rutaDe(ft, '2026-11-11', '2026-11-15', { ultimoCambio: cambio }))
   let av = await avisosDe(eric)
   debe(av.length === 1 && av[0].payload.cambio?.accion?.tipo === 'free_tour', 'ap2', 'el aviso lleva la acción de la persona')
-  debe(texto(av[0]) === 'Viajes ha añadido el Free Tour al miércoles 11 y se han reorganizado 2 días.', 'ap2', `«${texto(av[0])}»`)
+  debe(texto(av[0]) === 'VIAJES ha añadido el Free Tour al miércoles 11 y se han reorganizado 2 días.', 'ap2', `«${texto(av[0])}»`)
   // Un paso más de la misma acción (mismo id): se junta con el aviso, no crea otro ni cambia el texto
   const ft2 = ft.map((d, i) => (i === 1 ? { ...d, stops: [{ id: 'g3', name: 'Panteón' }] } : d))
   await actualiza(ana, rutaDe(ft2, '2026-11-11', '2026-11-15', { ultimoCambio: cambio }))
   av = await avisosDe(eric)
-  debe(av.length === 1 && texto(av[0]) === 'Viajes ha añadido el Free Tour al miércoles 11 y se han reorganizado 2 días.', 'ap2', 'un paso más de la misma acción (mismo id) no crea otro aviso ni cambia lo dicho')
+  debe(av.length === 1 && texto(av[0]) === 'VIAJES ha añadido el Free Tour al miércoles 11 y se han reorganizado 2 días.', 'ap2', 'un paso más de la misma acción (mismo id) no crea otro aviso ni cambia lo dicho')
   // Otra acción nueva: su propio aviso
   await actualiza(ana, rutaDe(ft2, '2026-11-11', '2026-11-15', { ultimoCambio: { id: 'c-dos', accion: { tipo: 'recuperar_ruta' } } }))
   av = await avisosDe(eric)
-  debe(av.length === 2 && texto(av[1]) === 'Viajes ha vuelto a la ruta inicial.', 'ap2b', `una acción nueva, aviso nuevo: «${av[1] ? texto(av[1]) : ''}»`)
+  debe(av.length === 2 && texto(av[1]) === 'VIAJES ha vuelto a la ruta inicial.', 'ap2b', `una acción nueva, aviso nuevo: «${av[1] ? texto(av[1]) : ''}»`)
 }
 
 console.log('3. Quitar un día y volver a ponerlo: nada (ni «ha cambiado las fechas»)')

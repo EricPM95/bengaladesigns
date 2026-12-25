@@ -41,7 +41,8 @@ export default async function ({ debe, leer, sinComentarios }) {
   const exp = L('src/components/logros/pantallas/perfil/ExpGanada.tsx')
 // (HOY1, 5-nov) Antes: el botón [✓ Visto] vivía en HoyDuranteV2. Ahora la tarjeta de la parada es ParadaHoy.tsx (el botón se llama «He terminado» y sigue siendo el Visto). Decisión de Eric (4-nov).
   debe(/data-boton-visto/.test(L('src/components/route/hoy/HoyDurante.tsx')) && /data-boton-visto/.test(L('src/components/route/hoy/v2/HoyDuranteV2.tsx') + L('src/components/route/hoy/v2/ParadaHoy.tsx')), 'exp', 'los dos HOY marcan su botón [✓ Visto]')
-  debe(/querySelector\('\[data-boton-visto\]'\)/.test(exp) && /bottom: subida !== null/.test(exp), 'exp', 'el «+EXP» flota justo encima de [✓ Visto] para no taparlo')
+  // (V112c) El «+EXP» es una tarjeta pequeña de abajo (encima del menú, de una en una), no un flotante sobre [✓ Visto].
+  debe(/<TarjetaDeAbajo [^>]*toca=\{toca\}[^>]*'data-exp-ganada'/.test(exp) && /useTurnoDeTarjeta\(/.test(exp), 'exp', 'el «+EXP» no es la tarjeta pequeña de abajo, con su turno')
 
   /* ── 2a. Colecciones: hueco gris mientras cargan ── */
   const perezosa = L('src/components/logros/dibujos/InsigniaPerezosa.tsx')
@@ -154,8 +155,10 @@ export default async function ({ debe, leer, sinComentarios }) {
   debe(/<TarjetaDeViaje/.test(cuerpo) && !/<FilaDeViaje/.test(cuerpo), 'viajes', 'Mis viajes (Perfil con logros) usa las tarjetas grandes, no las filas')
   const tarjeta = L('src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx')
   // (10S: antes la tarjeta medía 176 px en curso y 132 px, esquinas de 22, y el viaje en curso decía «Día N de M». Ahora, como Design (\`Piezas/Mis Viajes Tarjeta\` y \`Perfil Orden\`): portada de 150 px, esquinas de 26, etiqueta «En curso» (verde) / «Próximo» / «Ya hecho» y [Abrir este viaje]; el «Día N de M» y los 176/132 ya no existen. Tanda 10N5 (Eric 27-oct-2026, apartado 4) y 10N11 (29-oct).)
-  debe(/height: 150/.test(tarjeta) && /borderRadius: 26/.test(tarjeta), 'viajes', 'las tarjetas llevan la portada de 150 px y las esquinas del diseño (26)')
-  debe(/en_curso: 'En curso'/.test(tarjeta) && /en_curso: \{ background: '#2B7F45'/.test(tarjeta) && /Abrir el viaje a/.test(tarjeta), 'viajes', 'el viaje en curso lleva su etiqueta «En curso» y [Abrir este viaje]')
+  // (V113y) la portada baja a 136 px; las esquinas siguen en 26.
+  debe(/height: 136, background: portada/.test(tarjeta) && /borderRadius: 26/.test(tarjeta), 'viajes', 'las tarjetas llevan la portada de 136 px y las esquinas del diseño (26)')
+  // (V120a §3) UNA sola etiqueta en la tarjeta y en la página del viaje: en curso, «HOY · Día N de M».
+  debe(/<EtiquetaDelMomento momento=\{momento\}/.test(tarjeta) && />HOY<\/span>[\s\S]{0,120}· Día \{momento\.dia\} de \{momento\.total\}/.test(L('src/components/perfil/EtiquetaDelMomento.tsx')) && /Abrir el viaje a/.test(tarjeta), 'viajes', 'el viaje en curso lleva su etiqueta «HOY · Día N de M» y [Abrir el viaje]')
   debe(!fs.existsSync(ruta('src/components/perfil/FilaDeViaje.tsx')) && !/<FilaDeViaje/.test(leer(ruta('src/components/layout/PerfilSheet.tsx'))), 'viajes', '(10N4) la fila de siempre ya no existe: con los logros apagados salen las mismas tarjetas')
 
   /* ── 10. La vitrina del servidor ── */
@@ -178,7 +181,8 @@ export default async function ({ debe, leer, sinComentarios }) {
   /* ── 11. El sello estampado al acabar el viaje ── */
   const rv = L('src/components/logros/momentos/ResumenViaje.tsx')
   // (V88, al día con la V79) El botón es [Ver mi pasaporte] (granate, `data-ver-pasaporte`; antes [Estampar mi sello]): con el sello sin estampar abre el pasaporte en `sello:<viaje>` (se estampa la primera vez) y, ya estampado, en `ver-sello:<viaje>`.
-  debe(/'ver-sello' : 'sello'\}:\$\{tripId\}/.test(rv) && /data-ver-pasaporte/.test(rv) && /Ver mi pasaporte/.test(rv) && /yaEstampado \? 'ver' : 'estampar'/.test(rv), 'sello', 'el resumen del viaje abre el pasaporte con el sello del viaje estampándose (la primera vez)')
+  // (V117c §2) El resumen ya no estampa: el sello tiene su pantalla justo después; [Ver mi pasaporte] solo lo enseña.
+  debe(/pagina: `ver-sello:\$\{tripId\}`/.test(rv) && /data-ver-pasaporte/.test(rv) && /Ver mi pasaporte/.test(rv) && !/'estampar'/.test(rv) && /ui\.abrirResumenViaje\(\)[\s\S]*ui\.abrirSello\(tripId\)/.test(L('src/lib/cierreDelViaje.ts')) && /<PantallaSello /.test(L('src/components/logros/momentos/MomentosHost.tsx')), 'sello', 'después del resumen no sale el sello, o [Ver mi pasaporte] no abre el sello del viaje')
   debe(/cerrar\(\)[\s\S]{0,80}abrir\(\{ t: 'pasaporte'/.test(rv), 'sello', 'primero se cierra el aviso y luego se abre el pasaporte')
   debe(/pedida\?\.startsWith\('sello:'\)/.test(L('src/components/logros/pantallas/PasaporteScreen.tsx')), 'sello', 'el pasaporte sabe abrirse en el sello de un viaje')
 

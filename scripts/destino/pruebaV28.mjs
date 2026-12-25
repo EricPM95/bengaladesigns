@@ -125,7 +125,7 @@ const prepara = async (a, destino) => {
   await a.esp(2000)
 }
 const abrirPagina = async (a) => {
-  await a.evaluar("(() => { const b = document.querySelector('[data-duracion-del-viaje]')?.closest('button'); if (b) b.click(); return !!b })()")
+  await a.evaluar("(() => { const b = document.querySelector('[data-abrir-destino]'); if (b) b.click(); return !!b })()")
   const t0 = Date.now()
   for (let i = 0; i < 40 && !(await a.evaluar("Boolean(document.querySelector('[data-hotel]'))")); i++) await a.esp(250)
   return t0

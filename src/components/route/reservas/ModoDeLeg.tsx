@@ -47,12 +47,12 @@ export function ModoDeLeg({ route, leg, conTitulo = true, claro = false }: { rou
           {conTitulo && <span className="text-[14px] font-medium">{ida ? '¿Cómo llegas?' : '¿Cómo vuelves?'}</span>}
           <div className="flex gap-1.5">
             {CHIPS.map(([id, texto]) => (
-              <button key={id} type="button" onClick={() => poner(id)} aria-pressed={elegido === id} data-modo-chip={id} className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2" style={chip(elegido === id)}>
+              <button key={id} type="button" onClick={() => poner(id)} aria-pressed={elegido === id} data-modo-chip={id} className="zona-toque flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2" style={chip(elegido === id)}>
                 <span className="hidden min-[380px]:inline-flex"><Icono nombre={iconoDeMedio(id === 'train' ? 'tren' : id)} size={14} /></span>
                 {texto}
               </button>
             ))}
-            <button type="button" onClick={() => setOtro(true)} aria-pressed={elegido === 'otro'} data-modo-chip="otro" className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2" style={chip(elegido === 'otro')}>
+            <button type="button" onClick={() => setOtro(true)} aria-pressed={elegido === 'otro'} data-modo-chip="otro" className="zona-toque flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2" style={chip(elegido === 'otro')}>
               <span aria-hidden="true" className="hidden min-[380px]:inline">⋯</span>
               Otro
             </button>

@@ -38,20 +38,23 @@ const exp = { tipo: 'viajero', cat: 'viajero', clave: 'roma|viajero:paso', nombr
   const llegan = [suma('A', 2, 7, ['s1']), suma('B', 1, 4, ['s1']), suma('D', 3, 3, ['s2']), colCompleta('D'), suma('C', 4, 6, ['s3']), emblema('panteon'), sello, exp]
   const pan = P.planificar(P.ordenarComoElServidor(llegan))
   // (V91 §1) El orden nuevo: emblema → gemas (todas juntas) → colección completa → medalla → lo del viajero.
-  debe(pan.map((p) => p.tipo).join() === 'emblema,pedazos,coleccion,sello,viajero', 'orden', `el orden (V91): emblema → gemas juntas → colección completa → medalla → lo del viajero (${pan.map((p) => p.tipo)})`)
-  debe(pan[1].momentos.length === 4 && new Set(pan[1].momentos.map((m) => m.coleccion)).size === 4, 'pedazos', 'UNA sola pantalla con las gemas de las 4 colecciones (A, B, C y la que se completa, D)')
-  debe(pan[2].momentos[0].id === 'D' && pan[2].momentos[0].tipo === 'coleccion', 'coleccion', 'la colección D tiene su pantalla después de las gemas')
-  debe(P.clavesDe(pan[1]).some((c) => c.logro === 'pedazo' && c.escalon === 'D:s2'), 'coleccion', 'la gema que completó D se marca como vista con la pantalla de las gemas')
-  debe(P.clavesDe(pan[2]).some((c) => c.logro === 'coleccion' && c.escalon === 'D'), 'coleccion', 'la pantalla de la colección marca la colección como vista')
+  // (V112d) En una parada con película las gemas van DENTRO de «Lo que has ganado en…», el último; la colección completa, la medalla y lo del viajero conservan su pantalla.
+  debe(pan.map((p) => p.tipo).join() === 'emblema,coleccion,sello,viajero,resumen_sitio', 'orden', `el orden (V112d): emblema → colección completa → medalla → lo del viajero → «Lo que has ganado en…» (${pan.map((p) => p.tipo)})`)
+  const res = pan[pan.length - 1]
+  const gemas = res.momentos.filter((m) => m.tipo === 'suma')
+  debe(gemas.length === 4 && new Set(gemas.map((m) => m.coleccion)).size === 4, 'pedazos', 'el resumen del sitio lleva las gemas de las 4 colecciones (A, B, C y la que se completa, D)')
+  debe(pan[1].momentos[0].id === 'D' && pan[1].momentos[0].tipo === 'coleccion', 'coleccion', 'la colección D tiene su pantalla')
+  debe(P.clavesDe(res).some((c) => c.logro === 'pedazo' && c.escalon === 'D:s2'), 'coleccion', 'la gema que completó D se marca como vista con el resumen del sitio')
+  debe(P.clavesDe(pan[1]).some((c) => c.logro === 'coleccion' && c.escalon === 'D'), 'coleccion', 'la pantalla de la colección marca la colección como vista')
   // Dos colecciones completas y dos emblemas: emblemas primero, luego las gemas y luego cada colección.
   const dos = P.planificar([colCompleta('X'), emblema('trevi'), colCompleta('Y'), emblema('foro'), suma('A', 1, 3, ['q'])])
-  debe(dos.map((p) => p.tipo).join() === 'emblema,emblema,pedazos,coleccion,coleccion', 'orden', `varias completas y varios emblemas (${dos.map((p) => p.tipo)})`)
+  debe(dos.map((p) => p.tipo).join() === 'emblema,emblema,coleccion,coleccion,resumen_sitio,resumen_sitio', 'orden', `varias completas y varios emblemas (${dos.map((p) => p.tipo)})`)
   // Un Visto con 2 pedazos de 2 colecciones distintas: 1 pantalla, no 2.
   const visto = P.planificar([suma('A', 1, 8, ['coliseo']), suma('B', 1, 4, ['coliseo'])])
   debe(visto.length === 1 && visto[0].tipo === 'pedazos' && visto[0].momentos.length === 2, 'visto', 'un Visto que da 2 pedazos de 2 colecciones distintas sale en UNA pantalla (no en 2)')
   // Sin pedazos nuevos no hay pantalla de pedazos; el avance del sello sin pantalla.
   const solo = P.planificar([emblema('panteon'), { tipo: 'suma_sello', cat: 'pedazo', nombre: 'x' }])
-  debe(solo.length === 1 && solo[0].tipo === 'emblema', 'orden', 'sin pedazos nuevos, no hay pantalla de pedazos (y el avance del sello no tiene pantalla)')
+  debe(solo.map((p) => p.tipo).join() === 'emblema,resumen_sitio', 'orden', `sin gemas nuevas no hay pantalla de gemas y el avance del sello no tiene pantalla (${solo.map((p) => p.tipo)})`)
 }
 
 /* ───────── El código ───────── */

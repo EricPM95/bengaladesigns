@@ -26,12 +26,12 @@ const falsos = {
     b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: 'sb', namespace: 'falso' }))
     b.onResolve({ filter: /tripPersistence$/ }, () => ({ path: 'tp', namespace: 'falso' }))
     // (V97g2) La falsa también exporta `fetchDeDesarrollo` (lo importa cuentas.ts): sin él no se monta el paquete. Aquí no se usa.
-    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const fetchDeDesarrollo = undefined', loader: 'js' }))
+    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const usuarioLocal = async () => ({ data: { user: null } }); export const fetchDeDesarrollo = undefined', loader: 'js' }))
     b.onLoad({ filter: /^tp$/, namespace: 'falso' }, () => ({ contents: 'export const bootstrapTraveler = async () => "u-1"', loader: 'js' }))
   },
 }
 const salida = path.join(carpeta, 'fotos.cjs')
-await build({ entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [falsos] })
+await build({ define: { 'import.meta.env': '{}' }, entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [falsos] })
 // Sin Supabase: el módulo `supabase` es null. Se prueba con un segundo paquete donde sb vale null.
 const F = require(salida)
 const sinCliente = {
@@ -39,12 +39,12 @@ const sinCliente = {
   setup(b) {
     b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: 'sb', namespace: 'falso' }))
     b.onResolve({ filter: /tripPersistence$/ }, () => ({ path: 'tp', namespace: 'falso' }))
-    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = null; export const fetchDeDesarrollo = undefined', loader: 'js' }))
+    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = null; export const usuarioLocal = async () => ({ data: { user: null } }); export const fetchDeDesarrollo = undefined', loader: 'js' }))
     b.onLoad({ filter: /^tp$/, namespace: 'falso' }, () => ({ contents: 'export const bootstrapTraveler = async () => { throw new Error("sin supabase") }', loader: 'js' }))
   },
 }
 const salida2 = path.join(carpeta, 'fotos_sin.cjs')
-await build({ entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida2, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [sinCliente] })
+await build({ define: { 'import.meta.env': '{}' }, entryPoints: ['src/lib/fotosViaje.ts'], outfile: salida2, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent', plugins: [sinCliente] })
 const S = require(salida2)
 
 const silenciar = console.warn

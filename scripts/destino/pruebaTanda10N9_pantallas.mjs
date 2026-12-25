@@ -109,73 +109,7 @@ if (toca('viajes')) {
   }
 }
 
-/* B. La lista del pase (Tanda 10N10, 8b: antes, la película con todas sus escenas): ningún texto se pisa ni se corta */
-if (toca('pelicula')) {
-  console.log('B. La lista del pase, en 390x664 y 375x667 (cerrada y con «¿Cuántos sois?» abierta)')
-  // Mide: ningún texto sale por los lados de la pantalla, ninguno queda cortado por su caja (scrollWidth > clientWidth con overflow oculto) y dos textos visibles no se tapan entre sí.
-  const MIDE = `(() => {
-    const P = document.querySelector('[data-lista-del-pase]'); const vw = innerWidth, vh = innerHeight
-    const lista = P.querySelector('[data-lista-pase]'); const lr = lista ? lista.getBoundingClientRect() : null
-    const hojas = Array.from(P.querySelectorAll('span')).filter((e) => e.children.length === 0 && (e.textContent || '').trim())
-    const fuera = [], cortados = [], pisadas = []
-    const cajas = []
-    const tituloHoja = Array.from(P.querySelectorAll('span')).find((x) => x.children.length === 0 && x.textContent.trim() === '¿Cuántos sois?')
-    const hoja = tituloHoja ? tituloHoja.closest('[data-hoja-cuantos-sois]') : null
-    for (const e of hojas) {
-      const cs = getComputedStyle(e)
-      if (cs.visibility === 'hidden' || cs.display === 'none') continue
-      let op = 1
-      for (let p = e; p && p !== P; p = p.parentElement) op *= Number(getComputedStyle(p).opacity)
-      if (op < 0.2) continue
-      const b = e.getBoundingClientRect()
-      if (b.width < 2 || b.height < 2) continue
-      // lo que la lista tiene fuera de su caja (por el scroll) no cuenta
-      const enLista = lista && lista.contains(e)
-      if (enLista && (b.bottom < lr.top || b.top > lr.bottom)) continue
-      if (b.bottom < 0 || b.top > vh) continue
-      const t = (e.textContent || '').trim().slice(0, 40)
-      if (b.left < -0.5 || b.right > vw + 0.5) fuera.push(t)
-      for (let p = e; p && p !== P; p = p.parentElement) { const c = getComputedStyle(p); if (/(hidden|clip)/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1 && !/^(ellipsis)$/.test(c.textOverflow) && p.clientWidth > 0 && p.scrollWidth > p.clientWidth + 3 && p !== lista) { cortados.push(t); break } }
-      cajas.push({ t, x: b.left, y: b.top, r: b.right, b: b.bottom, el: e, capa: hoja && hoja.contains(e) ? 'hoja' : enLista ? 'lista' : 'fijo' })
-    }
-    for (let a = 0; a < cajas.length; a++) for (let c = a + 1; c < cajas.length; c++) {
-      const A = cajas[a], B = cajas[c]
-      // (solo se comparan textos de la MISMA capa: las filas de la lista pasan por debajo de la parte fija de abajo, y con «¿Cuántos sois?» abierta la lista queda tapada por la hoja)
-      if (A.capa !== B.capa || (hoja && A.capa !== 'hoja')) continue
-      const ox = Math.min(A.r, B.r) - Math.max(A.x, B.x), oy = Math.min(A.b, B.b) - Math.max(A.y, B.y)
-      if (ox > 3 && oy > 3 && !A.el.contains(B.el) && !B.el.contains(A.el)) {
-        // (se mira lo que de verdad se ve en el punto central de la zona compartida)
-        const px = Math.max(A.x, B.x) + ox / 2, py = Math.max(A.y, B.y) + oy / 2
-        const top = document.elementFromPoint(px, py)
-        if (top === A.el || top === B.el) pisadas.push(A.t + ' / ' + B.t)
-      }
-    }
-    return { n: cajas.length, fuera, cortados, pisadas, escx: Math.round(P.querySelector('[data-lista-pase]').getBoundingClientRect().width) }
-  })()`
-  for (const [w, h] of [[390, 664], [375, 667]]) {
-    const a = await conViaje({ ancho: w, alto: h })
-    try {
-      await abrirPase(a)
-      await cuando(a, "/Elegir mi pase/.test(document.querySelector('[data-lista-del-pase]')?.innerText ?? '')", 60)
-      await esp(1500)
-      let m = await a.evaluar(MIDE)
-      debe(m.n > 10, 'texto', `${w}x${h} · la lista: se lee texto (${m.n} piezas)`)
-      debe(m.fuera.length === 0 && m.cortados.length === 0, 'texto', `${w}x${h} · la lista: ningún texto sale de la pantalla ni queda cortado (${JSON.stringify([...m.fuera.slice(0, 2), ...m.cortados.slice(0, 2)])})`)
-      debe(m.pisadas.length === 0, 'texto', `${w}x${h} · la lista: ningún texto pisa a otro (${m.pisadas.slice(0, 3).join(' | ') || 'ninguno'})`)
-      await a.captura(foto(`lista_${w}x${h}`))
-      // «¿Cuántos sois?»
-      await a.evaluar("(() => { const e = Array.from(document.querySelectorAll('[data-lista-del-pase] span')).find((x) => x.children.length === 0 && x.textContent.trim() === 'Elegir mi pase'); if (e) e.click(); return true })()")
-      await cuando(a, "/¿Cuántos sois\\?/.test(document.querySelector('[data-lista-del-pase]')?.innerText ?? '')", 20)
-      await esp(1200)
-      m = await a.evaluar(MIDE)
-      debe(m.fuera.length === 0 && m.cortados.length === 0, 'texto', `${w}x${h} · «¿Cuántos sois?»: ningún texto sale de la pantalla ni queda cortado (${JSON.stringify([...m.fuera.slice(0, 2), ...m.cortados.slice(0, 2)])})`)
-      debe(m.pisadas.length === 0, 'texto', `${w}x${h} · «¿Cuántos sois?»: ningún texto pisa a otro (${m.pisadas.slice(0, 3).join(' | ') || 'ninguno'})`)
-      await a.captura(foto(`lista_cuantos_${w}x${h}`))
-    } finally {
-      a.cerrar()
-    }
-  }
-}
+// B. (V111i) La lista del pase ya no existe (es un libro): su maquetación en móviles pequeños la vigila pruebaV111i.
 
 /* C. Abierto 24 h */
 if (toca('24h')) {

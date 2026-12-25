@@ -31,7 +31,7 @@ const cama = (a) => a.evaluar(`(() => { const e = document.querySelector('[data-
 console.log('1. El código')
 {
   const c = leer('src/components/route/hoy/v2/VolverAlAlojamiento.tsx')
-  debe(/enlaceComoLlegarAlojamiento/.test(c) && /pedir\('aloj'\)/.test(c) && /pagoActivo\(\)/.test(c), 'codigo', 'la fila «Volver al alojamiento» usa el enlace compartido, lleva a RESERVAS › Alojamiento (V103d) y solo sale con pase')
+  debe(/enlaceComoLlegarAlojamiento/.test(c) && /pedir\('aloj'\)/.test(c) && /const conPaseHoy = usePagoActivoEnHoy\(\)\s+if \(!conPaseHoy\) return null/.test(c), 'codigo', 'la fila «Volver al alojamiento» usa el enlace compartido, lleva a RESERVAS › Alojamiento (V103d) y solo sale con pase (V110e/V114a: el hook de HOY)')
   debe(/<VolverAlAlojamiento/.test(leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')), 'codigo', 'HoyDuranteV2 pinta la fila «Volver al alojamiento»')
   debe(!fs.existsSync('src/components/route/hoy/BotonCamaHoy.tsx') && !/BotonCamaHoy/.test(leer('src/components/route/hoy/HoyView.tsx')), 'codigo', 'el botón de la cama de arriba (BotonCamaHoy) ya no existe (V2)')
 }

@@ -7,7 +7,7 @@ import CuerpoConLogros from '../../src/components/logros/pantallas/perfil/Cuerpo
 import { RouteOverview } from '../../src/components/route/RouteOverview'
 import { TarjetaRecuerdos, TarjetaRecuerdosEnRuta, ultimasTresFotos, verTarjetaRecuerdosEnRuta } from '../../src/components/route/fotos/TarjetaRecuerdos'
 import { BotonFotoParada } from '../../src/components/route/fotos/BotonFotoParada'
-import { etiquetaAnadirFoto } from '../../src/components/perfil/AlbumDeViaje'
+import { etiquetaAnadirFoto, AlbumDeViaje } from '../../src/components/perfil/AlbumDeViaje'
 import { limiteDeFotos, modoDeFoto, fotosDelSitio } from '../../src/lib/fotosViaje'
 import { agruparFotos, plural, cifrasDelPerfil, textoDeFotos, ordenarViajes, resumenDeViaje, viajePorId, viajesDelPerfil } from '../../src/lib/viajesPerfil'
 import { usePerfilUi } from '../../src/store/usePerfilUi'
@@ -26,6 +26,7 @@ export {
   verTarjetaRecuerdosEnRuta,
   BotonFotoParada,
   etiquetaAnadirFoto,
+  AlbumDeViaje,
   limiteDeFotos,
   modoDeFoto,
   fotosDelSitio,

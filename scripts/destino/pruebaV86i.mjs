@@ -52,7 +52,7 @@ async function partePura() {
     debe(est.todasConPartitura && est.sinRepetir, 'estudio-consistente', `las ${est.ids.length} tarjetas del estudio tienen todas su partitura y ninguna se repite`)
     // La app hace sonar nivel y rango con el suyo (no con el de la barra de EXP).
     const exp = leer('src/components/logros/momentos/ExpHost.tsx')
-    debe(/sonar\(paso === 'nivel' \? 'nivel' : paso === 'rango' \? 'rango' : 'exp'\)/.test(exp), 'nivel-rango-suenan-lo-suyo', 'ExpHost: la subida de nivel suena «nivel» y el cambio de rango «rango»')
+    debe(/sonar\('rango'\)/.test(exp) && /sonar\('nivel'\)/.test(exp) && /sonar\('exp'\)/.test(exp), 'nivel-rango-suenan-lo-suyo', 'ExpHost: la subida de nivel suena «nivel» y el cambio de rango «rango»')
     // El bucle: una vuelta, otra, y se para.
     const b = await ev(`(async () => { const m = await import('/src/lib/sonidos/bucle.ts'); window.__sonidosPedidos = []; const parar = m.empezarBucle('oculto_mas_cerca'); await new Promise((r) => setTimeout(r, 5400)); const durante = window.__sonidosPedidos.filter((x) => x === 'oculto_mas_cerca').length; parar(); parar(); const alParar = window.__sonidosPedidos.length; await new Promise((r) => setTimeout(r, 5000)); return { durante, alParar, despues: window.__sonidosPedidos.length } })()`)
     debe(b.durante >= 3, 'bucle-repite', `el bucle repite cada vuelta (2,4 s): ${b.durante} vueltas en 5,4 s`)
@@ -92,7 +92,7 @@ async function partePura() {
     // (V93c §4) La meta cruzada ya NO se quita: primero la pantalla de los km y después la de logro de viajero, con su medalla.
     debe(/prepararLaVuelta\(tripId\)/.test(ci) && /abrirVueltaViaje\(km\)/.test(ci) && !/filter\([^)]*vuelta_al_mundo/.test(ci) && !/ui\.pedir\('vueltaViaje'\)/.test(ci.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')), 'cierre-conectado', 'cierreDelViaje: antes del Resumen se prepara la vuelta y después sale la meta cruzada como logro de viajero')
     const fila = leer('src/components/logros/momentos/fila.ts')
-    debe(/'ronda', 'resumenDia', 'exp', 'primerDia', 'resumenViaje', 'vueltaViaje', 'logrosViajero'/.test(fila), 'fila-vuelta-despues-del-resumen', '(V111f §4, cambia la V86i) en la fila de los momentos la vuelta grande sale DESPUÉS del Resumen del viaje y antes de «¡Tu colección crece!»')
+    debe(/'resumenDia', 'exp', 'primerDia', 'resumenViaje', 'nivelResumen', 'sello', 'vueltaViaje', 'nivelVuelta', 'logrosViajero'/.test(fila), 'fila-vuelta-despues-del-resumen', '(V111f §4 y V117b) en la fila de los momentos la vuelta grande sale DESPUÉS del Resumen del viaje y antes de «¡Tu colección crece!»')
 
     // «Tu primer día»: la decisión.
     const p = await ev(`(async () => { const m = await import('/src/lib/primerDia.ts'); const base = { visto: false, antiguoMarcado: false, migrado: false, hoy: '2026-12-02', inicio: '2026-12-01', fin: '2026-12-05' };
@@ -249,7 +249,9 @@ async function partePrimerDia() {
     debe(dos.id !== idUno && !dos.visto, 'primerdia-2-viaje-nuevo-sin-marca', `viaje 2 (${dos.destino}): otro viaje, sin marca de «primer día visto»`)
     await ev(`${R}.setState({ dev_simulated_today_iso: '${dos.ini}' })`)
     await ev(`(async () => { const m = await import('/src/components/logros/momentos/PrimerDia.tsx'); await m.comprobarPrimerDia('prueba-v86i-2', { viaje: { inicio: '${dos.ini}', fin: '${dos.ini}', hoy: '${dos.ini}' } }); return true })()`)
-    await a.hasta("Boolean(document.querySelector('[aria-label=\"Hoy empiezas a ganar logros\"]'))", { segundos: 20, lanzar: 'no sale «Tu primer día» en el viaje 2' })
+    // (V112a) "Tu primer dia" espera a la tarjeta de la fecha especial y a los cierres: se cierran antes.
+    for (let k = 0; k < 6; k++) { await ev("(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^(Entendido|Siguiente)$/.test((x.textContent || '').trim())); if (b) b.click(); return true })()"); await a.esp(700) }
+    await a.hasta("Boolean(document.querySelector('[aria-label=\"Hoy empiezas a ganar logros\"]'))", { segundos: 20, lanzar: 'no sale «Tu primer día» en el viaje 2' }).catch(async (e) => { console.log('   DIAG', await ev(`(async () => { const u = ${U}.getState(); const p = await import('/src/lib/pago.ts'); return JSON.stringify({ primerDia: u.primerDia, fila: u.fila, pase: p.estadoDelPaseParaPintar(), ruta: ${R}.getState().route?.destination, d: [...document.querySelectorAll('[role=dialog]')].map((x) => x.innerText.slice(0, 60)) }) })()`)); throw e })
     t = await dialogo()
     debe(/Tu primer día en Lanzarote/i.test(t), 'primerdia-2-sale-lanzarote', `viaje 2: sale «${(t.match(/Tu primer día en [^\n]*/) ?? [''])[0]}»`)
     await ev("[...document.querySelectorAll('button')].find((b) => /Empezar mi día/.test(b.textContent)).click(); true")

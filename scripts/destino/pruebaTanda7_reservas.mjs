@@ -411,10 +411,11 @@ console.log('7. El billete')
   if (dia1) {
     const t1 = plano(aTexto(dia1))
     // (10S) Antes: el billete «LLEGADA · VUELO IB3214 · Reservado · BCN · FCO». Ahora, la tarjeta de la llegada de DÍAS: «LLEGADA · … Aterrizas a las 11:20 · Fiumicino · Cómo llegar desde el aeropuerto». Tanda 10N11, Eric 29-oct-2026.
-    debe(/LLEGADA/.test(t1) && t1.includes('11:20 FCO') && t1.includes('LLEGADA · VUELO IB3214') && /data-billete="llegada"/.test(dia1), '7 DÍAS llegada', `el día de llegada no trae la tarjeta de la llegada: ${t1.slice(0, 300)}`)
+    // (V114c, punto 4) En DÍAS el vuelo es EL MISMO billete de RESERVAS (antes la tarjeta «LLEGADA · VUELO IB3214»): talón «IDA», las horas y el trayecto; el número de vuelo va en «Datos del vuelo», cerrado (V111k).
+    debe(/data-vuelo-de-reservas-en-dias="arrival"/.test(dia1) && /data-billete-marmol="vuelo-arrival"/.test(dia1) && /\bIDA\b/.test(t1) && t1.includes('11:20') && t1.includes('Roma · FCO') && t1.includes('Datos del vuelo'), '7 DÍAS llegada', `el día de llegada no trae el billete de la ida: ${t1.slice(0, 300)}`)
     const dv = panelDe(ruta.days.at(-1))
     const tv = plano(aTexto(dv))
-    debe(/data-billete="vuelta"/.test(dv) && /VUELTA · (VUELO|FIUMICINO)/.test(tv) /* (V48) sin número de vuelo, el billete dice el aeropuerto: «VUELTA · FIUMICINO» */ && tv.includes('Añade tu tarjeta de embarque') && tv.includes('18:05'), '7 DÍAS vuelta', `el día de vuelta no trae el billete: ${tv.slice(0, 300)}`)
+    debe(/data-vuelo-de-reservas-en-dias="departure"/.test(dv) && /data-billete-marmol="vuelo-departure"/.test(dv) && /\bVUELTA\b/.test(tv) && tv.includes('18:05') && tv.includes('Roma · FCO → Barcelona') && /data-icono-documento="falta"/.test(dv), '7 DÍAS vuelta', `el día de vuelta no trae el billete de la vuelta (con el documento por añadir): ${tv.slice(0, 300)}`)
     // Sin hora: la barra de siempre (con «+ Vuelo»), no el billete.
     poner(viaje())
     const sin = panelDe(tomaRuta().days[0])
@@ -424,12 +425,13 @@ console.log('7. El billete')
     ponerVersion('gratis')
     const gr = panelDe(ruta.days[0])
     // (10S) Antes: en la gratis no había billete. Ahora la tarjeta de la llegada sale también sin pase (guardar el vuelo es gratis). Tanda 10G, Eric 24-oct-2026.
-    debe(plano(aTexto(gr)).includes('11:20 FCO'), '7 DÍAS gratis', 'en la gratis debe salir la tarjeta de la llegada (guardar el vuelo es gratis)')
+    debe(/data-billete-marmol="vuelo-arrival"/.test(gr) && plano(aTexto(gr)).includes('11:20') && plano(aTexto(gr)).includes('Roma · FCO'), '7 DÍAS gratis', 'en la gratis debe salir el billete de la llegada (guardar el vuelo es gratis)')
     ponerVersion('completa')
     // En coche: sin billete.
     poner(viaje({ ida: 'car', extra: { arrivalFlightTime: '11:20' } }))
     const co = panelDe(tomaRuta().days[0])
-    debe(!/data-billete/.test(co), '7 DÍAS coche', 'en coche sale el billete')
+    // (V114c) Yendo en coche, DÍAS pinta la MISMA tarjeta de RESERVAS: el billete en blanco con «Llegas en coche», sin horas de vuelo, sin documento y sin «Falta añadir».
+    debe(plano(aTexto(co)).includes('Llegas en coche') && !/data-billete-horas|data-icono-documento|data-falta-anadir/.test(co) && !/Datos del vuelo|Roma · FCO/.test(plano(aTexto(co))), '7 DÍAS coche', `en coche sale un billete de vuelo o falta «Llegas en coche»: ${plano(aTexto(co)).slice(0, 200)}`)
   }
 }
 

@@ -73,14 +73,16 @@ if (PARTES.includes('datos')) {
     ['src/lib/excursionHoy.ts', /coche: 'En coche'/],
   ]) debe(re.test(leer(f)), `en-coche-${path.basename(f)}`, `${f}: «En coche»`)
   for (const [f, veces] of [
-    ['src/components/logros/visto/Hojas.tsx', 5],
+    ['src/components/logros/visto/Hojas.tsx', 7],
     ['src/components/logros/AvisoInstalar.tsx', 1],
     ['src/components/layout/NoticesSheet.tsx', 1],
     ['src/components/route/dayDetail/ArrivalReturnSheet.tsx', 1],
     ['src/components/route/TripTipsSheet.tsx', 1],
   ]) {
     const n = (codigo(f).match(/data-titulo-de-hoja="1"/g) ?? []).length
-    debe(n === veces, `geist-${path.basename(f, '.tsx')}`, `${f}: ${n} título(s) de hoja en Geist`)
+    // (V112b) Una sola letra: los titulos de hoja salen de `tituloDeHoja` (Instrument Serif), no de Geist.
+    const conPieza = codigo(f).split('\n').filter((l) => l.includes('data-titulo-de-hoja="1"')).every((l) => /tituloDeHoja\(\d+\)|titulo-de-hoja /.test(l))
+    debe(n === veces && conPieza && /Instrument Serif|SERIF/.test(leer('src/components/ui/tituloDeHoja.ts')), `titulo-${path.basename(f, '.tsx')}`, `${f}: ${n} título(s) de hoja, con la pieza de título`)
   }
 
   console.log('3. Las dos fotos de Eric')

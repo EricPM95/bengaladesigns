@@ -5,7 +5,7 @@
 //   2. la pastilla con un importe redondo lleva decimales («+100 €»), o con uno no redondo no lleva dos («+103,13 €»);
 //   3. un texto visible de RESERVAS nombra una empresa;
 //   4. la app llama al proveedor del tiempo (cualquier `open-meteo` en src), o nuestro servidor no responde bien al tiempo (parámetros malos → 400; la segunda petición igual sale de caché);
-//   5. «Guarda tus recuerdos» no tiene tres cuadros, la línea del mapa, [Subir mis fotos] y, con fotos, [Ver mis recuerdos]; o HOY después no usa esa misma tarjeta;
+//   5. «Guarda tus recuerdos» no tiene (V114a) cuatro cuadros, su línea y [Subir mis fotos], o una foto no abre el álbum, o queda «Una foto por parada»; o HOY después no usa esa misma tarjeta;
 //   6. quedan los restos borrados (TripReadinessQuickPanel, N26Row, EsimRow) o el globo no sigue el ancho de la caja.
 import fs from 'node:fs'
 import os from 'node:os'
@@ -129,11 +129,11 @@ console.log('Tiempo')
 console.log('Recuerdos')
 {
   const t = leer('src/components/route/fotos/TarjetaRecuerdos.tsx')
-  ok(/\[0, 1, 2\]/.test(t) && /dashed/.test(t) && /nombre="camara"/.test(t), '5a no hay tres cuadros con borde de rayas y cámara')
-  // V97d (Eric, 9-dic): la línea del «mapa de viajes» pasa a «Sube tus fotos del viaje y guárdalas en tu perfil».
-  ok(/Sube tus fotos del viaje y guárdalas en tu perfil/.test(t) && /nombre="mapa"/.test(t), '5b falta la línea de subir las fotos')
-  ok(/Subir mis fotos/.test(t) && /fotos\.length > 0/.test(t) && /Ver mis recuerdos/.test(t), '5c faltan [Subir mis fotos] o [Ver mis recuerdos] con fotos')
-  ok(/Una foto por parada/.test(t), '5d falta «Una foto por parada» en la gratis')
+  // (V114a, «Guarda tus recuerdos» A y B) una fila de 4 cuadrados; la línea de debajo; sin texto bajo el botón (fuera «Ver mis recuerdos ›»: tocar una foto abre el álbum); fotos sin límite (fuera «Una foto por parada»).
+  ok(/\[0, 1, 2, 3\]/.test(t) && /grid-cols-4/.test(t) && /dashed/.test(t) && /nombre="camara"/.test(t), '5a no hay cuatro cuadros con borde de rayas y cámara')
+  ok(/Sube tus fotos del viaje y guarda tus recuerdos\./.test(t), '5b falta la línea de subir las fotos')
+  ok(/Subir mis fotos/.test(t) && /onClick=\{\(\) => abrirAlbum\(route\.id, 'album'\)\} aria-label="Ver mis recuerdos"/.test(t), '5c faltan [Subir mis fotos] o que tocar una foto abra el álbum')
+  ok(!/>\s*Ver mis recuerdos|Una foto por parada/.test(t), '5d queda el texto «Ver mis recuerdos ›» o «Una foto por parada»')
   ok(/<TarjetaRecuerdos /.test(leer('src/components/route/hoy/HoyDespues.tsx')), '5e HOY después no usa la misma tarjeta')
 }
 

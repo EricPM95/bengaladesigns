@@ -346,7 +346,7 @@ console.error = consolaError
   const despues = hoyEn(route, { version: 'completa', hoy: '2027-04-30' })
   debe(!/Tus fotos de hoy/.test(despues) && /Guarda tus recuerdos/.test(despues), '8 fotos de hoy', 'después del viaje no sale «Guarda tus recuerdos» solo, o sigue saliendo «Tus fotos de hoy»')
   const codigo = fs.readFileSync('src/components/route/fotos/TusFotosDeHoy.tsx', 'utf8')
-  debe(!/stopName=/.test(codigo) && /pagoActivo\(\)/.test(codigo) && /dayNumber === day\.dayNumber/.test(codigo) && /deHoy\.length === 0\) return null/.test(codigo), '8 fotos de hoy', 'el bloque es solo de pago, solo con las fotos del día y no sale sin fotos')
+  debe(!/stopName=/.test(codigo) && /const conPaseHoy = usePagoActivoEnHoy\(\)/.test(codigo) && /if \(!conPaseHoy\) return null/.test(codigo) && /dayNumber === day\.dayNumber/.test(codigo) && /deHoy\.length === 0\) return null/.test(codigo), '8 fotos de hoy', 'el bloque es solo de pago, solo con las fotos del día y no sale sin fotos')
 }
 
 if (fallos.length === 0) console.log(`6z6c: ${comprobaciones} comprobaciones, 0 fallos.`)

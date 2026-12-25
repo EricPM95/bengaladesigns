@@ -1,5 +1,6 @@
 // Tanda 10N8 (N2) · apartados 0a, 0b, 2 y 4: los avisos que no llegaban. Sin navegador: la base de datos de verdad (PGlite con las migraciones reales, la 0058 y la 0059 encima) y las frases.
 //   node scripts/destino/pruebaTanda10N8_avisos.mjs
+// (V120b, Eric 24-dic) Los nombres de las personas se enseñan SIEMPRE EN MAYÚSCULAS (shared/nombres/nombreVisible.js): los textos esperados van así.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -35,19 +36,19 @@ console.log('1. Las frases de cada cambio')
   const antes = ruta(base())
   // Quitar el sábado 14 (día 4): el viaje pasa a acabar el 14.
   const sinSabado = ruta(base().filter((d) => d.id !== 'd4').map((d, i) => ({ ...d, dayNumber: i + 1 })), '2026-11-14')
-  debe(frase(antes, sinSabado) === 'Eric ha quitado el sábado 14.', 'quitar día', frase(antes, sinSabado))
+  debe(frase(antes, sinSabado) === 'ERIC ha quitado el sábado 14.', 'quitar día', frase(antes, sinSabado))
   const orden = base()
   const reordenado = ruta([orden[1], orden[0], orden[2], orden[3], orden[4]].map((d, i) => ({ ...d, dayNumber: i + 1 })))
-  debe(frase(antes, reordenado) === 'Eric ha cambiado el orden de los días.', 'orden', frase(antes, reordenado))
+  debe(frase(antes, reordenado) === 'ERIC ha cambiado el orden de los días.', 'orden', frase(antes, reordenado))
   const conRest = base()
   conRest[1] = dia(2, [['a3', 'Panteón'], ['a4', 'Piazza Navona']], [{ id: 'm1', mealTime: 'dinner', chosenRestaurant: { name: 'Da Enzo', coordinates: { lat: 1, lng: 1 } } }])
-  debe(frase(antes, ruta(conRest)) === 'Eric ha añadido Da Enzo al jueves 12.', 'restaurante', frase(antes, ruta(conRest)))
+  debe(frase(antes, ruta(conRest)) === 'ERIC ha añadido Da Enzo al jueves 12.', 'restaurante', frase(antes, ruta(conRest)))
   const tres = base()
   tres[1] = dia(2, [['a3', 'Panteón'], ['a4', 'Piazza Navona'], ['n1', 'Castel Sant\'Angelo'], ['n2', 'Ara Pacis'], ['n3', 'Pincio']])
-  debe(frase(antes, ruta(tres)) === 'Eric ha añadido Castel Sant\'Angelo y 2 sitios más al jueves 12.', 'sitios', frase(antes, ruta(tres)))
+  debe(frase(antes, ruta(tres)) === 'ERIC ha añadido Castel Sant\'Angelo y 2 sitios más al jueves 12.', 'sitios', frase(antes, ruta(tres)))
   const panteon = [dia(1, [['a1', 'Coliseo'], ['a2', 'Foro Romano']]), dia(2, [['a4', 'Piazza Navona']]), ...base().slice(2)]
   const conPanteon = ruta([dia(1, [['a1', 'Coliseo'], ['a2', 'Foro Romano']]), dia(2, [['a4', 'Piazza Navona'], ['p1', 'Panteón'], ['p2', 'Ara Pacis'], ['p3', 'Pincio']]), ...base().slice(2)])
-  debe(frase(ruta(panteon), conPanteon) === 'Eric ha añadido el Panteón y 2 sitios más al jueves 12.', 'panteón', frase(ruta(panteon), conPanteon))
+  debe(frase(ruta(panteon), conPanteon) === 'ERIC ha añadido el Panteón y 2 sitios más al jueves 12.', 'panteón', frase(ruta(panteon), conPanteon))
   const franja = textos.franjaDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', destino: 'Roma', cambio: ultimoCambioDe(antes, sinSabado, null) } })
   debe(/ha quitado el sábado 14/.test(franja.titulo), 'franja', JSON.stringify(franja))
 }
@@ -90,7 +91,7 @@ const paso = async (uid, despues) => {
   const sinSabado = ruta(base().filter((d) => d.id !== 'd4').map((d, i) => ({ ...d, dayNumber: i + 1 })), '2026-11-14')
   await paso(eric, sinSabado)
   const a1 = await avisosDe(ana)
-  debe(a1.length === 1 && textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: a1[0].payload }) === 'Eric ha quitado el sábado 14.', 'quitar día', `Ana recibe «quitar el sábado 14» (${a1.length})`)
+  debe(a1.length === 1 && textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: a1[0].payload }) === 'ERIC ha quitado el sábado 14.', 'quitar día', `Ana recibe «quitar el sábado 14» (${a1.length})`)
   const antesId = a1[0]?.id
   const orden = sinSabado.days
   await paso(eric, ruta([orden[1], orden[0], orden[2], orden[3]].map((d, i) => ({ ...d, dayNumber: i + 1 })), '2026-11-14'))
@@ -98,14 +99,14 @@ const paso = async (uid, despues) => {
   if (a2.length !== 1) console.log(JSON.stringify(a2.map((x) => ({ id: x.id.slice(0, 4), c: x.payload.cambio?.id, ac: x.payload.cambio?.accion }))))
   // (10N10, 0065) El segundo cambio seguido YA NO sustituye al primero: cada cambio es un aviso nuevo y los dos quedan en la campana.
   debe(a2.length === 2 && a2.some((x) => x.id === antesId), 'nuevo', `el segundo cambio seguido es un aviso NUEVO y el primero se queda: ${a2.length} aviso(s)`)
-  debe(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: a2.find((x) => x.id !== antesId).payload }) === 'Eric ha cambiado el orden de los días.', 'orden', 'con la frase de lo último')
+  debe(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: a2.find((x) => x.id !== antesId).payload }) === 'ERIC ha cambiado el orden de los días.', 'orden', 'con la frase de lo último')
   debe((await avisosDe(eric)).length === 0, 'propio', 'Eric no recibe avisos de lo que ha hecho él')
   // Ana (puede editar) añade un restaurante: Eric lo recibe, Ana no.
   const dias = actual.days.map((d) => ({ ...d }))
   dias[0] = { ...dias[0], meals: [{ id: 'm9', mealTime: 'lunch', chosenRestaurant: { name: 'Da Enzo', coordinates: { lat: 1, lng: 1 } } }] }
   await paso(ana, { ...actual, days: dias })
   const e1 = await avisosDe(eric)
-  debe(e1.length === 1 && /Ana ha añadido Da Enzo/.test(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: e1[0].payload })), 'restaurante', `Eric recibe el restaurante que añade Ana (${e1.length})`)
+  debe(e1.length === 1 && /ANA ha añadido Da Enzo/.test(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: e1[0].payload })), 'restaurante', `Eric recibe el restaurante que añade Ana (${e1.length})`)
   debe((await avisosDe(ana)).length === 2, 'propio', 'Ana no recibe el suyo (solo quedan los dos de Eric)')
   // Un guardado sin cambio de contenido no hace ningún aviso.
   const antes = (await avisosDe(ana)).length

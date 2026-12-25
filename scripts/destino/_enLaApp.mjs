@@ -139,6 +139,8 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
   if (process.env.TARJETAS_ABIERTAS === '1') await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "(() => { const ir = () => { if (window.__sinAbrirTarjetas) return; document.querySelectorAll('[data-reserva-flecha][aria-expanded=\"false\"]').forEach((b) => b.click()) }; new MutationObserver(ir).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded'] }) })()" })
   // (V118b) La ventana de la ubicación («Tu viaje, en su sitio») taparía las pruebas anteriores de viajes que empiezan en 10 días o menos: apagada salvo que la prueba ponga `window.__conVentanaDeUbicacion = true` (pruebaV118b). Solo existe en desarrollo.
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'if (!window.__conVentanaDeUbicacion) window.__sinVentanaDeUbicacion = true' })
+  // (V120h) Lo mismo con la hoja de HOY «Para ganar tus recompensas…» (V113w), que desde la V120h sí sale: apagada salvo `window.__conAvisoUbicacionDeHoy = true`.
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'if (!window.__conAvisoUbicacionDeHoy) window.__sinAvisoUbicacionDeHoy = true' })
   let cerrada = false
   const cerrar = () => {
     if (cerrada) return

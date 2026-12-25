@@ -124,7 +124,8 @@ const subir = (v, selector, bytes) => v.a.evaluar(`(async () => {
   const dt = new DataTransfer(); dt.items.add(new File([b], 'foto.jpg', { type: 'image/jpeg' }))
   const inp = document.querySelector(${JSON.stringify(selector)}); if (!inp) return false; inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
 /** La pantalla de premio: una capa a pantalla completa de los momentos (z 9000). */
-const PREMIO = `(() => { const c = Array.from(document.querySelectorAll('.mo, [data-suspense]')).find((x) => { const s = getComputedStyle(x); return s.position === 'fixed' && Number(s.zIndex) >= 9000 }); return c ? (c.innerText || '').replace(/\\s+/g, ' ') : null })()`
+// (V112c) Una gema sin emblema ni maravilla sale como tarjeta pequeña de abajo ([data-gema-pequena]): también es el premio.
+const PREMIO = `(() => { const c = Array.from(document.querySelectorAll('.mo, [data-suspense]')).find((x) => { const s = getComputedStyle(x); return s.position === 'fixed' && Number(s.zIndex) >= 9000 }); const g = c ?? document.querySelector('[data-gema-pequena]'); return g ? (g.innerText || '').replace(/\\s+/g, ' ') : null })()`
 const esperarPremio = async (v, re) => {
   let t = null
   for (let i = 0; i < 50; i++) {

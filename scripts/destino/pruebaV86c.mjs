@@ -88,7 +88,7 @@ function parteCodigo() {
 
   const pf = leer('src/components/route/hoy/v2/ParadaFoto.tsx')
   debe(/fallida/.test(pf) && /alFallar/.test(pf), 'foto-fallida', '`ParadaFoto` pinta el degradado si la foto no carga (nunca el cuadro vacío)')
-  const ha = leer('src/components/route/hoy/v2/HojaDeAyer.tsx')
+  const ha = leer('src/components/route/hoy/v2/HojaDeAyer.tsx') + leer('src/components/route/hoy/v2/SitioDeLaTira.tsx')
   debe((ha.match(/alFallar=/g) ?? []).length === 2, 'h6-foto-con-plan-b', 'las dos piezas de H6 (la tira y la lista) prueban con otra foto si falla')
 
   const lv = sinComentarios(leer('src/components/logros/LogrosPorVisto.tsx'))

@@ -96,9 +96,10 @@ if (PARTES.includes('linea')) {
 if (PARTES.includes('app')) {
   console.log('3. En la app (un Chrome cada vez)')
   const { abrirViaje, R } = await import('./_montajeV84.mjs')
+  const { relojEn } = await import('./_relojEn.mjs') // (V114c) los viajes de la prueba son de oct/nov 2026: el «hoy» del Chrome va antes
   const abierto = (bloque) => `(() => { const e = document.querySelector('[data-blk="${bloque}"]'); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { top: Math.round(r.top), alto: Math.round(r.height) } })()`
   for (const [lanzarote, nombre, pase] of [[true, 'lanzarote', true], [false, 'roma', true], [true, 'lanzarote_gratis', false], [false, 'roma_gratis', false]]) {
-    const v = await abrirViaje(lanzarote, pase ? {} : { rutaApp: '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=gratis' })
+    const v = await abrirViaje(lanzarote, { ...(pase ? {} : { rutaApp: '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=gratis' }), antes: relojEn(lanzarote ? '2026-11-01' : '2026-10-10') })
     const { a, ev, montar, dia } = v
     const clic = (sel) => a.evaluar(`(() => { const e = document.querySelector('${sel}'); if (!e) return false; e.click(); return true })()`)
     const esperar = async (js, n = 40) => {
@@ -169,7 +170,8 @@ if (PARTES.includes('app')) {
       await ev(`(${R}.getState().setActiveDayId(null), ${R}.getState().setMode('route'), true)`)
       await a.esp(2000)
       const destino = await ev(`${R}.getState().route.destination`)
-      await a.evaluar(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.includes(${JSON.stringify(destino)}) && x.querySelector('img,svg')); b?.click(); return Boolean(b) })()`)
+      // (V111e) La tarjeta del destino de RUTA es TarjetaDeDestino: se abre con su flecha azul noche.
+      await a.evaluar("(() => { const b = document.querySelector('[data-abrir-destino]'); b?.click(); return Boolean(b) })()")
       await esperar("Boolean(document.querySelector('[data-pagina-destino] [data-lo-que-te-puedes-llevar]') && document.querySelector('[data-pagina-destino] [data-actividades]'))", 80)
       await a.esp(1500)
       const p = await a.evaluar(`(() => { const c = document.querySelector('[data-pagina-destino]'); const y = (s) => c?.querySelector(s)?.getBoundingClientRect().top ?? null; return { a: y('[data-actividades]'), d: y('[data-donde-dormir]'), l: y('[data-lo-que-te-puedes-llevar]'), m: c?.querySelector('[data-llevar-maravilla]')?.innerText.replace(/\\s+/g, ' ') ?? null, pieza: Boolean(c?.querySelector('[data-llevar-maravilla] svg')), pase: c?.querySelector('[data-linea-pase="destino-logros"]')?.innerText.replace(/\\s+/g, ' ') ?? null, ym: y('[data-llevar-medallas]'), ymar: y('[data-llevar-maravilla]'), ycol: y('[data-llevar-colecciones-titulo]') } })()`)

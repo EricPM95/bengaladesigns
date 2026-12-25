@@ -243,6 +243,8 @@ try {
   // (V103i) `setRoute` borra el «hoy» simulado: sin ponerlo otra vez, el viaje de prueba (17-20 de octubre) queda fuera del plazo para reclamar y la cámara, con razón, no sale.
   await R("R.useRouteStore.setState({ dev_simulated_today_iso: '2026-10-17' }); return 1")
   await R("st().setMode('days'); Z.useReorganizarStore.setState({ dias: [{ dayId: st().route.days[0].id }] }); return 1")
+  await a.esp(1500)
+  await a.evaluar("(() => { for (const d of document.querySelectorAll('[role=dialog]')) if ((d.getAttribute('aria-label') || '').startsWith('Resumen del viaje')) d.querySelector('[data-cruz-de-hoja], [aria-label=\"Cerrar\"]')?.click(); return true })()")
   await a.esp(2500)
   const flo = await J(`(() => {
     const p = document.querySelector('[data-pestana-flotante]'); if (!p) return null
@@ -250,6 +252,7 @@ try {
     return { botones: p.getAttribute('data-pestana-botones'), r: Math.round(r.right), ancho: innerWidth, w: Math.round(r.width), fondo: getComputedStyle(p).backgroundColor }
   })()`)
   debe(flo && flo.botones === 'logros,camara,aviso,reorganizar', 'flotantes', `se ven la medalla, la cámara, el aviso y Reorganizar en UNA pestaña (${flo?.botones})`)
+  if (!flo || flo.w !== 54) console.log('   DIAG', await a.evaluar("(() => { const p = document.querySelector('[data-pestana-flotante]'); const s = p && getComputedStyle(p); return JSON.stringify({ display: s?.display, vis: s?.visibility, estado: p?.getAttribute('data-pestana-estado'), padres: [...document.querySelectorAll('[data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia], [data-hoja-logros], [data-ficha-de-la-hoja], [role=dialog]')].map((e) => (e.getAttribute('aria-label') || e.innerText.slice(0, 40))) }) })()"))
   debe(flo && flo.r === flo.ancho && flo.w === 54 && flo.fondo === 'rgb(28, 34, 48)', 'flotantes', `la pestaña va pegada al borde derecho, azul oscuro (${JSON.stringify(flo)})`)
   await cap('6_flotantes')
 

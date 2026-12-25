@@ -110,7 +110,8 @@ function parteCodigo() {
   const barra = leer('src/components/logros/pantallas/perfil/NivelYBarra.tsx')
   debe(/EXP \{exp\.maximo \? 'para la siguiente estrella' : `para el nivel \$\{exp\.nivel \+ 1\}`\}/.test(barra) && /EXP en total/.test(barra), 'exp', 'el Perfil dice «N de M EXP para el nivel X» y, debajo, lo que falta y la EXP en total')
   const hoyDur = sinComentarios(leer('src/components/route/hoy/v2/HoyDuranteV2.tsx'))
-  debe(/leerEnElSitio\(route, dateIso, trayectoHastaElSitio\(salidaDeLaTarjeta\)\)/.test(hoyDur) && /const trayecto = trayectoHastaElSitio\(salida\)/.test(sinComentarios(leer('src/components/route/hoy/v2/TarjetaDeVuelta.tsx'))), 'resumen', 'la tarjeta de la vuelta y las 2 h del resumen usan el MISMO trayecto (una sola función)')
+  // (V117b) El resumen ya no sale 2 h despues de «Ya en el aeropuerto»: UNA sola regla del final (finDelViaje), la misma para toda la app.
+  debe(/tocaElResumen\(rutaParaLogros, simulado\)/.test(sinComentarios(leer('src/components/logros/momentos/MomentosHost.tsx'))) && /momentoDelResumen\(miRutaAhora\(route\)\)/.test(leer('src/lib/finDelViaje.ts')), 'resumen', 'el resumen del viaje sale con la regla unica del final del viaje')
   // (P2c) La migración de las fechas (la prueba en la base de datos es pruebaP2c_fechas_sql), sin claves y sin textos prohibidos.
   debe(fs.existsSync('supabase/migrations/0096_fechas_del_viaje.sql') && fs.existsSync('docs/dias/COMPROBAR_0096.sql'), 'migracion', 'la migración 0096 (las fechas en la base de datos) y su comprobación están escritas; la aplica Eric')
   const tienda = sinComentarios(leer('src/store/useRouteStore.ts'))

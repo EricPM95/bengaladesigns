@@ -143,7 +143,7 @@ async function parteNavegador(lanza) {
     // ── 2d. SIN SABER SI HAY PASE: todo cerrado y sin pintar ──
     await poner('pendiente')
     st = await estado()
-    debe(!st.activo && !st.enHoy && st.zona === 'sin' && st.pintable === 'pendiente', `${NOM}-pendiente`, `sin saber si hay pase: cerrado (zona con candado) y sin pintar (${JSON.stringify(st)})`)
+    debe(!st.activo && !st.enHoy && st.zona === 'pendiente' && st.pintable === 'pendiente', `${NOM}-pendiente`, `sin saber si hay pase: cerrado y sin pintar (V114a: la zona tampoco) (${JSON.stringify(st)})`)
     await ev(`${R}.setState({ route: JSON.parse(window.__base) })`)
     await anadirVuelo(false)
     debe((await esperarHoja(false, 6)) === null, `${NOM}-pendiente-sin-hoja`, 'sin saber si hay pase, tampoco sale la hoja')
@@ -155,7 +155,9 @@ async function parteNavegador(lanza) {
       await ev(`(async () => { ${R}.setState({ accommodationSelections: { ${JSON.stringify(seg)}: { name: 'Hotel Roma', precio: null } } }); (await import('/src/store/useAlojamientoUi.ts')).useAlojamientoUi.getState().abrirTuAlojamiento(${JSON.stringify(seg)}, null); return true })()`)
       await a.esp(1400)
       const candado = await hay('[data-alojamiento-candado="zona"]')
-      debe(modo === 'con' ? !candado : candado, `${NOM}-zona-${modo}`, modo === 'con' ? 'con pase la zona sale sin candado' : `${modo}: la zona sale CON candado desde el primer momento`)
+      // V114a: una sola fuente del pase; mientras no se sabe, ni candado ni casilla abierta.
+      const abierta = await hay('[data-zonas-alojamiento]')
+      debe(modo === 'con' ? !candado : modo === 'pendiente' ? !candado && !abierta : candado && !abierta, `${NOM}-zona-${modo}`, modo === 'con' ? 'con pase la zona sale sin candado' : modo === 'pendiente' ? 'pendiente: la zona, ni con candado ni abierta' : `${modo}: la zona sale CON candado`)
       if (CAPTURAS) await a.captura(`${DIR}/${NOM}_2_zona_${modo}.jpg`)
       await ev(`(async () => { (await import('/src/store/useAlojamientoUi.ts')).useAlojamientoUi.getState().cerrarHoja(); return true })()`)
       await a.esp(400)

@@ -223,21 +223,14 @@ for (const [nombre, ancho, alto] of [
   try {
     await adm.esp(7000)
     await adm.evaluar("window.__estudioVisor.ver({ animacion: 'emblema' }); true")
-    let k = null
-    for (let i = 0; i < 40 && k === null; i++) {
-      await adm.esp(500)
-      k = await adm.evaluar("document.querySelector('[data-lienzo-k]')?.getAttribute('data-lienzo-k') ?? null")
-    }
+    // (V111h) La escena de un emblema de Roma es una película: un <canvas> que llena la pantalla.
+    for (let i = 0; i < 60 && !(await adm.evaluar("Boolean(document.querySelector('[data-pelicula-de-emblema] canvas'))")); i++) await adm.esp(500)
     await adm.esp(9000)
     const m = JSON.parse(
-      await adm.evaluar("JSON.stringify((() => { const l = document.querySelector('[data-lienzo-k]'); if (!l) return null; const c = l.firstElementChild.getBoundingClientRect(); return { izq: c.left, der: c.right, arr: c.top, abajo: c.bottom, w: innerWidth, h: innerHeight, k: l.getAttribute('data-lienzo-k') } })())"),
+      await adm.evaluar("JSON.stringify((() => { const l = document.querySelector('[data-pelicula-de-emblema]'); if (!l) return null; const cv = l.querySelector('canvas'); if (!cv) return null; const c = cv.getBoundingClientRect(); return { izq: c.left, der: c.right, arr: c.top, abajo: c.bottom, w: innerWidth, h: innerHeight } })())"),
     )
-    debe(m !== null && m.izq <= 0.5 && m.der >= m.w - 0.5 && m.arr <= 0.5 && m.abajo >= m.h - 0.5, 'pantalla_completa', `${nombre} (${ancho}×${alto}): la escena cubre toda la pantalla (de ${m?.izq?.toFixed(0)} a ${m?.der?.toFixed(0)} y de ${m?.arr?.toFixed(0)} a ${m?.abajo?.toFixed(0)}, ampliada ×${m?.k})`)
+    debe(m !== null && m.izq <= 0.5 && m.der >= m.w - 0.5 && m.arr <= 0.5 && m.abajo >= m.h - 0.5, 'pantalla_completa', `${nombre} (${ancho}×${alto}): la escena cubre toda la pantalla (de ${m?.izq?.toFixed(0)} a ${m?.der?.toFixed(0)} y de ${m?.arr?.toFixed(0)} a ${m?.abajo?.toFixed(0)})`)
     await adm.captura(`${CAP}/despues_${nombre}.jpg`)
-    // «Antes»: lo que hacía el ajuste de la V29 (la escena entera dentro de la pantalla, con franjas)
-    await adm.evaluar("(() => { const l = document.querySelector('[data-lienzo-k]'); const e = l.firstElementChild; e.style.transform = 'scale(' + Math.min(innerWidth / 390, innerHeight / 844) + ')'; return true })()")
-    await adm.esp(300)
-    await adm.captura(`${CAP}/antes_${nombre}.jpg`)
   } finally {
     adm.cerrar()
   }

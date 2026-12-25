@@ -135,7 +135,7 @@ async function parteDestino() {
     }
     await ev(`${R}.getState().setMode('route')`)
     await a.esp(700)
-    await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /Roma/.test(x.textContent || '') && x.className.includes('text-left') && !x.closest('nav')); b?.click(); return Boolean(b) })()")
+    await a.evaluar("(() => { const b = document.querySelector('[data-abrir-destino]'); b?.click(); return Boolean(b) })()")
     for (let i = 0; i < 20 && !(await a.evaluar("Boolean(document.querySelector('[data-pagina-destino]'))")); i++) await a.esp(300)
     await a.esp(900)
     const abierta = await a.evaluar("Boolean(document.querySelector('[data-pagina-destino]'))")
@@ -180,7 +180,7 @@ async function parteCredito() {
     debe(d && d.credito, 'credito-sale', 'la tarjeta enseña el crédito de la foto')
     if (d && d.credito) {
       const c = d.credito
-      debe(c.t >= d.foto.b - 1 && c.b <= d.tarjeta.b + 1 && c.l >= d.tarjeta.l && c.r <= d.tarjeta.r + 1, 'credito-fuera-de-la-foto', 'el crédito queda debajo de la foto y dentro de la tarjeta (no sobre la foto)')
+      debe(c.t >= d.foto.t && c.b <= d.foto.b + 1 && c.l >= d.foto.l && c.r <= d.foto.r + 1, 'credito-dentro-de-la-foto', '(V113y) el crédito queda dentro de la imagen, abajo')
       const pisa = (x) => x && !(c.r <= x.l || c.l >= x.r || c.b <= x.t || c.t >= x.b)
       debe(!pisa(d.fechas) && !pisa(d.nombre) && !pisa(d.camara) && !pisa(d.etiqueta), 'credito-no-pisa', 'no pisa las fechas, el nombre, la cámara ni la etiqueta')
       debe(c.h <= 24, 'credito-pequeno', `pequeño y discreto (${Math.round(c.h)} px de alto con su margen, una línea)`)

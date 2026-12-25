@@ -230,6 +230,8 @@ for (const archivo of todosLosArchivos('src')) {
     for (const m of linea.matchAll(/\p{Extended_Pictographic}/gu)) {
       if (SIGNOS_TEXTO.has(m[0])) continue
       if (EXCEPCIONES_EMOJI.some((ex) => ex.archivo.test(archivo) && ex.emoji === m[0])) continue
+      // (V113j) La campana solo QUITA el regalo del título de la notificación (`.replace(/^🎁\s*/u, '')`): no pinta nada. Solo esa línea; otro 🎁 sí falla.
+      if (m[0] === '🎁' && /hooks[\\/]useAppNotices\.ts$/.test(archivo) && linea.includes('.replace(/^🎁')) continue
       emojisSueltos.push(`${archivo.replace(/\\/g, '/')}:${i + 1} ${m[0]}`)
     }
   })

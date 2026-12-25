@@ -120,7 +120,7 @@ if (args.sinNavegador !== '1') {
       if (i > 0) {
         await ev(`(() => { const ver = Array.from(document.querySelectorAll('button')).find((b) => /Ver más excursiones/.test(b.textContent ?? '')); const abierto = ver?.getAttribute('aria-expanded') === 'true'; if (ver && !abierto) ver.click(); return true })()`)
         await a.esp(300)
-        const clic = await ev(`(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => x.textContent?.includes(${JSON.stringify(o.completo)}) && x.textContent.includes('desde')); b?.click(); return Boolean(b) })()`)
+        const clic = await ev(`(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => x.textContent?.includes(${JSON.stringify(o.completo)}) && x.querySelector('span span') && !/desde|€/.test(x.textContent)); b?.click(); return Boolean(b) })()`)
         debe(clic, `${o.id}: sale en «Ver más excursiones» con su nombre completo`)
         await a.esp(700)
       }

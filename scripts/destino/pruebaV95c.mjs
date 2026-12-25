@@ -272,7 +272,7 @@ async function parteLanzarote() {
     const veleta = dorado('lanzarote', 'veleta_arrieta')
     await donde(v, aMetros(veleta, 1500), 'lanzarote')
     await esperar(v, hay('[data-dorado-tarjeta]'))
-    debe(/Un Dorado de Lanzarote anda cerca/.test(await v.texto('[data-dorado-tarjeta]')), 'veleta-tarjeta', await v.texto('[data-dorado-tarjeta]'))
+    debe(/DORADO \d DE 5[\s\S]*Hay un Dorado cerca/.test(await v.texto('[data-dorado-tarjeta]')) /* (V112c) */, 'veleta-tarjeta', await v.texto('[data-dorado-tarjeta]'))
     const e = await encontrar(v, 'lanzarote', 'veleta_arrieta', 20)
     debe(/Veleta de Arrieta/.test(e.t) && /primer juguete del viento/.test(e.t) && e.t.includes(veleta.donde) && e.f?.src === '/fotos/dorados/veleta_arrieta.jpg' && e.f.nw > 0, 'veleta-encontrada', e.t)
     await foto(v, '1_veleta_encontrada', 600)

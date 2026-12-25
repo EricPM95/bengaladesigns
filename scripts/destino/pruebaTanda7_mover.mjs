@@ -342,6 +342,10 @@ const sinHoras = (t) => !/\b\d{1,2}:\d{2}\b/.test(t)
     'src/components/panel/api.ts', // (V35) el panel de administración: «hace 3 días» en las fechas de actividad, no es la duración de un viaje
     'src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx', // (10N11) la cuenta atrás de la tarjeta de Mis viajes: «En N días» y los chips «4 días · 3 noches» (con su plural); la línea de fechas ya va sin días (10S)
     'src/components/route/hoy/CamaraViaje.tsx', // (V103i) la cuenta atrás de «Tu cámara de viaje»: «Te queda 1 día» / «Te quedan N días» para reclamar (con su plural)
+    'src/components/logros/pantallas/PasaporteScreen.tsx', // (V117c) el plazo del sello sin estampar: «Te queda 1 día» / «Tienes N días» (con su plural), no la duración del viaje
+    'src/components/route/fotos/TarjetaRecuerdos.tsx', // (V117b) el plazo para reclamar: «queda 1 día» / «quedan N días»
+    'src/lib/mapaDelViaje.ts', // (V115b) «Tu viaje en el mapa»: cuántos días tienen recorrido («1 día» / «3 días»), no la duración del viaje
+    'src/lib/momentoDelViaje.ts', // (V120a) la etiqueta de «Mis viajes»: «En 2 días» / «Faltan N días», cuenta atrás
   ].map((p) => p.replace(/\//g, path.sep))
   const sueltos = []
   for (const f of archivos) {

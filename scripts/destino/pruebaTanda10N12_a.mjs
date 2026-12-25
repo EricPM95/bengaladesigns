@@ -14,7 +14,7 @@ const debe = (c, regla, texto) => {
 const foto = (n) => foto5(n).replace('10n5_', '10n12_aviso_')
 const store = modulo('/src/store/useRouteStore.ts')
 const TEXTO_ALOJ = 'Con el Pase Roma, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.'
-const TEXTO_VUELO = 'Con el Pase Roma adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje.'
+const TEXTO_VUELO = 'Con el Pase Roma adaptamos tu primer y tu último día a tus vuelos, para que tengas una buena experiencia de viaje.' /* (V113p) */
 
 /* ───────── 1. El código: ningún «Pase de Roma» y los sitios cambiados ───────── */
 console.log('1. El código')
@@ -37,7 +37,7 @@ console.log('1. El código')
   }
   debe(malos.length === 0, '5', `ningún «Pase de Roma» / «Pase de \${destino}» en src, data, shared ni server (${malos.join(', ')})`)
   const t = leer('src/lib/avisoPaseTextos.ts')
-  debe(t.includes('adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.') && t.includes('adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje.'), '1', 'los textos del aviso: alojamiento y vuelo')
+  debe(t.includes('adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.') && t.includes('adaptamos tu primer y tu último día a tus vuelos, para que tengas una buena experiencia de viaje.' /* (V113p) */), '1', 'los textos del aviso: alojamiento y vuelo')
   const sinCom = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
   // (V109b) El bloque de DÍAS ya no lleva candado: la flecha de «Cómo llegar» es gratis.
   for (const f of ['src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'src/components/logros/momentos/HojaLogros.tsx']) {
@@ -48,7 +48,7 @@ console.log('1. El código')
   const linea = cand.slice(cand.indexOf('export function LineaDelPase'))
   debe(/abreLaLista \? abrirPase\(\) : abrirAvisoPase/.test(linea), '1', // (V103d) salvo la línea de la página del destino, que pide la lista
     'LineaDelPase abre el aviso pequeño (RESERVAS, hoja del vuelo, hoja del alojamiento)')
-  debe(/clave="vuelo"/.test(leer('src/components/route/reservas/HojaDelVuelo.tsx')) && !/clave="alojamiento"/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), '1', 'la línea de la hoja del vuelo lleva su clave; la tarjeta de RESERVAS ya no lleva la del alojamiento (V109b)')
+  debe(/<AvisoDelPaseEnBloque/.test(leer('src/components/route/reservas/LlegadaYVuelta.tsx')) && !/clave="vuelo"/.test(leer('src/components/route/reservas/HojaDelVuelo.tsx')) && !/clave="alojamiento"/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), '1', '(V113p) el aviso del pase de los vuelos va en el bloque «Llegada y vuelta», no en la hoja; la tarjeta de RESERVAS ya no lleva la del alojamiento (V109b)')
 }
 
 /* ───────── 2. En la app, sin pase ───────── */

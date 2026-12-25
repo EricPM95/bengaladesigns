@@ -174,8 +174,9 @@ const abrirPanel = async (v) => {
   await v.clic('[data-panel-pruebas]')
   await v.a.esp(900)
 }
+// La hoja del emblema oculto puede salir en el mismo momento, encima del panel: se cierra EL PANEL, no «la última hoja».
 const cerrarPanel = async (v) => {
-  await v.a.evaluar("(() => { const d = [...document.querySelectorAll('[role=dialog]')].at(-1); const b = d?.querySelector('button[aria-label=Cerrar]'); if (b) b.click(); return true })()")
+  await v.a.evaluar("(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((x) => x.querySelector('[data-ubicacion-simulada-panel]')) ?? [...document.querySelectorAll('[role=dialog]')].at(-1); const b = d?.querySelector('button[aria-label=Cerrar]'); if (b) b.click(); return true })()")
   await v.a.esp(900)
 }
 const cerrarPantallas = async (v) => {

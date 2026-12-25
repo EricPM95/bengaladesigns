@@ -7,6 +7,9 @@ import { InsigniaEncendiendo, sitiosVistos, unaPorColeccion } from './pantallas'
 import { RETRASO_DEL_PEDAZO, TIEMPOS_DE_PEDAZO } from '../../../lib/sonidos/tiempos'
 import { Trazo } from '../visto/trazos'
 import { apuntarGemasDeSitio } from './gemasDeSitio'
+import { duracionDeLaGemaPequena, momentosEnGrande } from './gemaPequenaAlArrancar'
+
+export { duracionDeLaGemaPequena, momentosEnGrande }
 
 /**
  * (V112c §2, Design «Menos pantallas en HOY» A, A2, A3 y la captura 08) LA GEMA EN PEQUEÑO. En una parada SIN emblema oculto, la gema nueva sale en esta tarjeta de abajo (`TarjetaDeAbajo`) en vez de la pantalla grande.
@@ -57,9 +60,6 @@ export function textosDeGema(filas: FilaDeGema[]): { gemas: number; titulo: stri
   const lista = nombres.length === 2 ? `${nombres[0]} y ${nombres[1]}` : `${nombres[0]}, ${nombres[1]} y ${resto} más`
   return { gemas, titulo: etiqueta, sub: `En ${filas.length} colecciones|${lista}` }
 }
-
-/** Cuánto dura la tarjeta antes de irse sola (ms): 4,5 s con una insignia, 5,5 con dos. */
-export const duracionDeLaGemaPequena = (colecciones: number): number => (colecciones >= 2 ? 5500 : 4500)
 
 export function GemaPequena({ momentos, estado, visto, onDeshacer, onAbrir, onFin }: { momentos: Momento[]; estado: EstadoLogros | null; /** El nombre de la parada: con él sale «Has visto X · Deshacer» dentro de la tarjeta. */ visto?: string; onDeshacer?: () => void; onAbrir: () => void; onFin: () => void }): ReactNode {
   const filas = useMemo(() => filasDeGemas(momentos, estado), [momentos, estado])
@@ -121,12 +121,6 @@ export function GemaPequena({ momentos, estado, visto, onDeshacer, onAbrir, onFi
     </TarjetaDeAbajo>
   )
 }
-
-/**
- * (V112c §2) Los momentos de gemas que se tienen que enseñar en GRANDE aunque no haya emblema: la persona tocó la tarjeta pequeña y se vuelven a meter en la fila para ver la pantalla de siempre.
- * El `Reproductor` los mira antes de decidir entre la tarjeta y la pantalla grande.
- */
-export const momentosEnGrande = new WeakSet<object>()
 
 /** ¿Se enseña la pantalla de gemas de esta ronda como tarjeta pequeña? Solo en una parada SIN emblema oculto, sin maravilla y sin resumen del sitio (esas llevan sus pantallas grandes). */
 export function gemaVaEnPequeno(pantallas: { tipo: string; momentos: object[] }[], i: number): boolean {

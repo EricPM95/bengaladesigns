@@ -143,13 +143,14 @@ console.log('Carga inicial y presupuesto abierto')
 }
 
 // ── 5. Monedas distintas ──
+// (V109e §5) El efecto identifica una entrada por su SITIO (tipo + refId), no por el id: dos entradas distintas son de dos sitios.
 console.log('Monedas')
 {
   const s = V.crearSeguidor()
   s.procesar(entrada(), false)
-  const d = s.procesar(entrada({ reservations: [reserva('a', eur(10)), reserva('b', { amount: 200, currency: 'CZK' })] }), false)
+  const d = s.procesar(entrada({ reservations: [reserva('a', eur(10)), { ...reserva('b', { amount: 200, currency: 'CZK' }), refId: 'Coliseo' }] }), false)
   ok(d.length === 2 && textos(d).includes('+10 €') && textos(d).includes('+200 Kč'), `no se suman: ${textos(d)}`)
-  const cambia = s.procesar(entrada({ reservations: [reserva('a', { amount: 10, currency: 'USD' }), reserva('b', { amount: 200, currency: 'CZK' })] }), false)
+  const cambia = s.procesar(entrada({ reservations: [reserva('a', { amount: 10, currency: 'USD' }), { ...reserva('b', { amount: 200, currency: 'CZK' }), refId: 'Coliseo' }] }), false)
   ok(cambia.length === 2 && textos(cambia).includes('−10 €') && textos(cambia).includes('+10 US$'), `cambiar la moneda de un precio: se quita el viejo y se añade el nuevo, sin restar monedas distintas (${textos(cambia)})`)
   ok(V.textoParaLector([{ clave: 'a', importe: eur(103.13) }]) === 'Añadidos 103,13 € al presupuesto', 'texto para lectores de pantalla')
 }

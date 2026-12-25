@@ -211,12 +211,12 @@ const esperar = async (a, js, n = 60) => {
   return false
 }
 const clic = (a, sel) => a.evaluar(`(() => { const e = document.querySelector('${sel}'); if (!e) return false; e.click(); return true })()`)
-// Pasa la bienvenida y las tres primeras preguntas (frecuencia, compañía, sueño) hasta llegar a la de la edad.
+// Pasa la bienvenida y las dos primeras preguntas (frecuencia y sueño; V113y quitó la de compañía) hasta llegar a la de la edad.
 const hastaLaEdad = async (a) => {
   await esperar(a, "Boolean(document.querySelector('[data-bienvenida-primera-vez]'))")
   await a.evaluar("document.querySelector('[data-empezar]')?.click(); true")
   await esperar(a, "Boolean(document.querySelector('[data-preguntas-primera-vez]'))")
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     await clic(a, '[data-continuar]')
     await a.esp(300)
   }
@@ -225,7 +225,7 @@ const hastaLaEdad = async (a) => {
 {
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: NUEVA })
   try {
-    debe(await hastaLaEdad(a), 'pregunta', 'la cuarta pregunta es la de la edad')
+    debe(await hastaLaEdad(a), 'pregunta', 'la tercera pregunta es la de la edad')
     const info = JSON.parse(await a.evaluar("JSON.stringify({ h1: document.querySelector('[data-preguntas-primera-vez] h1')?.textContent, sub: document.querySelector('[data-edad-subtitulo]')?.textContent, subPx: getComputedStyle(document.querySelector('[data-edad-subtitulo]')).fontSize, opciones: [...document.querySelectorAll('[data-franjas] [data-opcion]')].map((b) => ({ id: b.dataset.opcion, t: b.textContent, h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width), icono: b.querySelector('svg path')?.getAttribute('d') })), marcadas: document.querySelectorAll('[data-franjas] [aria-pressed=\"true\"]').length, texto: document.body.innerText, ancho: document.documentElement.scrollWidth, anios: document.querySelectorAll('[data-anio]').length })"))
     debe(info.h1 === '¿Cuántos años tienes?', 'pregunta', `el título es «¿Cuántos años tienes?» (${info.h1})`)
     debe(info.sub === 'Solo para conocer mejor a quien viaja con Jutrip.' && info.subPx === '14.5px', 'pregunta', `debajo, en pequeño: «Solo para conocer mejor a quien viaja con Jutrip.» (${info.sub}, ${info.subPx})`)
@@ -235,7 +235,7 @@ const hastaLaEdad = async (a) => {
     debe(info.marcadas === 0, 'pregunta', 'empieza SIN ninguna franja marcada (una sola, opcional)')
     debe(!/En qué año naciste/.test(info.texto) && info.anios === 0, 'pregunta', 'la rueda de años ya no está')
     debe(info.ancho <= 390, 'diseno', `sin scroll horizontal (${info.ancho})`)
-    debe((await a.evaluar("document.querySelector('[aria-label^=\"Pregunta \"]').getAttribute('aria-label')")) === 'Pregunta 4 de 5' && Boolean(await a.evaluar("!!(!document.querySelector('[data-saltar]') && document.querySelector('[data-atras]') && document.querySelector('[data-continuar]'))")), 'pregunta', 'sigue siendo la 4 de 5, con la flecha y [Continuar] (V102a: sin «Saltar»)')
+    debe((await a.evaluar("document.querySelector('[aria-label^=\"Pregunta \"]').getAttribute('aria-label')")) === 'Pregunta 3 de 4' && Boolean(await a.evaluar("!!(!document.querySelector('[data-saltar]') && document.querySelector('[data-atras]') && document.querySelector('[data-continuar]'))")), 'pregunta', 'es la 3 de 4 (V113y), con la flecha y [Continuar] (V102a: sin «Saltar»)')
     // Una sola a la vez: elegir otra quita la anterior; tocar la misma la quita.
     await clic(a, '[data-opcion="35-44"]')
     await clic(a, '[data-opcion="45-54"]')

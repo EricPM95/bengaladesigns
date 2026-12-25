@@ -57,8 +57,8 @@ const GA = "__imp('/src/components/logros/pantallas/todos/api.ts')"
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 const dias = (iso) => Math.round((new Date(`${iso}T12:00:00`) - new Date(new Date().setHours(12, 0, 0, 0))) / 86400000)
 const VIAJES = [
-  ['v-roma', 'Barcelona', ['Roma'], dias('2026-12-01'), 3],
-  ['v-lanza', 'Barcelona', ['Lanzarote'], dias('2026-11-08'), 5],
+  ['v-roma', 'Barcelona', ['Roma'], dias('2026-09-01'), 3],
+  ['v-lanza', 'Barcelona', ['Lanzarote'], dias('2026-08-08'), 5],
   ['v-proximo', 'Barcelona', ['Florencia'], 40, 4],
 ]
 /** Lo que se ve de verdad de cada dibujo (sus formas), no su caja. */
@@ -103,6 +103,7 @@ async function enElMovil(ancho, alto, completo) {
     /* §7 Mis viajes, con el dedo */
     const iconos = await ev(`[...document.querySelectorAll('[data-logros-del-viaje]')].map((b) => b.dataset.logrosDelViaje + ':' + b.dataset.logrosDelViajeIcono).join(' ')`)
     debe(iconos.includes('v-roma:copa') && iconos.includes('v-lanza:plata'), '7-iconos', `Roma con la copa y Lanzarote con su medalla de plata: ${iconos}`)
+    if (!iconos) console.log('   DIAG', await ev("JSON.stringify({ chips: [...document.querySelectorAll('[data-chips-del-viaje]')].map((c) => c.parentElement.innerText.replace(/\\s+/g, ' ').slice(0, 120)), dlg: [...document.querySelectorAll('[role=dialog]')].map((d) => d.innerText.slice(0, 60)) })"))
     for (const [id, ciudad, bloqueada] of [['v-roma', 'Roma', false], ['v-lanza', 'Lanzarote', false], ['v-roma', 'Roma', true]]) {
       if (bloqueada) await ev("__imp('/src/store/useLogrosStore.ts').then((m) => { m.useLogrosStore.getState().ponerHojaAbierta(true); return true })")
       await centro(`[data-logros-del-viaje="${id}"]`)
