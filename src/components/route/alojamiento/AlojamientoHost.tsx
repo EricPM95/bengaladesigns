@@ -44,7 +44,7 @@ export function AlojamientoHost() {
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
   const info = useDestinationExcursions(route?.destination)
   const tripId = useSyncStore((state) => state.activeTripId)
-  const { esAdmin, nombreAdmin } = usePermisosDelViaje()
+  const { esAdmin, puedeEditar, nombreAdmin } = usePermisosDelViaje()
   const gente = useViajeCompartido((s) => s.gente)
   const docs = useDocumentosDeEntrada((s) => (s.tripId === tripId ? s.docs : null)) ?? []
   const yoId = gente.find((p) => p.esYo)?.id ?? null
@@ -53,13 +53,14 @@ export function AlojamientoHost() {
   const idsDe = (ref: string) => quienesVan(route, claveDeAlojamiento(ref), gente.map((p) => p.id), (id) => datosDeAlojamiento(docs, ref, id))
   // (V120d §2) Quien no puede cambiar el viaje pone SU alojamiento (en su fila), salvo que quiera cambiar uno en el que ya está.
   const seg0 = hoja?.segmentDayId ?? route?.days[0]?.id ?? ''
-  const propio = !esAdmin && Boolean(hoja) && (seg0 === REF_HOTEL_PROPIO || !(yoId && selections[seg0] && idsDe(seg0).includes(yoId)))
-  // Tanda 10N3 §2.7: cambiar el alojamiento del viaje es solo del administrador. Si algún botón le abre a otra persona la hoja de un hotel en el que está, se cierra con la línea de siempre.
+  // (V120b) Quien tiene «Puede editar» cambia el alojamiento del viaje como el administrador; quien solo recomienda, únicamente el suyo.
+  const propio = !esAdmin && Boolean(hoja) && (seg0 === REF_HOTEL_PROPIO || (!puedeEditar && !(yoId && selections[seg0] && idsDe(seg0).includes(yoId))))
+  // Cambiar el alojamiento del viaje es del administrador y de «Puede editar» (V120b). Si algún botón le abre a otra persona la hoja de un hotel en el que está, se cierra con la línea de siempre.
   useEffect(() => {
-    if (esAdmin || propio || !hoja) return
+    if (puedeEditar || propio || !hoja) return
     cerrarHoja()
     useAddFlowStore.setState({ toast: { message: `Esto lo cambia ${nombreAdmin || 'el dueño del viaje'}`, previous: null, id: Date.now() } })
-  }, [esAdmin, propio, hoja, cerrarHoja, nombreAdmin])
+  }, [puedeEditar, propio, hoja, cerrarHoja, nombreAdmin])
   // (V64 §6) La hoja «Tu alojamiento está en Monti» vive aquí: la abre quien guarda la dirección (esta hoja, el mapa de RESERVAS o la reserva leída) con `revisarLaZonaDelAlojamiento`.
   const personaPorPagar = porPagar ? gente.find((p) => p.id === porPagar.id) : undefined
   const precioPorPagar = porPagar ? filaDeReserva('alojamiento', porPagar.ref, porPagar.id)?.datos?.precio : null
@@ -147,7 +148,7 @@ export function AlojamientoHost() {
 
   return (
     <>
-      {mapa && <PantallaAlojamiento route={route} ciudad={ciudadMapa} mapa={info.mapaAlojamiento} onTengo={esAdmin ? () => abrirTuAlojamiento(mapa.segmentDayId) : undefined} onClose={cerrarMapa} />}
+      {mapa && <PantallaAlojamiento route={route} ciudad={ciudadMapa} mapa={info.mapaAlojamiento} onTengo={puedeEditar ? () => abrirTuAlojamiento(mapa.segmentDayId) : undefined} onClose={cerrarMapa} />}
       {hoja && estanciaHoja && (
         <HojaTuAlojamiento
           key={segHoja}
@@ -224,7 +225,8 @@ export function AlojamientoHost() {
             cerrarMapa()
             luego()
           }}
-          onEliminar={() => {
+          // (V119b) La papelera de quien no administra solo quita lo suyo: en el hotel de todos, su hoja no lleva «Eliminar».
+          onEliminar={!esAdmin && !propio ? undefined : () => {
             if (propio && yoId) useDocumentosDeEntrada.getState().quitar(tripId, { tipo: 'alojamiento', refId: REF_HOTEL_PROPIO, clave: yoId })
             if (!esAdmin) {
               cerrarHoja()

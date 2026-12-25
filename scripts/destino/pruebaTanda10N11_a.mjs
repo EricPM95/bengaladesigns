@@ -67,7 +67,7 @@ const medidas = () =>
       cajaVieja: Boolean(d?.querySelector('[data-candado]')),
       pagado: (() => { const g = d?.querySelector('[data-personas-cuadradas="pagado"]'); return g ? { n: g.children.length, elegidas: Array.from(g.children).filter((c) => c.getAttribute('data-elegida') === '1').length } : null })(),
       para: (() => { const g = d?.querySelector('[data-personas-cuadradas="para-quien"]'); return g ? { n: g.children.length, elegidas: Array.from(g.children).filter((c) => c.getAttribute('data-elegida') === '1').length } : null })(),
-      pos: ['Nombre del hotel', 'Buscar alojamiento', '¿En qué zona', '¿Dónde te alojas?', 'Dirección', '¿Para quién', 'Precio', '¿Quién lo ha pagado?'].map((s) => t.toLowerCase().indexOf(s.toLowerCase())),
+      pos: ['Nombre del hotel', 'Buscar alojamiento', '¿En qué zona', '¿Dónde te alojas?', 'Dirección', '¿Quién se aloja', 'Precio', '¿Quién lo ha pagado?'].map((s) => t.toLowerCase().indexOf(s.toLowerCase())),
     }
   })()`)
 const escribe = (sel, valor) =>
@@ -123,7 +123,7 @@ try {
   m = await medidas()
   debe(/Prati/.test(m.texto) && /Trastevere/.test(m.texto) && /Termini/.test(m.texto) && /Aún no lo sé/.test(m.texto), 'A1', 'Prati, Trastevere, Termini y «Aún no lo sé»')
   debe(!m.bloquePase && !m.lineaPase && !m.cajaVieja, 'A1', 'con pase, ni bloque con candado ni frase del pase ni la caja vieja')
-  debe(m.pos[0] < m.pos[3] && m.pos[3] < m.pos[4] && m.pos[4] < m.pos[5] && m.pos[5] < m.pos[6], 'A1', `(V110b) orden: nombre, zona, dirección, para quién, precio (${m.pos})`)
+  debe(m.pos[0] < m.pos[3] && m.pos[3] < m.pos[4] && m.pos[4] < m.pos[5] && /¿Quién se aloja aquí[\s\S]*Precio/.test(m.texto) /* (V114d) antes va el rótulo «PRECIO» de la sección */, 'A1', `(V110b) orden: nombre, zona, dirección, para quién, precio (${m.pos}) ${m.texto.slice(250, 600)}`)
   debe(!/Tu primer día, cerca de donde duermes/.test(m.texto), 'A1', 'fuera la caja «Tu primer día, cerca de donde duermes»')
   debe(m.para && m.para.n === 2 && m.para.elegidas === 2, 'A1', `«¿Para quién…?» con los dos marcados (${JSON.stringify(m.para)})`)
   await escribe('[data-alojamiento-nombre]', 'Hotel Aurora')
@@ -132,7 +132,7 @@ try {
   await ev("(() => { const i = Array.from(document.querySelectorAll('[role=dialog] input')).find((x) => x.getAttribute('aria-label') === 'Precio'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '180'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
   await a.esp(600)
   m = await medidas()
-  debe(m.pagado && m.pagado.n === 2 && m.pagado.elegidas === 2, 'A1', `«¿Quién lo ha pagado?» con TODAS las personas marcadas (${JSON.stringify(m.pagado)})`)
+  debe(m.pagado && m.pagado.n === 2 && m.pagado.elegidas === 1, 'A1', `(V121b) «¿Quién lo ha pagado?» marcado solo con quien la pone (${JSON.stringify(m.pagado)})`)
   debe(/90 € cada uno · Va a la cuenta conjunta/.test(m.texto), 'A1', '«90 € cada uno · Va a la cuenta conjunta»')
   debe(m.comoLlegar, 'A1', 'con la dirección, [Cómo llegar a tu alojamiento]')
   await a.captura(foto('01_hoja_con_pase_zona_elegida'))
@@ -145,10 +145,8 @@ try {
   await a.esp(600)
   const tarjeta = await ev("document.querySelector('[data-blk=\"aloj\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
   // (V74) La etiqueta de la zona sale en mayúsculas («ZONA Prati»): se compara sin distinguir mayúsculas.
-  debe(/Hotel Aurora/.test(tarjeta) && /Zona Prati/i.test(tarjeta) && /Via Cola di Rienzo, 45/.test(tarjeta) && /Cómo llegar a tu alojamiento/.test(tarjeta) && Boolean(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-lapiz=\"aloj-arriba\"]'))")) && Boolean(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-en-este-alojamiento]')) && /Tú/.test(document.querySelector('[data-blk=\"aloj\"] [data-en-este-alojamiento-nombres]')?.textContent ?? '')")), 'A1', `tarjeta 09p (${tarjeta.slice(0, 200)})`)
+  debe(/Hotel Aurora/.test(tarjeta) && /Zona Prati/i.test(tarjeta) && /Via Cola di Rienzo, 45/.test(tarjeta) && /Cómo llegar a tu alojamiento/.test(tarjeta) && Boolean(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-lapiz=\"aloj-arriba\"]'))")) && /Tu reserva E /.test(tarjeta) /* (V119b/V120d) sin «En este alojamiento»: las caras van en «Tu reserva» */, 'A1', `tarjeta 09p (${tarjeta.slice(0, 200)})`)
   debe(!/Con el Pase/.test(tarjeta), 'A1', 'con pase, la tarjeta sin frase del pase')
-  const inicial = await ev("(() => { const c = document.querySelector('[data-blk=\"aloj\"] [data-en-este-alojamiento] [data-para-quien-design] > span > span'); return c ? c.textContent.trim() : null })()")
-  debe(inicial === 'E', 'A1', `«Tú» con su inicial «E», no «T» (${inicial})`)
   await a.captura(foto('02_tarjeta_con_pase'))
   // Cambiar: desplegable cerrado y, al tocarlo, las demás. (10S10: se llega con el lápiz de arriba de la tarjeta, que abre «Tu alojamiento»; ahí está «Tu zona» con su «Cambiar».)
   await clic('[data-blk="aloj"] [data-lapiz="aloj-arriba"]')
@@ -172,7 +170,7 @@ try {
   await a.esp(1200)
   m = await medidas()
   debe(!m.lineaPase && !/adaptamos tu primer y tu último día/.test(m.texto), 'A3', 'hoja del vuelo con pase: sin la línea del pase')
-  debe(/¿Para quién es este vuelo\?/.test(m.texto), 'A3', '«¿Para quién es este vuelo?»')
+  debe(/¿Quién va en este vuelo\?/.test(m.texto), 'A3', '(V120b) «¿Quién va en este vuelo?»')
   const chipV = await ev("Array.from(document.querySelectorAll('[role=dialog] [data-persona-cuadrada]')).map((b) => b.textContent.trim())")
   debe(chipV.some((t) => /^E/.test(t)), 'A3', `las personas del vuelo con su inicial (${JSON.stringify(chipV)})`)
   await cerrarHojas()
@@ -193,7 +191,7 @@ try {
   debe(m.lineaPase && /Con el Pase Roma, organizamos tus días desde donde duermes: la llegada, la vuelta y cada mañana\./.test(m.texto), 'A4', 'la línea gris con el candado')
   debe(m.candadoRedondo >= 2, 'A4', `candado dorado sobre azul (${m.candadoRedondo})`)
   debe(!m.cajaVieja, 'A4', 'sin la caja vieja del pase')
-  debe(/¿Para quién es el alojamiento\?/.test(m.texto) && /Precio/.test(m.texto), 'A4', 'el dinero, gratis')
+  debe(/¿Quién se aloja aquí\?/.test(m.texto) && /Precio/.test(m.texto), 'A4', 'el dinero, gratis')
   await a.captura(foto('05_hoja_sin_pase'))
   await clic('[data-alojamiento-candado]')
   await a.esp(900)
@@ -210,7 +208,7 @@ try {
   await ev("(() => { const i = Array.from(document.querySelectorAll('[role=dialog] input')).find((x) => x.getAttribute('aria-label') === 'Precio'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '180'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
   await a.esp(500)
   m = await medidas()
-  debe(m.pagado && m.pagado.elegidas === 2, 'A4', `«¿Quién lo ha pagado?» con todos marcados también gratis (${JSON.stringify(m.pagado)})`)
+  debe(m.pagado && m.pagado.elegidas === 1, 'A4', `(V121b) «¿Quién lo ha pagado?» marcado con quien la pone, también gratis (${JSON.stringify(m.pagado)})`)
   await clic('[data-guardar-alojamiento]')
   await a.esp(1500)
   const r = await rutaDe()
@@ -218,10 +216,8 @@ try {
   await ev("document.querySelector('[data-blk=\"aloj\"]')?.scrollIntoView({ block: 'start' }); true")
   await a.esp(600)
   const tarjeta = await ev("document.querySelector('[data-blk=\"aloj\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
-  debe(/Hotel Aurora/.test(tarjeta) && !/Con el Pase Roma/.test(tarjeta) && Boolean(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-en-este-alojamiento]')) && /Tú/.test(document.querySelector('[data-blk=\"aloj\"] [data-en-este-alojamiento-nombres]')?.textContent ?? '')")), 'A4', `tarjeta 09 (${tarjeta.slice(0, 220)})`)
+  debe(/Hotel Aurora/.test(tarjeta) && !/Con el Pase Roma/.test(tarjeta) && /Tu reserva E /.test(tarjeta), 'A4', `tarjeta 09 (${tarjeta.slice(0, 220)})`)
   debe(!(await ev("Boolean(document.querySelector('[data-candado=\"alojamiento-zona\"]'))")), 'A4', 'fuera la caja del pase de la tarjeta')
-  const inicial = await ev("(() => { const c = document.querySelector('[data-blk=\"aloj\"] [data-en-este-alojamiento] [data-para-quien-design] > span > span'); return c ? c.textContent.trim() : null })()")
-  debe(inicial === 'E', 'A4', `«Tú» con la inicial «E» (${inicial})`)
   await a.captura(foto('06_tarjeta_sin_pase'))
   // Vuelo sin pase: línea gris.
   // (V50) Sin vuelos, «Llegada y vuelta» es plegable: se abre la cabecera (si no lo está) y se toca [Añadir mi vuelo], que abre la hoja «Tu vuelo» de siempre.
@@ -229,8 +225,15 @@ try {
   await clic('[data-anadir-mi-vuelo]')
   await a.esp(1200)
   m = await medidas()
-  debe(m.lineaPase && /Con el Pase Roma adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje\./.test(m.texto), 'A5', 'hoja del vuelo sin pase: la línea gris con el candado')
-  debe(m.candadoRedondo >= 1, 'A5', 'con el candado dorado sobre azul')
+  debe(!m.lineaPase, 'A5', '(V113p) la hoja «Tu vuelo» ya no lleva la línea del pase')
+  await cerrarHojas()
+  // El aviso va debajo de los billetes: sale con un vuelo puesto.
+  await ev("window.__ruta.setState((s) => ({ route: { ...s.route, arrivalFlightTime: '11:15', departureFlightTime: '18:05' } })); true")
+  await a.esp(900)
+  if (!(await ev("Boolean(document.querySelector('[data-blk=\"llegada\"] [data-mitad]'))"))) { await clic('[data-blk="llegada"] [data-llegada-cabecera]'); await a.esp(700) }
+  const avisoV = await ev("(() => { const b = document.querySelector('[data-blk=\"llegada\"] [data-aviso-pase-bloque]'); return b ? { t: b.innerText.replace(/\\s+/g, ' '), candado: Boolean(b.querySelector('[data-candado-redondo]')) } : null })()")
+  debe(avisoV && /Con el Pase Roma adaptamos tu primer y tu último día a tus vuelos/.test(avisoV.t), 'A5', `(V113p) sin pase, el aviso del pase va al final del bloque «Llegada y vuelta» (${JSON.stringify(avisoV)})`)
+  debe(avisoV?.candado, 'A5', 'con el candado dorado sobre azul')
   await a.captura(foto('07_vuelo_sin_pase'))
   await cerrarHojas()
 } catch (e) {

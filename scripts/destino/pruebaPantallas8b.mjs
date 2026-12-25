@@ -175,9 +175,12 @@ console.log('5. Tanda 8B2: el orden de las sorpresas, el pedazo con su insignia,
     m('pais'), m('maravilla', { id: 'coliseo', n: 1 }), m('patrimonio'), m('viajero'),
   ]
   const pantallas = P.planificar(lista)
-  debe(pantallas.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,pedazos,coleccion,coleccion,sello,pais,patrimonio,viajero' /* (V71: «Y además…» ya no existe: país, Patrimonio y logro de viajero, cada uno su pantalla) */ /* (V6) todas las colecciones que avanzan, en UNA pantalla; luego las completas, el emblema, el sello; (V39B) la maravilla en su pantalla */, 'orden', `(8B4, V3, V39B) las pantallas (la lista de la prueba va tal cual, sin ordenar): los pedazos de cada colección juntos y una pantalla por colección, una por colección completada, emblema, sello, «Una maravilla nueva» y «Y además…» (sin la maravilla): ${pantallas.map((p) => p.tipo).join()}`)
-  debe(pantallas[2].momentos.length === 2 && pantallas.slice(6).map((p) => p.momentos.length).join() === '1,1,1', 'orden', '(V71) (V3, V39B) los pedazos de cada colección, en su pantalla (los de una misma colección, juntos) y «Y además…» con país, Patrimonio y logro de viajero (la maravilla ya no va dentro)')
-  debe(!pantallas[6].momentos.some((x) => x.tipo === 'maravilla') && pantallas[1].tipo === 'maravilla_nueva', 'orden', '(V39B) la maravilla ya NO va como tarjetita dentro de «Y además…»: tiene su pantalla «Una maravilla nueva»')
+  debe(pantallas.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,coleccion,coleccion,sello,pais,viajero,resumen_sitio', 'orden', `(8B4, V39B, V112d) con película, las pantallas son: emblema, «Una maravilla nueva», una por colección completa, medalla, país, logro de viajero y, al final, «Lo que has ganado en…» (${pantallas.map((p) => p.tipo).join()})`)
+  const dentro = pantallas.at(-1).momentos
+  debe(dentro.filter((x) => x.tipo === 'suma').length === 2 && dentro.some((x) => x.tipo === 'patrimonio'), 'orden', '(V112d) las gemas y el Patrimonio de una parada con película van dentro de «Lo que has ganado en…», sin pantalla propia')
+  const sinPelicula = P.planificar(lista.filter((x) => x.tipo !== 'emblema'))
+  debe(sinPelicula.find((p) => p.tipo === 'pedazos')?.momentos.length === 2 && sinPelicula.filter((p) => ['pais', 'patrimonio', 'viajero'].includes(p.tipo)).map((p) => p.momentos.length).join() === '1,1,1', 'orden', '(V71) sin película: las gemas de cada colección juntas en su pantalla y país, Patrimonio y logro de viajero, cada uno la suya')
+  debe(!pantallas.some((p) => p.tipo === 'maravilla') && pantallas[1].tipo === 'maravilla_nueva', 'orden', '(V39B) la maravilla ya NO va como tarjetita dentro de «Y además…»: tiene su pantalla «Una maravilla nueva»')
   debe(P.planificar([m('maravilla', { id: 'gran_muralla', n: 2 })]).map((p) => p.tipo).join() === 'maravilla_nueva' && P.planificar([m('maravilla', { id: 'taj_mahal', n: 7 })]).map((p) => p.tipo).join() === 'final7', 'orden', '(V39B) una maravilla de la 1.ª a la 6.ª tiene su pantalla «Una maravilla nueva»; la séptima, «El final de las 7 maravillas»')
   const momentos = archivos('src/components/logros/momentos').map((f) => sinComentarios(leer(f))).join('\n')
   debe(!/Una foto, \$\{/.test(momentos) && !/Una foto, \d/.test(momentos) && !/Una foto,/.test(momentos), 'texto', 'fuera «Una foto, 3 colecciones»')
@@ -273,10 +276,10 @@ console.log('7. Tanda 8B4: Patrimonio del Coliseo, artículos, sin cuenta atrás
   const pl = B.planificar
   const m = (tipo, extra = {}) => ({ tipo, nombre: tipo, primera_vez: true, ...extra })
   const col = pl([m('suma', { coleccion: 'imprescindibles', sitios: ['coliseo'] }), m('emblema', { id: 'coliseo', maravilla: 'coliseo' }), m('sello', { sello: 'roma', grado: 'bronce' }), m('pais'), m('destino_nuevo'), m('maravilla', { id: 'coliseo', n: 1 }), m('patrimonio')])
-  debe(col.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,pedazos,sello,pais,destino_nuevo,patrimonio', 'maravilla', `(V91) el Coliseo: película, «Una maravilla nueva», gemas, medalla y después país, destino y Patrimonio, cada uno su pantalla (${col.map((p) => p.tipo).join()})`)
-  debe(col.slice(4).map((p) => p.momentos.map((x) => x.tipo).join()).join() === 'pais,destino_nuevo,patrimonio', 'maravilla', '(V71) y el país, el destino y el Patrimonio de Roma, cada uno en su pantalla el país, el destino y el Patrimonio de Roma (la maravilla, no)')
+  debe(col.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,sello,pais,destino_nuevo,resumen_sitio', 'maravilla', `(V91, V112d) el Coliseo: película, «Una maravilla nueva», medalla, país, destino y «Lo que has ganado en…» (${col.map((p) => p.tipo).join()})`)
+  debe(col.slice(3, 5).map((p) => p.momentos.map((x) => x.tipo).join()).join() === 'pais,destino_nuevo' && ['suma', 'patrimonio'].every((t) => col.at(-1).momentos.some((x) => x.tipo === t)), 'maravilla', '(V71, V112d) el país y el destino de Roma, cada uno en su pantalla; las gemas y el Patrimonio, dentro del resumen del sitio')
   const f7 = pl([m('emblema', { id: 'taj', maravilla: 'taj_mahal' }), m('maravilla', { id: 'taj_mahal', n: 7 }), m('pais')])
-  debe(f7.map((p) => p.tipo).join() === 'emblema,final7,pais', 'maravilla', `la séptima: su película, «El final de las 7 maravillas» y lo demás (${f7.map((p) => p.tipo).join()})`)
+  debe(f7.map((p) => p.tipo).join() === 'emblema,final7,pais,resumen_sitio', 'maravilla', `la séptima: su película, «El final de las 7 maravillas» y lo demás (${f7.map((p) => p.tipo).join()})`)
   const pant = leer('src/components/logros/momentos/pantallas.tsx')
   debe(!pant.includes('function PantallaMaravilla') && pant.includes('PantallaFinal7') && pant.includes('tituloDeMomento'), 'maravilla', 'ya no existe la pantalla de la medalla por maravilla; la tarjetita lleva «Tu primera maravilla»')
   debe(pant.includes('<MedallaDeSiete') && !pant.includes('<MedallaMaravillas'), 'maravilla', 'la pantalla de la maravilla lleva la medalla nueva (MedallaDeSiete), no la de antes')
@@ -339,7 +342,7 @@ console.log('8. Tanda 8B5: fotos elegidas, medalla nueva, Patrimonio con número
   debe(B.lineaDeSecretos('Roma', 12, 11) === 'Roma aún esconde 1 secreto.', 'resumen', 'si solo queda uno: «Roma aún esconde 1 secreto.»')
   debe(B.lineaDeSecretos('Roma', 12, 12) === 'Has encontrado todos los secretos de Roma.', 'resumen', 'si no queda ninguno: «Has encontrado todos los secretos de Roma.»')
   const rd5 = leer('src/components/logros/momentos/ResumenDia.tsx')
-  debe(rd5.includes("'Resumen de ayer' : 'Resumen del día'") && !rd5.includes('Esto es lo que has ganado hoy') && rd5.includes('data-resumen-titulo'), 'resumen', '(V71) el título del resumen vigente (V59, R1/R2): «Resumen del día» por la noche y «Resumen de ayer» a la mañana siguiente')
+  debe(rd5.includes('`Tu día ${nombreDelDia} en ') && rd5.includes("manana ? 'LO QUE GANASTE AYER' : 'LO QUE HAS GANADO HOY'") && !rd5.includes('Esto es lo que has ganado hoy') && leer('src/components/logros/momentos/CuerpoDeResumen.tsx').includes('data-resumen-titulo'), 'resumen', '(V110c) el resumen dice «Tu día N en Roma»; por la noche «lo que has ganado hoy» y a la mañana siguiente «lo que ganaste ayer»')
   const rv5 = leer('src/components/logros/momentos/ResumenViaje.tsx')
   debe((rv5 + leer('src/components/logros/momentos/datosDelResumenViaje.ts')).includes('lineaDeSecretos') && !/secretos encontrados`/.test(rv5), 'resumen', 'el resumen del viaje usa la misma línea de secretos')
   // Las fotos elegidas
@@ -404,7 +407,7 @@ console.log('9. Tanda 8C1: dibujos del Dashboard, hoja de secretos, título de H
   // El servidor manda la EXP; ninguna pantalla nueva
   debe(leer('src/components/logros/momentos/api.ts').includes('ResumenDeExp') && leer('src/lib/logros.ts').includes('sube_de_nivel'), 'exp', 'el móvil sabe leer la EXP, el nivel y «sube de nivel» (sin pantalla nueva)')
   const nuevasPantallas = fs.readdirSync('src/components/logros/momentos').filter((f) => /Exp|Nivel|Tienda|Rango/i.test(f))
-  debe(nuevasPantallas.length === 0 || nuevasPantallas.every((f) => /^ExpHost|^pasoTrasLaExp/.test(f)), 'exp', 'en momentos solo está el orquestador de la EXP (ExpHost); las pantallas están en pantallas/perfil (8C2)')
+  debe(nuevasPantallas.length === 0 || nuevasPantallas.every((f) => /^ExpHost|^pasoTrasLaExp|^NivelDeViaje/.test(f)), 'exp', 'en momentos solo están el orquestador de la EXP (ExpHost) y la pantalla de nivel de la V117b; las pantallas están en pantallas/perfil (8C2)')
 }
 
 const ok = fallos.length === 0

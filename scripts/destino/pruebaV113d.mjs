@@ -168,7 +168,8 @@ async function parteDestino(lanza, aMano, pases) {
         await a.esp(700)
         await pulsar(`${F} [data-fila-despliega]`)
         debe(await hay(`${F} [data-datos-ficha]`), `${NOM}-${P}-ficha-${Q}-abre-datos`, 'abierta: los datos de la entrada')
-        if (conQr) debe(await hay(`${F} [data-bloque-codigo]`), `${NOM}-${P}-ficha-${Q}-codigo`, 'con QR: el bloque del código')
+        // (V113p, como RESERVAS) Con un solo documento no hay bloque oscuro ni [Ampliar]: lo abre el QR dorado de arriba.
+        if (conQr) debe(!(await hay(`${F} [data-bloque-codigo]`)) && (await hay(`${F} [data-icono-documento="si"]`)), `${NOM}-${P}-ficha-${Q}-codigo`, 'con QR: el QR dorado arriba y sin bloque del código')
         else debe(await hay(`${F} [data-ver-entrada] button`), `${NOM}-${P}-ficha-${Q}-boton`, 'sin QR: [Añade tu entrada]')
         await foto(`${P}_ficha_${Q}_abierta`)
         await foto(`${P}_ficha_${Q}_cerrada`, 360)

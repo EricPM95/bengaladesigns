@@ -115,8 +115,7 @@ try {
     { fecha: '2026-11-13', dia: 5, sitio: 'jameos', nombre: 'Jameos del Agua', falta: ['pedazo'], colecciones: ['Manrique'] },
   ] }, texto_viaje: 'Un viaje', texto_viaje_tipo: 'wow' }
   await ev(`window.__demoGanados.poner('lleno'); Promise.all([__imp('/src/components/logros/momentos/api.ts'), __imp('/src/components/logros/momentos/useMomentosUI.ts'), __imp('/src/components/logros/pantallas/todos/api.ts')]).then(([api, ui, g]) => { api.datosDePrueba.estado = ${JSON.stringify(estado)}; api.datosDePrueba.resumen = ${JSON.stringify(resumenDemo)}; api.datosDePruebaViajero.v = ${JSON.stringify({ ok: true, logros: defs })}; g.useGanados.setState({ datos: null, estado: 'sin_pedir' }); ui.useMomentosUI.getState().abrirResumenViaje(); return true })`)
-  debe(await esperar("Boolean(document.querySelector('[data-resumen-del-viaje] [data-chapa-igual]'))", 60, 400), 'resumen', 'el Resumen del viaje sale con lo ganado')
-  if (fallos.some((x) => x.regla === 'resumen')) console.log('   diag:', JSON.stringify(await ev("__imp('/src/components/logros/momentos/api.ts').then((m) => JSON.stringify({ est: Boolean(m.datosDePrueba.estado), res: Boolean(m.datosDePrueba.resumen), v: Boolean(m.datosDePruebaViajero.v), res_ganado: m.datosDePrueba.resumen?.ganado?.length, url: performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('momentos/api')) }))")))
+  debe(await esperar("Boolean(document.querySelector('[data-resumen-del-viaje] [data-resumen-medalla]'))", 60, 400), 'resumen', 'el Resumen del viaje sale con su medalla (V110c: los logros de viajero ya no van en él)')
   await app.esp(2500)
 
   // La hoja de sorpresas: su X entera, con contraste, y el título que no queda debajo.

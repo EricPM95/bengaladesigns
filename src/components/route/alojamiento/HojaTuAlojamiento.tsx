@@ -113,7 +113,7 @@ export function HojaTuAlojamiento({
   pagado?: readonly string[] | null
   /** `siguiente`: las noches con las que se abre la ficha del hotel que sigue (lo pide [+ Otro hotel]). */
   onGuardar: (hotel: TuAlojamiento | null, datos: DatosDelAlojamiento, siguiente?: { entrada: string; salida: string } | null) => void
-  onEliminar: () => void
+  onEliminar?: () => void
   onClose: () => void
   textoGuardar?: string
   /** (V109b) Las noches con las que se abre la ficha (las del hotel, o las que faltan si es nuevo). */
@@ -268,7 +268,7 @@ export function HojaTuAlojamiento({
             {textoGuardar}
           </button>
           <AyudaDeGuardar falta={!puede} faltan={() => (hayPregunta && eleccion === null ? ['[data-pregunta-direccion]'] : ['label:has([data-alojamiento-nombre])'])} />
-          {actual && (
+          {actual && onEliminar && (
             <div className="mt-1 flex justify-center">
               {/* (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre. */}
               <ConHojaDeEliminar que={queEliminarAlojamiento()} datos="alojamiento-hoja" onEliminar={onEliminar}>

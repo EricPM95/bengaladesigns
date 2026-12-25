@@ -132,65 +132,7 @@ const estado = (a) =>
       sinTerminarLista: anims.filter((x) => x.playState === 'running' && x.effect?.getComputedTiming().iterations !== Infinity && x.effect.target?.closest('[data-lista-pase]')).length }
   })()`)
 
-// 3a. (Tanda 10N11, apartado 5: la lista por puntos de Design) A tres anchos: sin márgenes, con scroll y [Elegir mi pase] al final de la lista, sin «a mi aire» ni «el reto del día».
-for (const [ancho, alto, nombre] of [[390, 664, '01_final_390x664'], [430, 932, '02_final_430x932'], [360, 640, '03_final_360x640']]) {
-  const a = await conViaje({ ancho, alto })
-  await abrirPase(a)
-  await cuando(a, "/Elegir mi pase/.test(document.querySelector('[data-lista-del-pase]')?.innerText ?? '')", 20)
-  await esp(900)
-  const t = await texto(a)
-  debe(/Pase Roma/.test(t) && /Elegir mi pase/.test(t) && /Se paga una vez · No caduca/.test(t), 'final', `${ancho}x${alto}: «Pase Roma», la lista y [Elegir mi pase]`)
-  debe(!/a mi aire/.test(t) && !/El reto del día/.test(t), 'lista', `${ancho}x${alto}: la lista sin «a mi aire» ni «el reto del día»`)
-  const lista = await a.evaluar(`(() => {
-    const l = document.querySelector('[data-lista-pase]')
-    if (!l) return null
-    const r = l.getBoundingClientRect()
-    l.scrollTop = 0
-    const antes = l.scrollTop
-    l.scrollTop = 400
-    const debajo = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 3)
-    const res = { izq: r.left, der: r.right, scrollable: l.scrollHeight > l.clientHeight + 50, mueve: l.scrollTop > antes, recibeToques: Boolean(debajo && l.contains(debajo)) }
-    l.scrollTop = l.scrollHeight
-    const b = document.querySelector('[data-elegir-pase]').getBoundingClientRect()
-    res.boton = b.bottom
-    res.ventana = window.innerHeight
-    return res
-  })()`)
-  debe(lista && lista.izq <= 0.5 && lista.der >= ancho - 0.5, 'ancho', `${ancho}x${alto}: la lista llega de lado a lado`)
-  debe(lista && lista.scrollable && lista.mueve, 'scroll', `${ancho}x${alto}: la lista hace scroll`)
-  debe(lista && lista.recibeToques, 'scroll', `${ancho}x${alto}: nada tapa la lista (los toques llegan a ella)`)
-  debe(lista && lista.boton <= lista.ventana, 'scroll', `${ancho}x${alto}: con la lista al final, [Elegir mi pase] entero a la vista (${lista?.boton?.toFixed(0)} de ${lista?.ventana})`)
-  await a.captura(foto(nombre))
-  a.cerrar()
-}
-
-// 3b. (10N10, 8b: la película se quitó: ya no hay [Ver], [Saltar] ni «ya vista») El ✕ cierra la lista; al volver a abrir sale la lista YA colocada y [Elegir mi pase] abre la compra sin repetir la animación.
-{
-  const a = await conViaje({})
-  await abrirPase(a)
-  await cuando(a, "/Elegir mi pase/.test(document.querySelector('[data-lista-del-pase]')?.innerText ?? '')", 20)
-  await esp(600)
-  const antes = await a.evaluar("(() => { const c = document.querySelector('[data-pelicula-cerrar]'); return { ver: Boolean(document.querySelector('[data-pelicula-ver]')), cerrar: Boolean(c), saltar: Boolean(document.querySelector('[data-pelicula-saltar]')), musica: Boolean(document.querySelector('[data-pelicula-musica]')), cl: c?.getBoundingClientRect().left, cr: c?.getBoundingClientRect().right, ancho: window.innerWidth } })()")
-  debe(antes.cerrar && !antes.ver && !antes.saltar && !antes.musica, 'ver', 'en la lista hay ✕ arriba y ya no [Ver], [Saltar] ni silencio')
-  debe(antes.cl >= 0 && antes.cr <= antes.ancho, 'ver', 'el ✕ cabe en la pantalla')
-  await a.captura(foto('05_lista_con_cerrar'))
-  await a.evaluar("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
-  await esp(600)
-  debe(!(await a.evaluar("Boolean(document.querySelector('[data-lista-del-pase]'))")), 'montada', 'el ✕ cierra la lista')
-  await abrirPase(a)
-  await cuando(a, "/Elegir mi pase/.test(document.querySelector('[data-lista-del-pase]')?.innerText ?? '')", 20)
-  await esp(500)
-  const e2 = await estado(a)
-  const t2 = await texto(a)
-  debe(e2.sinTerminar === 0 && /Elegir mi pase/.test(t2), 'montada', `al volver a abrir, la lista sale YA colocada a los 0,5 s (sin animaciones a medias: ${e2.sinTerminar})`)
-  // Al tocar [Elegir mi pase] tampoco repite nada.
-  await clic(a, 'Elegir mi pase')
-  await esp(500)
-  const e3 = await estado(a)
-  debe(e3.sinTerminarLista === 0 && /¿Cuántos sois\?/.test(await texto(a)), 'montada', 'al tocar [Elegir mi pase] se abre la compra sin repetir la animación de la lista')
-  a.cerrar()
-}
-
+// 3a y 3b (la lista por puntos de la 10N11, a tres anchos, y su ✕) se quitaron: desde la V111i la pantalla del pase es un libro y lo vigila pruebaV111i.
 
 // 3c. La moneda: EUR como siempre; MXN, USD y COP con «≈», tachado y «Ahorras» que cuadran.
 const tasasDe = async () => (await (await fetch(`${process.env.API_URL || 'http://localhost:8787'}/api/cambio`)).json()).tasas
@@ -198,23 +140,25 @@ const tasas = await tasasDe()
 for (const [moneda, orden] of [['EUR', '06'], ['MXN', '07'], ['USD', '08'], ['COP', '09']]) {
   const a = await conViaje({ moneda })
   await abrirPase(a)
-  await cuando(a, "/Elegir mi pase/.test(document.querySelector('[data-lista-del-pase]')?.innerText ?? '')", 20)
-  await esp(600)
+  await cuando(a, "Boolean(document.querySelector('[data-elegir-pase]'))", 20)
+  await esp(900)
+  // (V111i) La portada del libro lleva los tres precios; sin «a mi aire» ni «el reto del día».
   const lista = await texto(a)
-  debe(!/€|≈/.test(lista), 'moneda', `${moneda}: (10N12) la lista no enseña ningún precio`)
+  if (moneda === 'EUR') debe(/6,99 €/.test(lista) && !/≈/.test(lista), 'eur', `EUR: la portada con «6,99 €» y sin «≈»`)
+  else debe(tasas[moneda] > 0 && lista.includes(textoEnMoneda(6.99, { codigo: moneda, tasa: tasas[moneda] })), 'moneda', `${moneda}: la portada con «${textoEnMoneda(6.99, { codigo: moneda, tasa: tasas[moneda] })}»`)
+  debe(!/a mi aire/.test(lista) && !/El reto del día/.test(lista), 'lista', `${moneda}: el libro sin «a mi aire» ni «el reto del día»`)
   await a.captura(foto(`${orden}_final_${moneda}`))
-  await clic(a, 'Elegir mi pase')
-  await esp(500)
-  const fin = await texto(a)
-  if (moneda === 'EUR') {
-    debe(/6,99 €/.test(fin) && !/≈/.test(fin), 'eur', 'EUR: el final con «6,99 €» y sin «≈»')
-  } else {
-    const m = { codigo: moneda, tasa: tasas[moneda] }
-    const grande = textoEnMoneda(6.99, m)
-    debe(tasas[moneda] > 0 && fin.includes(grande) && fin.includes('6,99 €'), 'moneda', `${moneda}: el final con «${grande}» grande y «6,99 €» pequeño`)
+  await a.evaluar("document.querySelector('[data-elegir-pase]').click(); true")
+  await esp(700)
+  // Cuatro personas: la fila del Grupo y, de ahí, [Más] hasta 4.
+  await a.evaluar("Array.from(document.querySelectorAll('[data-hoja-cuantos-sois] div[role=button]')).find((d) => d.innerText.trim().startsWith('Pase Grupo'))?.click(); true")
+  await esp(300)
+  for (let i = 0; i < 6 && !(await a.evaluar("/4 personas/.test(document.querySelector('[data-hoja-cuantos-sois]')?.innerText ?? '')")); i++) {
+    await a.evaluar("document.querySelector('[data-hoja-cuantos-sois] [aria-label=\"Más\"]')?.click(); true")
+    await esp(300)
   }
   const hoja = await a.evaluar(`(() => {
-    const filas = Array.from(document.querySelectorAll('[data-hoja-cuantos-sois] div')).filter((d) => /^(Pase de 1 persona|Pase Dúo|Pase Grupo)/.test(d.innerText.trim()) && d.style.borderRadius === '18px').map((d) => d.innerText.split(String.fromCharCode(10)).map((x) => x.trim()).filter(Boolean))
+    const filas = Array.from(document.querySelectorAll('[data-hoja-cuantos-sois] div[role=button]')).filter((d) => /^(Pase de 1 persona|Pase Dúo|Pase Grupo)/.test(d.innerText.trim())).map((d) => d.innerText.split(String.fromCharCode(10)).map((x) => x.trim()).filter(Boolean))
     const compra = Array.from(document.querySelectorAll('[data-lista-del-pase] span')).find((s) => /^Comprar/.test(s.textContent.trim()))
     return { filas, compra: compra?.textContent.trim(), pill: Array.from(document.querySelectorAll('[data-lista-del-pase] span')).some((s) => s.textContent.trim() === ${JSON.stringify(moneda)}) }
   })()`)
@@ -247,15 +191,15 @@ for (const [moneda, orden] of [['EUR', '06'], ['MXN', '07'], ['USD', '08'], ['CO
   if (moneda === 'MXN') {
     // La hoja «Moneda»: la elegida con borde de oro, y se puede cambiar.
     // (10N8) La hoja del pase cambió de sitio: se toca la pastilla de la moneda (la redonda con el código de la moneda) por el DOM, no por un punto fijo.
-    await a.evaluar("(() => { const p = Array.from(document.querySelectorAll('[data-lista-del-pase] span')).find((x) => x.style.borderRadius === '999px' && /^[A-Z]{3}\\b/.test(x.innerText.trim()) && x.style.fontFamily !== 'x' && x.getBoundingClientRect().width < 120); p?.click(); return Boolean(p) })()")
+    await a.evaluar("(() => { const p = Array.from(document.querySelectorAll('[data-hoja-cuantos-sois] span[role=button]')).find((x) => x.textContent.trim() === 'MXN'); p?.click(); return Boolean(p) })()")
     await esp(700)
     const hm = await a.evaluar(`(() => {
-      const filas = Array.from(document.querySelectorAll('[data-lista-del-pase] div')).filter((d) => d.style.borderRadius === '16px' && /^[A-Z]{3}\\s/.test(d.innerText.trim()))
-      return { titulo: /Moneda/.test(document.querySelector('[data-lista-del-pase]').innerText), n: filas.length, oro: filas.filter((d) => d.style.border.includes('2px') ).map((d) => d.innerText.trim().split(String.fromCharCode(10))[0]), tieneCOP: filas.some((d) => d.innerText.startsWith('COP')), tieneEUR: filas.some((d) => d.innerText.startsWith('EUR')) }
+      const filas = Array.from(document.querySelectorAll('[data-moneda-opcion]'))
+      return { titulo: /Moneda/.test(document.querySelector('[data-hoja-cuantos-sois]')?.innerText ?? ''), n: filas.length, oro: filas.filter((d) => d.style.border.includes('2px')).map((d) => d.getAttribute('data-moneda-opcion')), tieneCOP: filas.some((d) => d.getAttribute('data-moneda-opcion') === 'COP'), tieneEUR: filas.some((d) => d.getAttribute('data-moneda-opcion') === 'EUR') }
     })()`)
     debe(hm.titulo && hm.n >= 10 && hm.oro.length === 1 && hm.oro[0] === 'MXN' && hm.tieneEUR && hm.tieneCOP, 'moneda', `la hoja «Moneda» (${hm.n} monedas, con COP y EUR) marca solo la elegida con borde de oro (${hm.oro})`)
     await a.captura(foto('10_hoja_moneda'))
-    await clic(a, 'USD', false)
+    await a.evaluar("document.querySelector('[data-moneda-opcion=\"USD\"]').click(); true")
     await esp(500)
     const cambiada = await a.evaluar("(() => { const s = Array.from(document.querySelectorAll('[data-lista-del-pase] span')).find((x) => /^Comprar/.test(x.textContent.trim())); return [s?.textContent.trim(), document.querySelector('[data-lista-del-pase]').getAttribute('data-moneda'), localStorage.getItem('trazo:moneda-pase')] })()")
     debe(/≈/.test(cambiada[0] ?? '') && /USD$/.test(cambiada[0] ?? '') && cambiada[1] === 'USD' && cambiada[2] === 'USD', 'moneda', `se cambia la moneda ahí mismo (${cambiada[0]}) y se acuerda`)

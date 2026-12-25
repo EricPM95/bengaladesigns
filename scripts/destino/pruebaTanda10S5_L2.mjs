@@ -1,7 +1,6 @@
 // Tanda 10S5 (agente L, segunda parte): el billete en varios móviles de la MISMA persona (migración 0070), privado, y el invitado que añade el suyo.
 //   1 · la migración 0070 en PGlite (se aplica y se repite, RLS con 4 reglas propias, otra persona no lee ni escribe lo ajeno) y COMPROBAR_0070.sql («FALTA» antes, «Aplicada» después).
 //   2 · la sincronización del store con una nube de mentira que hace de RLS: dos móviles de la misma persona, otra cuenta sin acceso, sin conexión (pendiente y se sube al volver), sin la 0070 (no pasa nada), quitar en un móvil.
-//   3 · en la app (Chrome): el invitado añade su tarjeta de embarque desde su tarjeta de vuelo; el administrador no la ve.
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10S5_L2.mjs
 // (La prueba contra el Supabase REAL, con cuentas fijas, está aparte: pruebaTanda10S5_L2_real.mjs, que solo vale con la 0070 aplicada.)
 import fs from 'node:fs'
@@ -213,104 +212,7 @@ export const usuarioLocal = async () => supabase.auth.getUser()
   fs.rmSync(tmp, { recursive: true, force: true })
 }
 
-// ═══ 3. En la app: el invitado añade el suyo ═══
-console.log('3. El invitado añade su tarjeta de embarque')
-const { abrirApp } = await import('./_enLaApp.mjs')
-const APP = process.env.APP_URL ?? 'http://localhost:5173'
-const PDF = path.resolve('scripts/destino/_ejemplos_billete/tarjeta_avion_ejemplo.pdf')
-const SALIDA = path.resolve('docs/dias/capturas_jutrip')
-const GENTE = [
-  { id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permiso: 'admin' },
-  { id: 'p-ana', nombre: 'Ana', foto: null, esAdmin: false, permiso: 'editar' },
-]
-const LECTURA = { modo: 'avion', numero: 'VY 6102', compania: 'Vueling', localizador: 'ABC123', fecha: '2026-12-05', fecha_llegada: null, hora_salida: '08:30', hora_llegada: '10:25', origen: { ciudad: 'Barcelona', codigo: 'BCN', nombre: 'Barcelona-El Prat', terminal: '1', puerta: 'B34' }, destino: { ciudad: 'Roma', codigo: 'FCO', nombre: 'Roma-Fiumicino', terminal: '1', puerta: null }, asiento: '14C', coche: null, codigo_caja: null }
-const a = await abrirApp(APP, { ruta: '/?cuentas=off&logros=on&logrosDemo=1&version=pago&apertura=0', ancho: 390, alto: 844 })
-try {
-  const ev = (js) => a.evaluar(js)
-  for (let intento = 0; intento < 3; intento++) {
-    for (let i = 0; i < 360 && !(await ev("typeof window.__rutaPrueba === 'function'").catch(() => false)); i++) await a.esp(500)
-    try {
-      await ev('window.__rutaPrueba().then(() => true)')
-      break
-    } catch (e) {
-      if (intento === 2) throw e
-      await ev('location.reload()').catch(() => undefined)
-      await a.esp(5000)
-    }
-  }
-  for (let i = 0; i < 90 && !(await ev('window.__ruta?.getState().route != null').catch(() => false)); i++) await a.esp(1000)
-  await ev("Promise.all([import('/src/store/useViajeCompartido.ts'), import('/src/store/useLoSuyo.ts'), import('/src/store/useMisReservas.ts')]).then(() => true)")
-  await a.esp(3000)
-  for (let i = 0; i < 6; i++) {
-    const h = await ev("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Siguiente|Entendido|Vale|Cerrar)$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
-    if (!h) break
-    await a.esp(600)
-  }
-  await a.cdp('Page.setInterceptFileChooserDialog', { enabled: true }).catch(() => undefined)
-  await ev(`(() => { const f0 = window.fetch.bind(window); window.fetch = async (u, o) => { if (String(u).includes('/api/read-ticket')) return new Response(JSON.stringify(${JSON.stringify(LECTURA)}), { status: 200, headers: { 'Content-Type': 'application/json' } }); return f0(u, o) }; return true })()`)
-  const ponerGente = (yo) =>
-    ev(`(async () => {
-      const yo = ${JSON.stringify(yo)}
-      const g = ${JSON.stringify(GENTE)}.map((p) => ({ ...p, esYo: p.id === 'p-' + yo }))
-      sessionStorage.removeItem('trazo:invitado'); sessionStorage.removeItem('trazo:permiso')
-      if (yo !== 'eric') { sessionStorage.setItem('trazo:invitado', '1'); sessionStorage.setItem('trazo:permiso', 'editar') }
-      const urls = [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('store/useViajeCompartido.ts')))]
-      const tiendas = [window.__viaje]
-      for (const u of urls) tiendas.push((await import(/* @vite-ignore */ u)).useViajeCompartido)
-      for (const st of new Set(tiendas)) { st.setState({ cargar: async () => {} }); st.getState().poner({ gente: g }) }
-      window.__modoCuentas?.poner('cada_uno', 3)
-      return true
-    })()`)
-  const loSuyo = (js) =>
-    ev(`(async () => {
-      const urls = [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('store/useLoSuyo.ts')))]
-      const tiendas = [window.__loSuyo]
-      for (const u of urls) tiendas.push((await import(/* @vite-ignore */ u)).useLoSuyo)
-      for (const st of new Set(tiendas)) { st.setState({ cargar: async () => {} }); await (async (s) => { ${js} })(st) }
-      return true
-    })()`)
-  await ev("window.__ruta.setState((s) => ({ route: { ...s.route, arrivalFlightTime: '11:15', departureFlightTime: '18:05', arrivalPointId: 'fco', departurePointId: 'cia' } })); true")
-  await ponerGente('ana')
-  await loSuyo("s.setState({ mio: { vuelo: { ida: { hora: '09:00', punto: 'Barcelona', fecha: null }, vuelta: { hora: '19:00', punto: 'Fiumicino', fecha: null }, puestoPor: null, para: ['p-ana'] }, alojamiento: null }, grupo: {}, entradas: [] })")
-  await ev("window.__ruta.getState().setMode('bookings'); true")
-  await a.esp(2000)
-  const estado = () => ev(`(() => {
-    const b = document.querySelector('[data-billete-invitado="arrival"]')
-    return b ? { texto: b.innerText.replace(/\\s+/g, ' '), boton: b.querySelector('[data-billete-anadir]')?.textContent ?? null, chip: Boolean(b.querySelector('[data-billete-codigo-pequeno] img')) } : null
-  })()`)
-  let g1 = await estado()
-  debe(g1 && g1.boton === 'Añadir tarjeta de embarque' && !/Desde el PDF/.test(g1.texto), '3 invitado', `(10S8, 31-oct: antes con «Desde el PDF, una foto o una captura.» debajo → ahora fuera, como Design; con el pase de grupo no hay candado) el invitado ve [Añadir tarjeta de embarque] en su tarjeta de vuelo (${g1 && g1.texto})`)
-  await ev("document.querySelector('[data-billete-invitado=\"arrival\"] [data-billete-anadir]')?.click(); true")
-  await a.esp(300)
-  const doc = await a.cdp('DOM.getDocument', { depth: 1 })
-  const nodo = await a.cdp('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '[data-billete-invitado="arrival"] [data-billete-archivo]' })
-  await a.cdp('DOM.setFileInputFiles', { nodeId: nodo.result.nodeId, files: [PDF] })
-  await a.hasta("Boolean(document.querySelector('[data-billete-invitado=\"arrival\"] [data-billete-codigo-pequeno] img'))", { segundos: 90 })
-  g1 = await estado()
-  debe(g1 && g1.chip && /Asiento 14C/.test(g1.texto) && /Localizador ABC123/.test(g1.texto), '3 invitado', `tras elegir el PDF: sus datos y el código (${g1 && g1.texto})`)
-  await ev("document.querySelector('[data-billete-invitado=\"arrival\"] [data-billete-codigo-pequeno]')?.click(); true")
-  await a.esp(500)
-  const grande = await ev("(() => { const d = document.querySelector('[data-billete-pantalla-completa]'); const i = d?.querySelector('img'); return d ? { w: Math.round(i?.getBoundingClientRect().width ?? 0), pie: d.querySelector('[data-billete-grande-pie]')?.textContent } : null })()")
-  debe(grande && grande.w >= 250 && /Asiento 14C/.test(grande.pie ?? ''), '3 invitado', `y se amplía a pantalla completa (${JSON.stringify(grande)})`)
-  fs.mkdirSync(SALIDA, { recursive: true })
-  await a.captura(path.join(SALIDA, '10s5_billete_invitado_01_ampliado.jpg'))
-  await ev("document.querySelector('[data-billete-cerrar]')?.click(); true")
-  await a.esp(300)
-  await ev("document.querySelector('[data-billete-invitado=\"arrival\"]')?.scrollIntoView({ block: 'center' }); true")
-  await a.captura(path.join(SALIDA, '10s5_billete_invitado_02_tarjeta.jpg'))
-  // El administrador, en este mismo móvil, no ve el de Ana.
-  await ponerGente('eric')
-  await ev("window.__ruta.getState().setMode('days'); true")
-  await a.esp(500)
-  await ev("window.__ruta.getState().setMode('bookings'); true")
-  await a.esp(1800)
-  const adm = await ev("({ chip: Boolean(document.querySelector('[data-blk=\"llegada\"] [data-billete-codigo-pequeno]')), texto: (document.querySelector('[data-blk=\"llegada\"]')?.innerText ?? '').includes('14C') })")
-  debe(adm.chip === false && adm.texto === false, '3 privado', `el administrador, en el mismo móvil, NO ve ni el código ni el asiento de Ana (${JSON.stringify(adm)})`)
-  const ana = await ev("(() => { const v = JSON.stringify(window.__ruta.getState().route); return /ABC123|14C/.test(v) })()")
-  debe(ana === false, '3 privado', 'y nada de eso está en la ruta compartida')
-} finally {
-  await a.cerrar()
-}
+// (V120b) La sección 3 (la tarjeta propia del invitado, `BilleteDelInvitado`) se quitó: desde la V113t/V120b cada billete es de una persona, lo ve todo el viaje y el invitado usa la misma RESERVAS. Lo vigila pruebaV120b.
 
 console.log(`\n${comprobaciones} comprobaciones, ${fallos.length} fallos`)
 for (const f of fallos) console.log(`  ✗ [${f.regla}] ${f.texto}`)

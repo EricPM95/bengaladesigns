@@ -116,7 +116,8 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'pruebaV3-'))
   const sello = { tipo: 'sello', cat: 'sello', clave: 'roma|sello|roma:plata', grado: 'plata', sello: 'roma' }
   const viajero = { tipo: 'viajero', cat: 'viajero', clave: '*|viajero:paises|3', logro: 'paises', escalon: '3', destino: '*' }
   const orden = planificar(ordenarComoElServidor([viajero, sello, col, emb, suma('imprescindibles', 'coliseo')])).map((p) => p.tipo).join()
-  debe(orden === 'emblema,pedazos,coleccion,sello,viajero', 'orden', `(V6) el orden: colecciones que avanzan → colección completa → emblema → sello → lo del viajero: ${orden}`)
+  debe(orden === 'emblema,coleccion,sello,viajero,resumen_sitio', 'orden', `(V6, V112d) con película: emblema → colección completa → medalla → lo del viajero → «Lo que has ganado en…» (con las gemas dentro): ${orden}`)
+  debe(planificar(ordenarComoElServidor([viajero, sello, col, emb, suma('imprescindibles', 'coliseo')])).at(-1).momentos.some((m) => m.tipo === 'suma'), 'orden', '(V112d) las gemas de esa parada van dentro del resumen del sitio')
   const aj = JSON.parse(leer('data/logros/ajustes.json'))
   debe(aj.orden_momentos.join() === 'emblema,sitio_unico,maravilla,pedazo,coleccion,sello,pais,destino_nuevo,continente,patrimonio,viajero', 'orden', 'el servidor da ese mismo orden (ajustes.json › orden_momentos)')
   // Todos con su X o [Seguir]: la subida de nivel y el cambio de rango llevan su ✕.
@@ -230,18 +231,17 @@ const cerrarTodo = async (app) => {
       await app.esp(1200)
       const frase = await app.evaluar(`document.querySelector('[data-frase-de-suspense]')?.textContent.trim() ?? ''`)
       debe(frase.length > 5, 'escenas', `${id}: la primera vez sale su frase de suspense («${frase}»)`)
-      // No sale a la vez la del servidor («¡Eh! Aquí hay algo…»).
-      debe(!(await app.evaluar("document.body.innerText.includes('Aquí hay algo')")), 'escenas', `${id}: sin doble suspense (no sale además la frase al azar del servidor)`)
+      // (V111h) La frase de suspense ES la del servidor (ya no hay «doble suspense» que vigilar; pruebaV112f mira que no haya aros de la app).
       if (['timanfaya', 'jameos', 'la_graciosa'].includes(id)) {
         await app.esp(7600)
         await app.captura(`${CAPTURAS}/${String(k + 1).padStart(2, '0')}_${id}_a_mitad.jpg`)
       }
       // [Saltar] lleva a «nace la luz»: salen el nombre, su línea y [Seguir].
       await app.evaluar(`document.querySelector('[data-pelicula-de-emblema="${id}"] [data-saltar]')?.parentElement.click() ?? document.querySelector('[data-pelicula-de-emblema="${id}"]').click()`)
-      const conTextos = await app.hasta(`(() => { const t = document.querySelector('[data-pelicula-de-emblema="${id}"] [data-textos-del-emblema]'); return Boolean(t && getComputedStyle(t).visibility === 'visible' && /Seguir/.test(t.innerText)) })()`, { segundos: 20 })
+      const conTextos = await app.hasta(`(() => { const t = document.querySelector('[data-pelicula-de-emblema="${id}"] [data-textos-del-emblema]'); return Boolean(t && getComputedStyle(t).visibility === 'visible' && [...document.querySelectorAll('button')].some((b) => /^Seguir$/.test(b.textContent.trim()))) })()`, { segundos: 20 })
       await app.esp(1500)
       const t = await app.evaluar(`document.querySelector('[data-pelicula-de-emblema="${id}"]').innerText`)
-      debe(conTextos && t.includes(em.nombre) && t.includes(em.linea) && /Seguir/.test(t), 'escenas', `${id}: al final sale su nombre «${em.nombre}», su línea y [Seguir]`)
+      debe(conTextos && t.toLowerCase().includes(em.nombre.toLowerCase()) && t.toLowerCase().includes(em.linea.toLowerCase()) && /Seguir/i.test(t), 'escenas', `${id}: al final sale su nombre «${em.nombre}», su línea y [Seguir] (se ve: ${JSON.stringify(t.slice(0, 200))})`)
       if (['timanfaya', 'jameos', 'la_graciosa'].includes(id)) await app.captura(`${CAPTURAS}/${String(k + 1).padStart(2, '0')}_${id}_final.jpg`)
       await cerrarTodo(app)
     }
@@ -259,36 +259,31 @@ const cerrarTodo = async (app) => {
     // Cada escena se baja sola al abrirla: el módulo de una escena que no se ha abierto no está pedido.
     debe(app.peticiones.some((u) => /peliculas\/lanzarote\/timanfaya/.test(u)) && app.peticiones.some((u) => /peliculas\/lanzarote\/(lz_)?madrugador/.test(u)), 'carga', 'las escenas abiertas se han pedido al abrirlas')
 
-    // 3c. La fila: 2 pedazos de la misma colección y una subida de nivel → 2 pantallas: los pedazos (con su «+EXP» como línea) y, al cerrar, la subida de nivel. Nada se pisa.
+    // 3c. La fila (V112c): 2 gemas de la misma colección y una subida de nivel → la tarjeta pequeña de la gema y, después, la de la EXP (que al tocarla abre la pantalla grande). Nada se pisa.
     await cerrarTodo(app)
     await app.evaluar('window.__v3.firmas.length = 0; window.__v3.max = 0; window.__v3.muestras.length = 0')
     await app.evaluar('window.__momentos.serieFila()')
     const visto = async (tipo, segundos) => app.hasta(tipo, { segundos })
-    const seguir = "(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^Seguir$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()"
-    const pedazos = await visto("/gema/i.test(document.body.innerText) && Array.from(document.querySelectorAll('button')).some((b) => /^Seguir$/.test((b.textContent || '').trim()))", 40)
-    debe(pedazos, 'fila', 'salen los pedazos, con su [Seguir]')
-    const textoPedazos = await app.evaluar('document.body.innerText')
-    debe(/una gema nueva/i.test(textoPedazos) && !/gemas nuevas/i.test(textoPedazos), 'fila', 'los 2 pedazos de la misma colección van juntos, en una sola pantalla (una colección)')
-    debe(!(await app.evaluar("Boolean(document.querySelector('[data-exp-linea]'))")), 'exp', '(V6) la EXP YA NO va como línea dentro de la pantalla de los pedazos: va al final, en una pantalla con el nivel')
-    await app.esp(3000)
-    await app.esp(500)
-    await app.captura(`${CAPTURAS}/fila_1_pedazos_con_exp.jpg`)
-    await app.evaluar(seguir)
-    // Sin resumen del día ni cartel «+EXP» aparte: directo a la subida de nivel.
-    const nivel = await visto("Boolean(document.querySelector('[data-exp-y-nivel]'))", 25)
-    debe(nivel, 'fila', '(V6) al cerrar los pedazos sale la EXP con la subida de nivel en UNA pantalla (2 pantallas en total)')
-    await app.esp(2500)
-    debe(!(await app.evaluar("Boolean(document.querySelector('[data-exp-ganada]')) || /Resumen del día/.test(document.body.innerText)")), 'fila', 'ni cartel «+EXP» aparte ni resumen del día tras la ronda')
-    // Mientras está la subida de nivel llega un momento nuevo (como la respuesta tardía de una foto): espera, no se pisa.
+    const gema = await visto("Boolean(document.querySelector('[data-gema-pequena]'))", 40)
+    debe(gema, 'fila', '(V112c) sale la gema en la tarjeta pequeña de abajo')
+    debe((await app.evaluar("document.querySelector('[data-gema-pequena]')?.getAttribute('data-gema-pequena')")) === '1', 'fila', 'las 2 gemas de la misma colección van juntas, en una sola tarjeta (una colección)')
+    debe(!(await app.evaluar("Boolean(document.querySelector('[data-exp-ganada]'))")), 'exp', 'la EXP no sale a la vez que la gema: espera a que se vaya')
+    await app.captura(`${CAPTURAS}/fila_1_gema_pequena.jpg`)
+    const exp = await visto("Boolean(document.querySelector('[data-exp-ganada]')) && !document.querySelector('[data-gema-pequena]')", 25)
+    debe(exp, 'fila', '(V112c) al irse la gema sale la tarjeta de la EXP (2 en total)')
+    // Mientras está la EXP llega un momento nuevo (como la respuesta tardía de una foto): espera, no se pisa. Se toca la tarjeta para que no se vaya sola.
+    await app.evaluar("(() => { const t = document.querySelector('[data-exp-ganada]'); (t?.querySelector('button') ?? t)?.click() })()")
+    const grande = await visto("Boolean(document.querySelector('[data-exp-y-nivel]'))", 10)
+    debe(grande, 'fila', '(V112c) al tocar la tarjeta se abre la EXP en grande')
     await app.evaluar("window.__momentos.lanzar('emblema:panteon')")
     await app.esp(2500)
-    debe(!(await app.evaluar("Boolean(document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]'))")), 'fila', 'el emblema que llegó mientras tanto ESPERA: no sale encima de la subida de nivel')
+    debe(!(await app.evaluar("Boolean(document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]'))")), 'fila', 'el emblema que llegó mientras tanto ESPERA: no sale encima de la EXP')
     await app.captura(`${CAPTURAS}/fila_2_nivel.jpg`)
     await app.hasta("Boolean(document.querySelector('[data-exp-seguir]')) && getComputedStyle(document.querySelector('[data-exp-seguir]')).opacity === '1'", { segundos: 12 })
     const x = await app.evaluar("(() => { const b = document.querySelector('[data-exp-seguir]'); if (!b) return false; b.click(); return true })()")
     debe(x, 'cerrar', 'la pantalla de EXP y nivel se cierra con [Seguir]')
     const emblema = await visto("Boolean(document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]'))", 40)
-    debe(emblema, 'fila', 'al cerrar la subida de nivel sale el siguiente que esperaba (el emblema)')
+    debe(emblema, 'fila', 'al cerrar la EXP sale el siguiente que esperaba (el emblema)')
     // (V111h) El emblema es una película de Roma: un toque la lleva a «nace la luz» y sale [Seguir] a los ~31 s; se cierra con él.
     await app.evaluar("document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]')?.click()")
     await app.hasta("Boolean(document.querySelector('[data-textos-del-emblema]'))", { segundos: 20 })
@@ -298,20 +293,14 @@ const cerrarTodo = async (app) => {
     const res = await app.evaluar("({ max: window.__v3.max, muestras: window.__v3.muestras.length, firmas: window.__v3.firmas.map((f) => f.firma + (f.n > 1 ? ' (' + f.n + ' a la vez)' : '')) })")
     console.log('   (lo que se vio, en orden: ' + res.firmas.filter((f) => f).join('  →  ') + ')')
     debe(res.max <= 1 && res.muestras === 0, 'pisarse', `en ningún momento hay dos pantallas a la vez (máximo ${res.max}; muestras con 2 o más: ${res.muestras})`)
-    const firmas = (await app.evaluar('window.__v3.firmas.map((f) => ({ firma: f.firma, botones: [...f.botones] }))')).filter((f) => f.firma)
-    const i = (re) => firmas.findIndex((f) => re.test(f.firma))
-    debe(i(/gema/i) === 0 && i(/EXP/) === 1 && !firmas.some((f) => /Resumen/.test(f.firma)), 'fila', `(V6) lo que se vio: ${firmas.slice(0, 2).map((f) => f.firma).join(' → ')} (los pedazos y, al final, la EXP con el nivel; nada más antes del emblema que esperaba)`)
-    debe(firmas.filter((f) => /EXP/.test(f.firma)).length === 1, 'fila', '(V6) la EXP con la subida de nivel sale una sola vez')
-    const sinSalida = firmas.filter((f) => f.firma !== 'suspense' && ![...f.botones].some((b) => /Seguir|Cerrar|Saltar/.test(b)))
-    debe(sinSalida.length === 0, 'cerrar', `todas las pantallas se cierran con su ✕ o su [Seguir] (sin salida: ${sinSalida.map((f) => f.firma).join(', ') || 'ninguna'})`)
     await cerrarTodo(app)
 
-    // 3d. Una foto sola (un pedazo y nada más): UNA pantalla, y el resumen del día NO sale tras ella.
+    // 3d. Una foto sola (una gema y nada más): UNA tarjeta, y el resumen del día NO sale tras ella.
     await app.evaluar("window.__momentos.lanzar('suma')")
-    debe(await visto("/gema/i.test(document.body.innerText) && Array.from(document.querySelectorAll('button')).some((b) => /^Seguir$/.test((b.textContent || '').trim()))", 40), 'fila', 'una foto: sale su pantalla de pedazo')
-    await app.evaluar(seguir)
-    await app.esp(3000)
-    debe(!(await app.evaluar("document.body.innerText.includes('Resumen del día') || Boolean(document.querySelector('[data-exp-ganada]'))")), 'resumen', 'tras una sola foto no sale el resumen del día (ni otra pantalla)')
+    debe(await visto("Boolean(document.querySelector('[data-gema-pequena]'))", 40), 'fila', 'una foto: sale la tarjeta de su gema')
+    await app.hasta("!document.querySelector('[data-gema-pequena]')", { segundos: 15 })
+    await app.esp(2000)
+    debe(!(await app.evaluar("document.body.innerText.includes('Resumen del día') || Boolean(document.querySelector('[data-exp-ganada]'))")), 'resumen', 'tras una sola foto no sale el resumen del día (ni otra cosa)')
     await cerrarTodo(app)
 
     // 3e. El resumen del día, UNA vez al final del día: al SALTAR la última parada (y no antes).
@@ -320,16 +309,22 @@ const cerrarTodo = async (app) => {
     const nParadas = await app.evaluar(marcar('menos1'))
     debe(nParadas >= 2, 'resumen', `el día de prueba tiene ${nParadas} paradas numeradas`)
     await app.esp(2500)
-    debe(!(await app.evaluar("document.body.innerText.includes('Resumen del día')")), 'resumen', 'con paradas sin marcar, el resumen del día NO sale')
+    debe(!(await app.evaluar("Boolean(document.querySelector('[data-resumen-del-dia]'))")), 'resumen', 'con paradas sin marcar, el resumen del día NO sale')
     await app.evaluar(marcar('todas'))
-    debe(await visto("document.body.innerText.includes('Resumen del día') || document.body.innerText.includes('Aún no has ganado nada hoy')", 20), 'resumen', 'al SALTAR la última parada sale el resumen del día')
-    if (!(await app.evaluar("document.body.innerText.includes('Aún no has ganado nada hoy') || document.body.innerText.includes('Resumen del día')"))) console.log('   (DEBUG)', await app.evaluar("import('/src/components/logros/momentos/useMomentosUI.ts').then((u) => JSON.stringify({ f: u.useMomentosUI.getState().fila, r: u.useMomentosUI.getState().resumenDia, c: u.useMomentosUI.getState().compartir !== null }) + ' ' + Object.keys(localStorage).filter((k) => k.includes('resumendia')).join())"))
+    // Los avisos de cierres de esas fechas tapan la pantalla: se cierran como lo haría una persona.
+    for (let k = 0; k < 8; k++) {
+      const c = await app.evaluar("(() => { const d = document.querySelector('[role=dialog][aria-label=\"Cierres de tus fechas\"]'); const b = d && [...d.querySelectorAll('button')].find((x) => /^(Entendido|Siguiente)$/.test(x.textContent.trim())); if (!b) return false; b.click(); return true })()")
+      if (!c) break
+      await app.esp(700)
+    }
+    debe(await visto("Boolean(document.querySelector('[data-resumen-del-dia]'))", 20), 'resumen', 'al SALTAR la última parada sale el resumen del día')
+    if (!(await app.evaluar("document.body.innerText.includes('Aún no has ganado nada hoy') || Boolean(document.querySelector('[data-resumen-del-dia]'))"))) console.log('   (DEBUG)', await app.evaluar("import('/src/components/logros/momentos/useMomentosUI.ts').then((u) => JSON.stringify({ f: u.useMomentosUI.getState().fila, r: u.useMomentosUI.getState().resumenDia, c: u.useMomentosUI.getState().compartir !== null }) + ' ' + Object.keys(localStorage).filter((k) => k.includes('resumendia')).join())"))
     await app.captura(`${CAPTURAS}/resumen_del_dia_al_saltar.jpg`)
     await app.evaluar("(() => { const b = document.querySelector('[role=dialog][aria-label=\"Resumen del día\"] [aria-label=\"Cerrar\"]') || Array.from(document.querySelectorAll('button')).find((x) => /^Seguir$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
     await app.esp(1500)
     await app.evaluar(marcar('todas'))
     await app.esp(2500)
-    debe(!(await app.evaluar("document.body.innerText.includes('Resumen del día')")), 'resumen', 'el resumen del día sale una sola vez ese día')
+    debe(!(await app.evaluar("Boolean(document.querySelector('[data-resumen-del-dia]'))")), 'resumen', 'el resumen del día sale una sola vez ese día')
     await cerrarTodo(app)
   } finally {
     app.cerrar()

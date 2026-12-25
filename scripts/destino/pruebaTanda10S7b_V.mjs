@@ -1,7 +1,7 @@
 process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S7b (agente V) · apartados 4 y 6:
 //   4 · «Empezar de cero»: el diálogo ya no dice «el día de prueba» y añade «Las pruebas gratis que ya has usado no vuelven.» (pruebaTanda10J comprueba el texto exacto y se pasa aparte);
-//   6 · la reserva del hotel en un viaje compartido: nombre, dirección, fechas y teléfono los ve todo el viaje; el localizador solo quien lo añadió (billetes_personales de la 0070, sin migración).
+//   6 · la reserva del hotel en un viaje compartido: nombre, dirección, fechas, teléfono y (V120d) localizador los ven todos los que se alojan; el privado de antes (10S7b) solo quien lo escribió.
 // Capturas docs/dias/capturas_jutrip/10s7b_hotel_<n>.jpg (390 x 844).
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10S7b_V.mjs
 // (Con SOLO_SECO=1 se pasa solo la parte sin navegador.)
@@ -35,13 +35,11 @@ console.log('A. «Empezar de cero»')
   debe(/decisión de Eric \(10S7b, 31-oct\)/.test(j), 'dialogo', 'con la anotación en la prueba')
 }
 
-console.log('A. La reserva del hotel: el localizador es privado, sin migración')
+console.log('A. La reserva del hotel: sin migración propia')
 {
-  const fuente = leer('src/components/route/reservas/ReservaDelAlojamiento.tsx')
   const store = leer('src/store/useBilleteStore.ts')
-  debe(/ponerAlojamiento/.test(fuente) && /ponerAlojamiento/.test(store) && /alojamientos\?: Record<string, BilleteDeAlojamiento>/.test(store), 'privado', 'el localizador se guarda en el documento privado del billete (alojamientos)')
-  debe(/delDueno[\s\S]*datos\.alojamientos/.test(store), 'privado', 'y solo sube a la fila privada de quien lo puso (delDueno)')
-  debe(/const compartida = nueva \? \{ \.\.\.nueva, localizador: null \}/.test(fuente), 'privado', 'al guardar, la reserva compartida del alojamiento NO lleva localizador')
+  // (V120d, antes privado: 10S7b) El localizador del hotel va en la reserva y lo ven todos los que se alojan; lo que se guardó en privado sigue subiendo solo a la fila de quien lo puso.
+  debe(/delDueno[\s\S]*datos\.alojamientos/.test(store), 'privado', 'el localizador privado de antes solo sube a la fila de quien lo puso (delDueno)')
   // antes → ahora → decisión de Eric (10S8, 31-oct): la 0073 (contador de lecturas de documentos) es de la 10S8, no de la 10S7b; la 10S7b sigue sin migración propia.
   // (V35B) Ya no se cuentan las migraciones por su número (hay migraciones nuevas legítimas de otras tandas hasta la 0091): lo que importaba es que el localizador del hotel NO tiene tabla ni columna propia,
   // vive en el documento privado de `billetes_personales` (0070), y que ninguna migración posterior a la 0070 toca un «localizador» (ni de alojamiento ni de nada).
@@ -92,59 +90,44 @@ async function pasada(version) {
     const estado = (js) => ev(`(() => { const st = window.__ruta.getState(); return ${js} })()`)
     const textoBloque = () => ev("(document.querySelector('[data-blk=\"aloj\"]')?.innerText || '').replace(/\\s+/g, ' ')")
     const abrirBloque = async () => {
-      if (!(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-alojamiento-caja]'))"))) {
-        await ev("document.querySelector('[data-blk=\"aloj\"] [data-cabecera-clara]')?.click(); true")
+      // (V106a/V113d) El bloque y la tarjeta entran cerrados.
+      if (!(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-fila-despliega]'))"))) {
+        await ev("(document.querySelector('[data-blk=\"aloj\"] [data-cabecera-bloque]') ?? document.querySelector('[data-blk=\"aloj\"] [data-cabecera-clara]'))?.click(); true")
         await a.esp(700)
       }
+      await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); true")
+      await a.esp(700)
     }
     // Un viaje compartido: yo (invitada «yo») y otra persona («otra»); el hotel y su reserva (compartida: SIN localizador) ya puestos.
     await ev(`(() => {
       window.__viaje.getState().poner({ gente: [{ id: 'otra', nombre: 'Marta', foto: null, esAdmin: true }, { id: 'yo', nombre: 'Ana', foto: null, esAdmin: false, esYo: true }] })
       const st = window.__ruta.getState(); const r = st.route
       window.__ruta.setState({ route: { ...r, accommodationZone: ${sin ? 'null' : "'centro'"}, accommodationAddress: ${sin ? 'null' : "'Via Marsala 5, Roma'"} } })
-      st.setAccommodationHotel(r.days[0].id, { name: 'Hotel Palatino', precio: { amount: 280, currency: 'EUR' }, reserva: { direccion: 'Via Cavour 12, Roma', entrada: '2026-11-26', salida: '2026-11-29', noches: 3, horaEntrada: '15:00', horaSalida: '11:00', telefono: '+39 06 1234 5678', localizador: null } })
+      st.setAccommodationHotel(r.days[0].id, { name: 'Hotel Palatino', precio: { amount: 280, currency: 'EUR' }, reserva: { direccion: 'Via Cavour 12, Roma', entrada: '2026-10-17', salida: '2026-10-20', noches: 3, horaEntrada: '15:00', horaSalida: '11:00', telefono: '+39 06 1234 5678', localizador: null } })
       return true })()`)
     const segId = await estado('st.route.days[0].id')
     await ev("window.__ruta.getState().setMode('bookings'); true")
     await a.esp(1500)
     await abrirBloque()
 
-    // 1. El localizador lo puso OTRA persona: yo veo la dirección, las fechas y el teléfono, y no el localizador.
-    await ev(`window.__billete.setState({ tripId: null, datos: { alojamientos: { ${JSON.stringify(segId)}: { localizador: 'HX48K2', dueno: 'otra', actualizado: new Date().toISOString() } } } }); true`)
+    // 1. Un localizador privado de OTRA persona (lo de antes de la V120d): yo veo la dirección, las fechas, las horas y el teléfono, y no ese privado.
+    await ev(`window.__billete.setState({ tripId: null, datos: { alojamientos: { ${JSON.stringify(segId)}: { localizador: 'PRIV77', dueno: 'otra', actualizado: new Date().toISOString() } } } }); true`)
     await a.esp(700)
+    await abrirBloque()
     const otro = await textoBloque()
-    // antes → ahora → decisión de Eric (10S8, 31-oct): la fila «Jueves 26 → Domingo 29 · 3 noches» → las cajas de fechas y noches de Design (mismo dato, otra forma; el rótulo sale en mayúsculas); la fila del localizador se llama ahora data-fila-design.
-    debe(/Via Cavour 12, Roma/.test(otro) && /jueves 26 → domingo 29/i.test(otro) && /3\s*noches/i.test(otro) && /\+39 06 1234 5678/.test(otro), 'compartido', `${nom}: el otro ve la dirección, las fechas y el teléfono (${otro.slice(0, 160)})`)
-    debe(/ENTRADA\s+Desde las 15:00/i.test(otro), 'compartido', `${nom}: y las horas`)
-    debe(!/HX48K2/.test(otro) && !/Localizador/i.test(otro), 'compartido', `${nom}: pero NO el localizador (lo añadió otra persona)`)
-    debe((await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-fila-design=\"localizador\"]'))")) === false, 'compartido', `${nom}: ni la fila del localizador`)
-    await ev("document.querySelector('[data-blk=\"aloj\"] [data-reserva-aloj-filas]')?.scrollIntoView({ block: 'center' }); true"); await a.esp(400)
+    debe(/Via Cavour 12, Roma/.test(otro) && /17 → 20 oct/i.test(otro) && /3\s*noches/i.test(otro) && /\+39 06 1234 5678/.test(otro), 'compartido', `${nom}: el otro ve la dirección, las fechas y el teléfono (${otro.slice(0, 300)})`)
+    debe(/15:00/.test(otro) && /11:00/.test(otro), 'compartido', `${nom}: y las horas`)
+    debe(!/PRIV77/.test(otro), 'compartido', `${nom}: pero NO el localizador privado que otra persona guardó antes`)
+    await ev("document.querySelector('[data-blk=\"aloj\"]')?.scrollIntoView({ block: 'center' }); true"); await a.esp(400)
     await a.captura(foto(`${version}_1_el_otro`))
 
-    // 2. Lo puse yo: sí lo veo.
-    await ev(`window.__billete.setState({ tripId: null, datos: { alojamientos: { ${JSON.stringify(segId)}: { localizador: 'HX48K2', dueno: 'yo', actualizado: new Date().toISOString() } } } }); true`)
-    await a.esp(700)
-    const mio = await textoBloque()
-    debe(/Localizador\s*HX48K2/i.test(mio) && /Via Cavour 12, Roma/.test(mio), 'compartido', `${nom}: quien lo añadió ve su localizador y la dirección (${mio.slice(0, 160)})`)
-    await ev("document.querySelector('[data-blk=\"aloj\"] [data-reserva-aloj-filas]')?.scrollIntoView({ block: 'center' }); true"); await a.esp(400)
-    await a.captura(foto(`${version}_2_quien_lo_anadio`))
-
-    // 3. Lo compartido nunca lleva el localizador (lo que viaja con la ruta a los demás).
-    const enLaRuta = await estado('JSON.stringify(st.accommodationSelections[st.route.days[0].id] ?? null)')
-    debe(!/HX48K2/.test(enLaRuta), 'compartido', `${nom}: el alojamiento de la ruta compartida no lleva el localizador`)
-
-    // 4. Un viaje antiguo con el localizador dentro de lo compartido: el administrador lo pasa a lo privado y se quita de lo compartido.
-    await ev(`(() => {
-      window.__viaje.getState().poner({ gente: [{ id: 'yo', nombre: 'Ana', foto: null, esAdmin: true, esYo: true }] })
-      window.__billete.setState({ tripId: null, datos: {} })
-      const st = window.__ruta.getState(); const h = st.accommodationSelections[st.route.days[0].id]
-      st.setAccommodationHotel(st.route.days[0].id, { ...h, reserva: { ...h.reserva, localizador: 'ANTIGUO1' } })
-      return true })()`)
-    await a.esp(2000)
-    const trasMigrar = await estado('JSON.stringify(st.accommodationSelections[st.route.days[0].id] ?? null)')
-    debe(!/ANTIGUO1/.test(trasMigrar), 'antiguo', `${nom}: un localizador que estaba en lo compartido se quita de ahí`)
-    const guardado = await ev('JSON.stringify(window.__billete.getState().datos.alojamientos ?? null)')
-    debe(/ANTIGUO1/.test(guardado), 'antiguo', `${nom}: y el administrador lo conserva en lo privado (${guardado})`)
+    // 2. (V120d) El localizador de la reserva lo ven todos los que se alojan.
+    await ev(`(() => { const st = window.__ruta.getState(); const h = st.accommodationSelections[st.route.days[0].id]; st.setAccommodationHotel(st.route.days[0].id, { ...h, reserva: { ...h.reserva, localizador: 'HX48K2' } }); window.__billete.setState({ tripId: null, datos: {} }); return true })()`)
+    await a.esp(900)
+    await abrirBloque()
+    const todos = await textoBloque()
+    debe(/HX48K2/.test(todos), 'compartido', `${nom}: (V120d) el localizador lo ven todos los que se alojan (${todos.slice(0, 300)})`)
+    await a.captura(foto(`${version}_2_localizador`))
   } finally {
     await a.cerrar()
   }

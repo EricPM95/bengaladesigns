@@ -39,7 +39,7 @@ export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, o
         <div className="absolute inset-x-0 bottom-5 flex flex-wrap justify-center gap-2.5 px-4" onClick={(e) => e.stopPropagation()}>
           {onCambiarLugar && (
             <button type="button" data-foto-cambiar-lugar onClick={() => onCambiarLugar(foto)} className="flex h-10 items-center gap-2 rounded-full bg-[#FFFDF8] px-4 text-[14px] font-semibold text-[#1C2230]">
-              <span aria-hidden="true">📍</span>
+              <Icono nombre="ubicacion" size={16} />
               Cambiar lugar
             </button>
           )}

@@ -365,7 +365,7 @@ function FichaDeAlojamiento({ a, ids, docs, onCosto, route, pago, elegida, zonaH
 
   return (
     <ReservaDelAlojamiento puerta={puerta} hotel={hotel ?? { name: '', precio: null }} segmentDayId={clave} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={esExtra ? null : direccionDelViaje} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>
-      {({ reserva, localizador, esAdmin, abrirDatos, botonAnadir, subirOtra }) => {
+      {({ reserva, localizador, puedeCambiar, abrirDatos, botonAnadir, subirOtra }) => {
         const dirTexto = esExtra ? lugar.direccion : (reserva?.direccion ?? direccionDelViaje)
         const zonaCajaTexto = pago && !esExtra && elegida && zonaCorta ? zonaCorta : null
         return (
@@ -382,7 +382,7 @@ function FichaDeAlojamiento({ a, ids, docs, onCosto, route, pago, elegida, zonaH
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
-                {esAdmin && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
+                {puedeCambiar && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
                 <LapizDeReserva onClick={() => abrirTuAlojamiento(clave)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
                 {hotel && <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={() => quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(clave))} />}
               </>
@@ -414,7 +414,7 @@ function FichaDeAlojamiento({ a, ids, docs, onCosto, route, pago, elegida, zonaH
               {/* (V109b §1) El mapa pequeño y la dirección, gratis: con o sin pase. */}
               {punto && (
                 <div data-alojamiento-mapa-tarjeta>
-                  <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={esAdmin} onCambiar={() => setCambiandoPunto(true)} />
+                  <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={puedeCambiar} onCambiar={() => setCambiandoPunto(true)} />
                 </div>
               )}
               {/* (V105a) Con pase y sin dirección ni zona no se sabe desde dónde se sale. */}

@@ -134,7 +134,7 @@ console.log('4. Mis viajes: el icono de logros abre el Resumen de ESE viaje (aun
   const P = await preparar({ ruta: RUTA })
   const { app, ev } = P
   try {
-    await ponerViajes(P)
+    await ponerViajes(P, undefined, { hoyDeLaApp: true })
     await ev(`__imp('/src/lib/logrosDemo_perfil.ts').then((m) => { m.ponerPerfilDemo({ destinos: [{ clave: 'roma', ciudad: 'Roma', sello: { id: 'roma', grado: 'oro' }, medallas: { n: 3, total: 4 }, colecciones: { n: 1, total: 11 }, secretos: { n: 3, total: 14 } }] }); return true })`)
     await abrirPerfil(P)
     await ev("document.querySelector('[data-mis-viajes]')?.scrollIntoView({ block: 'start' }); true")

@@ -8,7 +8,7 @@ import { bloquearScroll } from '../../lib/capasSeguras'
 import { nombreDelPase } from '../../lib/nombrePase'
 import { FlechaVolverFlotante } from '../ui/FlechaVolverFlotante'
 import { ICONOS } from '../../lib/iconos'
-import { ESQ_ALTO, ESQ_ANCHO, disponerMapa, esquemaDelDia, frasesDelEsquema, minutosDeGanancia, trazoDelMapa as trazo, type AristaDelEsquema, type DatosDeLaVentana, type EsquemaDelDia } from '../../lib/ventanaDelPase'
+import { ESQ_ALTO, ESQ_ANCHO, disponerMapa, esquemaDelDia, frasesDelEsquema, minutosDeGanancia, type AristaDelEsquema, type DatosDeLaVentana, type EsquemaDelDia } from '../../lib/ventanaDelPase'
 import { ESTILO_TARJETA } from '../ui/marmol'
 import { lugarCon } from '../../lib/articulos'
 
@@ -31,38 +31,41 @@ const horas = (min: number) => {
 }
 const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const sinArticulo = (t: string) => conMayuscula(t.replace(/^(el|la|los|las) /i, ''))
+/** Los nombres del mapa, como mucho de 16 letras. */
+const recortado = (t: string) => (t.length > 16 ? `${t.slice(0, 15).trimEnd()}…` : t)
 
 const ROJO = '#C2325A'
 const ORO = '#B58A2E'
 
 /** El mapa sencillo de Design V1 y V2 (dibujo; las posiciones salen de las paradas reales del día). */
-function MapaSencillo({ esquema, modo }: { esquema: EsquemaDelDia; modo: 'ahora' | 'con' }) {
+function MapaSencillo({ esquema, modo, sitioParaNoche = false }: { esquema: EsquemaDelDia; modo: 'ahora' | 'con'; /** Con el pase y con la pastilla de la noche debajo: el mapa deja más sitio. */ sitioParaNoche?: boolean }) {
   const { nodos } = esquema
   const aristas: AristaDelEsquema[] = modo === 'ahora' ? esquema.sin : esquema.con
   const fantasma = modo === 'con' ? esquema.sin.filter((a) => a.etiqueta === 'y otra vez' || a.etiqueta === 'vuelves') : []
   const color = modo === 'ahora' ? ROJO : ORO
   // (V114c) Con el número del orden real del recorrido: «1 · vas», «2 · vuelves», «3 · otra vez»; con el pase, «una sola vez».
   const textoDeEtiqueta = (a: AristaDelEsquema) => (a.etiqueta === 'vuelves' ? `${a.n} · vuelves` : a.etiqueta === 'y otra vez' ? `${a.n} · otra vez` : a.etiqueta === 'vas' ? `${a.n} · vas` : 'una sola vez')
-  const disposicion = disponerMapa(nodos, aristas, fantasma, textoDeEtiqueta)
   const E = nodos.E!
-  const sitioLargo = sinArticulo(esquema.sitio)
-  const sitio = sitioLargo.length > 16 ? `${sitioLargo.slice(0, 15).trimEnd()}…` : sitioLargo
+  const sitio = recortado(sinArticulo(esquema.sitio))
+  const disposicion = disponerMapa(nodos, aristas, fantasma, textoDeEtiqueta, {
+    nombre: (k) => (k === 'E' ? sitio : recortado(esquema.zonas.find((z) => z.id === k)?.nombre ?? '')),
+    insignias: modo === 'con' ? ['E', ...esquema.zonas.map((z) => z.id)] : [],
+  })
   return (
-    <svg data-mapa-del-pase={modo} viewBox={`0 0 ${ESQ_ANCHO} ${ESQ_ALTO}`} className="block min-h-0 w-full shrink rounded-[28px]" style={{ maxHeight: 'min(40dvh, max(120px, 100dvh - 520px))', ...ESTILO_TARJETA, background: 'var(--marmol-crema)' }} aria-hidden="true">
+    <svg data-mapa-del-pase={modo} viewBox={`0 0 ${ESQ_ANCHO} ${ESQ_ALTO}`} className="block min-h-0 w-full shrink rounded-[28px]" style={{ maxHeight: `min(40dvh, max(120px, 100dvh - ${sitioParaNoche ? 556 : 520}px))`, ...ESTILO_TARJETA, background: 'var(--marmol-crema)' }} aria-hidden="true">
       <path d="M-10 70 C 40 90, 70 60, 110 120 S 80 240, 70 320" fill="none" stroke="#CFE2EB" strokeWidth="22" strokeLinecap="round" />
       <path d="M0 215 L340 235 M0 110 L340 98 M205 0 L222 300 M110 0 L96 300" stroke="#EFE4CF" strokeWidth="9" fill="none" />
-      {fantasma.map((a, i) => {
-        const [A, B] = [nodos[a.de], nodos[a.a]]
-        return A && B ? <path key={`f${i}`} d={trazo(A, B, a.veces).d} fill="none" stroke={ROJO} strokeOpacity=".3" strokeWidth="2.6" strokeDasharray="6 6" strokeLinecap="round" /> : null
+      {fantasma.map((_, i) => {
+        const d = disposicion.trazosFantasma[i]
+        return d ? <path key={`f${i}`} d={d} fill="none" stroke={ROJO} strokeOpacity=".3" strokeWidth="2.6" strokeDasharray="6 6" strokeLinecap="round" /> : null
       })}
-      {aristas.map((a, i) => {
-        const [A, B] = [nodos[a.de], nodos[a.a]]
-        if (!A || !B) return null
-        const t = trazo(A, B, a.veces)
+      {aristas.map((_, i) => {
+        const d = disposicion.trazos[i]
+        if (!d) return null
         return modo === 'ahora' ? (
-          <path key={i} data-camino="ahora" d={t.d} fill="none" stroke={color} strokeWidth="3" strokeDasharray="7 6" strokeLinecap="round" />
+          <path key={i} data-camino="ahora" d={d} fill="none" stroke={color} strokeWidth="3" strokeDasharray="7 6" strokeLinecap="round" />
         ) : (
-          <path key={i} data-camino="con" d={t.d} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" pathLength={1} className="vp-dibuja" />
+          <path key={i} data-camino="con" d={d} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" pathLength={1} className="vp-dibuja" />
         )
       })}
       {aristas.map((a, i) => {
@@ -100,7 +103,7 @@ function Nodo({ tipo, p, etiqueta, sitio, nombre, numero, arriba = false }: { ti
           {Number(etiqueta) === 1 ? 'parada' : 'paradas'}
         </text>
         <text y={arriba ? -45 : 56} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#4A3510">
-          {nombre && nombre.length > 16 ? `${nombre.slice(0, 15).trimEnd()}…` : nombre}
+          {nombre && recortado(nombre)}
         </text>
         {numero != null && <Insignia n={numero} />}
       </g>
@@ -255,7 +258,9 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
                 {datos.noche && <PastillaDeNoche texto={datos.noche} />}
                 {(datos.vueltas.length > 0 || datos.enCoche) && (
                   <span data-vueltas-atras className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[14px] font-bold" style={{ background: '#FBE0E6', color: ROJO }}>
-                    {[datos.enCoche ? 'En coche' : null, datos.vueltas.length > 0 ? `↩ ${datos.vueltas.length} ${datos.vueltas.length === 1 ? 'vuelta atrás' : 'vueltas atrás'}` : null].filter(Boolean).join(' · ')}
+                    {datos.enCoche && <span>En coche{datos.vueltas.length > 0 ? ' ·' : ''}</span>}
+                    {datos.vueltas.length > 0 && <Icono nombre="recuperar" size={14} grosor={2.2} />}
+                    {datos.vueltas.length > 0 && <span>{`${datos.vueltas.length} ${datos.vueltas.length === 1 ? 'vuelta atrás' : 'vueltas atrás'}`}</span>}
                   </span>
                 )}
               </div>
@@ -279,7 +284,7 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
                   </button>
                 ))}
               </div>
-              <MapaSencillo key={modo} esquema={esquema} modo={modo} />
+              <MapaSencillo key={modo} esquema={esquema} modo={modo} sitioParaNoche={modo === 'con' && Boolean(datos.noche)} />
               {modo === 'con' ? (
                 <>
                   <div data-ganancia className="vp-gana relative z-[1] mt-1 flex h-[58px] shrink-0 items-center gap-3 self-center whitespace-nowrap rounded-full px-7 font-display text-[30px] leading-none text-[#3B2A0C]" style={{ background: 'linear-gradient(135deg,#FBF0D6,#F3E2B0)', boxShadow: '0 14px 26px -14px rgba(110,80,24,.8),0 0 0 4px #FFF8EC' }}>

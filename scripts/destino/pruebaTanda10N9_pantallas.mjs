@@ -20,7 +20,7 @@ if (toca('viajes')) {
   const t = leer('src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx')
   const cuerpo = leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')
   debe(/enFila\.length \+ \(antes > 0 \? 1 : 0\) <= 1 \? '100%' : '72%'/.test(cuerpo), 'ancho', 'un viaje = 100 %, varios = 72 %')
-  debe(/height: 150/.test(t) && /width: 38, height: 38/.test(t) && /400 34px\/1 'Instrument Serif'/.test(t), 'medidas', 'portada 150, cámara 38, destino 34 px serif')
+  debe(/height: 136/.test(t) && /width: 38, height: 38/.test(t) && /400 34px\/1 'Instrument Serif'/.test(t), 'medidas', '(V113y) portada 136, cámara 38 (al editar), destino 34 px serif')
   debe(/data-recuerdos-del-viaje/.test(t) && /AlbumDelViaje/.test(t), 'boton', '(V113l) el álbum del viaje (antes, el botón redondo de recuerdos de 38 px) en vez de la flecha')
   debe(/ChipDeViaje/.test(t) && /Instrument Serif/.test(t), 'chips', '(V113l) «5 días · 49 paradas» con la forma de Design (número grande + unidad pequeña)')
   debe(/Faltan \$\{faltan\} días/.test(fs.readFileSync('src/lib/momentoDelViaje.ts', 'utf8')), 'chips', '«Faltan N días» en la etiqueta')
@@ -52,7 +52,7 @@ if (toca('viajes')) {
     debe(solo && solo.tarjetas.length === 1 && solo.modo === '100%' && solo.tarjetas[0].w >= solo.fila - 44, 'ancho', `un solo viaje: la tarjeta a todo el ancho (${solo?.tarjetas[0]?.w} de ${solo?.fila})`)
     const c = solo?.tarjetas[0]
     if (c) {
-      debe(c.portadaAlto === 150 && c.camAncho === 38 && c.nombreSize === '34px', 'medidas', `medidas de Design: portada 150, cámara 38, destino 34 (${c.portadaAlto}/${c.camAncho}/${c.nombreSize})`)
+      debe(c.portadaAlto === 136 && c.camAncho === null && c.nombreSize === '34px', 'medidas', `(V113l y V113y) portada 136, destino 34 y la cámara solo al editar (${c.portadaAlto}/${c.camAncho}/${c.nombreSize})`)
       if (c.etiq === 'hecho') {
         debe(c.chips.length === 2 && /^\d+ días?$/.test(c.chips[0]) && /paradas?$/.test(c.chips[1]), 'chips', `(V12) viaje ya hecho: «N días · N paradas» en una línea (${JSON.stringify(c.chips)})`)
         debe(/Viaje hecho/.test(c.etiqueta ?? ''), 'boton', `(V120a) viaje ya hecho: «✓ Viaje hecho» (${c.etiqueta})`)

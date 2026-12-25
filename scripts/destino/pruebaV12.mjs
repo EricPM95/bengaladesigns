@@ -103,8 +103,7 @@ console.log('2. El código')
   debe(/SECRETOS ENCONTRADOS|secretos encontrados/.test(hoja) && /data-ver-resumen-del-viaje/.test(hoja) && /height: 52, minHeight: 52/.test(hoja), 'hoja', 'la hoja lleva los secretos (V25: «N de M secretos encontrados») y el botón del resumen de 52 px que no se aplasta')
   const fotos = leer('src/lib/fotosViaje.ts')
   debe(/urlGrande/.test(fotos) && /MENSAJE_FOTO_REPETIDA/.test(fotos), 'fotos', 'la foto grande y el aviso de foto repetida existen')
-  const guardado = leer('src/components/logros/pantallas/ViajeGuardado.tsx')
-  debe(/usePortadaDeViaje\(/.test(guardado) && !/urlParaMostrar\(fotos\[0\]\)/.test(guardado), 'portada', 'la portada de los recuerdos sigue la regla única de portada (V15), no la miniatura de la primera foto')
+  debe(/usePortadaDeViaje\(/.test(leer('src/components/perfil/PaginaDelViaje.tsx')), 'portada', 'la portada de los recuerdos sigue la regla única de portada (V15), no la miniatura de la primera foto')
   const conX = [
     'src/components/route/dayDetail/WantInsideDialog.tsx', 'src/components/route/freeDay/DayNameSheet.tsx', 'src/components/route/DatesChangeDialog.tsx',
     'src/components/route/reservas/ReservedMarks.tsx', 'src/components/route/DateNoticesModal.tsx', 'src/components/route/SeasonCard.tsx',
@@ -118,7 +117,7 @@ console.log('2. El código')
   debe(!/<CruzDeHoja /.test(leer('src/components/logros/momentos/PrimerDia.tsx')) && /Empezar mi día/.test(leer('src/components/logros/momentos/PrimerDia.tsx')), 'X', 'PrimerDia.tsx se cierra con [Empezar mi día] (V91), sin X')
   const pas = leer('src/components/logros/pantallas/PasaporteScreen.tsx')
   debe((pas.match(/<CruzDeHoja /g) ?? []).length === 3, 'X', 'las 3 hojas del pasaporte (países, «Aún no has estado», «Tu sello aún no está») llevan X')
-  debe(/Te \$\{sinSello\.minimas - sinSello\.vistas === 1/.test(pas), 'textos', 'el texto del sello dice cuántos sitios faltan («Te faltan 2 sitios para tu sello»)')
+  debe(/Sube \$\{sinSello\.minimas\} fotos/.test(pas) && /data-sello-cuantas=\{sinSello\.vistas\}/.test(pas), 'textos', 'la hoja del sello que falta dice cuántas fotos hacen falta y cuántos sitios llevas')
   debe(/puntoDeLaPagina/.test(pas) && /distanciaKm\(c, d\) > 1000/.test(pas), 'globo', 'el globo se acerca a la ciudad del viaje si está lejos del centro del país (Lanzarote: Canarias)')
 }
 
@@ -230,13 +229,13 @@ const medirChapas = (raiz) => `(() => {
       const hay = await esperar("Boolean(document.querySelector('section[data-album-del-viaje]'))", 30, 300)
       debe(hay, 'recuerdos', `el círculo de fotos de «${id}» abre su álbum`)
       await ev("import('/src/components/layout/PerfilSheet.tsx').catch(() => null)").catch(() => undefined)
-      await ev("(() => { document.querySelector('[role=dialog][aria-label=Perfil] [aria-label^=Volver]')?.click(); return true })()")
+      await ev("(() => { [...document.querySelectorAll('[aria-label^=Volver]')].at(-1)?.click(); return true })()")
       await app.esp(900)
     }
     await quitarPantallas(ev)
 
     /* 3b. La página de recuerdos de Lanzarote: títulos, días, portada grande, [Abrir el viaje] y tocar un día. */
-    await ev(`window.__fotosDePrueba = { 't-hecho': [0, 1, 2, 3].map((i) => ({ id: 'f' + i, tripId: 't-hecho', dayId: 'd1', dayNumber: 1 + (i % 2), stopName: null, storagePath: '', width: 1600, height: 1000, bytes: 1, createdAt: '2026-11-1' + i + 'T10:00:00Z', url: '/fotos/roma/dia_coliseo.jpg', urlMin: '/fotos/roma/dia_coliseo_p.jpg' })) }; true`)
+    await ev(`window.__fotosDePrueba = { 't-hecho': [0, 1, 2, 3].map((i) => ({ id: 'f' + i, tripId: 't-hecho', dayId: 'd1', dayNumber: 1 + (i % 2), stopName: null, storagePath: '', width: 1600, height: 1000, bytes: 1, createdAt: '2026-11-1' + i + 'T10:00:00Z', url: '/fotos/roma/dia_coliseo.jpg', urlMin: '/fotos/roma/dia_coliseo_p.jpg' })) }; window.__listaDeFotosDePrueba = window.__fotosDePrueba['t-hecho']; true`)
     if (!(await perfilAbierto(ev))) await abrirPerfil(P)
     await ev('document.querySelector(\'[data-viaje-del-perfil="t-hecho"]\').click(); true')
     await esperar("Boolean(document.querySelector('[data-viaje-guardado=\"t-hecho\"] [data-bloque-album]'))", 30, 300)
@@ -246,7 +245,7 @@ const medirChapas = (raiz) => `(() => {
       const p = d.querySelector('[data-portada-grande]')
       return { fechas: d.querySelector('[data-fechas-y-dias]')?.innerText, dias: d.querySelector('[data-titulo-tus-dias]')?.innerText, fotos: d.querySelector('[data-bloque-album]')?.innerText.replace(/\\s+/g, ' '), sus: /\\bSus (días|fotos)\\b/.test(d.innerText),
         portada: p ? p.getAttribute('src') : null, miniaturaEnCuadricula: Array.from(d.querySelectorAll('[data-bloque-album] img')).every((i) => /_p\\.jpg$/.test(i.getAttribute('src') ?? '')),
-        boton: (() => { const b = d.querySelector('[data-abrir-el-viaje]'); const r = b?.getBoundingClientRect(); const portada = d.firstElementChild.getBoundingClientRect(); return b ? { h: Math.round(r.height), w: Math.round(r.width), debajo: r.top >= portada.bottom - 1, oscuro: getComputedStyle(b).backgroundColor } : null })(),
+        boton: (() => { const b = d.querySelector('[data-abrir-el-viaje]'); const r = b?.getBoundingClientRect(); const portada = d.querySelector('[data-portada-grande]').parentElement.getBoundingClientRect(); return b ? { h: Math.round(r.height), w: Math.round(r.width), debajo: r.top >= portada.bottom - 1, oscuro: getComputedStyle(b).backgroundColor } : null })(),
         llaves: /\\{[a-z_]+\\}/i.test(d.innerText) }
     })()`)
     debe(/6 días/.test(g.fechas ?? '') && !/7 días/.test(g.fechas ?? '') && /8 – 13 nov/.test(g.fechas ?? ''), 'días', `la portada dice «${g.fechas}» (del 8 al 13 = 6 días)`)
@@ -361,17 +360,10 @@ const medirChapas = (raiz) => `(() => {
       { fecha: '2026-11-12', dia: 4, sitio: 'charco_de_los_clicos', nombre: 'Charco de los Clicos', falta: ['pedazo'], colecciones: ['Fuego y mar'] },
     ] }, texto_viaje: 'Un viaje', texto_viaje_tipo: 'wow' }
     await ev(`Promise.all([__imp('/src/components/logros/momentos/api.ts'), __imp('/src/components/logros/momentos/useMomentosUI.ts')]).then(([api, ui]) => { api.datosDePrueba.estado = ${JSON.stringify(estado)}; api.datosDePrueba.resumen = ${JSON.stringify(resumenDemo)}; api.datosDePruebaViajero.v = ${JSON.stringify({ ok: true, logros: defs })}; ui.useMomentosUI.getState().abrirResumenViaje(); return true })`)
-    await esperar("Boolean(document.querySelector('[data-logro-de-viajero] [data-chapa-igual]'))", 60, 400)
+    // (V110c) Los logros de viajero ya NO salen en el resumen (van en «¡Tu colección crece!»).
+    await esperar("Boolean(document.querySelector('[data-resumen-del-viaje] [data-sorpresas-por-reclamar]'))", 60, 400)
     await app.esp(3500)
-    const ch = await ev(medirChapas('[data-resumen-del-viaje] [data-logro-de-viajero]'))
-    debe(ch.length >= 5, 'viajero', `salen ${ch.length} logros de viajero en el resumen`)
-    debe(ch.length > 0 && ch.every((c) => c.w === ch[0].w && c.h === ch[0].h), 'viajero', `todos en una caja del mismo tamaño (${ch.map((c) => c.w + 'x' + c.h).join(', ')})`)
-    // (V97e) El resumen NO es una lista: sus piezas se miden como antes de la V97d (el dibujo llena su caja igual); el círculo igualado es solo de las listas.
-    const llenas = ch.map((c) => c.llena).filter((x) => x != null)
-    debe(llenas.length >= 4 && Math.max(...llenas) - Math.min(...llenas) <= 0.09 && Math.min(...llenas) >= 0.8 && Math.max(...llenas) <= 1.0, 'viajero', `el dibujo de cada uno llena su caja igual (${llenas.join(', ')}), sin que el marco de los exclusivos los agrande`)
-    await ev("document.querySelector('[data-logro-de-viajero]').scrollIntoView({ block: 'center' }); true")
-    await app.esp(600)
-    await app.captura?.(`${CAPTURAS}/resumen_viajero.jpg`)
+    debe((await ev("document.querySelectorAll('[data-resumen-del-viaje] [data-logro-de-viajero]').length")) === 0, 'viajero', 'el resumen del viaje no lleva logros de viajero')
     await ev("document.querySelector('[data-sorpresas-por-reclamar]').click(); true")
     await esperar("Boolean(document.querySelector('[data-hoja-sorpresas]'))", 30, 300)
     await app.esp(900)

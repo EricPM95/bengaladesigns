@@ -303,7 +303,8 @@ export function MapaDelViaje({ route, onCerrar, encima = false }: { route: Route
           {!cargando && conParadas.length === 0 && <p className="mt-3 text-center text-[14px] text-text-soft">Cada día se suma al acabar.</p>}
           {conParadas.length > 0 && (
             <button type="button" data-ver-otra-vez onClick={() => { caidas.current.clear(); setElegido(null); setAbierta(null); setPuestas(0); setAnimando(conParadas.map((d) => d.dia)) }} className="mx-auto mt-3 flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold" style={BOTON_CLARO}>
-              ▶ Ver otra vez
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
+              Ver otra vez
             </button>
           )}
           {viajeTerminado(route, simuladaDelViaje) && conParadas.length > 0 && (

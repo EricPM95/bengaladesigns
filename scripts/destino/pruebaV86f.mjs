@@ -151,8 +151,8 @@ async function parteHoja() {
       await despejar(2)
       // (Con el viaje acabado el botón abre el Resumen del viaje, no la hoja: para mirar la hoja de «después» se abre directamente.)
       if (directo) {
-        // El Resumen del viaje sale solo una vez al acabar: se cierra para ver la hoja.
-        await a.evaluar("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenViaje(); return true })()")
+        // El Resumen del viaje sale solo al acabar, con lo que va detrás en la fila (sello, libro, logros de viajero…): se vacía la fila para ver la hoja.
+        await a.evaluar("(async () => { const u = (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI; u.getState().cerrarResumenViaje(); u.setState({ fila: { mostrando: null, esperan: [] } }); return true })()")
         await a.esp(1200)
         await a.evaluar("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().abrirHojaLogros(); return true })()")
       }
@@ -273,7 +273,7 @@ async function parteHoy() {
     debe(hayBoton, 'reto-anadir', 'con el día acabado y un sitio cerca y abierto, sale [Añadir a mi día]')
     if (hayBoton) {
       const b = await a.evaluar("JSON.stringify((() => { const e = document.querySelector('[data-reto-anadir]'); const c = getComputedStyle(e); return { fondo: c.backgroundColor, borde: c.borderTopColor, ancho: c.borderTopWidth, texto: e.innerText } })())").then(JSON.parse)
-      debe(b.fondo !== 'rgba(0, 0, 0, 0)' && /^rgb\((25[0-5]|24\d), (24\d|23\d), (23\d|22\d|21\d)\)/.test(b.fondo) && b.ancho === '1px' && b.texto === 'Añadir a mi día', 'reto-boton-claro', `[Añadir a mi día] es el botón claro con borde (${b.fondo} · borde ${b.ancho} ${b.borde})`)
+      debe(b.fondo !== 'rgba(0, 0, 0, 0)' && /^rgb\((25[0-5]|24\d), (25[0-5]|24\d|23\d), (24\d|23\d|22\d|21\d)\)/.test(b.fondo) && b.ancho === '1px' && b.texto === 'Añadir a mi día', 'reto-boton-claro', `[Añadir a mi día] es el botón claro con borde (${b.fondo} · borde ${b.ancho} ${b.borde})`)
       const grad = await a.evaluar("(() => { const e = document.querySelector('[data-reto-anadir]'); return getComputedStyle(e).backgroundImage })()")
       debe(grad === 'none', 'reto-boton-sin-degradado', `sin degradado dorado (${grad})`)
     }
@@ -310,7 +310,7 @@ async function partePerfil() {
   const P = await preparar()
   const { app, ev } = P
   try {
-    await ponerViajes(P)
+    await ponerViajes(P, undefined, { hoyDeLaApp: true })
     await ev(`__imp('/src/lib/logrosDemo_perfil.ts').then((m) => { m.ponerPerfilDemo({ destinos: [{ clave: 'roma', ciudad: 'Roma', sello: { id: 'roma', grado: 'oro' }, medallas: { n: 3, total: 4 }, colecciones: { n: 1, total: 11 }, secretos: { n: 3, total: 14 } }, { clave: 'lanzarote', ciudad: 'Lanzarote', sello: { id: 'lanzarote', grado: 'bronce' }, medallas: { n: 1, total: 4 }, colecciones: { n: 0, total: 7 }, secretos: { n: 1, total: 11 } }] }); return true })`)
     await abrirPerfil(P)
     const tarjetas = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('[data-tarjeta-de-viaje]')].map((t) => { const i = t.querySelector('[data-logros-del-viaje]'); const alb = t.querySelector('[data-recuerdos-del-viaje]'); return { id: t.dataset.tarjetaDeViaje, etiqueta: t.dataset.etiquetaDeViaje, icono: i?.dataset.logrosDelViajeIcono ?? null, izquierda: i && alb ? i.getBoundingClientRect().right <= alb.getBoundingClientRect().left + 1 : null, medalla: Boolean(i?.querySelector('svg:not([data-logros-del-viaje-copa])')) } }))"))

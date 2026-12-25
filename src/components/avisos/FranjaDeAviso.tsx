@@ -6,6 +6,7 @@ import { useFranjaStore, type ItemDeFranja } from '../../store/useFranjaStore'
 import { useViajeCompartido } from '../../store/useViajeCompartido'
 import { Avatar } from '../ajustes/Avatar'
 import { abrirAviso } from './abrirAviso'
+import { nombreVisible } from '../../lib/nombrePersona'
 
 /**
  * LA FRANJA DE AVISO NUEVO (Tanda 10N4 §4b), exactamente como `Piezas/Avisos Franja` de Design (la 11): barra oscura #1C2230 con la moneda dorada delante y dos líneas (lo que ha pasado, en negrita; el detalle,
@@ -41,7 +42,7 @@ function MonedaDelAviso({ item, foto, tam = 44 }: { item: ItemDeFranja; foto: st
 
 /** «Eric, Ana y Laura» (sin repetir); sin nombres (avisos de la app), el primer título y cuántos más. */
 export function nombresDeLosAvisos(items: ItemDeFranja[]): string {
-  const nombres = [...new Set(items.map((i) => i.quien).filter((n): n is string => Boolean(n)))]
+  const nombres = [...new Set(items.map((i) => nombreVisible(i.quien)).filter(Boolean))]
   if (nombres.length === 0) return items.length > 1 ? `${items[0].titulo} y ${items.length - 1} más` : (items[0]?.titulo ?? '')
   if (nombres.length === 1) return nombres[0]
   return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`

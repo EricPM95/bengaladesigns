@@ -95,14 +95,14 @@ for (const version of ['gratis', 'pago']) {
     // — La ida.
     let v = await vista(a)
     debe(v && v.titulo === 'Tu vuelo' && v.guardar === 'Guardar el vuelo', `2 ${version} título`, `título y botón: ${v && v.titulo} / ${v && v.guardar}`)
-    debe(v && !/¿De dónde sales/.test(v.texto) && !/Sales a las/.test(v.texto) && !v.raya, `2 ${version} sin caja`, `sigue la caja amarilla de puntos: ${v && v.texto.slice(0, 300)}`)
-    debe(v && /Día de llegada/.test(v.texto) && /Sales de/.test(v.texto) && /opcional/.test(v.texto) && /Sale a las/i.test(v.texto) && /Aeropuerto de llegada/.test(v.texto) && /Llega a las/i.test(v.texto), `2 ${version} ida textos`, `faltan textos de la ida: ${v && v.texto.slice(0, 400)}`)
+    debe(v && !/¿De dónde sales/.test(v.texto) && !/Sales a las/.test(v.texto), `2 ${version} sin caja`, `siguen los textos de la caja amarilla: ${v && v.texto.slice(0, 300)}`)
+    debe(v && /Día de llegada/.test(v.texto) && /Sales de/.test(v.texto) && !/opcional · |· opcional/i.test(v.texto) && /Sale a las/i.test(v.texto) && /Aeropuerto de llegada/.test(v.texto) && /Llega a las/i.test(v.texto), `2 ${version} ida textos`, `faltan textos de la ida (V119b: sin «· opcional»): ${v && v.texto.slice(0, 400)}`)
     // antes: «Sales de» en blanco, la app no propone nada → ahora: relleno de partida con la ciudad de la primera pantalla (un solo aeropuerto: «Barcelona (El Prat)») → decisión de Eric (10S5, 30-oct). Sin ayuda escrita dentro (placeholder).
     debe(v && v.otroValor === 'Barcelona (El Prat)' && v.otroPlaceholder === '', `2 ${version} ida relleno`, `«Sales de» va relleno de partida con «Barcelona (El Prat)» (valor «${v && v.otroValor}», ayuda «${v && v.otroPlaceholder}»)`)
     debe(v && v.punto.length >= 2 && v.punto.every((p) => p.top === v.punto[0].top) && v.punto.some((p) => /Fiumicino/.test(p.t)) && v.punto.some((p) => /Ciampino/.test(p.t)), `2 ${version} ida cuadrados`, `Fiumicino y Ciampino en cuadrados, uno al lado del otro: ${JSON.stringify(v && v.punto)}`)
     debe(v && v.campoOtro && v.campoHoraOtra && v.medio && v.lista && v.campoHora && v.campoOtro.top < v.campoHoraOtra.top && v.campoHoraOtra.top < v.medio.top && v.medio.top < v.lista.top && v.lista.top < v.campoHora.top, `2 ${version} ida orden`, `orden de la ida: Sales de, Sale a las, medio, Llegas a, Llega a las: ${JSON.stringify(v && { o: v.campoOtro, ho: v.campoHoraOtra, m: v.medio, l: v.lista, h: v.campoHora })}`)
     debe(v && v.campoHora && v.campoHora.h >= 52 && v.campoHoraOtra.h >= 52 && v.campoOtro.h >= 52, `2 ${version} ida tamaños`, 'las casillas miden unos 54 px como en Design')
-    debe(v && (version === 'gratis' ? v.pase && v.pase.top >= v.campoHora.bottom : v.pase === null), `2 ${version} ida pase`, `la línea del pase ${version === 'gratis' ? 'sale debajo de «Llega a las»' : 'no sale con pase'}: ${JSON.stringify(v && v.pase)}`)
+    debe(v && v.pase === null, `2 ${version} ida pase`, `(V113p) la hoja del vuelo no lleva la línea del pase (va al final del bloque de RESERVAS): ${JSON.stringify(v && v.pase)}`)
     debe(v && v.sinSalirse, `2 ${version} ida sin salirse`, 'algo de la ida se sale de la pantalla')
     // El botón no se enciende sin la hora y el aeropuerto de Roma.
     debe(await a.evaluar("document.querySelector('[data-mi-vuelo-guardar]')?.disabled === true"), `2 ${version} ida botón`, 'sin tocar nada el botón está apagado')
@@ -141,7 +141,7 @@ for (const version of ['gratis', 'pago']) {
     // antes: en blanco → ahora: relleno de partida (10S5, decisión de Eric, 30-oct).
     debe(v && v.otroValor === 'Barcelona (El Prat)' && v.otroPlaceholder === '', `2 ${version} vuelta relleno`, `«Llegas a» va relleno de partida (${v && v.otroValor})`)
     debe(v && v.lista && v.campoHora && v.medio && v.campoOtro && v.campoHoraOtra && v.lista.top < v.campoHora.top && v.campoHora.top < v.medio.top && v.medio.top < v.campoOtro.top && v.campoOtro.top < v.campoHoraOtra.top, `2 ${version} vuelta orden`, `orden de la vuelta: Sales de, Sale a las, medio, Llegas a, Llega a las: ${JSON.stringify(v && { l: v.lista, h: v.campoHora, m: v.medio, o: v.campoOtro, ho: v.campoHoraOtra })}`)
-    debe(v && (version === 'gratis' ? v.pase && v.campoHora && v.pase.top >= v.campoHora.bottom && v.medio && v.pase.bottom <= v.medio.top : v.pase === null), `2 ${version} vuelta pase`, `la línea del pase ${version === 'gratis' ? 'sale debajo de «Sale a las» (antes del medio)' : 'no sale con pase'}: ${JSON.stringify(v && v.pase)}`)
+    debe(v && v.pase === null, `2 ${version} vuelta pase`, `(V113p) tampoco en la vuelta: ${JSON.stringify(v && v.pase)}`)
     debe(v && v.sinSalirse, `2 ${version} vuelta sin salirse`, 'algo de la vuelta se sale de la pantalla')
     await escribe(a, '[data-mi-vuelo-otro-punto]', 'Barcelona-El Prat')
     await clic(a, '[data-mi-vuelo-punto-opcion="Ciampino"]')
@@ -162,21 +162,14 @@ for (const version of ['gratis', 'pago']) {
     await clic(a, '[data-hoja-de-hora-guardar]')
     await esp(400)
     await a.captura(foto(`vuelo_vuelta_${version}`))
-    // Quitar la otra hora la deja vacía.
+    // (V119a) La hora del otro lado es obligatoria (*): su rueda no lleva papelera; el ✓ sin moverla deja la misma.
     await clic(a, '[data-campo-de-hora="otra"]')
     await esp(400)
-    await clic(a, '[data-hoja-de-hora-quitar]')
+    debe(await a.evaluar("!document.querySelector('[data-hoja-de-hora-quitar]')"), `2 ${version} sin papelera`, 'en un campo obligatorio la rueda no lleva papelera')
+    await clic(a, '[data-hoja-de-hora-guardar]')
     await esp(400)
     v = await vista(a)
-    debe(v && v.otraHora === '—', `2 ${version} quitar hora`, `«Quitar la hora» deja la casilla vacía (${v && v.otraHora})`)
-    await clic(a, '[data-campo-de-hora="otra"]')
-    await esp(400)
-    await rueda(a, 'Horas', '20')
-    await esp(300)
-    await rueda(a, 'Minutos', '35')
-    await esp(500)
-    await clic(a, '[data-hoja-de-hora-guardar]')
-    await esp(300)
+    debe(v && v.otraHora === '20:35', `2 ${version} misma hora`, `la hora sigue (${v && v.otraHora})`)
     // Guardar: todo a la ruta.
     await rellenarVuelo((js) => a.evaluar(js), esp, ['ida', 'vuelta'])
     debe(await a.evaluar("document.querySelector('[data-mi-vuelo-guardar]')?.disabled === false"), `2 ${version} botón`, 'con los dos aeropuertos y las horas el botón se enciende')
@@ -222,24 +215,17 @@ console.log('3. El billete en DÍAS')
 {
   const a = await conViaje({ version: 'gratis', ancho: 375, alto: 667 })
   try {
-    // (V48) El billete con QR (Design «Billete QR»): arriba «LLEGADA · FIUMICINO» (o «VUELO IB3214»); las dos horas grandes («08:30» / «11:15»), cada una con su código debajo («BCN» / «FCO»), y la línea punteada en medio.
+    // (V114c) En DÍAS es EXACTAMENTE el billete de RESERVAS: las dos horas grandes y debajo las dos ciudades cortas («Barcelona» → «Roma · FCO»), sin lápiz ni papelera.
     const medir = () =>
       a.evaluar(`(() => {
-        const c = document.querySelector('[data-billete="llegada"]')
+        const c = document.querySelector('[data-billete-ancho-dias] [data-mitad="arrival"]')
         if (!c) return null
         c.scrollIntoView({ block: 'center' })
-        const roma = c.querySelector('[data-billete-lado="roma"]')
-        const fuera = c.querySelector('[data-billete-lado="fuera"]')
+        const t = (q) => (c.querySelector(q)?.textContent ?? '').replace(/\\s+/g, ' ').trim() || null
         const cb = c.getBoundingClientRect()
-        const entero = (l) => (l ? Array.from(l.querySelectorAll('span')).every((x) => x.scrollWidth <= x.clientWidth + 1) && l.getBoundingClientRect().right <= cb.right && l.getBoundingClientRect().left >= cb.left : true)
-        const lado = (l) => (l ? Array.from(l.children).map((x) => x.textContent.trim()).join(' ') : null)
-        return {
-          texto: c.innerText.split(String.fromCharCode(10)).join(' | '),
-          roma: lado(roma),
-          fuera: lado(fuera),
-          cortado: !entero(roma) || !entero(fuera),
-          ancho: Math.round(cb.width),
-        }
+        const piezas = Array.from(c.querySelectorAll('[data-billete-horas] > *, [data-billete-trayecto] > *')).filter((x) => !x.classList.contains('sr-only'))
+        const cortado = piezas.some((x) => { const r = x.getBoundingClientRect(); return x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 0 || r.width > 0 && (r.left < cb.left - 1 || r.right > cb.right + 1) })
+        return { texto: c.innerText.split(String.fromCharCode(10)).join(' | '), izq: t('[data-billete-hora-izq]'), der: t('[data-billete-hora-der]'), sola: t('[data-billete-hora-sola]'), trayecto: (t('[data-billete-trayecto]') ?? '').toUpperCase(), lapices: c.querySelectorAll('[data-lapiz], [data-papelera], [data-eliminar]').length, cortado, ancho: Math.round(cb.width) }
       })()`)
     const caso = async (nombre, js, espera = 1500) => {
       await poner(a, js)
@@ -248,40 +234,19 @@ console.log('3. El billete en DÍAS')
       return { nombre, m: await medir() }
     }
     const base = `s.useRouteStore.setState((st) => ({ route: { ...st.route, origin: 'Barcelona', originPlace: undefined, arrivalPointId: 'fco', arrivalFlightTime: '11:15', arrivalOtroPunto: null, arrivalOtraHora: null } }))`
-    // 03: los dos lados, el código de cada uno debajo de su hora.
     let c = await caso('dos lados', `${base}; e.setLegOtroPunto('arrival', 'Barcelona-El Prat (BCN)'); e.setLegOtraHora('arrival', '08:30')`)
-    debe(c.m && /LLEGADA · FIUMICINO/.test(c.m.texto) && c.m.fuera === '08:30 BCN' && c.m.roma === '11:15 FCO', '3 dos lados', `«08:30 BCN → 11:15 FCO»: ${c.m && c.m.texto}`)
-    debe(c.m && !c.m.cortado, '3 dos lados sin cortar', `las dos horas no se cortan a 375 px: ${JSON.stringify(c.m)}`)
+    debe(c.m && c.m.izq === '08:30' && c.m.der === '11:15' && /BARCELONA/.test(c.m.trayecto) && /FCO/.test(c.m.trayecto), '3 dos lados', `«08:30 → 11:15», Barcelona → Roma · FCO: ${c.m && c.m.texto}`)
+    debe(c.m && c.m.lapices === 0, '3 solo mirar', 'en DÍAS el billete no lleva lápiz ni papelera')
+    debe(c.m && !c.m.cortado, '3 dos lados sin cortar', `nada se corta a 375 px: ${JSON.stringify(c.m)}`)
     await a.captura(foto('billete_dias_03'))
-    // El texto largo nunca: sin código entre paréntesis, el de la ciudad de salida.
     c = await caso('texto largo', `${base}; e.setLegOtroPunto('arrival', 'BARCELONA-EL PRAT'); e.setLegOtraHora('arrival', '08:30')`)
-    debe(c.m && c.m.fuera === '08:30 BCN' && !/EL PRAT/i.test(c.m.texto), '3 código de la ciudad', `sin paréntesis sale el código de la ciudad de salida, nunca el texto largo: ${c.m && c.m.texto}`)
+    debe(c.m && /BARCELONA/.test(c.m.trayecto) && !/EL PRAT/.test(c.m.trayecto), '3 ciudad corta', `sale la ciudad corta, nunca el texto largo: ${c.m && c.m.trayecto}`)
     c = await caso('Madrid', `s.useRouteStore.setState((st) => ({ route: { ...st.route, origin: 'Madrid', originPlace: undefined, arrivalPointId: 'fco', arrivalFlightTime: '11:15', arrivalOtroPunto: 'Madrid-Barajas Adolfo Suárez', arrivalOtraHora: '07:10' } }))`)
-    debe(c.m && c.m.fuera === '07:10 MAD' && c.m.roma === '11:15 FCO' && !/BARAJAS/i.test(c.m.texto), '3 Madrid', `«07:10 MAD → 11:15 FCO»: ${c.m && c.m.texto}`)
-    // Solo la hora de fuera, sin texto: también el código de la ciudad.
-    c = await caso('solo hora', `${base}; e.setLegOtraHora('arrival', '08:30')`)
-    debe(c.m && c.m.fuera === '08:30 BCN', '3 solo hora', `con solo la hora de salida sale «08:30 BCN»: ${c.m && c.m.texto}`)
-    // 03b: sin el de fuera, solo el de Roma.
+    debe(c.m && c.m.izq === '07:10' && c.m.der === '11:15' && /MADRID/.test(c.m.trayecto) && !/BARAJAS/.test(c.m.trayecto), '3 Madrid', `«07:10 → 11:15», Madrid → Roma · FCO: ${c.m && c.m.texto}`)
     c = await caso('solo Roma', base)
-    debe(c.m && c.m.roma === '11:15 FCO' && c.m.fuera === null && /LLEGADA · FIUMICINO/.test(c.m.texto) && !/BCN/.test(c.m.texto), '3 solo Roma', `sin el lado de fuera: «11:15 FCO» y «LLEGADA · FIUMICINO»: ${c.m && c.m.texto}`)
-    debe(c.m && !c.m.cortado, '3 solo Roma sin cortar', `11:15 FCO entero: ${JSON.stringify(c.m)}`)
+    debe(c.m && (c.m.sola === '11:15' || c.m.der === '11:15') && c.m.izq === null && /FCO/.test(c.m.texto), '3 solo Roma', `sin el lado de fuera: solo «11:15»: ${c.m && c.m.texto}`)
+    debe(c.m && !c.m.cortado, '3 solo Roma sin cortar', `entero: ${JSON.stringify(c.m)}`)
     await a.captura(foto('billete_dias_03b'))
-    // En una tarjeta estrecha (270 px) y en una ancha (372 px) las dos horas siguen enteras y dentro de la tarjeta.
-    c = await caso('estrecha', `${base}; e.setLegOtroPunto('arrival', 'Barcelona-El Prat (BCN)'); e.setLegOtraHora('arrival', '08:30')`)
-    await a.evaluar("(() => { const c = document.querySelector('[data-billete=\"llegada\"]'); c.style.width = '270px'; c.style.maxWidth = '270px'; return true })()")
-    await esp(800)
-    const estrecho = await medir()
-    debe(estrecho && estrecho.fuera === '08:30 BCN' && estrecho.roma === '11:15 FCO' && !estrecho.cortado, '3 estrecha', `en una tarjeta estrecha las dos horas siguen enteras: ${JSON.stringify(estrecho)}`)
-    await a.captura(foto('billete_dias_03_estrecha'))
-    await a.evaluar("(() => { const c = document.querySelector('[data-billete=\"llegada\"]'); c.style.width = '372px'; c.style.maxWidth = '372px'; return true })()")
-    await esp(800)
-    const ancha = await medir()
-    debe(ancha && ancha.fuera === '08:30 BCN' && ancha.roma === '11:15 FCO' && !ancha.cortado, '3 ancha', `en una tarjeta ancha, las dos horas enteras: ${JSON.stringify(ancha)}`)
-    await a.captura(foto('billete_dias_03_ancha'))
-    await a.evaluar("(() => { const c = document.querySelector('[data-billete=\"llegada\"]'); c.style.width = ''; c.style.maxWidth = ''; return true })()")
-    await esp(800)
-    const vuelve = await medir()
-    debe(vuelve && vuelve.roma === '11:15 FCO' && !vuelve.cortado, '3 vuelve', `al volver al ancho de siempre (${vuelve && vuelve.ancho} px), la hora de Roma sigue entera: ${JSON.stringify(vuelve)}`)
     // El mismo código en cada sitio donde hay billete (DÍAS vuelta y HOY usan billeteDe).
     const cod = await a.evaluar(`import('/src/lib/billete.ts').then((m) => {
       const ruta = (o) => ({ arrivalFlightTime: '11:15', departureFlightTime: '18:05', origin: 'Madrid', ...o })

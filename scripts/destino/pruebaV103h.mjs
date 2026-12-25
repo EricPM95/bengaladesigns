@@ -87,6 +87,9 @@ const rutaDias = async (a, dia) => JSON.parse(await a.evaluar(`(async () => { co
 
 /** El final de «Tus logros en…»: nada aplastado y lo último se ve entero al bajar del todo. */
 async function finalDeTusLogros(a, clave) {
+  // De los pasos anteriores (con pase, el primer día; con «hoy» pasado el viaje, el resumen y lo que va detrás) quedan pantallas en la fila: se vacía, que aquí se mira solo la hoja de logros.
+  await a.evaluar("(async () => { const e = performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes('momentos/useMomentosUI')); const m = await import(e ?? '/src/components/logros/momentos/useMomentosUI.ts'); m.useMomentosUI.getState().ponerPrimerDia(false); m.useMomentosUI.setState({ fila: { mostrando: null, esperan: [] }, resumenViajeDe: null }); return true })()")
+  await a.esp(900)
   await a.evaluar("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().abrirHojaLogros(); return true })()")
   let ok = false
   for (let i = 0; i < 40 && !ok; i++) {

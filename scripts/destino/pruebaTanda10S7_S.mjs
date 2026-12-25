@@ -184,7 +184,9 @@ try {
   await abrirBloque()
   fs.mkdirSync(SALIDA, { recursive: true })
   // antes → ahora → decisión de Eric (10S8, 31-oct): la tarjeta «reservada» verde con su botón del código aparte → la tarjeta crema de Design (E1/E2: el código pequeño ES el botón; [Añadir tu entrada] sin la ayuda «Desde el PDF…»).
-  const fila = () => ev(`(() => { const f = document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"]'); const b = f?.querySelector('[data-entrada-billete]'); return f ? { estado: b?.getAttribute('data-entrada-billete') ?? null, texto: (f.innerText ?? '').replace(/\\s+/g, ' '), botonesTarjeta: Array.from(f.querySelectorAll('[data-lapiz],[data-papelera],[data-icono-documento="si"]')).map((x) => (x.getAttribute('data-icono-documento') != null ? 'CODIGO' : x.getAttribute('data-lapiz') ?? x.getAttribute('data-papelera'))), codigoPequeno: Boolean(f.querySelector('[data-icono-documento="si"]')), anadir: f.querySelector('[data-anadir-doc]')?.textContent.trim() ?? null, ayuda: f.querySelector('[data-entrada-ayuda]')?.textContent ?? null } : null })()`)
+  // (V111k/V113p) El billete entra CERRADO: se abre su fila antes de mirar lo que lleva dentro.
+  const abrirFila = async () => { if (await ev(`(() => { const b = document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"] [data-fila-despliega][aria-expanded=false]'); b?.click(); return Boolean(b) })()`)) await a.esp(700) }
+  const fila = async () => { await abrirFila(); return ev(`(() => { const f = document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"]'); const b = f?.querySelector('[data-entrada-billete]'); return f ? { estado: b?.getAttribute('data-entrada-billete') ?? null, texto: (f.innerText ?? '').replace(/\\s+/g, ' '), botonesTarjeta: Array.from(f.querySelectorAll('[data-lapiz],[data-papelera],[data-icono-documento="si"]')).map((x) => (x.getAttribute('data-icono-documento') != null ? 'CODIGO' : x.getAttribute('data-lapiz') ?? x.getAttribute('data-papelera'))), codigoPequeno: Boolean(f.querySelector('[data-icono-documento="si"]')), anadir: f.querySelector('[data-anadir-doc]')?.textContent.trim() ?? null, ayuda: f.querySelector('[data-entrada-ayuda]')?.textContent ?? null } : null })()`) }
 
   // — E1: la entrada reservada sin billete —
   let f1 = await fila()
@@ -225,7 +227,7 @@ try {
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"]')?.scrollIntoView({ block: 'center' }); true`)
   await a.esp(500)
   f1 = await fila()
-  debe(f1 && f1.estado === 'con-billete' && /Localizador ABC123/i.test(f1.texto) && f1.codigoPequeno, 'E2', `con billete: «Localizador ABC123» (caja LOCALIZADOR, V65) y el QR dorado arriba (V65: ya no hay código pequeño con «Toca para ampliar» en la tarjeta; sigue en HOY) (${JSON.stringify(f1)})`)
+  debe(f1 && f1.estado === 'con-billete' && /ABC123/.test(f1.texto) && f1.codigoPequeno, 'E2', `con billete: al abrirlo, «ABC123» (caja Nº de reserva, V115a) y el QR dorado arriba (V65: ya no hay código pequeño con «Toca para ampliar» en la tarjeta; sigue en HOY) (${JSON.stringify(f1)})`)
   // antes → ahora → decisión de Eric (10S8, 31-oct): ya no hay botón del código aparte: el código pequeño lo abre.
   debe(f1 && f1.botonesTarjeta.includes('CODIGO') && f1.botonesTarjeta.includes('entrada-arriba'), 'L2', `la tarjeta lleva el código y el lápiz (${JSON.stringify(f1?.botonesTarjeta)})`)
   await a.captura(path.join(SALIDA, '10s7_entradas_billete_03_e2.jpg')).catch(() => {})
@@ -237,18 +239,18 @@ try {
   debe(/COLOSSEUM/.test(guardado.local) || /dibujo/.test(guardado.local), 'privado', 'el billete está en el móvil (se ve sin internet)')
 
   // — E3: pantalla completa, desde el código pequeño y desde el botón de L2 —
-  const grande = () => ev(`(() => { const d = document.querySelector('[data-billete-pantalla-completa]'); const i = d?.querySelector('img'); return d ? { w: Math.round(i?.getBoundingClientRect().width ?? 0), titulo: d.querySelector('[data-billete-grande-titulo]')?.textContent, cuando: d.querySelector('[data-billete-grande-cuando]')?.textContent, pie: d.querySelector('[data-billete-grande-pie]')?.textContent, fondo: getComputedStyle(d).backgroundColor } : null })()`)
+  const grande = () => ev(`(() => { const d = document.querySelector('[data-billete-pantalla-completa]'); const i = d?.querySelector('img'); return d ? { w: Math.round(i?.getBoundingClientRect().width ?? 0), titulo: d.querySelector('[data-billete-grande-titulo]')?.textContent, cuando: d.querySelector('[data-billete-grande-cuando]')?.textContent, pie: d.querySelector('[data-billete-grande-pie]')?.textContent, fondo: getComputedStyle(d).backgroundColor, tarjetaBlanca: (() => { let e = i?.parentElement; while (e && e !== d) { if (/255, 255, 255/.test(getComputedStyle(e).backgroundColor)) return true; e = e.parentElement } return false })() } : null })()`)
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"] [data-icono-documento="si"]')?.click(); true`)
   await a.esp(600)
   let g = await grande()
-  debe(g && g.w >= 250 && g.titulo === NOMBRE && /^\p{L}+ \d+ · 09:00$/u.test(g.cuando ?? '') && /^localizador\s*ABC123$/i.test(g.pie ?? '') /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */ && /255, 255, 255/.test(g.fondo), 'E3 / L2', `el botón del código de L2 abre el código a pantalla completa: nombre, día y hora, «Localizador ABC123», fondo blanco (${JSON.stringify(g)})`)
+  debe(g && g.w >= 250 && g.titulo === NOMBRE && /^TU ENTRADA · \p{L}+ \d+$/iu.test(g.cuando ?? '') /* (V113z) sin hora en grande */ && /^N\u00ba de reserva\s*ABC123$/i.test(g.pie ?? '') /* (V115a) «Nº de reserva» */ /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */ && g.tarjetaBlanca /* (V113z) fondo azul noche y el código en tarjeta blanca */, 'E3 / L2', `el botón del código de L2 abre el código a pantalla completa: nombre, día y hora, «Localizador ABC123», fondo blanco (${JSON.stringify(g)})`)
   await a.captura(path.join(SALIDA, '10s7_entradas_billete_04_e3.jpg')).catch(() => {})
   await ev(`document.querySelector('[data-billete-cerrar]')?.click(); true`)
   await a.esp(300)
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"] [data-icono-documento="si"]')?.click(); true`)
   await a.esp(600)
   g = await grande()
-  debe(g && g.w >= 250 && /^localizador\s*ABC123$/i.test(g.pie ?? '') /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */, 'E3', `el código pequeño «Toca para ampliar» también abre la pantalla completa (${JSON.stringify(g)})`)
+  debe(g && g.w >= 250 && /^N\u00ba de reserva\s*ABC123$/i.test(g.pie ?? '') /* (V115a) «Nº de reserva» */ /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */, 'E3', `el código pequeño «Toca para ampliar» también abre la pantalla completa (${JSON.stringify(g)})`)
   await ev(`document.querySelector('[data-billete-cerrar]')?.click(); true`)
   await a.esp(300)
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"]')?.scrollIntoView({ block: 'center' }); true`)
@@ -259,7 +261,7 @@ try {
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"] [data-icono-documento="si"]')?.click(); true`)
   await a.esp(600)
   g = await grande()
-  debe(g && g.w >= 250 && /^localizador\s*ABC123$/i.test(g.pie ?? '') /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */, 'sin internet', `sin conexión, el código se abre igual (${JSON.stringify(g)})`)
+  debe(g && g.w >= 250 && /^N\u00ba de reserva\s*ABC123$/i.test(g.pie ?? '') /* (V115a) «Nº de reserva» */ /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */, 'sin internet', `sin conexión, el código se abre igual (${JSON.stringify(g)})`)
   await ev(`document.querySelector('[data-billete-cerrar]')?.click(); true`)
   await a.cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
 

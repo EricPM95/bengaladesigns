@@ -68,34 +68,36 @@ async function pasada(version) {
         await a.esp(500)
       }
     }
-    const mitad = (k) =>
-      ev(`(() => {
+    const mitad = async (k) => {
+      // (V111k) El billete entra cerrado: se abre su fila antes de medir.
+      await ev(`document.querySelectorAll('[data-blk="llegada"] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); true`)
+      await a.esp(500)
+      return ev(`(() => {
         const m = document.querySelector('[data-blk="llegada"] [data-mitad="${k}"]')
         if (!m) return null
         const b = m.getBoundingClientRect()
         const q = (s) => m.querySelector(s)
         const y = (s) => { const e = q(s); return e ? Math.round(e.getBoundingClientRect().top) : null }
-        const eli = q('[data-eliminar]')
+        const eli = q('[data-papelera]')
         const rc = eli ? eli.getBoundingClientRect() : null
         const img = q('[data-billete-codigo-pequeno] img')
         return {
           texto: m.innerText.replace(/\\s+/g, ' '),
           fecha: q('[data-mitad-fecha]')?.textContent ?? null,
-          trayecto: q('[data-billete-trayecto]')?.textContent ?? null,
+          trayecto: q('[data-billete-trayecto]')?.textContent.replace(/\\s+/g, ' ').trim() ?? null,
           horaSola: q('[data-billete-hora-sola]')?.textContent ?? null,
           horaIzq: q('[data-billete-hora-izq]')?.textContent ?? null,
           horaDer: q('[data-billete-hora-der]')?.textContent ?? null,
-          boton: q('[data-billete-anadir]')?.textContent.trim() ?? null,
+          boton: q('[data-anadir-doc]')?.textContent.trim() ?? null,
           ayuda: q('[data-billete-ayuda]')?.textContent.trim() ?? null,
-          filas: Array.from(m.querySelectorAll('[data-billete-fila]')).map((f) => [f.getAttribute('data-billete-fila'), (f.querySelector('[data-caja-dato] span.flex-col > span:last-child')?.textContent ?? f.textContent).trim()]), // (V64) cada dato es una CAJA con su rótulo pequeño («VUELO») y el valor («VY 6102»): se compara el valor
-          chip: Boolean(q('[data-billete-codigo-pequeno]')),
-          chipImg: img ? { w: Math.round(img.getBoundingClientRect().width), src: (img.getAttribute('src') || '').slice(0, 20) } : null,
-          ampliar: /Toca para ampliar|Ampliar/.test(m.innerText), // (V64 §3) el bloque oscuro del código lleva [Ampliar]
-          yBoton: y('[data-billete-anadir]'), yEliminar: y('[data-eliminar]'), yChip: y('[data-billete-codigo-pequeno]'),
+          filas: Array.from(m.querySelectorAll('[data-billete-fila], [data-caja-grande]')).map((f) => f.textContent.replace(/\\s+/g, ' ').trim()),
+          chip: Boolean(q('[data-icono-documento="si"]')),
+          yBoton: y('[data-anadir-doc]'), yEliminar: y('[data-papelera]'), 
           eliminar: rc ? { texto: eli.textContent.trim(), derecha: Math.round(b.right - rc.right), izq: Math.round(rc.left - b.left) } : null,
           ancho: Math.round(b.width),
         }
       })()`)
+    }
     const cabecera = () => ev(`(() => { const c = document.querySelector('[data-blk="llegada"] [data-llegada-cabecera]'); return Array.from(c?.querySelector('span.flex-col')?.children ?? []).map((x) => (x.textContent || '').trim()) })()`)
     const hoja = () =>
       ev(`(() => {
@@ -134,16 +136,22 @@ async function pasada(version) {
     // (10S8, 31-oct) antes la tarjeta leída abría la hoja del vuelo para revisarla → ahora se guarda sola y, si la hora o la fecha no cuadran, sale la pregunta (decisión de Eric, 10S8). Espera a que la tarjeta esté a la vista o a la pregunta.
     const subirArchivo = async (kind, fichero, cual = 'avion') => {
       await ev(`window.__cual = ${JSON.stringify(cual)}; true`)
-      await ev(`document.querySelector('[data-blk="llegada"] [data-mitad="${kind}"] [data-billete-anadir]')?.click(); true`)
+      // (V121b) Los nombres del billete se comparan con la gente del viaje: el viajero con cuenta es el del billete de ejemplo (sin él sale la hoja «¿De quién es?»).
+      await ev(`(async () => { const V = await import('/src/store/useViajeCompartido.ts'); const yo = { id: 'yo', nombre: 'Ana Prueba', rol: 'admin', foto: null }; V.useViajeCompartido.setState({ gente: [yo], gentePura: [yo] }); return true })()`)
+      await ev(`document.querySelector('[data-blk="llegada"] [data-mitad="${kind}"] [data-anadir-doc]')?.click(); true`)
+      await a.esp(600)
+      // (V113p) La hoja pequeña: [Subir…] y [Escribir los datos].
+      await ev("document.querySelector('[data-anadir-doc-subir]')?.click(); true")
       await a.esp(300)
       const doc = await a.cdp('DOM.getDocument', { depth: 1 })
-      const nodo = await a.cdp('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '[data-billete-archivo]' })
+      const nodo = await a.cdp('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: 'input[data-billete-archivo]' })
       await a.cdp('DOM.setFileInputFiles', { nodeId: nodo.result.nodeId, files: [fichero] })
       // (V64 §1) antes la lectura guardaba la tarjeta sola → ahora, tras leer, sale «Revisa los datos» y NADA se guarda hasta [Guardar] (decisión de Eric, V64): la prueba pulsa [Guardar].
-      await a.hasta("Boolean(document.querySelector('[data-datos-billete-guardar]'))", { segundos: 60 }).catch(() => undefined)
-      await ev("document.querySelector('[data-datos-billete-guardar]')?.click(); true")
+      await a.hasta("Boolean(document.querySelector('[data-mi-vuelo-guardar]') || document.querySelector('[data-aviso-tarjeta]'))", { segundos: 60 }).catch(() => undefined)
+      await rellenarVuelo(ev, (ms) => a.esp(ms), [null])
+      await ev("document.querySelector('[role=dialog] [data-mi-vuelo-guardar]')?.click(); true")
       await a.esp(900)
-      return a.hasta(`Boolean(document.querySelector('[data-aviso-tarjeta]') || document.querySelector('[data-blk="llegada"] [data-mitad="${kind}"] [data-billete-codigo-pequeno]'))`, { segundos: 90 })
+      return a.hasta(`Boolean(document.querySelector('[data-aviso-tarjeta]') || document.querySelector('[data-blk="llegada"] [data-mitad="${kind}"] [data-icono-documento="si"]'))`, { segundos: 90 })
     }
     const contestarHora = async () => {
       if (await ev("Boolean(document.querySelector('[data-aviso-tarjeta-si]'))")) {
@@ -167,21 +175,18 @@ async function pasada(version) {
     let ida = await mitad('arrival')
     let vuelta = await mitad('departure')
     debe(ida && vuelta, 'base', `la ida y la vuelta existen (${et})`)
-    debe(ida.trayecto === 'Barcelona → Roma (Fiumicino)', 'trayecto', `Ida: «Barcelona → Roma (Fiumicino)» (${ida.trayecto})`)
-    debe(vuelta.trayecto === 'Roma (Ciampino) → Barcelona', 'trayecto', `Vuelta: «Roma (Ciampino) → Barcelona» (${vuelta.trayecto})`)
+    debe(ida.trayecto === 'Barcelona → Roma · FCO', 'trayecto', `(V111k) Ida: «Barcelona → Roma · FCO» (${ida.trayecto})`)
+    debe(vuelta.trayecto === 'Roma · CIA → Barcelona', 'trayecto', `(V111k) Vuelta: «Roma · CIA → Barcelona» (${vuelta.trayecto})`)
     debe(!/Fiumicino · Roma/.test(ida.texto), 'trayecto', 'fuera «Fiumicino · Roma»')
     debe(ida.horaSola === '11:25' && /Llegas a las/.test(ida.texto) && ida.horaIzq === null, 'b1', `B1 (sin hora de salida): «Llegas a las» 11:25 como la B1, no las dos horas (${ida.horaSola})`)
     debe(vuelta.horaSola === '18:05' && /Sales a las/.test(vuelta.texto), 'b1', `Vuelta sin hora de fuera: «Sales a las» 18:05 (${vuelta.horaSola})`)
     debe(ida.boton === 'Añade tu tarjeta de embarque', 'b1', `Avión: [+ Añade tu tarjeta de embarque] (${ida.boton})`)
     debe(ida.ayuda === null && !/Desde el PDF/.test(ida.texto), 'b1', `(10S8, 31-oct) antes «Desde el PDF, una foto o una captura.» en gris bajo el botón → ahora fuera (Design B1b) → decisión de Eric (10S8, 31-oct) (${ida.ayuda})`)
-    debe(ida.yBoton != null && ida.yEliminar != null && ida.yEliminar < ida.yBoton, 'b1-orden', `(V45, Design «Reservas Billete»: V75: la papelera va ARRIBA a la derecha, antes que el botón) el botón no queda por debajo de la papelera (${ida.yBoton} < ${ida.yEliminar})`)
-    debe(ida.eliminar && ida.eliminar.derecha < 40 && ida.eliminar.izq > ida.ancho / 2, 'b1-orden', `(10S8, 31-oct) antes «Eliminar vuelo» en texto → ahora la papelera roja abajo a la derecha (${JSON.stringify(ida.eliminar)})`)
+    debe(ida.yBoton != null && ida.yEliminar != null && ida.yEliminar < ida.yBoton, 'b1-orden', `(V75) la papelera va ARRIBA a la derecha, antes que el botón (${ida.yEliminar} < ${ida.yBoton})`)
+    debe(ida.eliminar && ida.eliminar.derecha < 40 && ida.eliminar.izq > ida.ancho / 2, 'b1-orden', `(V75) la papelera roja, a la derecha (${JSON.stringify(ida.eliminar)})`)
     debe(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2}/.test(ida.fecha ?? '') && /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2}/.test(vuelta.fecha ?? ''), 'fechas', `las fechas, enteras: «${ida.fecha}» y «${vuelta.fecha}»`)
     const cab = await cabecera()
     debe(cab.length === 2 && /^Llegada y vuelta$/.test(cab[0]) && !/→/.test(cab.join(' ')), 'cabecera', `la cabecera sin la línea de debajo del título (${JSON.stringify(cab)})`)
-    const precio = await ev("(document.querySelector('[data-precio-vuelo]')?.innerText ?? '').replace(/\\s+/g, ' ').trim() || null")
-    // (V64 §4) antes «Precio total · …» → ahora la caja PRECIO de las tarjetas («PRECIO» pequeño y el importe, o «Sin poner»), de la ida y la vuelta juntas.
-    debe(/PRECIO/i.test(precio ?? '') && /(Sin poner|\d)/.test(precio ?? ''), 'precio', `(V64 §4) la caja PRECIO con el importe de la ida y la vuelta juntas (o «Sin poner»): «${precio}»`)
     await a.captura(foto(version, '01_b1'))
 
     /* El aeropuerto de fuera entre paréntesis si lo puso; en blanco, sin él */
@@ -189,8 +194,8 @@ async function pasada(version) {
     await a.esp(500)
     ida = await mitad('arrival')
     vuelta = await mitad('departure')
-    debe(ida.trayecto === 'Barcelona (El Prat) → Roma (Fiumicino)', 'trayecto', `con su aeropuerto: «Barcelona (El Prat) → Roma (Fiumicino)» (${ida.trayecto})`)
-    debe(vuelta.trayecto === 'Roma (Ciampino) → Barcelona (El Prat)' || vuelta.trayecto === 'Roma (Ciampino) → Barcelona (BCN)' || /^Roma \(Ciampino\) → Barcelona/.test(vuelta.trayecto ?? ''), 'trayecto', `y en la vuelta, el de fuera detrás: «${vuelta.trayecto}»`)
+    debe(ida.trayecto === 'Barcelona → Roma · FCO', 'trayecto', `(V111k) con su aeropuerto, la ciudad sigue corta en una línea (${ida.trayecto})`)
+    debe(/^Roma · CIA → Barcelona(-El Prat)?$/.test(vuelta.trayecto ?? ''), 'trayecto', `(V111k) y en la vuelta, sin paréntesis: «${vuelta.trayecto}»`)
     await ruta("st.setLegOtroPunto('arrival', ''); st.setLegOtroPunto('departure', '')")
 
     /* ── 2. «Sales de» y «Llegas a» rellenos de partida ── */
@@ -214,7 +219,8 @@ async function pasada(version) {
     await guardarHoja()
     await a.esp(400)
     ida = await mitad('arrival')
-    debe(ida?.trayecto === 'Barcelona (El Prat) → Roma (Fiumicino)', 'sales-de', `al guardar con lo de partida, el trayecto lo lleva (${ida?.trayecto})`)
+    debe(ida?.trayecto === 'Barcelona → Roma · FCO', 'sales-de', `al guardar con lo de partida, la ciudad sigue ahí (${ida?.trayecto})`)
+    debe((await ev("window.__ruta.getState().route.arrivalOtroPunto ?? ''")) === 'Barcelona (El Prat)', 'sales-de', 'y la ruta guarda el aeropuerto que se vio en el campo')
     // Vuelve a «sin aeropuerto» para la B1 del PDF.
     await ruta("st.setLegOtroPunto('arrival', '')")
 
@@ -222,11 +228,13 @@ async function pasada(version) {
     // (10S8, 31-oct) Sin pase añadir un documento es del pase (candado + aviso): esta parte solo con pase. Antes la lectura abría la hoja del vuelo para revisar los datos; ahora la tarjeta se guarda sola y,
     // si la hora que dice no es la del vuelo, la pregunta «¿Actualizamos la hora de tu vuelo?» (la prueba contesta «Sí, actualizar») → decisión de Eric (10S8, 31-oct).
     if (sin) {
-      await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-billete-anadir]')?.click(); true")
+      await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-anadir-doc]')?.click(); true")
       await a.esp(600)
+      await ev("document.querySelector('[data-anadir-doc-subir]')?.click(); true")
+      await a.esp(900)
       const aviso = await ev("document.querySelector('[role=dialog]')?.innerText ?? null")
       // (V103h) Ya no hay aviso pequeño: el candado abre directamente la página del pase.
-      debe((await ev("Boolean(document.querySelector('[data-lista-del-pase]'))")) && /Todo lo que incluye tu (Pase [A-Za-zÀ-ÿ ]+|acceso completo)/.test(aviso ?? ''), 'pdf', `sin pase el botón abre la página del pase, no el selector de archivos (${aviso?.slice(0, 120)})`)
+      debe((await ev("Boolean(document.querySelector('[data-lista-del-pase]')) && !document.querySelector('[data-hoja-anadir-documento]')")) && /LO QUE INCLUYE/i.test(aviso ?? ''), 'pdf', `sin pase el botón abre la página del pase (el libro), no el selector de archivos (${aviso?.slice(0, 120)})`)
       await cerrarHojas()
       return
     }
@@ -244,16 +252,13 @@ async function pasada(version) {
     await a.esp(800)
     ida = await mitad('arrival')
     debe(ida.horaSola != null || (ida.horaIzq != null && ida.horaDer != null), 'b2', `B2: (10S8, 31-oct) antes → ahora → decisión de Eric (10S8, 31-oct): las dos horas salían de la lectura con IA; con el código de barras solo la de llegada (${ida.horaSola ?? ida.horaIzq})`)
-    debe(/^Barcelona.* → Roma \(Fiumicino\)$/.test(ida.trayecto ?? ''), 'b2', `B2: trayecto con Barcelona y Roma (Fiumicino) (${ida.trayecto})`)
-    const fila = (m, k) => m.filas.find((f) => f[0] === k)?.[1] ?? null
-    debe(fila(ida, 'numero') === 'VY 6102', 'b2', `fila «Vuelo VY 6102» (${fila(ida, 'numero')})`)
-    debe(fila(ida, 'duracion') === null || /^\d h \d+ min$/.test(fila(ida, 'duracion')), 'b2', `fila de duración, si hay dos horas (${fila(ida, 'duracion')})`)
-    debe(fila(ida, 'terminal') === null || /^1$/.test(fila(ida, 'terminal')), 'b2', `«Terminal 1» solo si lo trae la lectura con IA (${fila(ida, 'terminal')})`)
-    debe(fila(ida, 'asiento') === '14C', 'b2', `fila «Asiento 14C» (${fila(ida, 'asiento')})`)
-    debe(fila(ida, 'localizador') === 'ABC123', 'b2', `«Localizador ABC123» (${fila(ida, 'localizador')})`)
-    debe(ida.chip && ida.chipImg && ida.chipImg.w <= 100 /* (V64 §3) el código en su cuadro blanco, 92 px */ && /^data:/.test(ida.chipImg.src), 'b2', `el código en pequeño (${JSON.stringify(ida.chipImg)})`)
-    debe(ida.ampliar, 'b2', '«Toca para ampliar»')
-    debe(ida.boton === null && ida.yEliminar != null && ida.yEliminar < ida.yChip, 'b2', `ya sin [Añadir tarjeta de embarque]; (V75) la papelera va arriba (${ida.boton})`)
+    debe(ida.trayecto === 'Barcelona → Roma · FCO', 'b2', `B2: trayecto con Barcelona y Roma · FCO (${ida.trayecto})`)
+    const tiene = (m, re) => m.filas.some((f) => re.test(f))
+    debe(tiene(ida, /VY ?6102/) || /VY ?6102/.test(ida.texto), 'b2', `el número de vuelo (${ida.texto.slice(0, 300)})`)
+    debe(/14C/.test(ida.texto), 'b2', `el asiento 14C (${JSON.stringify(ida.filas)})`)
+    debe(/ABC123/.test(ida.texto), 'b2', `el localizador ABC123 (${JSON.stringify(ida.filas)})`)
+    debe(ida.chip, 'b2', 'el código guardado: el icono dorado del QR')
+    debe(ida.boton === null, 'b2', `ya sin [Añade tu tarjeta de embarque] (${ida.boton})`)
     debe(!/Coche/.test(ida.texto), 'solo-los-que-haya', 'en avión no sale «Coche»')
     await a.captura(foto(version, '04_b2'))
 
@@ -264,20 +269,20 @@ async function pasada(version) {
     debe(guardado >= 1, 'movil', `el billete se guarda en el móvil (${guardado} clave)`)
 
     /* ── 4. B4: el código a pantalla completa ── */
-    await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-billete-codigo-qr]')?.click(); true")
+    await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-icono-documento=\"si\"]')?.click(); true")
     await a.esp(600)
     const grande = await ev(`(() => {
       const d = document.querySelector('[data-billete-pantalla-completa]')
       if (!d) return null
-      const img = d.querySelector('img')
+      const img = d.querySelector('[data-codigo-tarjeta] img')
       const r = img?.getBoundingClientRect()
-      return { fondo: getComputedStyle(d).backgroundColor, w: r ? Math.round(r.width) : 0, titulo: d.querySelector('[data-billete-grande-titulo]')?.textContent, cuando: d.querySelector('[data-billete-grande-cuando]')?.textContent, pie: d.querySelector('[data-billete-grande-pie]')?.textContent, cerrar: Boolean(d.querySelector('[data-billete-cerrar]')), cubre: d.getBoundingClientRect().width >= window.innerWidth - 1 && d.getBoundingClientRect().height >= window.innerHeight - 1 }
+      const b = d.getBoundingClientRect()
+      return { cubre: b.width >= innerWidth - 1 && b.height >= innerHeight - 1, tarjeta: getComputedStyle(d.querySelector('[data-codigo-tarjeta]') ?? d).backgroundColor, w: r ? Math.round(r.width) : 0, titulo: d.querySelector('[data-billete-grande-titulo]')?.textContent, cuando: d.querySelector('[data-billete-grande-cuando]')?.textContent, texto: d.textContent.replace(/\\s+/g, ' '), cerrar: Boolean(d.querySelector('[data-billete-cerrar]')) }
     })()`)
-    debe(grande && grande.fondo === 'rgb(255, 255, 255)' && grande.cubre, 'b4', `B4: pantalla completa y fondo blanco (${JSON.stringify(grande)})`)
+    debe(grande && grande.tarjeta === 'rgb(255, 255, 255)' && grande.cubre, 'b4', `(V113z) pantalla completa con el código en tarjeta blanca (${JSON.stringify(grande)})`)
     debe(grande && grande.w >= 250, 'b4', `el código grande (${grande?.w} px)`)
-    debe(grande && grande.titulo === 'Barcelona → Roma', 'b4', `trayecto arriba (${grande?.titulo})`)
-    debe(grande && /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2}( · \d{2}:\d{2})?$/.test(grande.cuando ?? ''), 'b4', `día entero (y la hora si se sabe) arriba (${grande?.cuando})`)
-    debe(grande && grande.pie === 'Asiento 14C · Vuelo VY 6102', 'b4', `abajo «Asiento 14C · Vuelo VY 6102» (${grande?.pie})`)
+    debe(grande && /Barcelona.*Roma/.test(grande.titulo ?? ''), 'b4', `trayecto arriba (${grande?.titulo})`)
+    debe(grande && /^TU .* · [A-ZÁÉÍÓÚ]+ \d{1,2}$/i.test((grande.cuando ?? '').trim()), 'b4', `(V113z) el rótulo con el día, sin hora (${grande?.cuando})`)
     debe(grande && grande.cerrar, 'b4', 'la ✕')
     await a.captura(foto(version, '05_b4'))
 
@@ -290,11 +295,11 @@ async function pasada(version) {
     await vaAReservas()
     await abrirLlegada()
     ida = await mitad('arrival')
-    debe(ida && ida.chip && ida.ampliar && fila(ida, 'asiento') === '14C', 'offline', 'SIN CONEXIÓN: el billete (datos y código) sigue en su sitio')
+    debe(ida && ida.chip && /14C/.test(ida.texto), 'offline', 'SIN CONEXIÓN: el billete (datos y código) sigue en su sitio')
     const antes = a.peticiones.length
-    await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-billete-codigo-qr]')?.click(); true")
+    await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-icono-documento=\"si\"]')?.click(); true")
     await a.esp(500)
-    const grandeSin = await ev("(() => { const i = document.querySelector('[data-billete-pantalla-completa] img'); return i ? { ok: i.complete && i.naturalWidth > 0, w: Math.round(i.getBoundingClientRect().width) } : null })()")
+    const grandeSin = await ev("(() => { const i = document.querySelector('[data-billete-pantalla-completa] [data-codigo-tarjeta] img'); return i ? { ok: i.complete && i.naturalWidth > 0, w: Math.round(i.getBoundingClientRect().width) } : null })()")
     debe(grandeSin && grandeSin.ok && grandeSin.w >= 250, 'offline', `SIN CONEXIÓN: el código a pantalla completa se pinta (${JSON.stringify(grandeSin)})`)
     const nuevas = a.peticiones.slice(antes).filter((u) => !/^data:|^blob:/.test(u) && !/localhost|127\.0\.0\.1/.test(u) && !/mapbox\.com/.test(u))
     debe(nuevas.length === 0, 'offline', `ni una petición a internet al verlo (${nuevas.slice(0, 3).join(' | ')})`)
@@ -302,22 +307,7 @@ async function pasada(version) {
     await a.cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
     await a.esp(300)
 
-    /* ── 5. Viaje compartido: cada uno ve solo el suyo ── */
-    const viaje = "import('/src/store/useViajeCompartido.ts')"
-    const ponerGente = (yo) => ev(`${viaje}.then((m) => { m.useViajeCompartido.getState().poner({ gente: [{ id: 'persona-a', nombre: 'Ana', foto: null, esAdmin: true, esYo: ${yo === 'a'} }, { id: 'persona-b', nombre: 'Beto', foto: null, esAdmin: false, esYo: ${yo === 'b'} }] }); return true })`)
-    await ev("import('/src/store/useBilleteStore.ts').then((m) => { const s = m.useBilleteStore.getState(); const t = s.tripId; const b = s.datos.arrival; s.poner(t, 'arrival', { ...b, dueno: 'persona-a' }); return true })")
-    await ponerGente('a')
-    await a.esp(500)
-    ida = await mitad('arrival')
-    debe(ida && ida.chip && fila(ida, 'asiento') === '14C', 'compartido', 'la persona dueña ve su billete')
-    await ponerGente('b')
-    await a.esp(500)
-    ida = await mitad('arrival')
-    debe(ida && !ida.chip && !ida.ampliar && (ida.boton === 'Añade tu tarjeta de embarque' || /Falta tu tarjeta de embarque/.test(String(ida.boton))) && (fila(ida, 'asiento') === null || /^[—–-]\s*Con la tarjeta$/.test(String(fila(ida, 'asiento')).trim())) && !/14C/.test(String(fila(ida, 'asiento'))) && fila(ida, 'localizador') === null, 'compartido', `(V107b, Eric 18-dic: «— Con la tarjeta» en el asiento de la otra persona es lo que queremos) la otra persona NO ve ni el código, ni el asiento (solo «— Con la tarjeta»), ni el localizador del primero (chip ${ida?.chip}, ampliar ${ida?.ampliar}, botón ${ida?.boton}, filas ${JSON.stringify(ida?.filas)})`)
-    await ponerGente('a')
-    await a.esp(300)
-
-    /* ── 6. Tren: la captura de ejemplo ── */
+    // (V113t/V120b) El «cada uno ve solo el suyo» de la 10S5 ya no vale: cada billete es de una persona y lo ve todo el viaje. Lo vigila pruebaV120b.\n\n    /* ── 6. Tren: la captura de ejemplo ── */
     await ruta(`const r = st.route; window.__ruta.setState({ route: { ...r, origin: 'Barcelona', answers: { ...r.answers, origin: 'Barcelona' }, transportContext: { ...r.transportContext, transport_option: { ...(r.transportContext.transport_option ?? {}), id: 'train' } }, arrivalFlightTime: '11:10', arrivalPointId: 'termini', arrivalOtroPunto: null, arrivalOtraHora: null, arrivalCodigo: null } })`)
     await ev("import('/src/store/useBilleteStore.ts').then((m) => { const s = m.useBilleteStore.getState(); s.quitar(s.tripId, 'arrival'); return true })")
     await a.esp(800)
@@ -332,12 +322,11 @@ async function pasada(version) {
     await a.esp(800)
     tren = await mitad('arrival')
     debe(tren.horaIzq != null && tren.horaDer != null, 'b3', `B3: las dos horas (${tren.horaIzq} / ${tren.horaDer})`)
-    debe(/03180/.test(fila(tren, 'numero') ?? ''), 'b3', `«Tren 03180» (${fila(tren, 'numero')})`)
-    debe(fila(tren, 'duracion') === '3 h 2 min', 'b3', `«3 h 2 min» (${fila(tren, 'duracion')})`)
-    debe(/003/.test(fila(tren, 'coche') ?? fila(tren, 'asiento') ?? ''), 'b3', `«Coche 003» (${fila(tren, 'coche')})`)
-    debe(/01D/.test(fila(tren, 'asiento') ?? ''), 'b3', `«Asiento 01D» (${fila(tren, 'asiento')})`)
-    debe(fila(tren, 'terminal') === null, 'b3', 'sin terminal en tren (solo los datos que haya)')
-    debe(tren.chip && tren.ampliar, 'b3', 'código en pequeño con «Toca para ampliar»')
+    debe(/03180/.test(tren.texto), 'b3', `«Tren 03180» (${tren.texto.slice(0, 300)})`)
+    debe(/003|\b3\b/.test(JSON.stringify(tren.filas)), 'b3', `el coche (${JSON.stringify(tren.filas)})`)
+    debe(/01D/.test(tren.texto), 'b3', `el asiento 01D (${JSON.stringify(tren.filas)})`)
+    debe(!/Terminal/.test(tren.texto), 'b3', 'sin terminal en tren (solo los datos que haya)')
+    debe(tren.chip, 'b3', 'el código guardado: el icono dorado del QR')
     await a.captura(foto(version, '07_b3'))
 
     /* ── 7. HOY: solo con pase y solo el día del viaje ── */

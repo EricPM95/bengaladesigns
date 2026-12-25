@@ -53,22 +53,22 @@ const t = (cambio, quien = 'Viajes', extra = {}) => textos.textoDelAviso({ tipo:
   debe(t({ quitadas: [{ nombre: 'Iglesia del Gesù' }], n_quitadas: 1 }) === 'VIAJES ha quitado Iglesia del Gesù.' || t({ quitadas: [{ nombre: 'Iglesia del Gesù' }], n_quitadas: 1 }) === 'VIAJES ha quitado la Iglesia del Gesù.', 'ap2', '«Viajes ha quitado la Iglesia del Gesù.»')
   // Nunca «ha quitado N sitios» si solo se movieron (aviso con el formato de antes: anadidas y quitadas con los mismos nombres)
   const viejo = textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'VIAJES', anadidas: [{ nombre: 'Coliseo', fecha: '2026-11-11' }, { nombre: 'Panteón' }, { nombre: 'Navona' }], quitadas: [{ nombre: 'Coliseo' }, { nombre: 'Panteón' }, { nombre: 'Navona' }], movidas: 3 } })
-  debe(!/quitado/.test(viejo) && /ha movido/.test(viejo) && /^Viajes /.test(viejo), 'ap2', `un aviso de antes con los mismos sitios en «añadidas» y «quitadas» dice que se han movido, no que se quitaron (${viejo})`)
+  debe(!/quitado/.test(viejo) && /ha movido/.test(viejo) && /^VIAJES /.test(viejo), 'ap2', `un aviso de antes con los mismos sitios en «añadidas» y «quitadas» dice que se han movido, no que se quitaron (${viejo})`)
   debe(t({ accion: { tipo: 'excursion', a: 'excursion', fecha: '2026-11-14', excursion: 'Pompeya y Sorrento' } }) === 'VIAJES ha cambiado el sábado 14 a día de excursión (Pompeya y Sorrento).', 'ap2', '«Viajes ha cambiado el sábado 14 a día de excursión (Pompeya y Sorrento).»')
   debe(t({ accion: { tipo: 'excursion', a: 'roma', fecha: '2026-11-14', ciudad: 'Roma' } }) === 'VIAJES ha cambiado el sábado 14 a un día en Roma.', 'ap2', '«Viajes ha cambiado el sábado 14 a un día en Roma.»')
-  debe(t({ accion: { tipo: 'recuperar_ruta' } }, 'Eric') === 'Eric ha vuelto a la ruta inicial.', 'ap2b', '«Eric ha vuelto a la ruta inicial.»')
-  debe(t({ accion: { tipo: 'recuperar_dia', fecha: '2026-11-14' } }, 'Eric') === 'Eric ha recuperado el sábado 14 como estaba.', 'ap2b', '«Eric ha recuperado el sábado 14 como estaba.»')
-  debe(t({ accion: { tipo: 'fechas' }, fechas: { antes: { inicio: '2026-11-11', fin: '2026-11-15' }, despues: { inicio: '2026-11-12', fin: '2026-11-16' } } }, 'Eric') === 'Eric ha cambiado las fechas del viaje (del 12 al 16 de noviembre).', 'ap2', 'cambiar las fechas: una línea con lo que decidió la persona')
+  debe(t({ accion: { tipo: 'recuperar_ruta' } }, 'Eric') === 'ERIC ha vuelto a la ruta inicial.', 'ap2b', '«ERIC ha vuelto a la ruta inicial.»')
+  debe(t({ accion: { tipo: 'recuperar_dia', fecha: '2026-11-14' } }, 'Eric') === 'ERIC ha recuperado el sábado 14 como estaba.', 'ap2b', '«ERIC ha recuperado el sábado 14 como estaba.»')
+  debe(t({ accion: { tipo: 'fechas' }, fechas: { antes: { inicio: '2026-11-11', fin: '2026-11-15' }, despues: { inicio: '2026-11-12', fin: '2026-11-16' } } }, 'Eric') === 'ERIC ha cambiado las fechas del viaje (del 12 al 16 de noviembre).', 'ap2', 'cambiar las fechas: una línea con lo que decidió la persona')
   debe(!/fechas/.test(t({ accion: { tipo: 'fechas' }, fechas: { antes: { inicio: '2026-11-11', fin: '2026-11-15' }, despues: { inicio: '2026-11-11', fin: '2026-11-15' } } }, 'Eric')), 'ap2b', 'con las mismas fechas, NUNCA «ha cambiado las fechas»')
   debe(!/fechas/.test(t({ dias_antes: 5, dias_despues: 5, fechas: { antes: { inicio: '2026-11-11', fin: '2026-11-15' }, despues: { inicio: '2026-11-11', fin: '2026-11-15' } }, reordenados: 1 })), 'ap2b', 'ni en un aviso suelto (las fechas de antes y de ahora son las mismas)')
   const antiguo = textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', dias_quitados: 1, dias_anadidos: 1, fechas: false } })
   debe(!/quitado|añadido/.test(antiguo), 'ap2b', `quitar un día y volver a ponerlo es nada, no «ha quitado un día, ha añadido un día» (${antiguo})`)
   debe(t({ movidas: [{ nombre: 'Coliseo' }], n_movidas: 1 }, 'VIAJES') .startsWith('VIAJES '), 'nombres', 'el nombre sale con la primera en mayúscula («Viajes», no «VIAJES»)')
-  // La franja
+  // La franja (V120b: los nombres de personas, siempre en mayúscula).
   const f = textos.franjaDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', cambio: { accion: { tipo: 'free_tour', fecha: '2026-11-11', reorganizados: 2 } } } })
-  debe(f.titulo === 'Eric ha añadido el Free Tour' && f.detalle === 'Miércoles 11 · se han reorganizado 2 días', 'ap2', `la franja: «${f.titulo}» / «${f.detalle}»`)
+  debe(f.titulo === 'ERIC ha añadido el Free Tour' && f.detalle === 'Miércoles 11 · se han reorganizado 2 días', 'ap2', `la franja: «${f.titulo}» / «${f.detalle}»`)
   const f2 = textos.franjaDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', cambio: { accion: { tipo: 'recuperar_ruta' } } } })
-  debe(f2.titulo === 'Eric ha vuelto a la ruta inicial', 'ap2b', 'la franja de recuperar la ruta')
+  debe(f2.titulo === 'ERIC ha vuelto a la ruta inicial', 'ap2b', 'la franja de recuperar la ruta')
   // La línea de arriba del directo
   const tr = await import('../../src/lib/compartidoTiempoReal.ts').catch(() => null)
   void tr
@@ -205,12 +205,15 @@ const hayHoja = (a) => a.evaluar("Boolean(document.querySelector('[data-hoja-dia
     await a.evaluar("import('/src/store/useRouteStore.ts').then((m) => { const s = m.useRouteStore.getState(); s.setMode('days'); s.setActiveDayId(s.route.days[0].id); return true })")
     await a.esp(1800)
     const abre = await a.evaluar(`(() => {
-      const b = Array.from(document.querySelectorAll('button')).find((x) => /^\\+\\s*Añadir parada|Añadir parada/.test((x.textContent || '').trim()) && x.offsetParent !== null)
+      const b = Array.from(document.querySelectorAll('button')).find((x) => /^\\+\\s*Añadir$/.test((x.textContent || '').trim()) && x.offsetParent !== null)
       if (!b) return false
       b.scrollIntoView({ block: 'center' }); b.click(); return true
     })()`)
     await a.esp(2500)
     if (abre) {
+      // (V93a/V111e) El botón dice «+ Añadir»; si abre la hoja de «Entre dos paradas», su primera fila lleva a la lista.
+      await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('[role=dialog] button')).find((x) => /Añadir una parada/.test(x.textContent || '')); b?.click(); return true })()")
+      await a.esp(2000)
       await clic(a, 'Entradas').catch(() => false)
       await a.esp(1500)
       const mas = await a.evaluar(`(() => {
@@ -321,8 +324,8 @@ console.log('6. «Recuperar»')
     })`)
     debe(r.tocado && r.dia?.tipo === 'recuperar_dia' && r.dia.dia_n === 2, 'ap2b', `«Recuperar este día» apunta lo que ha hecho (${JSON.stringify(r.dia)})`)
     debe(r.ruta?.tipo === 'recuperar_ruta', 'ap2b', `«Recuperar mi ruta» también (${JSON.stringify(r.ruta)})`)
-    debe(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', cambio: { accion: r.dia } } }) === 'Eric ha recuperado el domingo 18 como estaba.', 'ap2b', 'y al otro le llega «Eric ha recuperado el domingo 18 como estaba.»')
-    debe(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', cambio: { accion: r.ruta } } }) === 'Eric ha vuelto a la ruta inicial.', 'ap2b', 'y «Eric ha vuelto a la ruta inicial.»')
+    debe(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', cambio: { accion: r.dia } } }) === 'ERIC ha recuperado el domingo 18 como estaba.', 'ap2b', 'y al otro le llega «ERIC ha recuperado el domingo 18 como estaba.»')
+    debe(textos.textoDelAviso({ tipo: 'viaje_cambiado', payload: { quien: 'Eric', cambio: { accion: r.ruta } } }) === 'ERIC ha vuelto a la ruta inicial.', 'ap2b', 'y «ERIC ha vuelto a la ruta inicial.»')
     await a.evaluar("import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setMode('route'); return true })")
     await a.esp(1500)
     await a.captura(path.join(SALIDA, '10n5_recuperar_ruta.jpg'))

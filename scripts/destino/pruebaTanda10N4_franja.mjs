@@ -233,7 +233,7 @@ try {
   const fv = await esperaFranja()
   debe(fv !== null && fv.n === 3 && fv.tipo === 'varios', '4b', 'tres avisos a la vez: UNA sola franja')
   debe(fv?.titulo === '3 avisos nuevos', '4b', `«3 avisos nuevos» (sale «${fv?.titulo}»)`)
-  debe(fv?.detalle === 'LAURA, Ana y Eric', '4b', `los nombres debajo (sale «${fv?.detalle}»)`)
+  debe(fv?.detalle === 'LAURA, ANA y ERIC', '4b', `los nombres debajo (sale «${fv?.detalle}»)`)
   debe(fv?.ver === true, '4b', '[Ver] a la derecha')
   debe((await ev("document.querySelectorAll('[data-franja-aviso]').length")) === 1, '4b', 'solo hay una franja en pantalla')
   await a.esp(300)

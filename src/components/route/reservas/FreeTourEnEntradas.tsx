@@ -89,6 +89,7 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
           onVerEntrada={verEntrada.texto ? verEntrada.alPulsar : null}
           textoVerEntrada={verEntrada.texto ?? undefined}
           datos={verEntrada.datos}
+            fila={verEntrada.fila}
             codigo={verEntrada.bloque}
           onAbrirCodigo={verEntrada.abrirCodigo}
           siempre={verEntrada.nodos}

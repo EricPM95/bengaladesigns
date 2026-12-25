@@ -104,8 +104,8 @@ async function app() {
   }
   const foto = (n) => app.captura(`${CAPTURAS}/${n}.jpg`)
   try {
-    const dias = (iso) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.now()) / 86400000)
-    await ponerViajes(P, [['route-roma-111', 'Barcelona', ['Roma'], dias('2026-12-01'), 3], ['route-lanzarote-222', 'Barcelona', ['Lanzarote'], dias('2026-11-08'), 5]])
+    // Los dos viajes, ya acabados respecto al «hoy» de la app (la ruta de prueba lo fija en el 17-oct-2026).
+    await ponerViajes(P, [['route-roma-111', 'Barcelona', ['Roma'], -20, 3], ['route-lanzarote-222', 'Barcelona', ['Lanzarote'], -45, 5]], { hoyDeLaApp: true })
     // Como de verdad: la fila guardada tiene SU id, distinto del de la ruta; y el «servidor» solo conoce el de la fila (una de ellas, copia de un viaje compartido: la reconoce igual).
     await ev("__imp('/src/store/useSyncStore.ts').then((m) => { const s = m.useSyncStore.getState(); s.setSavedTrips(s.savedTrips.map((t) => ({ ...t, id: 'fila-' + t.route.id }))); return true })")
     await ev(`window.__llamadasDemo = []; window.__filas = ['fila-route-roma-111', 'fila-route-lanzarote-222']; window.__servidorDemo = (ruta) => { const u = new URL(ruta, location.origin); if (!/\\/api\\/logros\\/(estado|resumen)$/.test(u.pathname)) return undefined; return window.__filas.includes(u.searchParams.get('trip_id')) ? undefined : { ok: false, motivo: window.__motivo || 'viaje_no_encontrado' } }; true`)

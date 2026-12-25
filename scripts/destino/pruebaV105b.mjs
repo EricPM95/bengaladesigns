@@ -1,4 +1,4 @@
-// V105b: las escalas en DÍAS y en HOY (A4/A4b/A4c, L1e/L2e/L3e, VL1e/VL2e) y el aire del día de vuelta.
+// V105b: las escalas en DÍAS (desde la V114c, el billete de RESERVAS) y en HOY ( L1e/L2e/L3e, VL1e/VL2e) y el aire del día de vuelta.
 //   APP_URL=http://localhost:5173 node scripts/destino/_conCola.mjs node scripts/destino/pruebaV105b.mjs [pura|roma|lanza]      (sin argumento: las tres partes)
 //   CAPTURAS=1 deja las capturas en docs/dias/V105b_capturas/. Sin Supabase real. Un solo Chrome cada vez.
 import fs from 'node:fs'
@@ -60,7 +60,7 @@ async function parteNavegador(lanza) {
   const hay = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}) !== null`)
   const cuantos = (sel) => ev(`document.querySelectorAll(${JSON.stringify(sel)}).length`)
   const sinPase = (x) => ev(`(await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(${x}) ?? true`)
-  const dorados = () => ev(`[...document.querySelectorAll('button, a')].filter((b) => b.getBoundingClientRect().width > 0 && /gradient\\(135deg, rgb\\(2(4|2)/.test(getComputedStyle(b).backgroundImage)).map((b) => b.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')`)
+  const dorados = () => ev(`[...document.querySelectorAll('button, a')].filter((b) => !b.closest('nav[aria-label="Barra del viaje"]') && b.getBoundingClientRect().width > 0 && /gradient\\(135deg, rgb\\(2(4|2)/.test(getComputedStyle(b).backgroundImage)).map((b) => b.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')`)
   const foto = async (nombre, sel) => {
     if (!CAPTURAS) return
     if (sel) await a.evaluar(`(() => { document.querySelector(${JSON.stringify(sel)})?.scrollIntoView({ block: 'start' }); return true })()`)
@@ -89,46 +89,47 @@ async function parteNavegador(lanza) {
     await a.esp(3500)
   }
   try {
-    /* ── DÍAS (A4, A4b, A4c) ── */
+    /* ── DÍAS (V114c: el billete de DÍAS es EL MISMO de RESERVAS; sustituye a las caras A4/A4b/A4c) ── */
+    const LL = '[data-billete-abre-ficha="llegada"]'
+    const VV = '[data-billete-abre-ficha="vuelta"]'
+    const abrir = async (caja) => {
+      await clicSel(`${caja} [data-fila-despliega]`)
+      await a.esp(900)
+    }
+    // Devuelve lo que se lee cerrado y abierto, los candados y las casillas de archivo del billete.
+    const mirar = async (nombre, caja) => {
+      const cerrado = await t(caja)
+      await foto(nombre, caja)
+      await abrir(caja)
+      return { cerrado, abierto: await t(caja), candados: await cuantos(`${caja} [data-con-candado="1"], ${caja} [data-candado]`) }
+    }
+    const veces = (texto, re) => (texto.match(re) ?? []).length
+    const ANADE = /Añade tu tarjeta de embarque/g
+    const TUYA = /Tu tarjeta de embarque/g
     await sinPase(false)
     await dias(0, { ruta: {} })
-    const altoDirecto = await ev(`Math.round(document.querySelector('[data-billete="llegada"]')?.getBoundingClientRect().height ?? 0)`)
-    debe((await cuantos('[data-billete="llegada"] [data-punto-de-escala]')) === 0, `${NOM}·dias-directo`, 'directo: sin puntos')
+    let bm = await mirar('A4_dias_directo', LL)
+    debe(!/escala/i.test(bm.cerrado) && /Datos del vuelo/.test(bm.cerrado), `${NOM}·dias-directo`, bm.cerrado)
     await sinPase(true)
     await dias(0, { ruta: IDA1 })
-    const LL = '[data-billete="llegada"]'
-    debe((await cuantos(`${LL} [data-punto-de-escala]`)) === 1 && /MXP 1 h 30/.test(await t(`${LL} [data-punto-de-escala]`)), `${NOM}·A4-punto`, await t(LL))
-    debe((await t(`${LL} [data-billete-lado="fuera"]`)).includes('06:40') && (await t(`${LL} [data-billete-lado="roma"]`)).includes('11:20'), `${NOM}·A4-horas`, 'de principio a fin')
-    debe((await t(`${LL} [data-billete-pie]`)).startsWith('Añade tus tarjetas de embarque (2)') && (await hay(`${LL} [data-con-candado="1"]`)), `${NOM}·A4-sin-pase`, await t(`${LL} [data-billete-pie]`))
-    const altoEscala = await ev(`Math.round(document.querySelector('${LL}').getBoundingClientRect().height)`)
-    debe(altoEscala - altoDirecto <= 4, `${NOM}·A4-sutil`, `alto directo ${altoDirecto}, con escala ${altoEscala}`)
-    await foto('A4_dias_sin_pase', LL)
+    bm = await mirar('A4_dias_sin_pase', LL)
+    debe(/IDA · 1 ESCALA/.test(bm.cerrado) && /Escala en Milán · 1 h 30 min/.test(bm.cerrado), `${NOM}·A4-escala`, bm.cerrado)
+    debe(bm.cerrado.includes('06:40') && bm.cerrado.includes('11:20'), `${NOM}·A4-horas`, 'de principio a fin')
+    debe(veces(bm.abierto, ANADE) === 2 && bm.candados === 2, `${NOM}·A4-sin-pase`, JSON.stringify(bm))
     await dias(0, { ruta: IDA2 })
-    debe((await cuantos(`${LL} [data-punto-de-escala]`)) === 2 && (await t(`${LL} [data-billete-pie]`)).includes('(3)'), `${NOM}·A4b`, await t(LL))
-    await foto('A4b_dias_2_escalas', LL)
+    bm = await mirar('A4b_dias_2_escalas', LL)
+    debe(/IDA · 2 ESCALAS/.test(bm.cerrado) && /2 escalas · Madrid y Milán/.test(bm.cerrado) && veces(bm.abierto, ANADE) === 3 && bm.candados === 3, `${NOM}·A4b`, JSON.stringify(bm))
     await sinPase(false)
     await dias(0, { ruta: IDA1, billetes: [DOS[1]] })
-    debe((await t(`${LL} [data-billete-pie]`)).startsWith('1 de 2 guardadas · + Añade la otra'), `${NOM}·1-de-2`, await t(`${LL} [data-billete-pie]`))
-    await foto('A4_dias_1_de_2', LL)
-    await clicSel(`${LL} button[data-billete-pie]`)
-    await a.esp(900)
-    debe((await cuantos('[data-opcion-hoja^="tarjeta-vuelo-"]')) === 2 && (await ev(`[...document.querySelectorAll('[data-opcion-hoja^="tarjeta-vuelo-"]')].map((x) => x.dataset.tarjetaGuardada).join()`)) === '1,0', `${NOM}·lista`, await t('[role=dialog]'))
-    await foto('A4_dias_lista_de_tarjetas')
-    await cerrarHoja()
+    bm = await mirar('A4_dias_1_de_2', LL)
+    debe(veces(bm.abierto, ANADE) === 1 && veces(bm.abierto, TUYA) === 1 && bm.candados === 0, `${NOM}·1-de-2`, bm.abierto)
     await dias(0, { ruta: IDA1, billetes: DOS })
-    debe((await t(`${LL} [data-billete-pie="guardada"]`)).startsWith('Tarjetas de embarque guardadas') && (await hay(`${LL} [data-icono-documento="si"]`)), `${NOM}·Q1`, await t(LL))
-    await foto('A4_dias_todas_guardadas', LL)
-    await clicSel(`${LL} [data-icono-documento]`)
-    await a.esp(900)
-    debe((await cuantos('[data-opcion-hoja^="tarjeta-vuelo-"]')) === 2, `${NOM}·Q1-toque`, 'al tocar el QR, la lista (una por vuelo)')
-    await clicSel('[data-opcion-hoja="tarjeta-vuelo-1"]')
-    await a.esp(900)
-    debe((await t('body')).includes('Milán → '), `${NOM}·Q1-grande`, 'la fila abre su tarjeta en grande')
+    bm = await mirar('A4_dias_todas_guardadas', LL)
+    debe(veces(bm.abierto, ANADE) === 0 && veces(bm.abierto, TUYA) === 2 && /14C/.test(bm.abierto), `${NOM}·Q1`, bm.abierto)
     await sinPase(true)
     await dias('ultimo', { ruta: VUE1, dia: 'ida' })
-    const VV = '[data-billete="vuelta"]'
-    debe((await cuantos(`${VV} [data-punto-de-escala]`)) === 1 && (await t(`${VV} [data-billete-lado="roma"]`)).includes('17:10') && (await t(`${VV} [data-billete-lado="fuera"]`)).includes('21:05'), `${NOM}·A4c`, await t(VV))
-    await foto('A4c_dias_vuelta', VV)
+    bm = await mirar('A4c_dias_vuelta', VV)
+    debe(/VUELTA · 1 ESCALA/.test(bm.cerrado) && bm.cerrado.includes('17:10') && bm.cerrado.includes('21:05') && /Escala en Milán · 1 h 05 min/.test(bm.cerrado), `${NOM}·A4c`, bm.cerrado)
     await sinPase(false)
 
     /* ── HOY, la llegada (L1e, L2e, L3e) ── */

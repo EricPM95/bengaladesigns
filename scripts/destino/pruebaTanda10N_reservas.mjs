@@ -26,7 +26,7 @@ fs.mkdirSync(SALIDA, { recursive: true })
   debe(/btn-champan|BOTON_ORO|DORADO/.test(hoja.slice(hoja.indexOf('data-guardar-reserva') - 200, hoja.indexOf('data-guardar-reserva') + 900)), 'formulario', 'el botón [Guardar · …] del formulario es el dorado de Design (V43: BOTON_ORO; antes btn-champan)')
   debe(/BloqueDinero/.test(hoja) && /PersonasCuadradas/.test(sinComentarios(leer('src/components/route/presupuesto/BloqueDinero.tsx'))), 'formulario', '(10N10) «¿Para quién son las entradas?» va en cuadrados (azul oscuro con su ✓ dorado)')
   const panel = sinComentarios(leer('src/components/route/ReservasPanel.tsx'))
-  debe(/<ZonaGris activo=\{grupo\.esInvitado\}/.test(panel) && !/ReservasSoloVer/.test(panel), 'misma_pantalla', 'RESERVAS del invitado es la misma pantalla (ReservasPanel) con Llegada y Alojamiento en una ZonaGris')
+  debe(!/ReservasSoloVer/.test(panel), 'misma_pantalla', '(V120b) RESERVAS del invitado es la misma pantalla (ReservasPanel)')
   debe(!fs.existsSync('src/components/route/ReservasSoloVer.tsx'), 'misma_pantalla', 'la pantalla pobre «ReservasSoloVer» ya no existe')
   const todo = ['src/components/route/ReservasPanel.tsx', 'src/components/route/reservas/EntradasYFreeTour.tsx', 'src/components/route/reservas/ZonaGris.tsx'].map(leer).join('\n')
   debe(!/Aquí solo se mira/.test(todo), 'misma_pantalla', 'fuera «Esto es lo que ha reservado Eric. Aquí solo se mira.»')
@@ -36,8 +36,8 @@ fs.mkdirSync(SALIDA, { recursive: true })
   const dentro = textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { quien: 'Eric', sitio: 'el Coliseo', dia: 'jueves 26', hora: '08:00', incluido: true } })
   const fuera = textos.textoDelAviso({ tipo: 'reserva_grupo', payload: { quien: 'Eric', sitio: 'el Coliseo', dia: 'jueves 26', hora: '08:00', incluido: false } })
   // Tanda 10N4 (§4b2): frase entera, sin dos puntos ni coma.
-  debe(dentro === 'Eric ha reservado el Coliseo para ti · jueves 26 · 8:00', 'avisos', `aviso del incluido: «${dentro}»`)
-  debe(fuera === 'Eric ha reservado el Coliseo · jueves 26 · 8:00. ¿Reservas la tuya a la misma hora?', 'avisos', `aviso del no incluido: «${fuera}»`)
+  debe(dentro === 'ERIC ha reservado el Coliseo para ti · jueves 26 · 8:00', 'avisos', `aviso del incluido: «${dentro}»`)
+  debe(fuera === 'ERIC ha reservado el Coliseo · jueves 26 · 8:00. ¿Reservas la tuya a la misma hora?', 'avisos', `aviso del no incluido: «${fuera}»`)
 }
 
 /* ───────────────────────── 2. La app ───────────────────────── */
@@ -87,6 +87,8 @@ const ponerGente = (a, yo) =>
     }
     // (10N7) Con 3-4 personas en un viaje «couple» saldría cuenta conjunta: esta prueba mira «Cada uno lo suyo».
     if (yo) window.__modoCuentas?.poner('cada_uno', 4)
+    // (V120g) La forma de las cuentas la decide «¿Con quién viajas?»: amigos = cuenta del grupo.
+    if (yo) { const r = window.__ruta.getState().route; if (r) window.__ruta.setState({ route: { ...r, answers: { ...r.answers, companion: 'friends' } } }) }
     return true
   })()`)
 const irAReservas = async (a) => {
@@ -194,7 +196,7 @@ try {
   await a.esp(900)
   const paso2 = await a.evaluar(`(() => { const h = document.querySelector('#add-reservation-heading').closest('[role="dialog"]'); const opc = Array.from(h.querySelectorAll('[data-cuenta-opcion]')).map((b) => (b.textContent || '').trim()); return { casi: /Casi lista/.test(h.textContent || ''), opc, guardar: Boolean(h.querySelector('[data-guardar-reserva]')), pagado: /Quién la ha pagado/.test(h.textContent || ''), pastillas: h.querySelectorAll('[data-persona-cuadrada]').length } })()`)
   debe(paso2.casi && paso2.opc.join('|') === 'Mi cuenta|Cuenta del grupo' && paso2.guardar, 'para_quien', `el paso 2: «Casi lista», [Mi cuenta] / [Cuenta del grupo] y [Guardar] (${JSON.stringify(paso2)})`)
-  debe(paso2.pagado === false, 'para_quien', '«¿Quién la ha pagado?» NO sale con «Mi cuenta»')
+  debe(paso2.pagado === true, 'para_quien', '(V120b) con varios marcados, «¿Quién la ha pagado?» se pregunta también con «Mi cuenta»')
   await a.evaluar(`document.querySelector('[data-cuenta-opcion="comun"]').click(); true`)
   await a.esp(500)
   debe(await a.evaluar(`/Quién la ha pagado/.test(document.querySelector('#add-reservation-heading').closest('[role="dialog"]').textContent || '')`), 'para_quien', 'con la cuenta del grupo SÍ sale «¿Quién la ha pagado?»')
@@ -232,7 +234,7 @@ try {
   await abrirColiseo()
   const lineaDueno = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
   // (V65, 25-nov) La tarjeta de la entrada lleva cajas (PRECIO / LOCALIZADOR / PERSONAS / ACCESO): «PERSONAS 2 · Eric y Ana» para el dueño y «Tú y Eric · La compró Eric» para Ana. Antes → ahora → decisión de Eric (10S8, 31-oct): la línea «Para Eric, Ana» → las iniciales con «Tú · Ana» (para quién, en redondo, E1); «Cambiar» → la tarjeta propia con sus lápices y [Añadir tu entrada]. Misma información, otra forma.
-  debe(lineaDueno && /PERSONAS\s*2\s*Eric y Ana/.test(lineaDueno), 'para_quien', `el dueño ve en su línea «Para Eric, Ana» (${lineaDueno})`)
+  debe(lineaDueno && /Tu reserva\s*EA(?![A-Z])/.test(lineaDueno), 'para_quien', `el dueño ve en su tarjeta las caras de Eric y Ana (V120d) (${lineaDueno})`)
   await a.captura(path.join(SALIDA, '10n_reservas_dueno_entradas.jpg'))
 
   /* — Ana (incluida): la misma pantalla, en gris, y «Reservada ✓» — */
@@ -244,9 +246,9 @@ try {
   const gris = await a.evaluar(`(() => {
     const zonas = Array.from(document.querySelectorAll('[data-solo-lectura]'))
     const bloques = zonas.map((z) => z.querySelector('[data-blk]')?.dataset.blk)
-    return { bloques, cadaUno: Boolean(document.querySelector('[data-lo-de-cada-uno]')), vuelo: Boolean(document.querySelector('[data-tarjeta-vuelo], [data-falta-tarjeta="vuelo"]')), aloj: Boolean(document.querySelector('[data-tarjeta-aloj], [data-falta-tarjeta="alojamiento"]')), titulo: Array.from(document.querySelectorAll('span')).some((s) => /^Reservas$/.test((s.textContent || '').trim())), solo: /Aquí solo se mira/.test(document.body.textContent || ''), entradas: Boolean(document.querySelector('[data-blk="entradas"]')) }
+    return { bloques, llegada: Boolean(document.querySelector('[data-blk="llegada"]')), hotel: Boolean(document.querySelector('[data-blk="aloj"]')), cadaUno: Boolean(document.querySelector('[data-lo-de-cada-uno]')), vuelo: Boolean(document.querySelector('[data-tarjeta-vuelo], [data-falta-tarjeta="vuelo"]')), aloj: Boolean(document.querySelector('[data-tarjeta-aloj], [data-falta-tarjeta="alojamiento"]')), titulo: Array.from(document.querySelectorAll('span')).some((s) => /^Reservas$/.test((s.textContent || '').trim())), solo: /Aquí solo se mira/.test(document.body.textContent || ''), entradas: Boolean(document.querySelector('[data-blk="entradas"]')) }
   })()`)
-  debe(!gris.bloques.includes('llegada') && !gris.bloques.includes('aloj') && gris.vuelo && gris.aloj, 'cada_uno', `10N5 §6c: Llegada y Alojamiento ya no van en zona gris: el invitado ve las tarjetas de su vuelo y su alojamiento (${JSON.stringify(gris)})`)
+  debe(gris.llegada && gris.hotel, 'cada_uno', `(V120b) quien solo recomienda ve los mismos bloques de Llegada y Alojamiento (sin nada puesto, en gris) (${JSON.stringify(gris)})`)
   debe(gris.titulo && gris.entradas && !gris.solo, 'misma_pantalla', 'el invitado ve la misma pantalla Reservas (con su bloque de Entradas) y sin «Aquí solo se mira»')
   await a.captura(path.join(SALIDA, '10n_reservas_invitado_gris.jpg'))
 
@@ -254,7 +256,7 @@ try {
   await a.esp(1000)
   await abrirColiseo()
   const filaAna = await a.evaluar(`(() => { const f = document.querySelector('[data-entrada-fila*="Coliseo"]'); return f ? { texto: f.textContent, cambiar: Array.from(f.querySelectorAll('button')).some((b) => /Cambiar/.test(b.textContent)) } : null })()`)
-  debe(filaAna && /Tú y Eric · La compró Eric/.test(filaAna.texto) && !filaAna.cambiar, 'incluida', `Ana (incluida) ve el Coliseo reservado, «Eric la ha reservado para ti», sin Cambiar (${filaAna?.texto})`)
+  debe(filaAna && /Tu reserva\s*EA(?![A-Z])/.test(filaAna.texto) && !filaAna.cambiar, 'incluida', `Ana (incluida) ve el Coliseo reservado, «Eric la ha reservado para ti», sin Cambiar (${filaAna?.texto})`)
   await a.captura(path.join(SALIDA, '10n_reservas_invitada_incluida.jpg'))
   // DÍAS: «Reservada ✓»
   await irA(a, 'days')
@@ -272,7 +274,7 @@ try {
   await a.captura(path.join(SALIDA, '10n_reservas_dias_etiqueta_incluida.jpg'))
   // La campana de Ana
   const campanaAna = await leerCampana(a)
-  debe(campanaAna.some((t) => t === `Eric ha reservado el Coliseo para ti · ${diaOwner} · ${horaOwner}`), 'campana', `la campana de Ana: «Eric ha reservado el Coliseo para ti el ${diaOwner} a las ${horaOwner}.» (${JSON.stringify(campanaAna)})`)
+  debe(campanaAna.some((t) => t === `ERIC ha reservado el Coliseo para ti · ${diaOwner} · ${horaOwner}`), 'campana', `la campana de Ana: «Eric ha reservado el Coliseo para ti el ${diaOwner} a las ${horaOwner}.» (${JSON.stringify(campanaAna)})`)
   const botonesAna = await a.evaluar(`Array.from(document.querySelectorAll('[role="dialog"] button')).map((b) => (b.textContent || '').trim())`)
   debe(!botonesAna.includes('Reservar la mía a la misma hora') && !botonesAna.includes('Ya la tengo'), 'campana', 'al incluido no le salen los botones de comprar la suya')
   await cerrarCampana(a)
@@ -288,7 +290,7 @@ try {
   debe(!/63, 160, 102/.test(colorLuis) && /oklch|rgb/.test(colorLuis), 'dias', `y en frambuesa (${colorLuis})`)
   await a.captura(path.join(SALIDA, '10n_reservas_dias_etiqueta_no_incluido.jpg'))
   const campanaLuis = await leerCampana(a)
-  debe(campanaLuis.some((t) => t === `Eric y Ana han reservado el Coliseo · ${diaOwner} · ${horaOwner}. ¿Reservas la tuya a la misma hora?`), 'campana', `la campana de Luis (10N6, plural con los nombres): «Eric y Ana han reservado el Coliseo · ${diaOwner} · ${horaOwner}. ¿Reservas la tuya a la misma hora?» (${JSON.stringify(campanaLuis)})`)
+  debe(campanaLuis.some((t) => t === `ERIC y ANA han reservado el Coliseo · ${diaOwner} · ${horaOwner}. ¿Reservas la tuya a la misma hora?`), 'campana', `la campana de Luis (10N6, plural con los nombres): «Eric y Ana han reservado el Coliseo · ${diaOwner} · ${horaOwner}. ¿Reservas la tuya a la misma hora?» (${JSON.stringify(campanaLuis)})`)
   const botonesLuis = await a.evaluar(`Array.from(document.querySelectorAll('[role="dialog"] button')).map((b) => (b.textContent || '').trim())`)
   debe(botonesLuis.includes('Reservar la mía a la misma hora') && botonesLuis.includes('Ya la tengo'), 'campana', 'y lleva [Reservar la mía a la misma hora] y [Ya la tengo]')
   await a.captura(path.join(SALIDA, '10n_reservas_campana_no_incluido.jpg'))
@@ -309,14 +311,15 @@ try {
   debe(leido.antes === false && leido.despues === true && leido.sigue === true, 'campana', 'al leerlo deja de contar (queda en leídos) y se queda en la lista')
   await cerrarCampana(a)
 
-  // [Reservar la mía a la misma hora] desde RESERVAS: día y hora ya elegidos
+  // (V120e) En RESERVAS ya no se persigue a nadie: a quien le falta, en su «Por reservar», «(caras) Ya entran a las HH:MM». [Reservar la mía a la misma hora] sigue en la campana y en la ficha.
   await irAReservas(a)
   await abrirBloque(a, 'entradas')
   await a.esp(1000)
-  const filaLuis = await a.evaluar(`(() => { const bloque = document.querySelector('[data-blk="entradas"]'); const b = Array.from(bloque.querySelectorAll('button')).find((x) => /Reservar la mía a la misma hora/.test(x.textContent || '')); const t = b?.closest('[class*="min-h-"]')?.textContent ?? null; return t })()`)
-  debe(filaLuis && /Coliseo/.test(filaLuis) && new RegExp(`Eric y Ana la tienen para el ${diaOwner} · ${horaOwner}`).test(filaLuis), 'misma_hora', `en RESERVAS, la tarjeta del Coliseo de Luis dice «Eric y Ana la tienen para el ${diaOwner} · ${horaOwner}» (10N6, plural y con los nombres) con [Reservar la mía a la misma hora] (${filaLuis})`)
+  const filaLuis = await a.evaluar(`(() => { const e = document.querySelector('[data-blk="entradas"] [data-ya-entran]'); return e ? { hora: e.getAttribute('data-ya-entran'), texto: e.textContent.trim(), boton: /Reservar la mía/.test(document.querySelector('[data-blk="entradas"]').textContent) } : null })()`)
+  debe(filaLuis && filaLuis.hora === horaOwner && new RegExp(`Ya entran a las ${horaOwner}`).test(filaLuis.texto) && !filaLuis.boton, 'misma_hora', `en RESERVAS, el Coliseo de Luis dice «Ya entran a las ${horaOwner}», sin botón que persiga (${JSON.stringify(filaLuis)})`)
   await a.captura(path.join(SALIDA, '10n_reservas_invitado_misma_hora_tarjeta.jpg'))
-  await a.evaluar(botonConTexto('/Reservar la mía a la misma hora/', `document.querySelector('[data-blk="entradas"]')`))
+  await leerCampana(a)
+  await a.evaluar(botonConTexto('/Reservar la mía a la misma hora/'))
   await a.esp(1800)
   const abierta = await a.evaluar(`(() => {
     const hoja = document.querySelector('#add-reservation-heading')?.closest('[role="dialog"]')
@@ -326,7 +329,7 @@ try {
     const g = hoja.querySelector('[data-guardar-reserva]')
     return { igual: hoja.querySelector('[data-igual-que]')?.textContent ?? null, dia: marcado?.textContent ?? null, boton: g?.textContent ?? null, paraQuien: Boolean(hoja.querySelector('[data-para-quien]')), modo: g?.dataset.guardarReserva }
   })()`)
-  debe(abierta && new RegExp(`Eric y Ana van el ${diaOwner} a las ${horaOwner}`).test(abierta.igual ?? ''), 'misma_hora', `la compra se abre diciendo lo del dueño (${abierta?.igual})`)
+  debe(abierta && new RegExp(`ERIC( y ANA)? van? el ${diaOwner} a las ${horaOwner}`).test(abierta.igual ?? ''), 'misma_hora', `la compra se abre diciendo lo del dueño (${abierta?.igual})`)
   debe(abierta && /^Ir a comprar$/.test(abierta.boton ?? '') && abierta.modo === 'comprar', 'misma_hora', `con la hora ya elegida (${abierta?.boton})`)
   const numDiaOwner = diaOwner.split(' ')[1]
   debe(abierta && new RegExp(`(^|\\D)${numDiaOwner}(\\D|$)`).test(abierta.dia ?? ''), 'misma_hora', `y el día ya elegido (${abierta?.dia} · el del dueño es el ${diaOwner})`)
@@ -348,7 +351,7 @@ try {
   debe(propias.dueno === nReservasDueno, 'misma_hora', 'y NO entra en las reservas del dueño (el viaje sigue con las mismas)')
   await abrirColiseo()
   const lineaLuis = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
-  debe(lineaLuis && /Añade tu entrada/.test(lineaLuis) && !/Eric la ha reservado/.test(lineaLuis), 'misma_hora', `Luis ve ahora SU entrada del Coliseo como reservada, con Cambiar (${lineaLuis})`)
+  debe(lineaLuis && /Tu reserva\s*[A-Z]*L/.test(lineaLuis), 'misma_hora', `Luis ve ahora SU entrada del Coliseo como reservada, con su cara (${lineaLuis})`)
   await a.captura(path.join(SALIDA, '10n_reservas_invitado_la_suya.jpg'))
   const etiquetaLuis2 = await (async () => { await irA(a, 'days'); return etiquetaDeLaParada(a) })()
   debe(etiquetaLuis2 === 'tengo', 'dias', `con la suya comprada, Luis pasa a ver el botón verde con ✓ (${etiquetaLuis2})`)
@@ -383,7 +386,7 @@ try {
   debe(mismasDueno === nReservasDueno, 'suya', 'lo que compra el invitado es suyo: las reservas del dueño siguen siendo las mismas')
   await abrirColiseo()
   const lineaDueno2 = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
-  debe(lineaDueno2 && !/Cambiar.*Cambiar/.test(lineaDueno2) && /Eric y Ana/.test(lineaDueno2), 'suya', 'y su RESERVAS sigue diciendo «Para Eric, Ana», sin rastro de la entrada de Luis')
+  debe(lineaDueno2 && !/Cambiar.*Cambiar/.test(lineaDueno2) && /Tu reserva\s*EA(?![A-Z])/.test(lineaDueno2), 'suya', `y su RESERVAS sigue con Eric y Ana, sin rastro de la entrada de Luis (${lineaDueno2})`)
 } catch (e) {
   console.log('ERRS', await a.evaluar('JSON.stringify(window.__errs)').catch(() => '?'))
   throw e

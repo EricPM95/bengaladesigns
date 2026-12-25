@@ -1,4 +1,4 @@
-// V79 §3 (las medallas «la que toca»): la función del nivel, el resumen del día con un 4.º país y con varios en un día, la bandera redonda y la cuenta del servidor.
+// V79 §3 (las medallas «la que toca»): la función del nivel y la cuenta del servidor. (V110c) El país y el destino ya no salen en el resumen del día: aquí se vigila que no salgan.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV79_b.mjs      (con Vite en 5173; el servidor de la prueba es el de mentira de la demo: no toca Supabase)
 // Un solo Chrome, cerrado al acabar.
 import fs from 'node:fs'
@@ -23,9 +23,9 @@ console.log('1. El código')
 {
   const dia = leer('src/components/logros/momentos/ResumenDia.tsx')
   debe(!/escalon=\{i \+ 1\}/.test(dia), 'resumen-orden', 'el resumen del día ya no pinta la medalla por el orden del día (`escalon={i + 1}`)')
-  debe(/totalDe\(g, 'pais'/.test(dia) && /totalDe\(g, 'destino_nuevo'/.test(dia), 'resumen-total', 'país y destino se pintan por el total (`totalDe`)')
+  // (V110c) Los logros de viajero (país, destino, continente) ya NO salen en ningún resumen: van en «¡Tu colección crece!».
+  debe(/filter\(\(l\) => !\['pais', 'destino_nuevo', 'continente', 'viajero'\]\.includes\(l\.clave\)\)/.test(dia), 'sin-viajero', 'el resumen del día no lleva país, destino, continente ni logros de viajero')
   debe(!/🇮🇹|BANDERAS/.test(dia), 'sin-emoji', 'ya no hay banderas emoji en el resumen del día')
-  debe(/BanderaRedonda/.test(dia), 'bandera', 'el resumen del día usa la bandera redonda')
   const chapa = leer('src/components/logros/dibujos/Chapa.tsx')
   debe(/gradoDeLaMedalla\(logro, n \?\? 0\)/.test(chapa), 'una-cuenta', 'Chapa.tsx saca el grado de nivelDelLogro.ts (una sola cuenta)')
   const lib = leer('src/lib/nivelDelLogro.ts')
@@ -70,30 +70,11 @@ try {
   debe(f.g.join() === '1,5,10', 'grado-conocedor', `la medalla nunca se pinta sin nivel (1) y «conocedor» usa los grados 5 y 10: ${f.g}`)
   debe(f.otro === 0 && f.num === 2, 'raros', 'un logro que no cuenta da 0 y un número en texto vale')
 
-  // El resumen del día con un 4.º país: la medalla del nivel que toca por el total (4 países → Trotamundos, nivel 2), con su bandera redonda
+  // (V110c) Un día con un país nuevo: su resumen no enseña la fila del país ni su medalla.
   await a.evaluar("window.__estudioVisor = {}; window.__momentos.resumenDiaPaises([['Italia', 4]]); true")
   await a.esp(3500)
-  const d4 = await J("JSON.stringify({ medallas: [...document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-chapa-logro]')].map((e) => [e.dataset.chapaLogro, e.dataset.chapaGrado]), banderas: [...document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-bandera-redonda]')].map((e) => e.dataset.banderaRedonda), pie: [...document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-miniatura]')].map((e) => e.innerText.trim()), tieneSvg: Boolean(document.querySelector('[data-bandera-redonda] .fi')) })")
-  debe(JSON.stringify(d4.medallas) === '[["paises","2"]]', 'dia-4', `el 4.º país se pinta con la medalla de nivel 2 (Trotamundos): ${JSON.stringify(d4.medallas)}`)
-  debe(JSON.stringify(d4.banderas) === '["it"]', 'dia-4-bandera', `con su bandera redonda (it): ${JSON.stringify(d4.banderas)}`)
-  debe(d4.pie.join('') === 'Italia', 'dia-4-pie', `el nombre va sin emoji: «${d4.pie.join('')}»`)
-  debe(d4.tieneSvg, 'bandera-css', 'la bandera es la de flag-icons (no un emoji)')
-  await a.captura('docs/dias/V79_capturas/v79_dia4.jpg')
-  await a.evaluar("(() => { document.querySelector('[data-resumen-del-dia]')?.querySelector('button[aria-label]')?.click(); return true })()")
-
-  // 3 países en un día con totales 1, 2 y 3: el 1.º y el 2.º, la misma medalla de nivel 1; el 3.º sube
-  await a.evaluar("window.__momentos.resumenDiaPaises([['Italia', 1], ['Ciudad del Vaticano', 2], ['España', 3]]); true")
-  await a.esp(3500)
-  const d3 = await J("JSON.stringify({ medallas: [...document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-chapa-logro]')].map((e) => e.dataset.chapaGrado), banderas: [...document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-bandera-redonda]')].map((e) => e.dataset.banderaRedonda) })")
-  debe(d3.medallas.join() === '1,1,2', 'dia-3', `1.º y 2.º, la misma medalla de nivel 1; el 3.º, la de nivel 2: ${d3.medallas}`)
-  debe(d3.banderas.join() === 'it,va,es', 'dia-3-banderas', `cada país con su bandera: ${d3.banderas}`)
-  await a.evaluar("(() => { document.querySelector('[data-resumen-del-dia]')?.querySelector('button[aria-label]')?.click(); return true })()")
-  await a.esp(800)
-  // Dos países el mismo día cuando ya llevaba 2: el nuevo no baja de nivel
-  await a.evaluar("window.__momentos.resumenDiaPaises([['Francia', 1], ['Alemania', 2]]); true")
-  await a.esp(3000)
-  const d2 = await J("JSON.stringify([...document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-chapa-logro]')].map((e) => e.dataset.chapaGrado))")
-  debe(d2.join() === '1,1', 'dia-2', `con 2 países el mismo día (totales 1 y 2), los dos con el nivel 1: ${d2}`)
+  const d4 = await J("JSON.stringify({ hay: Boolean(document.querySelector('[data-resumen-del-dia]')), filas: document.querySelectorAll('[data-fila-resumen=\"pais\"]').length, medallas: document.querySelectorAll('[data-resumen-del-dia] [data-chapa-logro=\"paises\"]').length })")
+  debe(d4.filas === 0 && d4.medallas === 0, 'dia-sin-pais', `(V110c) el país nuevo no sale en el resumen del día: ${JSON.stringify(d4)}`)
 } finally {
   a.cerrar()
 }

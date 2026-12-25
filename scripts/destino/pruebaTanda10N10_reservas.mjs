@@ -74,7 +74,7 @@ const medidas = () =>
       resumenes: Array.from(d?.querySelectorAll('[data-mi-vuelo-lado][data-mi-vuelo-puesto="1"]') ?? []).map((x) => x.textContent.trim()),
       ruedas: d?.querySelectorAll('[data-rueda-columna]').length ?? 0,
       cuadrados: Array.from(d?.querySelectorAll('[data-personas-cuadradas]') ?? []).map((g) => ({ k: g.getAttribute('data-personas-cuadradas'), n: g.children.length, elegidas: Array.from(g.children).filter((c) => c.getAttribute('data-elegida') === '1').length })),
-      ordenDinero: ['¿Para quién', '¿Cuánto ha costado en total?', '¿Quién lo ha pagado?'].map((s) => t.indexOf(s)),
+      ordenDinero: ['¿Quién va en este', '¿Cuánto ha costado en total?', '¿Quién lo ha pagado?'].map((s) => t.indexOf(s)),
     }
   })()`)
 const escribe = (sel, valor) =>
@@ -128,8 +128,8 @@ try {
   debe(m.botones.filter((b) => /^Guardar/.test(b)).length === 1 && m.botones.includes('Guardar el vuelo'), '7b', 'un solo botón «Guardar el vuelo» (sin [Guardar] de la rueda)')
   debe(m.ruedas === 0, '7b', 'la rueda no está abierta hasta tocar la hora (como Design 02)')
   debe(m.ordenDinero.every((x) => x > 0) === false || m.ordenDinero[0] < m.ordenDinero[1], '7b', 'primero «¿Para quién es este vuelo?» y luego el precio')
-  debe(/¿Para quién es este vuelo\?/.test(m.texto) && /¿Cuánto ha costado en total\?/.test(m.texto), '7b', 'debajo de las pestañas: «¿Para quién es este vuelo?» y «¿Cuánto ha costado en total?»')
-  debe(m.cuadrados.some((c) => c.k === 'para-quien' && c.n === 2 && c.elegidas === 1), '7b', `«¿Para quién…?» en cuadrados, marcado solo quien lo pone (${JSON.stringify(m.cuadrados)})`)
+  debe(/¿Quién va en este vuelo\?/.test(m.texto) && /¿Cuánto ha costado en total\?/.test(m.texto), '7b', '(V120b) debajo de las pestañas: «¿Quién va en este vuelo?» y «¿Cuánto ha costado en total?»')
+  debe(m.cuadrados.some((c) => c.k === 'para-quien' && c.n === 2 && c.elegidas === 2), '7b', `(V120b) «¿Quién va…?» en cuadrados, con todos marcados (${JSON.stringify(m.cuadrados)})`)
   debe(!/¿A qué cuenta lo sumamos\?/.test(m.texto), '7b', 'sin «¿A qué cuenta lo sumamos?»')
   // (10S6, 31-oct) antes → ahora → decisión de Eric: antes con REF. VUELO y AEROLÍNEA en la hoja → ahora fuera (se cambian en la tarjeta del billete de RESERVAS).
   debe(/Nº de vuelo/i.test(m.texto) && /Aerolínea/i.test(m.texto), '7b', '(V105a) la hoja pide aerolínea y nº de vuelo, opcionales')
@@ -162,7 +162,7 @@ try {
   await a.esp(500)
   // Dinero: 180 €, para los dos, lo pagó Eric.
   await ev("document.querySelector('[role=dialog] [data-mi-vuelo-extra]')?.scrollIntoView({ block: 'center' }); true")
-  await clic('[role=dialog] [data-persona-cuadrada="p-ana"]')
+  // (V120b) Ana ya viene marcada: tocarla la quitaría.
   await ev("(() => { const i = Array.from(document.querySelectorAll('[role=dialog] input')).find((x) => x.getAttribute('aria-label') === '¿Cuánto ha costado en total?'); if (!i) return false; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '180'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
   await a.esp(500)
   m = await medidas()
@@ -196,7 +196,7 @@ try {
   if (!(await ev("Boolean(document.querySelector('[data-blk=\"llegada\"] [data-mitad]'))"))) await ev("document.querySelector('[data-blk=\"llegada\"] [data-llegada-cabecera]')?.click(); true")
   await a.esp(600)
   const tarjeta = await ev("document.querySelector('[data-blk=\"llegada\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
-  debe(/ida/i.test(tarjeta) && /vuelta/i.test(tarjeta) && /Cambiar/.test(tarjeta), '7b', 'la tarjeta guardada trae la ida y la vuelta con [Cambiar]')
+  debe(/ida/i.test(tarjeta) && /vuelta/i.test(tarjeta) && (await ev("Boolean(document.querySelector('[data-blk=\"llegada\"] [data-lapiz=\"mitad-arrival\"]'))")), '7b', 'la tarjeta guardada trae la ida y la vuelta con su lápiz')
   debe(!/En este vuelo/i.test(tarjeta) && /Buscar vuelos/.test(tarjeta), '7b', `(V119b §4) sin «En este vuelo» y con [Buscar vuelos] debajo (${tarjeta.slice(-80)})`)
   const fuera = await ev("({ caja: Boolean(document.querySelector('[data-candado=\"llegada-ajuste\"]')), suelto: Boolean(document.querySelector('[data-lo-de-cada-uno=\"admin\"][data-que=\"vuelo\"]')) })")
   debe(!fuera.caja && !fuera.suelto, '7b', 'fuera la caja «Tu primer y tu último día» y el bloque suelto «En este vuelo»')
@@ -231,14 +231,16 @@ try {
   await loSuyo('s.setState({ mio: { vuelo: null, alojamiento: null }, grupo: {}, entradas: [] })')
   await irAReservas()
   await a.esp(800)
-  const ve = await ev("document.querySelector('[data-tarjeta-vuelo=\"admin\"]')?.innerText.replace(/\\s+/g, ' ') ?? null")
-  debe(Boolean(ve) && /Lo ha puesto Eric/.test(ve), '7b', `«Lo ha puesto Eric · para …» (${ve})`)
-  debe((await ev("Array.from(document.querySelectorAll('[data-lo-de-cada-uno=\"invitado\"] button')).some((b) => /^Poner el mío$/.test((b.textContent || '').trim()))")), '7b', '[Poner el mío]')
+  if (!(await ev("Boolean(document.querySelector('[data-blk=\"llegada\"] [data-mitad]'))"))) await ev("document.querySelector('[data-blk=\"llegada\"] [data-llegada-cabecera]')?.click(); true")
+  await a.esp(600)
+  const ve = await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"]')?.innerText.replace(/\\s+/g, ' ') ?? null")
+  debe(Boolean(ve) && /14:\d\d/.test(ve), '7b', `(V120b) Ana ve la misma RESERVAS, con el vuelo de Eric (${ve})`)
+  debe(!(await ev("Array.from(document.querySelectorAll('button')).some((b) => /^Poner el mío$/.test((b.textContent || '').trim()))")), '7b', '(V120b) sin «Poner el mío»')
   await a.captura(foto('07_vuelo_lo_ve_otra_persona'))
-  await clic('[data-pon-el-tuyo="vuelo"]')
+  await clic('[data-blk="llegada"] [data-lapiz="mitad-arrival"]')
   await a.esp(900)
   m = await medidas()
-  debe(/¿Cuánto ha costado en total\?/.test(m.texto) && /¿Para quién es este vuelo\?/.test(m.texto), '7b', 'la hoja del invitado lleva también «¿Cuánto ha costado en total?» y «¿Para quién…?»')
+  debe(/¿Cuánto ha costado en total\?/.test(m.texto) && /¿Quién va en este vuelo\?/.test(m.texto), '7b', '(V120b) Ana puede editar: su hoja lleva «¿Cuánto ha costado en total?» y «¿Quién va en este vuelo?»')
   await cerrarHojas()
 
   /* ═══ 7c · el alojamiento ═══ */
@@ -258,7 +260,7 @@ try {
   debe(/¿Dónde te alojas\?/i.test(m.texto) && /Prati/.test(m.texto) && /Aún no lo sé/.test(m.texto), '7c', 'la hoja trae las zonas a todo el ancho y «Aún no lo sé» (08)')
   debe(/Nombre del hotel/i.test(m.texto), '7c', '(10N11) «Nombre del hotel»')
   // antes → ahora → decisión de Eric (10S10, 1-nov): en alojamiento y entradas la etiqueta del precio pasa de «¿Cuánto ha costado en total?» a «Precio» (en negrita, como «Sales de»); el vuelo la conserva.
-  debe(/¿Para quién es el alojamiento\?/.test(m.texto) && /Precio/.test(m.texto), '7c', '«¿Para quién es el alojamiento?» y el bloque del dinero (08b)')
+  debe(/¿Quién se aloja aquí\?/.test(m.texto) && /Precio/.test(m.texto), '7c', '«¿Quién se aloja aquí?» y el bloque del dinero (08b)')
   debe(m.botones.includes('Guardar el alojamiento'), '7c', '«Guardar el alojamiento»')
   const ancho = await ev("(() => { const d = document.querySelector('[role=dialog] [data-zona-opcion]'); const p = document.querySelector('[role=dialog] .trazo-notice-panel'); if (!d || !p) return null; const a = d.getBoundingClientRect(), b = p.getBoundingClientRect(); return { izq: Math.round(a.left - b.left), der: Math.round(b.right - a.right) } })()")
   debe(ancho && ancho.izq >= 16 && ancho.izq === ancho.der, '7c', `elegir la zona a todo el ancho, con sus márgenes (${JSON.stringify(ancho)})`)
@@ -387,16 +389,26 @@ try {
   await ponerGente('ana')
   await a.esp(1200)
   await irAReservas()
-  await ev(`(() => { const b = document.querySelector('[data-blk="entradas"]'); const cab = b?.querySelector('[data-cabecera-clara]') ?? b?.firstElementChild; if (cab && !Array.from(b.querySelectorAll('button')).some((x) => /Añádela/.test(x.textContent || ''))) cab.click(); return true })()`)
+  await ev(`(() => { const b = document.querySelector('[data-blk="entradas"]'); const cab = b?.querySelector('[data-cabecera-clara]') ?? b?.firstElementChild; if (cab && !/Por reservar/i.test(b.innerText)) cab.click(); return true })()`)
   await a.esp(1500)
-  const abierta = await ev(`(() => { const bloque = document.querySelector('[data-blk="entradas"]'); const b = Array.from(bloque.querySelectorAll('button')).find((x) => /Reservar la mía a la misma hora/.test(x.textContent || '')); if (!b) return false; b.click(); return true })()`)
-  debe(abierta === true, '8', 'Ana ve [Reservar la mía a la misma hora]')
+  const yaEntran = await ev("(document.querySelector('[data-blk=\"entradas\"]')?.innerText ?? '').replace(/\\s+/g, ' ')")
+  debe(/Ya entran? a las \d{1,2}:\d{2}/.test(yaEntran), '8', `(V120e) en «Por reservar», Ana ve «Ya entra a las HH:MM» (${yaEntran.slice(0, 200)})`)
+  await ev(`(() => { const s = window.__ruta.getState(); const d = s.route.days.find((q) => !q.isReturnLeg && q.stops?.some((p) => /Coliseo/.test(p.name) && !/noche/i.test(p.name))); s.setActiveDayId(d.id); s.setMode('days'); return true })()`)
+  await a.esp(2500)
+  await ev("(() => { Array.from(document.querySelectorAll('span.font-display')).find((x) => /^Coliseo/.test(x.textContent || ''))?.click(); return true })()")
+  for (let i = 0; i < 40 && !(await ev("Boolean(document.querySelector('[data-ficha-panel] [data-ficha-cuerpo]'))")); i++) await a.esp(500)
+  for (let i = 0; i < 20 && !(await ev("Boolean(document.querySelector('[data-ficha-panel] [data-reservar-la-mia]'))")); i++) {
+    await ev("(() => { [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.trim().startsWith('Entradas'))?.click(); return true })()")
+    await a.esp(800)
+  }
+  const abierta = await ev("(() => { const b = document.querySelector('[data-ficha-panel] [data-reservar-la-mia]'); if (!b) return false; b.click(); return true })()")
+  debe(abierta === true, '8', 'Ana ve en la ficha [Reservar la mía a la misma hora] ' + (await ev("(document.querySelector('[data-ficha-panel]')?.innerText ?? 'sin ficha').replace(/\\s+/g, ' ').slice(0, 500)")))
   await a.esp(1800)
   const bh = await botones('(document.querySelector(\'#add-reservation-heading\')?.closest(\'[role="dialog"]\') ?? document)')
   debe(bh.includes('Ir a comprar') && !bh.some((x) => /^Comprar a las/.test(x)), '8', `el botón dice «Ir a comprar», sin hora (${bh.filter((x) => /comprar/i.test(x)).join(' | ')})`)
   debe(bh.includes('Ya la tengo · Guardarla'), '8', '«Ya la tengo · Guardarla» debajo')
   const linea = await ev("document.querySelector('[data-linea-comprar]')?.innerText.replace(/\\s+/g, ' ') ?? null")
-  debe(Boolean(linea) && /^Eric la tiene .* a las \d{1,2}:\d{2}\. Recuerda elegir esa hora al reservar\.$/.test(linea), '8', `encima: «Eric la tiene … a las HH:MM. Recuerda elegir esa hora al reservar.» (${linea})`)
+  debe(Boolean(linea) && /^ERIC la tiene .* a las \d{1,2}:\d{2}\. Recuerda elegir esa hora al reservar\.$/.test(linea), '8', `encima: (V120b, nombres en mayúscula) «ERIC la tiene … a las HH:MM. Recuerda elegir esa hora al reservar.» (${linea})`)
   await ev("document.querySelector('[data-ya-la-tengo-guardarla]')?.scrollIntoView({ block: 'end' }); true")
   await a.esp(500)
   await a.captura(foto('13_ir_a_comprar'))

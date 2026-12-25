@@ -21,6 +21,8 @@ export async function abrirEnSafari({ base = process.env.APP_URL ?? 'http://loca
   const contexto = await navegador.newContext({ ...devices['iPhone 13'], viewport: { width: ancho, height: alto } })
   // Red de seguridad: este navegador NO habla con Supabase de verdad.
   await contexto.route(/supabase\.co/, (r) => r.abort())
+  // (V118b) Como en _enLaApp.mjs: la ventana de la ubicación taparía las piezas que se miran; apagada salvo window.__conVentanaDeUbicacion.
+  await contexto.addInitScript('if (!window.__conVentanaDeUbicacion) window.__sinVentanaDeUbicacion = true')
   const pagina = await contexto.newPage()
   const errores = []
   pagina.on('pageerror', (e) => errores.push(String(e)))

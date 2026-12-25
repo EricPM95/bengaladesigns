@@ -93,7 +93,7 @@ try {
     m.useFranjaStore.getState().mostrar([{ id: 'fr-1', clave: 'fr-1', titulo: f.titulo, detalle: f.detalle, icono: f.icono, quien: 'E' }])
     return f
   })()`)
-  debe(franja && franja.titulo === 'Eric ha puesto el vuelo para todos.' && franja.detalle === 'Se ha cambiado el tuyo.', '6c-design-05', 'la franja de Ana: «Eric ha puesto el vuelo para todos.» / «Se ha cambiado el tuyo.»')
+  debe(franja && franja.titulo === 'ERIC ha puesto el vuelo para todos.' /* V120b */ && franja.detalle === 'Se ha cambiado el tuyo.', '6c-design-05', 'la franja de Ana: «Eric ha puesto el vuelo para todos.» / «Se ha cambiado el tuyo.»')
   await a.esp(900)
   await a.captura(path.join(SALIDA, '10n5_cadauno_05a_aviso_a_ana.jpg'))
   await ev("import('/src/store/useFranjaStore.ts').then((m) => { m.useFranjaStore.getState().cerrar(); return true })")
@@ -109,7 +109,7 @@ try {
   await a.esp(900)
   await a.captura(path.join(SALIDA, '10n5_cadauno_05_aviso_a_eric.jpg'))
   const franjaTxt = await ev("document.body.innerText.replace(/\\s+/g, ' ')")
-  debe(/Ana ha puesto su propio vuelo\./.test(franjaTxt) && /Llegada a Roma · martes 10/.test(franjaTxt), '6c-design-05', 'la franja de Eric: «Ana ha puesto su propio vuelo.» / «Llegada a Roma · martes 10»')
+  debe(/ANA ha puesto su propio vuelo\./.test(franjaTxt) && /Llegada a Roma · martes 10/.test(franjaTxt), '6c-design-05', 'la franja de Eric: «Ana ha puesto su propio vuelo.» / «Llegada a Roma · martes 10»')
 
   /* Sin compartir: nada cambia */
   await ponerGente('')

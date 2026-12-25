@@ -95,33 +95,33 @@ try {
   // «Falta» (Reservas Cada Uno 01): el administrador aún no ha puesto ni vuelo ni alojamiento.
   await ev(`(() => { const U = window.__ruta; const s = U.getState(); window.__n8guardado = { r: { arrivalFlightTime: s.route.arrivalFlightTime, departureFlightTime: s.route.departureFlightTime, arrivalPointId: s.route.arrivalPointId, departurePointId: s.route.departurePointId }, a: s.accommodationSelections }; U.setState((x) => ({ route: { ...x.route, arrivalFlightTime: null, departureFlightTime: null, arrivalPointId: null, departurePointId: null }, accommodationSelections: {} })); return true })()`)
   await a.esp(1200)
-  const falta = await ev("({ vuelo: Boolean(document.querySelector('[data-falta-tarjeta=\"vuelo\"]')), aloj: Boolean(document.querySelector('[data-falta-tarjeta=\"alojamiento\"]')), texto: document.body.innerText.replace(/\\s+/g, ' ').includes('Falta') })")
-  debe(falta.vuelo && falta.aloj && falta.texto, '7b', `sin nada puesto: las dos tarjetas dicen «Falta» (${JSON.stringify(falta)})`)
+  // (V120b) Todos ven la MISMA RESERVAS: ya no hay bloques del invitado («Lo ha puesto Eric», «Poner el mío»). «Falta» es la marca del icono de cada bloque.
+  const falta = await ev("({ vuelo: Boolean(document.querySelector('[data-blk=\"llegada\"] [data-marca-falta]')), aloj: Boolean(document.querySelector('[data-blk=\"aloj\"] [data-marca-falta]')) })")
+  debe(falta.vuelo && falta.aloj, '7b', `sin nada puesto: los dos bloques salen con la marca de «Falta» (${JSON.stringify(falta)})`)
   await a.captura(foto('00_invitado_falta'))
   await ev(`(() => { const g = window.__n8guardado; window.__ruta.setState((x) => ({ route: { ...x.route, ...g.r }, accommodationSelections: g.a })); return true })()`)
   await a.esp(1200)
   let t = await texto()
-  const n = await ev("({ vuelo: document.querySelectorAll('[data-tarjeta-vuelo]').length, aloj: document.querySelectorAll('[data-tarjeta-aloj]').length, adminGris: Boolean(document.querySelector('[data-blk=\"llegada\"]')), otros: document.querySelectorAll('[data-pon-el-tuyo]').length })")
-  debe(n.vuelo === 1 && n.aloj === 1, '7b', `un solo bloque de vuelo y uno de alojamiento (${JSON.stringify(n)})`)
-  debe(!n.adminGris, '7b', 'el bloque gris del administrador no está duplicado')
-  debe(/Lo ha puesto Eric · para (Eric y para ti|todos)/.test(t), '7b', `«Lo ha puesto Eric · para Eric y para ti» desde quien mira (${(t.match(/Lo ha puesto[^.]{0,40}/) ?? [''])[0]})`)
-  debe(!/Lo lo ha puesto/.test(t), '7b', 'sin el «Lo lo ha puesto» repetido')
-  debe(/Poner el mío/.test(t), '7b', '(10N10) con «Poner el mío»')
+  const n = await ev("({ vuelo: document.querySelectorAll('[data-blk=\"llegada\"]').length, aloj: document.querySelectorAll('[data-blk=\"aloj\"]').length, otros: document.querySelectorAll('[data-pon-el-tuyo]').length })")
+  debe(n.vuelo === 1 && n.aloj === 1 && n.otros === 0, '7b', `un solo bloque de vuelo y uno de alojamiento, sin «Poner el mío» (${JSON.stringify(n)})`)
+  debe(!/Lo ha puesto|Poner el mío/.test(t), '7b', '(V120b) sin «Lo ha puesto Eric» ni «Poner el mío»')
   await a.captura(foto('01_invitado_bloque_unico'))
-  await ev("document.querySelector('[data-tarjeta-aloj]')?.scrollIntoView({block:'center'}); true")
-  await a.captura(foto('02_invitado_alojamiento'))
 
   /* ═══ 7c/7d · hoja del vuelo ═══ */
   console.log('7c/7d. Hoja del vuelo')
-  await clic('[data-pon-el-tuyo="vuelo"]')
+  if (!(await ev("Boolean(document.querySelector('[data-blk=\"llegada\"] [data-mitad]'))"))) {
+    await ev("document.querySelector('[data-blk=\"llegada\"] [data-llegada-cabecera]')?.click(); true")
+    await a.esp(700)
+  }
+  await clic('[data-blk="llegada"] [data-lapiz="mitad-arrival"]')
   await a.esp(1000)
   const hv = await hoja()
   const bv = await botones('document.querySelector(\'[role="dialog"]\')')
   debe(bv.includes('Guardar el vuelo'), '7d', `la hoja trae «Guardar el vuelo» (${bv.join(' | ').slice(0, 160)})`)
   debe(!bv.includes('Guardar'), '7d', 'y ningún [Guardar] suelto (la rueda de la hora ya no lo lleva)')
-  debe(/¿Para quién es este vuelo\?/.test(hv ?? ''), '7c', `con «¿Para quién es?» (${(hv ?? '').slice(0, 100)})`)
-  const marcadas = await ev("Array.from(document.querySelectorAll('[role=\"dialog\"] [data-persona-cuadrada]')).filter((p) => p.getAttribute('data-elegida') === '1').map((p) => p.textContent.trim())")
-  debe(marcadas.length === 1 && /Ana/.test(marcadas[0]), '7c', `solo quien lo pone viene marcado (${JSON.stringify(marcadas)})`)
+  debe(/¿Quién va en este vuelo\?/.test(hv ?? ''), '7c', `(V120b) con «¿Quién va en este vuelo?» (${(hv ?? '').slice(0, 100)})`)
+  const marcadas = await ev("Array.from(document.querySelectorAll('[role=\"dialog\"] [data-personas-cuadradas=\"para-quien\"] [data-persona-cuadrada]')).filter((p) => p.getAttribute('data-elegida') === '1').map((p) => p.textContent.trim())")
+  debe(marcadas.length === 3, '7c', `(V120b) todos marcados (${JSON.stringify(marcadas)})`)
   await a.captura(foto('03_hoja_vuelo_guardar'))
   await ev("document.querySelector('[data-mi-vuelo-guardar]')?.scrollIntoView({ block: 'end' }); true")
   await a.esp(500)
@@ -219,6 +219,8 @@ try {
     { const c = hoja.querySelector('[data-campo-de-hora="anadir"]'); if (c && c.getAttribute('data-vacia') === '1') { c.click(); await new Promise((r) => setTimeout(r, 600)); /* (V49) el ✓ no inventa la hora: se elige una en la rueda */ (() => { const os = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')); (os.find((x) => /^10/.test(x.textContent.trim())) ?? os.at(-1))?.click() })(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('[data-hoja-de-hora-guardar]')?.click(); await new Promise((r) => setTimeout(r, 500)) } }
     // (V45 §4) En grupo la hoja va en dos pasos: [Siguiente] lleva al «Casi lista», donde está [Guardar…].
     { for (let i = 0; i < 30 && hoja.querySelector('[data-siguiente-paso]')?.disabled; i++) await new Promise((r) => setTimeout(r, 300)); const sg = hoja.querySelector('[data-siguiente-paso]'); if (sg) { sg.click(); await new Promise((r) => setTimeout(r, 900)) } }
+    // (V120b) «¿Quién va?» viene con todos marcados: aquí la entrada es SOLO del administrador (se desmarca a los demás), para que Luis pueda comprar la suya a la misma hora.
+    { const luis = Array.from(hoja.querySelectorAll('button[aria-pressed="true"]')).filter((x) => /luis|ana/i.test(x.textContent || x.getAttribute('aria-label') || '')); for (const b of luis) { b.click(); await new Promise((r) => setTimeout(r, 300)) } }
     const g = hoja.querySelector('[data-guardar-reserva]')
     for (let i = 0; i < 30 && g.disabled; i++) await new Promise((r) => setTimeout(r, 300))
     g.click()
@@ -235,8 +237,17 @@ try {
   await irAReservas()
   await ev(`(() => { const b = document.querySelector('[data-blk="entradas"]'); const cab = b?.firstElementChild; if (cab && b.children.length < 2) cab.click(); return true })()`)
   await a.esp(1500)
-  const abierta = await ev(`(() => { const bloque = document.querySelector('[data-blk="entradas"]'); const b = Array.from(bloque.querySelectorAll('button')).find((x) => /Reservar la mía a la misma hora/.test(x.textContent || '')); if (!b) return false; b.click(); return true })()`)
-  debe(abierta === true, '8', 'Luis ve [Reservar la mía a la misma hora]')
+  // (V120e) En RESERVAS ya no se persigue a nadie («Ya entran a las…»): [Reservar la mía a la misma hora] está en la ficha del sitio.
+  await ev(`(() => { const s = window.__ruta.getState(); const d = s.route.days.find((q) => !q.isReturnLeg && q.stops?.some((p) => /Coliseo/.test(p.name) && !/noche/i.test(p.name))); s.setActiveDayId(d.id); s.setMode('days'); return true })()`)
+  await a.esp(2500)
+  await ev("(() => { Array.from(document.querySelectorAll('span.font-display')).find((x) => /^Coliseo/.test(x.textContent || ''))?.click(); return true })()")
+  for (let i = 0; i < 40 && !(await ev("Boolean(document.querySelector('[data-ficha-panel] [data-ficha-cuerpo]'))")); i++) await a.esp(500)
+  for (let i = 0; i < 20 && !(await ev("Boolean(document.querySelector('[data-ficha-panel] [data-reservar-la-mia]'))")); i++) {
+    await ev("(() => { [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.trim().startsWith('Entradas'))?.click(); return true })()")
+    await a.esp(800)
+  }
+  const abierta = await ev("(() => { const b = document.querySelector('[data-ficha-panel] [data-reservar-la-mia]'); if (!b) return false; b.click(); return true })()")
+  debe(abierta === true, '8', 'Luis ve en la ficha [Reservar la mía a la misma hora]')
   await a.esp(1800)
   const bh = await botones('(document.querySelector(\'#add-reservation-heading\')?.closest(\'[role="dialog"]\') ?? document)')
   const comprar = bh.find((x) => /^Ir a comprar$/.test(x))

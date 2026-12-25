@@ -586,3 +586,32 @@ Dudas: `docs/dias/DECISIONES_V120h.md`.
 | 519 | pruebaV97g2 | ✅ | 0 |  |  |
 | 520 | pruebaV107d | ❌ | 1 | si | queda 1: «el Coliseo, como mucho 4 actividades», sin triar |
 | 521 | pruebaV108b | ✅ | 0 |  |  |
+## Segunda pasada (25-dic)
+
+De las 65 pruebas, 50 quedan en 0 fallos y 15 pendientes. Cada una se pasó al arreglarla, no todas otra vez al final. Al final: pruebaJutrip 130/0, pruebaDestinos 215/0, tsc y build bien. No se usó `PERMITIR_SUPABASE_REAL`.
+
+### Arreglado en la app
+- Con 2 personas o más, la entrada en la ficha del sitio sale en formato de grupo.
+- Quien tiene «Puede editar» puede cambiar el hotel compartido.
+- Subir un hotel como vuelo y decir [No] deja la hoja del vuelo.
+- `lanzaroteDatos.mjs --registrar` apunta los campos nuevos en `_a_mano.json` (los datos que se ven no cambian).
+- «Ver cómo» (Roma): el mapa ya no pisa textos y la página 2 cabe.
+- Emojis cambiados por iconos (queda el de la ventana del libro) y nombres en mayúsculas en la franja de avisos.
+
+### En 0 fallos (50)
+V87, 10N5_cadauno, V111e, V106d, V39B, V102b, 10G, V37_viaje, V107b, V108d, 10S5_L, V3, V99b, V104e, V103h, 10S3_C, 10S9_D, 10N10_reservas, 10N5_pase, V38 (su parte de resumen, pasada aparte), V97e, V86f, 10S5_L2, 10B, 10P_pase, 10N4_franja, 10N5_freetour, 10S10_D, 10N4_entradas, 10N4_menus, 10N9_pantallas, 10N_reservas, 10N11_a, V12, 10N_presupuesto, V38_resumen, 10S7_S, 10S7b_V, 10N9_vuelo, 10S9_C, 10S4_G, 10N8_paradas, V14, V105b, V79_b, 10N2, 10S6_O, 10N8_reservas, 10N5_cadauno_enLaApp, 10N3_cuentas.
+
+### Pendiente (15)
+| Prueba | Estado | Qué es |
+|---|---|---|
+| Logros2, Cuentas3, Pantallas8b, 10S | 1 fallo cada una | Peso de arranque (384 KB, tope 340). Decide Eric. En Cuentas3 y Pantallas8b es lo único que queda. |
+| 6z3 | 1 fallo | El emoji de «Te avisaremos» en `VentanaDelLibro.tsx`. Decide Eric. |
+| V105d, V113o, V111d | 2, 1 y 1 | No hay caso de la franja «Ver cómo» en Lanzarote. Decide Eric. |
+| 10N3_editar | 1 fallo | El lápiz tapa «Ya la tengo» en el final de RESERVAS. Decide Eric. |
+| V40B | 6 fallos | Sonido en iPhone (por qué segundo entra al tocar). Sin mirar si es de la app o de la prueba. |
+| V35B_campana | 4 fallos | «Tu primer día» y el resumen del día no suenan al abrirse en la prueba; la ronda de ejemplo no pasa. Sin confirmar. |
+| V103j, V107d, V108e | sin volver a pasar | Fallaban en la primera pasada; no hay resultado posterior. |
+| HOY1_B | sin resultado | La prueba se cambió y no llegó a terminar. |
+
+### Duda para Eric
+La papelera de la tarjeta del hotel compartido: comprobar si quien tiene «Puede editar» puede borrar el hotel de todos (V119b dice que quien no administra solo quita lo suyo).

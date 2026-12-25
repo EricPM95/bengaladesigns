@@ -372,7 +372,7 @@ async function partePestana() {
   try {
     await ev(`${R}.getState().setDevSimulatedTodayIso('2026-09-01')`)
     await limpiar(a)
-    await ev(`${R}.getState().setActiveDayId(null)`)
+    await ev(`${R}.getState().setActiveDayId(${R}.getState().route.days[0].id)`) // con un día abierto la lista se desliza (con todos plegados cabe entera)
     await ev(`${R}.getState().setMode('days')`)
     await a.esp(1500)
     for (let i = 0; i < 20 && !(await hay('[data-pestana-flotante]')); i++) await a.esp(400)

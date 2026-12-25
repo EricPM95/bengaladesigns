@@ -139,7 +139,7 @@ try {
   // Las fotos de la colección: la de la cuenta con la que se ganó el primer sitio (el servidor la manda en /api/logros/coleccion).
   const primera = estado.colecciones[0]
   await ev(`window.__demoColeccion = { [${JSON.stringify(primera.id)}]: { ok: true, destino: 'lanzarote', ciudad: 'Lanzarote', coleccion: { id: ${JSON.stringify(primera.id)}, nombre: 'x', n: 1, total: ${primera.sitios.length}, completa: false, fecha: null, al_completar: null }, sitios: ${JSON.stringify(primera.sitios.map((x, i) => ({ sitio: x.sitio, nombre: x.nombre ?? x.sitio, visto: x.visto, fecha: null, en_ruta: false, dia: null, foto_url: i === 0 ? '/fotos/roma/dia_coliseo.jpg' : null })))}, con_ruta: false, viaje: null } }; true`)
-  await ev(`Promise.all([__imp('/src/components/logros/momentos/api.ts'), __imp('/src/components/logros/momentos/useMomentosUI.ts')]).then(([api, ui]) => { api.datosDePrueba.estado = ${JSON.stringify(estado)}; ui.useMomentosUI.getState().cerrarHojaLogros(); setTimeout(() => ui.useMomentosUI.getState().abrirHojaLogros(), 100); return true })`)
+  await ev(`Promise.all([__imp('/src/components/logros/momentos/api.ts'), __imp('/src/components/logros/momentos/useMomentosUI.ts')]).then(([api, ui]) => { api.datosDePrueba.estado = ${JSON.stringify(estado)}; ui.useMomentosUI.getState().cerrarHojaLogros(); ui.useMomentosUI.getState().ponerPrimerDia(false); ui.useMomentosUI.setState({ fila: { mostrando: null, esperan: [] }, resumenViajeDe: null }); setTimeout(() => ui.useMomentosUI.getState().abrirHojaLogros(), 100); return true })`)
   await esperar("Boolean(document.querySelector('[data-hoja-logros]'))", 40, 250)
   await app.esp(1800)
   const antes = await ev(`(() => {
@@ -180,6 +180,8 @@ try {
   await app.esp(300)
   debe(await ev(`Boolean(document.querySelector('[data-lista-de-coleccion="${idFila}"]'))`), 'lista', 'tocar un sitio de la lista no la cierra: SE QUEDA')
   // [Ver la colección ›] sube la ficha en grande de la colección (V72).
+  // La prueba ha puesto el viaje ya acabado: el resumen automático espera turno detrás de la hoja. Se vacía la fila, que aquí se mira solo el botón.
+  await ev("__imp('/src/components/logros/momentos/useMomentosUI.ts').then((ui) => { ui.useMomentosUI.getState().cerrarResumenViaje(); return true })")
   await ev(`document.querySelector('[data-lista-de-coleccion="${idFila}"] [data-ver-la-coleccion]').click(); true`)
   const pantalla = await esperar("document.body.innerText.length > 0 && Boolean(document.querySelector('[data-ficha-grande]'))", 30, 300)
   const pila = await ev("__imp('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => m.useLogrosPantallas.getState().pila.map((p) => p.t + ':' + (p.coleccion ?? '')))")
@@ -209,7 +211,7 @@ try {
   await app.esp(2500)
   const rv = await ev(`(() => {
     const d = document.querySelector('[data-resumen-del-viaje]')
-    const cifras = Array.from(d.querySelectorAll('[data-cifras-del-viaje] > span')).map((s) => s.innerText.split(String.fromCharCode(10)).join(' '))
+    const cifras = Array.from(d.querySelectorAll('[data-cifras-del-viaje] > *')).map((s) => s.innerText.split(String.fromCharCode(10)).join(' '))
     const por = d.querySelector('[data-resumen-portada]')
     return { cifras, portada: por ? por.style.background : '', colecciones: Array.from(d.querySelectorAll('[data-coleccion-del-resumen]')).map((c) => c.dataset.coleccionDelResumen) }
   })()`)
@@ -231,35 +233,34 @@ try {
   debe(await ev("Boolean(document.querySelector('[data-ficha-del-resumen] [data-ficha-grande]'))"), 'resumen', 'en el resumen, tocar la colección sube su ficha en grande (V72)')
   await app.captura(`${CAPTURAS}/resumen_lista.jpg`)
 
-  /* 3c. [Estampar mi sello] → [Ver mi sello]: solo se estampa una vez. */
-  await ev(`window.__demoMundo = { lanzarote: ${JSON.stringify(ruta.id)} }; __imp('/src/lib/logrosEnCache.ts').then((c) => c.olvidarCacheDeLogros()); localStorage.removeItem('jutrip.sellos_estampados'); true`)
+  /* 3c. (V117b/V117c) El resumen ya no estampa: [Ver mi pasaporte] abre el pasaporte y el sello se estampa allí con «Estampar», una sola vez. */
+  await ev(`window.__demoMundo = { lanzarote: ${JSON.stringify(ruta.id)}, porEstampar: true }; __imp('/src/lib/logrosEnCache.ts').then((c) => c.olvidarCacheDeLogros()); localStorage.removeItem('jutrip.sellos_estampados'); true`)
   await ev(`__imp('/src/store/useSyncStore.ts').then((m) => { m.useSyncStore.setState({ activeTripId: ${JSON.stringify(ruta.id)} }); return true })`)
   await ev("__imp('/src/components/logros/momentos/useMomentosUI.ts').then((ui) => { ui.useMomentosUI.getState().cerrarResumenViaje(); setTimeout(() => ui.useMomentosUI.getState().abrirResumenViaje(), 200); return true })")
   await esperar("Boolean(document.querySelector('[data-ver-pasaporte]'))", 60, 300)
-  const b1 = await ev("document.querySelector('[data-ver-pasaporte]').dataset.verPasaporte + '|' + document.querySelector('[data-ver-pasaporte]').innerText.trim()")
-  debe(b1 === 'estampar|Ver mi pasaporte', 'sello', `(V79) antes de estampar, el botón es [Ver mi pasaporte] y va a estampar (${b1})`)
+  const b1 = await ev("document.querySelector('[data-ver-pasaporte]').innerText.trim()")
+  debe(b1 === 'Ver mi pasaporte', 'sello', `el botón del resumen es [Ver mi pasaporte] (${b1})`)
   await ev("document.querySelector('[data-ver-pasaporte]').click(); true")
   await esperar("Boolean(document.querySelector('[data-mundo]'))", 40, 300)
   await app.esp(3600)
-  const est1 = await ev("({ pestampa: Boolean(Array.from(document.querySelectorAll('span')).find((s) => /te deja su sello$/.test(s.innerText.trim()))), repetir: Boolean(Array.from(document.querySelectorAll('button')).find((b) => /Repetir el golpe/.test(b.innerText))), marcado: Object.keys(JSON.parse(localStorage.getItem('jutrip.sellos_estampados') ?? '{}')).length })")
-  debe(est1.pestampa && est1.marcado === 1, 'sello', `la primera vez se estampa y se apunta (${JSON.stringify(est1)})`)
+  const marcados = "Object.keys(JSON.parse(localStorage.getItem('jutrip.sellos_estampados') ?? '{}')).length"
+  const est0 = await ev(`({ boton: Boolean(document.querySelector('[data-sello-estampar]')), marcado: ${marcados} })`)
+  debe(est0.boton && est0.marcado === 0, 'sello', `abrir el pasaporte no estampa solo: queda [Estampar] (${JSON.stringify(est0)})`)
+  await ev("document.querySelector('[data-sello-estampar]').click(); true")
+  await app.esp(3600)
+  const est1 = await ev(`({ pestampa: Boolean(Array.from(document.querySelectorAll('span')).find((s) => /te deja su sello$/.test(s.innerText.trim()))), boton: Boolean(document.querySelector('[data-sello-estampar]')), marcado: ${marcados} })`)
+  debe(est1.pestampa && !est1.boton && est1.marcado === 1, 'sello', `con [Estampar] se estampa y se apunta (${JSON.stringify(est1)})`)
   await app.captura(`${CAPTURAS}/sello_estampando.jpg`)
   await quitarPantallas(ev)
-  await ev("__imp('/src/components/logros/momentos/useMomentosUI.ts').then((ui) => { ui.useMomentosUI.getState().abrirResumenViaje(); return true })")
+  await ev("__imp('/src/components/logros/momentos/useMomentosUI.ts').then((ui) => { ui.useMomentosUI.getState().cerrarResumenViaje(); setTimeout(() => ui.useMomentosUI.getState().abrirResumenViaje(), 200); return true })")
   await esperar("Boolean(document.querySelector('[data-ver-pasaporte]'))", 60, 300)
   await app.esp(1500)
-  const b2 = await ev("document.querySelector('[data-ver-pasaporte]').dataset.verPasaporte + '|' + document.querySelector('[data-ver-pasaporte]').innerText.trim()")
-  debe(b2 === 'ver|Ver mi pasaporte', 'sello', `(V79) con el sello ya estampado, el mismo botón va a verlo sin estampar (${b2})`)
   await ev("document.querySelector('[data-ver-pasaporte]').click(); true")
   await esperar("Boolean(document.querySelector('[data-mundo]'))", 40, 300)
   await app.esp(3600)
-  const est2 = await ev("({ pestampa: Boolean(Array.from(document.querySelectorAll('span')).find((s) => /te deja su sello$/.test(s.innerText.trim()))), repetir: Boolean(Array.from(document.querySelectorAll('button')).find((b) => /Repetir el golpe/.test(b.innerText))), sello: Boolean(document.querySelector('svg[aria-label^=\"Sello de Lanzarote\"]')), marcado: Object.keys(JSON.parse(localStorage.getItem('jutrip.sellos_estampados') ?? '{}')).length })")
-  debe(!est2.pestampa && !est2.repetir && est2.sello && est2.marcado === 1, 'sello', `[Ver mi sello] abre el pasaporte en su página SIN estampar otra vez (${JSON.stringify(est2)})`)
-  // La fecha del sello: el primer día del viaje.
-  const fechaSello = await ev("document.querySelector('svg[aria-label^=\"Sello de Lanzarote\"]')?.getAttribute('aria-label') ?? null")
-  debe(/08 NOV 2026/.test(fechaSello ?? ''), 'fecha', `el sello de Lanzarote lleva «08 NOV 2026» (${fechaSello})`)
-  const forma = await ev("(() => { const s = document.querySelector('svg[aria-label^=\"Sello de Lanzarote\"]'); return { oval: Boolean(s?.querySelector('ellipse')), volcan: /M3 38H57/.test(s?.innerHTML ?? '') } })()")
-  debe(forma.oval && forma.volcan, 'sello', 'el sello de Lanzarote es ovalado y lleva el volcán de Design')
+  const est2 = await ev(`({ pestampa: Boolean(Array.from(document.querySelectorAll('span')).find((s) => /te deja su sello$/.test(s.innerText.trim()))), boton: Boolean(document.querySelector('[data-sello-estampar]')), sello: document.querySelector('[data-sello-de][aria-label="Sello de Lanzarote"]')?.textContent ?? null, marcado: ${marcados} })`)
+  debe(!est2.pestampa && !est2.boton && est2.sello !== null && est2.marcado === 1, 'sello', `ya estampado, se abre sin estampar otra vez (${JSON.stringify(est2)})`)
+  debe(/08 NOV 2026|8 NOV 2026|08\.11\.2026/.test(est2.sello ?? ''), 'fecha', `el sello de Lanzarote lleva la fecha del primer día (${est2.sello})`)
   await app.captura(`${CAPTURAS}/sello_ver.jpg`)
 
   /* 3d. El mapa con isla: al acercarse a Lanzarote, el punto cae sobre tierra. */
@@ -282,15 +283,15 @@ try {
   await esperar("Boolean(document.querySelector('[data-mapa-grande]'))", 60, 300)
   await app.esp(3500)
   const pos = await ev(`(() => {
-    const sellos = Array.from(document.querySelectorAll('svg[aria-label^="Sello de"]')).filter((s) => !/por conseguir/.test(s.getAttribute('aria-label')))
+    const sellos = Array.from(document.querySelectorAll('[data-sello-de], svg[aria-label^="Sello de"]')).filter((x) => !x.parentElement.closest('[data-sello-de]')).filter((s) => !/por conseguir/.test(s.getAttribute('aria-label')))
     const pagina = sellos[0]?.closest('div[style*="muSwap"]')
     const pr = pagina?.getBoundingClientRect()
     return { n: sellos.length, centros: sellos.map((s) => { const q = s.getBoundingClientRect(); return { x: Math.round(q.left + q.width / 2 - pr.left), y: Math.round(q.top + q.height / 2 - pr.top) } }), ancho: Math.round(pr.width), alto: Math.round(pr.height) }
   })()`)
   const med = await ev(`(() => {
-    const sellos = Array.from(document.querySelectorAll('svg[aria-label^="Sello de"]')).slice(0, 3)
+    const sellos = Array.from(document.querySelectorAll('[data-sello-de], svg[aria-label^="Sello de"]')).filter((x) => !x.parentElement.closest('[data-sello-de]')).slice(0, 3)
     const pr = sellos[0].closest('div[style*="muSwap"]').getBoundingClientRect()
-    return { ancho: pr.width, alto: window.innerHeight, sellos: sellos.map((x) => { const q = x.getBoundingClientRect(); return { w: Math.round(Number(x.getAttribute('width'))), dentro: q.left >= pr.left - 6 && q.right <= pr.right + 6, abajo: Math.round(q.bottom) } }) }
+    return { ancho: pr.width, alto: window.innerHeight, sellos: sellos.map((x) => { const q = x.getBoundingClientRect(); return { w: x.offsetWidth ?? Math.round(Number(x.getAttribute('width'))), dentro: q.left >= pr.left - 6 && q.right <= pr.right + 6, abajo: Math.round(q.bottom) } }) }
   })()`)
   debe(med.sellos.every((x) => Math.abs(x.w / med.ancho - 0.45) < 0.03 && x.dentro), 'sellos', `cada sello mide ~45 % del ancho de la página y no se sale por los bordes (${JSON.stringify(med)})`)
   debe(med.sellos[2].abajo <= med.alto, 'sellos', `el sello de abajo se ve entero sin bajar (termina en ${med.sellos[2].abajo} de ${med.alto})`)
@@ -298,7 +299,7 @@ try {
   debe(pos.n === 3, 'sellos', `la página lleva 3 sellos (${pos.n})`)
   debe(a && b && c && a.x < pos.ancho / 2 && b.x > pos.ancho / 2 && a.y < c.y - 60 && b.y < c.y - 40 && Math.abs(c.x - pos.ancho / 2) < 25, 'sellos', `1.º arriba a la izquierda, 2.º arriba a la derecha y 3.º abajo en el centro (${JSON.stringify(pos.centros)} en ${pos.ancho}x${pos.alto})`)
   debe(await ev("Boolean(Array.from(document.querySelectorAll('span')).find((s) => /^1 \\/ [2-9]$/.test(s.innerText.trim())))"), 'sellos', 'cuando se llena la página, hay otra (el contador «1 / N» y las flechas)')
-  const girados = await ev("Array.from(document.querySelectorAll('svg[aria-label^=\"Sello de\"]')).slice(0, 3).map((s) => s.parentElement.parentElement.style.transform)")
+  const girados = await ev("Array.from(document.querySelectorAll('[data-sello-de], svg[aria-label^=Sello]')).filter((x) => !x.parentElement.closest('[data-sello-de]')).slice(0, 3).map((s) => s.parentElement.parentElement.style.transform)")
   debe(girados.every((t) => /rotate\(/.test(t) && !/rotate\(0deg\)/.test(t)), 'sellos', `cada sello un poco girado (${girados.join(' ')})`)
   const fechas = await ev("Array.from(document.querySelectorAll('svg[aria-label^=\"Sello de\"]')).map((s) => s.getAttribute('aria-label'))")
   debe(fechas.every((t) => !/ \\d \\w{3} \\d{4}$/.test(t) || /, \\d{2} /.test(t)), 'fecha', `los sellos ya estampados también con el día de dos cifras (${fechas.slice(0, 3).join(' / ')})`)

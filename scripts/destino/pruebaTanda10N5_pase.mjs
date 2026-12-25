@@ -69,7 +69,7 @@ if (toca('codigo')) {
   debe(/usePasePintable/.test(leer('src/components/route/ExplorePanel.tsx')) && /usePasePintable/.test(leer('src/components/route/placeExplorer/PlaceExplorerScreen.tsx')), 'candados', 'Baños, Fuentes y «Cerca de ti» no se pintan hasta saber si hay pase')
   // Los tres colores.
   debe(/grupo:/.test(leer('src/components/route/reservas/EntradaEdgeTab.tsx')) && /delGrupo/.test(leer('src/components/route/reservas/EntradaCard.tsx')), 'colores', 'el botón de DÍAS y la tarjeta de RESERVAS tienen el tercer color (azul oscuro con dorado)')
-  debe(/delGrupo/.test(leer('src/components/route/reservas/EntradasYFreeTour.tsx')) && /delGrupo/.test(leer('src/components/route/reservas/ExcursionesReservas.tsx')), 'colores', 'el Free Tour y las excursiones también')
+  debe(/Ya entran/.test(leer('src/components/route/reservas/TarjetasEntradas.tsx')) && /delGrupo/.test(leer('src/components/route/reservas/ExcursionesReservas.tsx')), 'colores', 'las excursiones también; en las entradas (V120e) a quien le falta se le dice quién ya entra')
   // La lista del pase (10N10, 8b: se quitó la película; el título pequeño, las rayitas y las escenas ya no existen).
   const adaptar = leer('src/components/pase/ListaDelPase.tsx')
   debe(!/data-pelicula-titulo|data-raya|irALaEscena/.test(adaptar), 'pelicula', 'ya no hay título pequeño, rayitas ni escenas en la lista del pase')

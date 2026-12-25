@@ -53,11 +53,13 @@ export async function preparar({ ruta = '/?cuentas=off&logros=on&logrosDemo=1&ve
 }
 
 /** Pone en el móvil los viajes de ejemplo (copias del viaje de pruebas con otro origen, destino y fechas). `lista`: como VIAJES_DE_EJEMPLO; [] = sin viajes. */
-export async function ponerViajes({ ev, app }, lista = VIAJES_DE_EJEMPLO) {
+// `hoyDeLaApp`: las fechas se cuentan desde el «hoy» simulado de la app (la ruta de prueba lo fija en el 17-oct-2026); sin ella, desde la fecha real.
+export async function ponerViajes({ ev, app }, lista = VIAJES_DE_EJEMPLO, { hoyDeLaApp = false } = {}) {
   await ev(`Promise.all([__imp('/src/store/useRouteStore.ts'), __imp('/src/store/useSyncStore.ts'), __imp('/src/components/sync/TripSync.tsx')]).then(([r, s, t]) => {
     const CIUDADES = ${JSON.stringify(CIUDADES)}
     const base = t.buildTripPayload()
-    const hoy = new Date()
+    const simulado = ${hoyDeLaApp} ? r.useRouteStore.getState().dev_simulated_today_iso : null
+    const hoy = simulado ? new Date(simulado + 'T12:00:00') : new Date()
     const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
     const mas = (n) => new Date(hoy.getTime() + n * 86400000)
     const crear = ([id, origen, destinos, ini, dias]) => {

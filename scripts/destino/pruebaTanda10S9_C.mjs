@@ -138,8 +138,7 @@ try {
   debe((await campo('roma')).vacia === '1', 'v10', 'tocar fuera de la rueda vacía y sin mover no inventa la hora')
   t2 = await pestana('vuelta')
   debe(t2 && t2.texto === 'Vuelta' && !t2.tick, 'v11', 'la pestaña de la vuelta sin ✓ mientras no se elija su hora')
-  // Se guarda solo la ida y se queda en el viaje.
-  await rellenarVuelo((js) => a.evaluar(js), esp, [null])
+  // Se guarda solo la ida y se queda en el viaje. (V111c) La vuelta no se toca: si se rellenara algo suyo, todos sus campos con * serían obligatorios.
   await clic(a, '[data-mi-vuelo-guardar]')
   await esp(1500)
   const guardado = await a.evaluar(`${store}.then((s) => { const r = s.useRouteStore.getState().route; return { ida: r.arrivalFlightTime ?? null, vuelta: r.departureFlightTime ?? null } })`)

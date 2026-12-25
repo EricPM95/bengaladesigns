@@ -42,7 +42,7 @@ console.log('1. El código')
   // antes → ahora → decisión de Eric (10S9b, 1-nov): antes la rueda (TimeListWheel) iba abierta dentro de la hoja «Añadir» → ahora la hora es una casilla (CampoDeHora) que abre la hoja de la hora de toda la app.
   debe(/<CampoDeHora/.test(add) && /<TimeField/.test(add) && !/<TimeListWheel/.test(add), 'o1', 'la hoja de reservar (día y hora): el día en cuadrados, la hora con la casilla y la hoja de la hora, y su TimeField')
   const tf = sinComentarios(leerArchivo('src/components/ui/TimeField.tsx'))
-  debe(/<HojaDeHora/.test(tf) && !/<PickerSheet|WheelSheet/.test(tf), 'o1', 'TimeField abre la misma HojaDeHora que el vuelo (10S9)')
+  debe(/<RuedaDeHoraEnLinea/.test(tf) && !/<PickerSheet|WheelSheet/.test(tf), 'o1', '(V114b) TimeField despliega la misma rueda de toda la app dentro de su hoja (RuedaDeHoraEnLinea)')
 }
 
 console.log('2. La hoja del vuelo en la app')
@@ -59,7 +59,7 @@ try {
   debe(abre, 'o2', 'se abre la hoja del vuelo desde RESERVAS')
 
   const campo = (clave) => a.evaluar(`(() => { const c = document.querySelector('[role=dialog] [data-campo-de-hora="${clave}"]'); if (!c) return null; const t = c.querySelector('[data-campo-de-hora-texto]'); return { vacia: c.getAttribute('data-vacia'), texto: t?.textContent.trim(), color: getComputedStyle(t).color, reloj: Boolean(c.querySelector('svg')) } })()`)
-  const hoja = () => a.evaluar(`(() => { const h = document.querySelector('[data-hoja-de-hora]'); if (!h) return null; const r = h.querySelector('.trazo-notice-panel').getBoundingClientRect(); return { abajo: Math.abs(r.bottom - innerHeight) < 2, guardar: Boolean(h.querySelector('[data-hoja-de-hora-guardar]')), quitar: Boolean(h.querySelector('[data-hoja-de-hora-quitar]')), texto: h.innerText.replace(/\\s+/g, ' '), propia: !h.closest('[data-mi-vuelo-lados]'), columnas: h.querySelectorAll('[data-rueda-columna]').length } })()`)
+  const hoja = () => a.evaluar(`(() => { const h = document.querySelector('[data-hoja-de-hora]'); if (!h) return null; return { enLinea: h.hasAttribute('data-hoja-de-hora-en-linea') && Boolean(h.closest('[role=dialog]')), guardar: Boolean(h.querySelector('[data-hoja-de-hora-guardar]')), quitar: Boolean(h.querySelector('[data-hoja-de-hora-quitar]')), texto: h.innerText.replace(/\\s+/g, ' '), propia: !h.closest('[data-mi-vuelo-lados]'), columnas: h.querySelectorAll('[data-rueda-columna]').length } })()`)
   const rueda = (columna, texto) => a.evaluar(`(() => { const o = Array.from(document.querySelectorAll('[data-hoja-de-hora] [data-rueda-columna="${columna}"] [role="option"]')).find((x) => x.textContent.trim() === ${JSON.stringify(texto)}); o?.click(); return Boolean(o) })()`)
   const abrir = async (clave) => {
     await clic(a, `[role=dialog] [data-campo-de-hora="${clave}"]`)
@@ -77,34 +77,26 @@ try {
     let c = await campo('otra')
     debe(c != null, `o2 ${lado} casilla`, 'la hora del otro lado es una casilla')
     // Vacía: ejemplo en gris, con el reloj y sin raya.
-    if (c && c.vacia === '0') {
-      await abrir('otra')
-      await clic(a, '[data-hoja-de-hora-quitar]')
-      await esp(500)
-      c = await campo('otra')
-    }
     debe(c && c.vacia === '1' && /^\d{2}:\d{2}$/.test(c.texto) && !/[—–-]/.test(c.texto) && c.reloj, `o2 ${lado} vacía`, `vacía: hora de ejemplo, sin raya, con reloj (${JSON.stringify(c)})`)
     debe(c && /rgba?\(28, 34, 48, 0?\.[2-4]/.test(c.color), `o2 ${lado} gris`, `el ejemplo va en gris (${c?.color})`)
     await a.captura(foto(`1_${lado}_vacia`))
 
-    // Se abre desde abajo, en su propia hoja, con ✓ y papelera.
+    // (V114b) La rueda se despliega dentro de la misma hoja, con ✓; (V119a) en un campo obligatorio, sin papelera.
     await abrir('otra')
     let h = await hoja()
-    debe(h && h.abajo && h.propia && h.columnas === 2, `o2 ${lado} abajo`, `la rueda sale desde abajo, en su propia hoja, de dos columnas (${JSON.stringify(h && { abajo: h.abajo, propia: h.propia, columnas: h.columnas })})`)
-    debe(h && h.guardar && h.quitar, `o2 ${lado} ✓ y papelera`, '✓ y papelera arriba a la derecha')
+    debe(h && h.enLinea && h.columnas === 2, `o2 ${lado} abajo`, `la rueda sale dentro de la hoja, bajo el campo, de dos columnas (${JSON.stringify(h)})`)
+    debe(h && h.guardar && !h.quitar, `o2 ${lado} ✓ sin papelera`, '✓ y, por ser obligatoria, sin papelera')
     debe(h && !/Toca fuera para cerrar|Quitar la hora/.test(h.texto), `o2 ${lado} sin frases`, `sin «Toca fuera…» ni «Quitar la hora» escritos (${h?.texto})`)
     await a.captura(foto(`2_${lado}_rueda`))
 
-    // Tocar fuera guarda
+    // Tocar el campo otra vez cierra SIN guardar (V50, V114b)
     await rueda('Horas', '08')
     await esp(300)
     await rueda('Minutos', '30')
     await esp(700)
-    await clic(a, '[data-hoja-de-hora-fondo]')
-    await esp(700)
+    await abrir('otra')
     c = await campo('otra')
-    // (V50, 24-nov) Tocar fuera cierra SIN guardar: la casilla sigue como estaba (vacía, con el ejemplo en gris).
-    debe((await hoja()) === null && c && c.vacia === '1', `o2 ${lado} fuera guarda`, `tocar fuera cierra SIN guardar la hora (V50) (${c?.texto})`)
+    debe((await hoja()) === null && c && c.vacia === '1', `o2 ${lado} fuera guarda`, `tocar el campo otra vez cierra SIN guardar la hora (${c?.texto})`)
 
     // El ✓ guarda
     await abrir('otra')
@@ -117,33 +109,18 @@ try {
     const enRuta = await a.evaluar(`${store}.then((s) => { const r = s.useRouteStore.getState().route; return ${lado === 'ida' ? 'r.arrivalOtraHora' : 'r.departureOtraHora'} ?? null })`)
     debe(typeof enRuta === 'string' && /^09:/.test(enRuta) || enRuta === null, `o2 ${lado} guardada`, `la hora se queda (${enRuta}); si la hoja aún no la lleva a la ruta, se guarda al pulsar [Guardar el vuelo]`)
 
-    // La papelera la quita
-    await abrir('otra')
-    await clic(a, '[data-hoja-de-hora-quitar]')
-    await esp(600)
-    c = await campo('otra')
-    debe(c && c.vacia === '1' && !/[—–-]/.test(c.texto), `o2 ${lado} papelera`, `la papelera deja la casilla vacía, con ejemplo y sin raya (${c?.texto})`)
-
-    // Vacía y sin tocar la rueda: tocar fuera la deja vacía
-    await abrir('otra')
-    await clic(a, '[data-hoja-de-hora-fondo]')
-    await esp(600)
-    c = await campo('otra')
-    debe(c && c.vacia === '1', `o2 ${lado} sin inventar`, 'vacía y sin tocar la rueda, tocar fuera la deja vacía')
-
     // La hora obligatoria (Roma): misma hoja, tocar fuera guarda
     await abrir('roma')
     h = await hoja()
-    debe(h && h.abajo && h.guardar, `o2 ${lado} roma abajo`, 'la hora de Roma usa la misma hoja desde abajo')
+    debe(h && h.enLinea && h.guardar, `o2 ${lado} roma abajo`, 'la hora de Roma usa la misma rueda dentro de la hoja')
     await rueda('Horas', '11')
     await esp(300)
     await rueda('Minutos', '15')
     await esp(700)
-    await clic(a, '[data-hoja-de-hora-fondo]')
-    await esp(700)
+    await abrir('roma')
     c = await campo('roma')
     // (V50, 24-nov) Tocar fuera cierra SIN guardar, también en la hora de Roma: la casilla sigue vacía (el ejemplo en gris).
-    debe(c && c.vacia === '1', `o2 ${lado} roma fuera`, `tocar fuera NO guarda la hora de Roma (V50) (${c?.texto})`)
+    debe(c && c.vacia === '1', `o2 ${lado} roma fuera`, `cerrar sin ✓ NO guarda la hora de Roma (V50) (${c?.texto})`)
     await a.captura(foto(`3_${lado}_guardada`))
   }
 } catch (e) {

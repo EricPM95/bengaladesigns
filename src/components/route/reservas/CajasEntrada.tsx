@@ -72,6 +72,7 @@ export function TuEntrada({
   onVerEntrada,
   textoVerEntrada = 'Añade tu entrada',
   datos,
+  fila,
   codigo,
   onAbrirCodigo,
   onAnadirDocumento,
@@ -93,6 +94,8 @@ export function TuEntrada({
   textoVerEntrada?: string
   /** «Datos de la entrada» con sus cajitas y su lápiz: las mismas piezas de la tarjeta de RESERVAS. */
   datos?: ReactNode
+  /** En grupo, la fila cerrada como en RESERVAS («✓ Tu entrada · 3 de 4»). */
+  fila?: ReactNode
   /** El bloque azul noche del código de RESERVAS (QR, [Ampliar]); con él, el icono dorado de arriba. */
   codigo?: ReactNode
   onAbrirCodigo?: (() => void) | null
@@ -112,11 +115,11 @@ export function TuEntrada({
       nombre={nombre}
       linea={null}
       siempre={siempre}
-      billete={{ iso: fecha.fechaIso, dayNumber: fecha.dia, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA' }}
+      billete={{ iso: fecha.fechaIso, dayNumber: fecha.dia, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: fila ?? 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA' }}
       iconos={() =>
         onAbrirCodigo || onCambiarHora || onAnadirDocumento ? (
           <span data-tu-entrada-iconos className="flex items-center" style={{ marginRight: 26 /* la pestaña oscura (54 px) tapa el borde derecho: lo que se toca queda a su izquierda */ }}>
-            {codigo && onAbrirCodigo ? <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" /> : onAnadirDocumento ? <IconoDeDocumento hay={false} tipo="qr" onAnadir={onAnadirDocumento} datos="ficha" /> : null}
+            {onAbrirCodigo ? <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" /> : onAnadirDocumento ? <IconoDeDocumento hay={false} tipo="qr" onAnadir={onAnadirDocumento} datos="ficha" /> : null}
             {onCambiarHora && <LapizDeReserva onClick={onCambiarHora} etiqueta="Cambiar el día y la hora de tu entrada" datos="ficha" />}
           </span>
         ) : null

@@ -60,7 +60,7 @@ async function pasada(version) {
           cabecera: hijos,
           estado: el.querySelector('[data-estado]')?.getAttribute('data-estado') ?? null,
           estadoTexto: el.querySelector('[data-estado]')?.textContent ?? null,
-          iconoVerde: Boolean(cab?.querySelector('span[style*="oklch(0.55 0.11 150"]')),
+          iconoVerde: Boolean(el.querySelector('[data-marca-hecho]')),
           mitades: el.querySelectorAll('[data-mitad]').length,
           caja: Boolean(el.querySelector('[data-alojamiento-caja]')),
           precioVuelo: el.querySelector('[data-precio-vuelo-texto]')?.textContent ?? null,
@@ -102,7 +102,7 @@ async function pasada(version) {
     debe(ll.mitades === 0, 'plegado', `Llegada y vuelta: con vuelo y vuelta listos sale PLEGADO, sin las mitades (${ll.mitades})`)
     debe(ll.cabecera.length === 2 && /^Llegada y vuelta$/.test(ll.cabecera[0]) && ll.cabecera[1] === 'Listo', 'cabecera', `Llegada y vuelta cerrado: título y «Listo», SIN línea de texto debajo (${JSON.stringify(ll.cabecera)})`)
     debe(!/Barcelona|→|110/.test(ll.cabecera.join(' ')) && !/→/.test(ll.texto), 'sin-linea', `y sin «origen → destino · precio» (${ll.texto.slice(0, 80)})`)
-    debe(ll.iconoVerde && ll.estado === 'hecho', 'verde', 'icono verde y estado «hecho»')
+    debe(ll.iconoVerde && ll.estado === 'hecho', 'verde', '(V111b) el check dorado en la esquina del icono y estado «hecho»')
     if (sin) {
       debe(al.caja === false, 'plegado', `Alojamiento (sin pase): listo con el hotel → plegado, sin caja (${al.caja})`)
       debe(al.cabecera.length === 2 && al.cabecera[1] === 'Listo', 'cabecera', `Alojamiento cerrado: título y «Listo», sin nombre del hotel ni ciudad debajo (${JSON.stringify(al.cabecera)})`)
@@ -117,8 +117,12 @@ async function pasada(version) {
     await a.esp(500)
     ll = await bloque('llegada')
     debe(ll.mitades === 2, 'abrir', `tocar la cabecera abre Llegada y vuelta: ida y vuelta (${ll.mitades})`)
-    debe(/110/.test(ll.precioVuelo ?? ''), 'precio', `el precio está dentro: «${ll.precioVuelo}» (V64 §4: antes «Precio total · 110 €» → ahora la caja PRECIO con «110 €», de la ida y la vuelta juntas)`)
-    debe((await ev("document.querySelectorAll('[data-blk=\"llegada\"] [data-lapiz]').length")) >= 3, 'cambiar', '(10S8, 31-oct) antes «Cambiar» en texto en la ida, la vuelta y el precio → ahora un lápiz en cada uno (Design) → decisión de Eric (10S8, 31-oct)')
+    // (V113p/q) El precio va en la lista de «Datos del vuelo» (ya no en una caja aparte).
+    await ev("document.querySelectorAll('[data-blk=\"llegada\"] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); true")
+    await a.esp(600)
+    ll = await bloque('llegada')
+    debe(/110/.test(ll.precioVuelo ?? ll.texto), 'precio', `el precio está dentro, en «Datos del vuelo» (${ll.texto.slice(0, 250)})`)
+    debe((await ev("document.querySelectorAll('[data-blk=\"llegada\"] [data-lapiz]').length")) === 2, 'cambiar', '(V113q) una reserva, un lápiz: el de la ida y el de la vuelta')
     debe(!/Barcelona/.test(ll.cabecera.join(' ')), 'sin-linea', 'abierto, la cabecera sigue sin la línea de debajo del título')
     const elim = ll.eliminar // (10S8, 31-oct: antes «Eliminar vuelo» en texto → ahora la papelera roja abajo a la derecha, mismo `data-eliminar`)
     debe(elim.length >= 1 && elim.every((e) => e.derecha < 40 && e.izq > ll.bloqueW / 2), 'eliminar-derecha', `la papelera (antes «Eliminar vuelo») al final del bloque pero a la derecha (${JSON.stringify(elim)})`)
@@ -134,13 +138,16 @@ async function pasada(version) {
     debe(al.caja, 'abrir', 'tocar la cabecera abre el alojamiento: caja crema')
     debe(/Artemide/.test(al.texto) && /noches?/i.test(al.texto), 'estilo', `la caja trae el hotel y las noches (${al.texto.slice(0, 160)})`)
     // (10S8, 31-oct) antes «Precio · 280 €» → ahora «280 €» en su fila con el icono del euro (Design A1) → decisión de Eric (10S8, 31-oct).
-    debe(/280/.test(al.precioAloj ?? ''), 'precio', `el precio del alojamiento está dentro: «${al.precioAloj}»`)
+    await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); true")
+    await a.esp(600)
+    al = await bloque('aloj')
+    debe(/280/.test(al.texto), 'precio', `el precio del alojamiento está dentro, en «Datos del alojamiento» (${al.texto.slice(0, 250)})`)
     // (10S8, 31-oct) antes «Cambiar» en texto → ahora el lápiz de arriba (Design) → decisión de Eric (10S8, 31-oct).
     debe((await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-lapiz]').length")) === 1, 'cambiar', '(10S9, 1-nov) antes: los dos lápices (arriba y el del bloque de datos) → ahora: sin documento un solo lápiz, arriba (el de los datos leídos solo con documento) → decisión de Eric (10S9, 1-nov)')
     // (10S8, 31-oct) antes «Eliminar alojamiento» en texto → ahora la papelera roja abajo a la derecha → decisión de Eric (10S8, 31-oct).
     const ea = al.eliminar[0]
     debe(ea && ea.derecha < 40 && ea.izq > al.bloqueW / 2, 'eliminar-derecha', `la papelera abajo a la derecha (${JSON.stringify(ea)})`)
-    if (sin) debe(al.lineaPase && al.lineaPase.cajaY != null && al.lineaPase.y >= al.lineaPase.cajaY - 2, 'pase-dentro', `abierto, la línea del pase va dentro y debajo de la caja (${JSON.stringify(al.lineaPase)})`)
+    if (sin) debe(!al.lineaPase, 'pase-dentro', `(V109b) el bloque de Alojamiento ya no lleva la línea del pase: vive en la hoja (${JSON.stringify(al.lineaPase)})`)
     await a.captura(foto(`${version}_03_aloj_abierto`))
     await clicCab('aloj')
     await a.esp(500)

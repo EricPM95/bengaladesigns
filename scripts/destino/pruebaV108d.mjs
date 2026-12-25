@@ -62,7 +62,7 @@ async function parteDestino(lanza, aMano) {
       const d = r.days.find((q) => !q.isReturnLeg && q.stops?.some((p) => re.test(p.name) && !/noche/i.test(p.name)))
       ${aMano ? "st.setState((q) => ({ route: { ...q.route, days: q.route.days.map((z) => ({ ...z, dayType: 'manual' })) } }))" : ''}
       const V = await import('/src/store/useViajeCompartido.ts')
-      V.useViajeCompartido.getState().poner({ gente: [{ id: 'p1', nombre: 'Eric', foto: null, esAdmin: true, esYo: true }, { id: 'p2', nombre: 'Alicia', foto: null, esAdmin: false, permiso: 'recomendar', esYo: false }].slice(0, ${Math.max(2, con)}) })
+      V.useViajeCompartido.getState().poner({ gente: [{ id: 'p1', nombre: 'Eric', foto: null, esAdmin: true, esYo: true }, { id: 'p2', nombre: 'Alicia', foto: null, esAdmin: false, permiso: 'recomendar', esYo: false }].slice(0, ${con}) })
       const tid = (await import('/src/store/useSyncStore.ts')).useSyncStore.getState().activeTripId ?? null
       const Bs = ${B}
       const D = (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada
@@ -149,12 +149,12 @@ async function parteDestino(lanza, aMano) {
     debe(/^(LUN|MAR|MIÉ|JUE|VIE|SÁB|DOM) \d{1,2} (ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC) TU ENTRADA/.test(f.texto) && /9:00/.test(f.texto), `${e}·parte-de-arriba`, f.texto.slice(0, 60))
     debe(!/Tu entrada, lista/i.test(f.texto) && !f.claro, `${e}·sin-bloque-claro-viejo`, f.texto)
     debe(!f.papelera, `${e}·sin-papelera`, 'borrar solo en RESERVAS')
-    debe(Boolean(f.datos) && /*V113p lista fina; V120b nombres en mayuscula*/ /Precio 25/i.test(f.datos) && /Acceso/i.test(f.datos) && (con > 1 ? /Personas 2/i.test(f.datos) && /Eric y Alicia/i.test(f.datos) : true), `${e}·datos`, f.datos)
+    // (V113p/V113x) En grupo la ficha es como RESERVAS: «Los de cada uno» o las caras (no «Personas 2»), y el código solo lo abre el QR de arriba (sin bloque ni [Ampliar]). Con dos personas y con QR, «Más datos» va plegado (solo nombra lo que hay).
+    debe(Boolean(f.datos) && /precio/i.test(f.datos) && /acceso/i.test(f.datos) && (con > 1 && docs !== 'ninguno' ? /Alicia/i.test(f.datos) : /Precio 25/i.test(f.datos)), `${e}·datos`, f.datos)
     if (docs !== 'ninguno') {
-      debe(/*V115a Nº de reserva; V113q un solo lapiz*/ /Nº de reserva TMF4K7QX/.test(f.datos ?? '') && f.lapices === 1, `${e}·lapiz-de-datos`, `lápices ${f.lapices}; ${f.datos}`)
-      debe(f.bloque && f.orden === true && /linear-gradient/.test(f.fondoSlide ?? '') && /Enséñala en la puerta/.test(f.texto) && /Ampliar/.test(f.texto) && !f.boton, `${e}·bloque-azul-noche`, `bloque ${f.bloque}; datos antes: ${f.orden}; fondo ${String(f.fondoSlide).slice(0, 40)}`)
-      if (con > 1) debe(f.slides === 2 && /TU ENTRADA · 1 DE 2/.test(f.texto) && /ALICIA · 2 DE 2/.test(f.texto), `${e}·dos-codigos`, `${f.slides} códigos`)
-      else debe(f.slides === 1 && /TU ENTRADA Enséñala/.test(f.texto.replace(/^.*?ACCESO[^T]*/, '')), `${e}·un-codigo`, `${f.slides} código`)
+      if (con === 1) debe(/TMF4K7QX/.test(f.datos ?? '') && /Nº de reserva/i.test(f.datos ?? ''), `${e}·localizador`, f.datos)
+      debe(f.lapices === 1, `${e}·un-lapiz`, `lápices ${f.lapices}`)
+      debe(!f.bloque && !/Ampliar/.test(f.texto) && !f.boton, `${e}·sin-bloque-ni-ampliar`, `bloque ${f.bloque}; botón ${f.boton}`)
     } else {
       debe(f.boton === 'Añade tu entrada' && !f.bloque && f.botonCandado === (pase === 'gratis'), `${e}·boton-sube-tu-entrada`, `«${f.boton}» candado ${f.botonCandado}; bloque ${f.bloque}`)
       debe(f.botonR && f.botonR.r <= f.ancho - ANCHO_PESTANA && f.botonR.l >= f.tarjetaR.l, `${e}·boton-fuera-de-la-pestana`, JSON.stringify(f.botonR))
@@ -169,21 +169,22 @@ async function parteDestino(lanza, aMano) {
       debe(await abrirFicha('completa'), `${NOM}·abre-qr-${con}`, 'la ficha se abre')
       await mirar(`qr-${con}p`, { docs: con === 1 ? 'uno' : 'dos', pase: 'completa', con })
       await foto(`con_qr_${con}_persona${con > 1 ? 's' : ''}`)
-      // [Ampliar] abre el mismo código a pantalla completa
-      await clicSel('[data-ficha-panel] [data-billete-ampliar]')
+      // El QR de arriba abre el código a pantalla completa (con dos personas, los dos)
+      await clicSel('[data-ficha-panel] [data-tu-entrada-iconos] [data-icono-documento]')
       await a.esp(800)
-      debe(await hay('[data-billete-pantalla-completa]'), `${NOM}·ampliar-${con}`, 'abre el código a pantalla completa')
+      const grande = await ev("(() => { const t = document.querySelector('[data-billete-pantalla-completa]'); return t ? { paginas: t.querySelectorAll('[data-codigo-pagina]').length || 1, src: t.querySelector('img')?.getAttribute('src') ?? null } : null })()")
+      debe(Boolean(grande) && grande.paginas === con, `${NOM}·codigo-grande-${con}`, `códigos ${grande?.paginas}`)
       await clicSel('[data-billete-cerrar]')
       await a.esp(500)
       if (con === 2) {
         // Lo mismo que RESERVAS: el mismo documento y los mismos datos (la tarjeta de RESERVAS enseña el mismo primer código y los mismos datos)
-        const srcFicha = await ev("document.querySelector('[data-ficha-panel] [data-codigo-slide=\"0\"] img')?.getAttribute('src') ?? null")
+        const srcFicha = grande?.src ?? null
         const datosFicha = await ev("document.querySelector('[data-ficha-panel] [data-datos-ficha]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null")
         await volver()
         await pedir('entradas')
         await ev("(() => { const t = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); if (t && !t.querySelector('[data-seccion-datos]')) t.querySelector('[data-reserva-flecha]')?.click(); return true })()")
         await a.esp(900)
-        const rs = await ev("(() => { const t = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); return { src: t?.querySelector('[data-codigo-slide=\"0\"] img')?.getAttribute('src') ?? null, datos: t?.querySelector('[data-seccion-datos=\"entrada\"]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } })()")
+        const rs = await ev("(async () => { const t = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); t?.querySelector('[data-icono-documento]')?.click(); await new Promise((r) => setTimeout(r, 900)); const g = document.querySelector('[data-billete-pantalla-completa]'); const src = g?.querySelector('img')?.getAttribute('src') ?? null; document.querySelector('[data-billete-cerrar]')?.click(); return { src, datos: t?.querySelector('[data-seccion-datos=\"entrada\"]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } })()")
         debe(rs.src && rs.src === srcFicha && rs.datos.replace(/^DATOS DE LA ENTRADA /, '') === datosFicha.replace(/^DATOS DE LA ENTRADA /, ''), `${NOM}·igual-que-reservas`, `mismo código ${rs.src === srcFicha}; datos RESERVAS «${rs.datos}» / ficha «${datosFicha}»`)
       } else await volver()
     }

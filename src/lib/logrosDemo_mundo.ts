@@ -39,7 +39,7 @@ const POR_CONSEGUIR = [{ pais: 'México', sellos: [vacio('cancun', 'Cancún')] }
 /** (V14) Solo para las pruebas: `window.__demoMundo.lanzarote = <id del viaje>` añade una página de España con el sello de Lanzarote (8 nov 2026, el primer día del viaje). */
 const extraLanzarote = (): { pais: string; entrada: string; sellos: Sello[] } | null => {
   const id = (window as unknown as { __demoMundo?: { lanzarote?: string } }).__demoMundo?.lanzarote
-  return id ? { pais: 'España', entrada: '2026-11-08', sellos: [real(String(id), 'lanzarote', 'Lanzarote', '2026-11-08')] } : null
+  return id ? { pais: 'España', entrada: '2026-11-08', sellos: [Object.assign(real(String(id), 'lanzarote', 'Lanzarote', '2026-11-08'), { por_estampar: (window as unknown as { __demoMundo?: { porEstampar?: boolean } }).__demoMundo?.porEstampar === true })] } : null
 }
 /** (V85) Solo para las pruebas y las capturas: `window.__demoMundo.paginasExtra = [{ pais, entrada, sellos: [[destino, ciudad, fecha]] }]` añade países visitados (o suma destinos a uno que ya está) con sellos de viaje reales. */
 const extraPaginas = (): { pais: string; entrada: string; sellos: Sello[] }[] => {

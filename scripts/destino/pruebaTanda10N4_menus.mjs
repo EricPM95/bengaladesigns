@@ -23,7 +23,7 @@ fs.mkdirSync(SALIDA, { recursive: true })
   debe(/editar: 'Editar'/.test(per) && /recomendar: 'Recomendar'/.test(per) && /admin: 'Administrador'/.test(per), '4', 'los nombres cortos de los permisos: Administrador, Editar, Recomendar')
   debe(/editar: 'Puede cambiar la ruta',/.test(per) && /recomendar: 'Propone cambios',/.test(per) && /admin: ''/.test(per), '4', 'sus líneas: «Puede cambiar la ruta», «Propone cambios» y Administrador sin texto')
   const hoja = leer('src/components/ui/HojaOpciones.tsx')
-  debe(/export function HojaOpciones/.test(hoja) && /export function OpcionTarjeta/.test(hoja) && /#F8F0DC/.test(hoja) && /tituloDeHoja/.test(hoja) && /borderRadius: 20/.test(hoja), '3', '(V93a) el componente compartido HojaOpciones con el aspecto de «Un descanso»') // (V102e) el título de la hoja es Geist (tituloDeHoja), a propósito: la letra de revista ya no va en las hojas
+  debe(/export function HojaOpciones/.test(hoja) && /export function OpcionTarjeta/.test(hoja) && /#F8F0DC/.test(hoja) && /tituloDeHoja/.test(hoja) && /borderRadius: 26/.test(hoja), '3', '(V93a) el componente compartido HojaOpciones con el aspecto de «Un descanso»') // (V102e) el título de la hoja es Geist (tituloDeHoja), a propósito: la letra de revista ya no va en las hojas
   const usan = ['src/components/route/dayDetail/StopMenu.tsx', 'src/components/route/dayDetail/DayMenu.tsx', 'src/components/propuesta/MenusDelInvitado.tsx', 'src/components/compartir/PersonasDelViaje.tsx', 'src/components/perfil/HojaPortada.tsx', 'src/components/route/freeDay/AddDayChooser.tsx', 'src/components/route/dayDetail/OpenInMapsSheet.tsx']
   for (const f of usan) debe(/OpcionTarjeta/.test(leer(f)), '3', `${path.basename(f)} usa las tarjetas de opción`)
   debe(!/OpcionHoja\b/.test(leer('src/components/ui/MenuHoja.tsx')), '3', 'ya no queda la fila suelta con raya (OpcionHoja)')
@@ -88,7 +88,7 @@ const LEER_HOJA = (datos) => `(() => {
         titulo: t?.textContent ?? '', linea: b.querySelector('[data-opcion-linea]')?.textContent ?? '',
         deshabilitada: b.getAttribute('data-deshabilitada') === '1' || b.disabled === true, peligro: b.getAttribute('data-peligro') === '1', flecha: b.getAttribute('data-flecha') === '1', elegida: b.getAttribute('data-elegida') === '1',
         icono: Boolean(tile && tile.querySelector('svg')), tile: tile ? Math.round(tile.getBoundingClientRect().width) : 0, tileBg: tile ? getComputedStyle(tile).backgroundColor : '',
-        letra: t ? getComputedStyle(t).fontFamily : '', tam: t ? getComputedStyle(t).fontSize : '', fondo: getComputedStyle(b).backgroundColor, borde: getComputedStyle(b).borderTopLeftRadius, alto: Math.round(b.getBoundingClientRect().height),
+        letra: t ? getComputedStyle(t).fontFamily : '', tam: t ? getComputedStyle(t).fontSize : '', fondo: getComputedStyle(b).backgroundColor, fondoImg: getComputedStyle(b).backgroundImage, borde: getComputedStyle(b).borderTopLeftRadius, alto: Math.round(b.getBoundingClientRect().height),
       }
     }),
   }
@@ -121,15 +121,15 @@ const LEER_HOJA = (datos) => `(() => {
     const nombres = (p?.tarjetas ?? []).map((t) => t.titulo)
     debe(nombres.slice(0, 5).join('|') === 'Cambiar parada|Mover a otro día|Mover antes|Mover después|Quitar parada', '01', `el orden de Design: Cambiar parada, Mover a otro día, Mover antes, Mover después, Quitar parada (${nombres.join(', ')})`)
     debe(nombres[nombres.length - 1] === 'Quitar parada', '01', 'Quitar parada es la última')
-    debe((p?.tarjetas ?? []).every((t) => t.icono && t.tile === 44 && t.linea.length > 4), '01', '(V93a) cada fila lleva su icono en un círculo pequeño de 44 px (V97c) y su línea gris')
-    debe((p?.tarjetas ?? []).every((t) => /Geist/.test(t.letra) && t.tam === '16px' && t.borde === '20px'), '01', '(V93a) el nombre en negrita de 16 px y la fila con borde de 20 px (V97c)')
+    debe((p?.tarjetas ?? []).every((t) => t.icono && t.tile === 44 && (t.deshabilitada ? t.linea.length > 4 : t.linea === '')), '01', '(V93a/V97c) cada fila lleva su icono en un círculo de 44 px; (V114b) texto gris solo en lo que no se puede usar')
+    debe((p?.tarjetas ?? []).every((t) => /Geist/.test(t.letra) && t.tam === '16px' && t.borde === '26px'), '01', `el nombre en negrita de 16 px y la fila con borde de 26 px (${p?.tarjetas?.[0]?.borde})`)
     const tilesDistintos = new Set((p?.tarjetas ?? []).filter((t) => !t.peligro && !t.deshabilitada).map((t) => t.tileBg))
     debe(tilesDistintos.size === 1, '01', `(V93a) todos los círculos iguales (${[...tilesDistintos].join(' · ')})`)
     const antes = (p?.tarjetas ?? []).find((t) => t.titulo === 'Mover antes')
     debe(antes?.deshabilitada && /primera del día/.test(antes?.linea ?? ''), '01', `«Mover antes» en gris: «${antes?.linea}»`)
-    debe((p?.tarjetas ?? []).find((t) => t.titulo === 'Cambiar parada')?.flecha && (p?.tarjetas ?? []).find((t) => t.titulo === 'Mover a otro día')?.flecha, '01', 'la flecha «›» en las que llevan a otra pantalla')
+    debe(await ev("document.querySelectorAll('[data-hoja-opciones=\"menu\"] [data-opcion-flecha], [data-hoja-opciones] [data-opcion-flecha]').length") === 0, '01', '(V114b) el menú de una parada va sin flechas')
     const quitar = (p?.tarjetas ?? []).find((t) => t.titulo === 'Quitar parada')
-    debe(quitar?.peligro && /Sale de tu ruta/.test(quitar.linea), '01', `«Quitar parada» en rojo, con su círculo rosado (V97c: degradado) (${quitar?.tileBg}, «${quitar?.linea}»)`)
+    debe(quitar?.peligro && quitar.linea === '', '01', `«Quitar parada» en rojo y sin texto gris (V114b) («${quitar?.linea}»)`)
     debe(p && p.radio === '32px', '01', `(V93a) la hoja con el borde de 32 px (V97c: fondo en degradado) (${p?.radio}, ${p?.fondo})`)
     await cap('01_parada')
 
@@ -224,9 +224,9 @@ const LEER_HOJA = (datos) => `(() => {
     const tex = await ev('document.body.innerText')
     debe(per && /PERSONAS/.test(per.etiqueta) && per.titulo === 'Personas del viaje', '03', `arriba «ROMA · … · 2 PERSONAS» y «Personas del viaje» (${per?.etiqueta})`)
     debe(/Administrador/.test(tex) && /\bEditar\b/.test(tex) && !/Puede editar|Solo recomendar/.test(tex), '03', 'las etiquetas con los nombres cortos (Administrador, Editar) y ninguno de los viejos')
-    debe(/· Tú/.test(tex), '03', '«· Tú» en la fila propia')
+    debe(/· T[UÚ]/i.test(tex), '03', '«· Tú» en la fila propia')
     const anadir = per?.tarjetas.find((t) => /Añadir a alguien/.test(t.titulo))
-    debe(anadir && anadir.linea === 'Con un enlace o un código', '03', `abajo «Añadir a alguien · Con un enlace o un código» (${anadir?.titulo} · ${anadir?.linea})`)
+    debe(anadir && anadir.linea === 'Con Jutrip o solo con su nombre', '03', `abajo «Añadir a alguien · Con Jutrip o solo con su nombre» (${anadir?.titulo} · ${anadir?.linea})`)
     debe(await ev("(() => { const b = document.querySelector('[data-persona-fila=\"v\"]'); const p = document.querySelector('[data-persona-fila=\"e\"]'); return Boolean(b && !b.disabled && p && p.disabled && b.querySelector('svg:last-child')) })()"), '03', 'solo se puede tocar a los demás (con «›»), no a uno mismo')
     await cap('03_personas')
 
@@ -234,7 +234,7 @@ const LEER_HOJA = (datos) => `(() => {
     await ev("document.querySelector('[data-persona-fila=\"v\"]').click(); true")
     await a.esp(900)
     const pe = await ev(LEER_HOJA('persona-del-viaje'))
-    debe(pe && /PERSONAS DEL VIAJE · EDITAR/i.test(pe.etiqueta) && pe.titulo === 'Viajes', '04', `arriba «PERSONAS DEL VIAJE · EDITAR» y «VIAJES» (${pe?.etiqueta} · ${pe?.titulo})`)
+    debe(pe && /PERSONAS DEL VIAJE · EDITAR/i.test(pe.etiqueta) && pe.titulo === 'VIAJES', '04', `arriba «PERSONAS DEL VIAJE · EDITAR» y «VIAJES» (${pe?.etiqueta} · ${pe?.titulo})`)
     debe(pe && pe.tarjetas.map((t) => t.titulo).join('|') === 'Cambiar permiso|Quitar del viaje', '04', `«Cambiar permiso» y «Quitar del viaje» (${pe?.tarjetas.map((t) => t.titulo).join(', ')})`)
     const cp = pe?.tarjetas[0]
     debe(cp?.linea === 'Editar o Recomendar' && cp?.flecha, '04', `«Cambiar permiso · Editar o Recomendar» con «›» (${cp?.linea})`)
@@ -246,14 +246,14 @@ const LEER_HOJA = (datos) => `(() => {
     await clic('[data-cambiar-permiso]')
     await a.esp(900)
     const pm = await ev(LEER_HOJA('permiso-de'))
-    debe(pm && /^Permiso de Viajes$/.test(pm.titulo), 'permiso', `«Permiso de VIAJES» (${pm?.titulo})`)
+    debe(pm && /^Permiso de VIAJES$/.test(pm.titulo), 'permiso', `«Permiso de VIAJES» (${pm?.titulo})`)
     const adm = pm?.tarjetas.find((t) => t.titulo === 'Administrador')
     debe(adm?.deshabilitada && adm.linea === '', 'permiso', 'Administrador en gris y sin texto debajo')
-    debe(await ev("(() => { const a = document.querySelector('[data-hoja-opciones=\"permiso-de\"] [data-opcion-permiso=\"admin\"]'); return Boolean(a && /Solo Eric/.test(a.innerText) && a.querySelector('svg')) })()"), 'permiso', 'con el candado y «Solo Eric» a la derecha')
+    debe(await ev("(() => { const a = document.querySelector('[data-hoja-opciones=\"permiso-de\"] [data-opcion-permiso=\"admin\"]'); return Boolean(a && /Solo ERIC/i.test(a.innerText) && a.querySelector('svg')) })()"), 'permiso', 'con el candado y «Solo Eric» a la derecha')
     const ed = pm?.tarjetas.find((t) => t.titulo === 'Editar')
     const re = pm?.tarjetas.find((t) => t.titulo === 'Recomendar')
     debe(ed?.linea === 'Puede cambiar la ruta' && re?.linea === 'Propone cambios', 'permiso', `«Editar · Puede cambiar la ruta» y «Recomendar · Propone cambios» (${ed?.linea} · ${re?.linea})`)
-    debe(ed?.elegida && ed.fondo === 'rgb(28, 34, 48)' && !re?.elegida, 'permiso', `la elegida (Editar) con el estilo de elegir: azul oscuro (${ed?.fondo})`)
+    debe(ed?.elegida && /gradient/.test(ed.fondoImg) && re?.fondoImg === 'none' && !re?.elegida, 'permiso', `la elegida (Editar) con el estilo de elegir: azul noche en degradado (${ed?.fondoImg})`)
     debe(!/Todo, y es el único|No invita ni cambia|Toca la ruta y acepta/.test(await ev('document.body.innerText')), 'permiso', 'fuera las frases largas')
     await cap('05_permiso')
     await ev("document.querySelector('[data-opcion-permiso=\"recomendar\"]').click(); true")

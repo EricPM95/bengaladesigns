@@ -118,9 +118,16 @@ const botonDe = (a, nombre) =>
     const solapadas = Array.from(tarjeta.querySelectorAll('[data-etiquetas-tarjeta] > span, [data-etiquetas-tarjeta] > *')).filter((x) => { const q = x.getBoundingClientRect(); return q.width > 0 && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom }).length
     return { tarjeta: true, boton: b.dataset.botonEntrada, cuantos: b.dataset.cuantos ?? null, texto: (b.textContent || '').trim(), ancho: Math.round(r.width), alto: Math.round(r.height), derecha: Math.round(tarjeta.getBoundingClientRect().right - r.right), abajo: Math.round(tarjeta.getBoundingClientRect().bottom - r.bottom), fondo: e.backgroundImage, insignia: insignia ? { texto: (insignia.textContent || '').trim(), tieneCheck: Boolean(insignia.querySelector('svg')) } : null, solapadas, etiquetas: Array.from(tarjeta.querySelectorAll('[data-etiquetas-tarjeta] > *')).length, textoTarjeta: tarjeta.innerText.replace(/\\s+/g, ' ') }
   })()`)
+// (V113g) El botón rojo de una entrada que nadie tiene abre «Tu entrada», no la ficha: la ficha se abre tocando el nombre de la parada y se va a su pestaña Entradas.
 const abrirFichaEntradas = async (a, nombre) => {
-  await a.evaluar(`(() => { const tit = Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === ${JSON.stringify(nombre)}); tit.closest('div.relative.flex').querySelector('[data-boton-entrada]').click(); return true })()`)
-  await a.esp(2500)
+  await a.evaluar(`(() => { Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === ${JSON.stringify(nombre)})?.click(); return true })()`)
+  await a.esp(2000)
+  for (let i = 0; i < 20; i++) {
+    const lista = await a.evaluar("(() => { const b = [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.trim().startsWith('Entradas')); if (!b) return false; if (b.getAttribute('aria-pressed') !== 'true') b.click(); return b.getAttribute('aria-pressed') === 'true' })()")
+    if (lista) break
+    await a.esp(600)
+  }
+  await a.esp(1500)
 }
 const cerrarFicha = async (a) => {
   await a.evaluar("(() => { const b = document.querySelector('button[aria-label=\"Volver\"]'); b?.click(); return true })()")
@@ -146,7 +153,7 @@ const entradasAbiertas = (a) =>
       fondo: est?.backgroundImage !== 'none' ? est?.backgroundImage : est?.backgroundColor,
       colorDorado: dorado ? getComputedStyle(dorado).color : null,
       hora: columna.querySelector('[data-tu-hora]')?.textContent ?? null,
-      botones: caja ? Array.from(caja.querySelectorAll('button')).map((b) => (b.textContent || '').trim()) : [],
+      botones: caja ? Array.from(caja.querySelectorAll('button')).map((b) => (b.textContent || '').trim() || b.getAttribute('aria-label') || '') : [],
       primerosTextos: primeros.map((c) => c.innerText.replace(/\\s+/g, ' ').slice(0, 60)),
       fijada: /Fijada/.test(columna.innerText),
       topCaja: caja ? Math.round(caja.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom) : null,
@@ -251,10 +258,13 @@ const entradasAbiertas = (a) =>
     await abrirFichaEntradas(a, 'Coliseo')
     let e = await entradasAbiertas(a)
     debe(e && e.tipoCaja === 'tu-entrada' && e.esLaPrimera, 'entradas', `en la pestaña Entradas, «Tu entrada» es lo primero (${e?.primerosTextos?.[0]})`)
-    debe(e && /^[A-ZÁÉÍÓÚ]{3} \d{1,2} [A-Z]{3} TU ENTRADA \+? ?11:45 Coliseo/.test(e.texto ?? '') && e.hora === '11:45', 'entradas', `(V108c) «Tu entrada»: matriz con el día, la hora en grande y «Coliseo» (${e?.texto})`)
-    debe(e && /Añade tu entrada$/.test(e.botones.filter(Boolean).join('|')), 'entradas', `(V69; V108b sin [Cambiar hora]: está el lápiz) (V108c) como la entrada no tiene documento, [Añade tu entrada] (${e?.botones})`)
+    debe(e && /^[A-ZÁÉÍÓÚ]{3} \d{1,2} [A-Z]{3} TU ENTRADA \+? ?11:45 Coliseo Tu reserva E A$/.test(e.texto ?? ''), 'entradas', `(V111k/V113x) «Tu entrada»: el billete cerrado con el día, la hora en grande, «Coliseo» y, al ser dos, «Tu reserva» con las caras (${e?.texto})`)
+    await a.evaluar("document.querySelector('[data-ficha-seccion=\"tu-entrada\"] [data-fila-despliega][aria-expanded=false]')?.click(); true")
+    await a.esp(700)
+    const abiertoE = await a.evaluar("(() => { const c = document.querySelector('[data-ficha-seccion=\"tu-entrada\"]'); return { falta: Boolean(c.querySelector('[data-icono-documento=\"falta\"]')), anadir: /Añade tu entrada/.test(c.innerText) } })()")
+    debe(abiertoE.falta && abiertoE.anadir, 'entradas', `(V69; V113p) sin documento, el QR gris arriba y, al abrir el billete, [Añade tu entrada] (${JSON.stringify(abiertoE)})`)
     debe(e && !e.fijada, 'entradas', 'sin la etiqueta «Fijada»')
-    debe(e && /238, 246, 239|234, 246, 236/.test(e.fondo ?? ''), 'colores', `el recuadro es VERDE (${(e?.fondo ?? '').slice(0, 90)})`)
+    debe(await a.evaluar("Boolean(document.querySelector('[data-ficha-seccion=\"tu-entrada\"] [data-billete-marmol]'))"), 'colores', '(V113d) la entrada de la ficha es el billete de RESERVAS (ya no el recuadro verde)')
     debe(e && e.topCaja !== null && e.topCaja < 40 && e.bajoElPliegue === false, 'entradas', `y se ve nada más entrar, sin hacer scroll (a ${e?.topCaja} px de las pestañas)`)
     await a.captura(path.join(SALIDA, '10n4_entradas_ficha_tu_entrada.jpg'))
     // [Cambiar hora] abre la hoja de la reserva.
@@ -276,7 +286,7 @@ const entradasAbiertas = (a) =>
     await abrirFichaEntradas(a, 'Coliseo')
     e = await entradasAbiertas(a)
     debe(e && e.tipoCaja === 'entrada-del-grupo' && e.esLaPrimera, 'entradas', `otro del grupo la tiene: el recuadro azul oscuro es lo primero (${e?.primerosTextos?.[0]})`)
-    debe(e && /^Eric( y Ana)? (la tiene|la tienen) para el .+ · 11:45 Reservar la mía a la misma hora ¿Ya la tienes\? Ya la tengo$/.test(e.texto ?? ''), 'entradas', `«Eric y Ana la tienen para el … · 11:45» (10N6: plural con los nombres), [Reservar la mía a la misma hora] y «¿Ya la tienes? Ya la tengo» (${e?.texto})`)
+    debe(e && /^ERIC( y ANA)? (la tiene|la tienen) para el .+ · 11:45 Reservar la mía a la misma hora ¿Ya la tienes\? Ya la tengo$/.test(e.texto ?? ''), 'entradas', `(V120b, nombres en mayúscula) «ERIC y ANA la tienen para el … · 11:45» (10N6: plural con los nombres), [Reservar la mía a la misma hora] y «¿Ya la tienes? Ya la tengo» (${e?.texto})`)
     debe(e && /28, 34, 48/.test(e.fondo ?? '') && /233, 199, 122/.test(e.colorDorado ?? ''), 'colores', `azul oscuro con el día y la hora en dorado (${e?.fondo} · ${e?.colorDorado})`)
     debe(e && e.topCaja !== null && e.topCaja < 40 && e.bajoElPliegue === false, 'entradas', `y se ve nada más entrar (a ${e?.topCaja} px de las pestañas)`)
     await a.captura(path.join(SALIDA, '10n4_entradas_ficha_del_grupo.jpg'))
@@ -289,7 +299,8 @@ const entradasAbiertas = (a) =>
     debe(b.boton === 'tengo' && b.insignia?.tieneCheck, 'boton', 'quien está incluido en la del dueño la ve verde con ✓')
     await abrirFichaEntradas(a, 'Coliseo')
     e = await entradasAbiertas(a)
-    debe(e && e.tipoCaja === 'tu-entrada' && e.botones.join('|') === '', 'entradas', `(V69) la incluida ve «Tu entrada» sin [Cambiar hora] y sin [Ver entrada] (no hay nada que ver ni que subir: la entrada es de otra persona) (${e?.botones})`)
+    const inc = await a.evaluar("(() => { const c = document.querySelector('[data-ficha-seccion=\"tu-entrada\"]'); return { lapiz: Boolean(c.querySelector('[data-lapiz]')), falta: Boolean(c.querySelector('[data-icono-documento=\"falta\"]')), ver: Boolean(c.querySelector('[data-ver-entrada]')) } })()")
+    debe(e && e.tipoCaja === 'tu-entrada' && !inc.lapiz && !inc.falta && !inc.ver, 'entradas', `(V69) la incluida ve «Tu entrada» sin lápiz y sin nada que ver ni subir (la entrada es de otra persona) (${JSON.stringify(inc)})`)
     await cerrarFicha(a)
     await entradaDelDueno(a, null, true)
 

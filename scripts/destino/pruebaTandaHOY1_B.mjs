@@ -139,7 +139,7 @@ if (PARTE === 'todas' || PARTE === '1') {
   const rutas = f('server/logros/rutas.js')
 
   // Los textos de Design (Hoy Estados y Companero), tal cual.
-  for (const t of ['Tu cámara de viaje', 'Cada foto suma.', 'Sin pase, una foto por sitio y solo para tu álbum.', 'Abrir cámara', 'cuando empiece tu viaje', 'Entendido', '¡Eh! Aquí hay', 'Tu foto ha desbloqueado un logro de este sitio.', 'Descubrirlo', 'Guardada en tu álbum · Día', 'La comprobamos cuando vuelvas a tener conexión']) debe(cam.includes(t), `CamaraViaje.tsx: falta el texto de Design «${t}»`)
+  for (const t of ['Tu cámara de viaje', 'Cada foto suma.', 'Tus recuerdos', 'Tus recompensas', 'Abrir cámara', 'Cuando empiece tu viaje', 'Entendido', '¡Eh! Aquí hay', 'Tu foto ha desbloqueado un logro de este sitio.', 'Descubrirlo', 'Guardada en tu álbum · Día', 'La comprobamos cuando vuelvas a tener conexión']) debe(cam.includes(t), `CamaraViaje.tsx: falta el texto de Design «${t}»`)
   for (const t of ['CERCA DE TI', 'Baños', 'Fuentes', 'Comer', 'Gasolineras', 'Aparcar', 'Baños cerca', 'Gasolineras cerca', 'a pie', 'en coche', 'Maps']) debe(cerca.includes(t), `CercaDeTiFila.tsx: falta el texto de Design «${t}»`)
   // (V94a, guía §3.6) El «junto a» lo dice la frase del compañero (CERCA, en textosCompanero), con [Añadir a hoy] y la cruz; la tarjeta del emblema no cambia.
   for (const t of ['CERCA DE TI', 'Estás ${sitio.en_sitio}', 'Haz tu foto para ganar «', 'CERCA.aMinutos(', 'CERCA.anadir', 'data-hoy-aviso-x', 'Hacer la foto', 'También puedes hacerla desde el botón de la cámara.']) debe(fuera.includes(t), `FueraDeRuta.tsx: falta «${t}»`)
@@ -170,7 +170,7 @@ if (PARTE === 'todas' || PARTE === '1') {
   debe(/aplicarPropuesta\(/.test(fuera) && /planearEnHueco\(/.test(fuera) && !/\.setState\(/.test(sinComentarios(fuera)) && /aviso: entrada/.test(f('src/lib/hoyCambiarPlanAplicar.ts')), 'FueraDeRuta.tsx: [Añadir a hoy] es lo único que cambia el día, solo al pulsarlo y con [Deshacer] (aplicarPropuesta)')
   debe(/yaSalio\(tripId, dateIso, sitio, 'llegada'\)/.test(avisos) && avisos.includes('anotarQueSalio'), 'AvisosDeCerca.tsx: la hoja de llegada sale una vez por sitio y por día (se anota en el móvil)')
   debe(!sinComentarios(avisos).includes('TarjetaBrilla'), 'AvisosDeCerca.tsx (V94b §4b): ya no pinta «Algo brilla cerca de aquí…» ni «Más cerca…»: el emblema oculto solo sale al llegar')
-  debe(/sugerenciasDelCompanero\(\)/.test(avisos) && avisos.includes('pagoActivo() && sugerencias'), 'AvisosDeCerca.tsx: solo con pase y con «Sugerencias del compañero» encendido')
+  debe(/sugerenciasDelCompanero\(\)/.test(avisos) && avisos.includes('conPaseHoy && sugerencias'), 'AvisosDeCerca.tsx: solo con pase y con «Sugerencias del compañero» encendido')
   debe(durante.includes('<AvisosDeCerca ') && durante.includes('<CercaDeTiFila '), 'HoyDuranteV2.tsx: enganchados AvisosDeCerca y CercaDeTiFila (una línea cada uno)')
   debe((durante.match(/<AvisosDeCerca /g) ?? []).length === 1 && (durante.match(/<CercaDeTiFila /g) ?? []).length === 1 && (durante.match(/^import .*(AvisosDeCerca|CercaDeTiFila)/gm) ?? []).length === 2, 'HoyDuranteV2.tsx: solo la importación y UNA línea de enganche por cada uno')
   // El servidor.
@@ -226,6 +226,8 @@ if (PARTE === 'todas' || PARTE === '2') {
     await ev("(() => { document.querySelector('[data-visto=camara] button[aria-label=\"Hacer la foto\"]').click(); return true })()")
   }
   const tocarCamara = async ({ a, ev }) => {
+    // Con el reloj de verdad por la tarde puede haber una propuesta abierta («Hoy ya no da tiempo a todo»): se deja como está, como haría una persona, antes de tocar la cámara.
+    if (await ev("(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((x) => x.getAttribute('aria-label') === 'Hoy ya no da tiempo a todo'); const b = d && [...d.querySelectorAll('button')].find((x) => /^Dejarlo como está$/.test(x.textContent.trim())); if (!b) return false; b.click(); return true })()")) await a.esp(800)
     await clic(ev, '[data-camara-viaje=boton]')
     await a.esp(500)
     // (V5, 4) Con pase y durante el viaje, el botón ofrece [Hacer foto] / [Subir de la galería]: aquí se elige [Hacer foto].
@@ -256,7 +258,7 @@ if (PARTE === 'todas' || PARTE === '2') {
     await tocarCamara(e)
     debe(await hay(ev, '[data-camara-viaje=hoja]'), `${destino}: tocar la cámara la primera vez abre la hoja`)
     const hoja = await texto(ev, '[data-camara-viaje=hoja]')
-    debe(/Tu cámara de viaje/.test(hoja) && /Abrir cámara/.test(hoja) && /Cada foto suma\./.test(hoja) && /Y todas se guardan en tu álbum, día a día\./.test(hoja), `${destino}: la hoja K1 tiene el título, «Cada foto suma.» (V103i) y [Abrir cámara]`)
+    debe(/Tu cámara de viaje/.test(hoja) && /Entendido/.test(hoja) && /Tus recuerdos/.test(hoja) && /Tus recompensas/.test(hoja), `${destino}: la hoja K1 tiene el título, «Tus recuerdos», «Tus recompensas» (V113w) y [Entendido], que abre la cámara (V113w)`)
     debe(!NOMBRES_AJENOS.test(hoja), `${destino}: la hoja de la cámara no lleva nombres del otro destino`)
     await cap(a, `${destino}_k1_hoja`)
     // ── K3: foto sin logro
@@ -265,13 +267,10 @@ if (PARTE === 'todas' || PARTE === '2') {
     debe(!(await hay(ev, '[data-camara-viaje=hoja]')), `${destino}: [Abrir cámara] cierra la hoja y abre la cámara`)
     debe((await ev("localStorage.getItem('trazo:hoy:camara-explicada')")) === '1', `${destino}: la hoja de explicación se apunta como vista`)
     await disparar(e)
-    // (V103i) El aviso va arriba, 3 s: «Guardada en {parada}» [Cambiar] o «Guardada en tu álbum · Día N» [Elegir parada].
-    await a.hasta("Boolean(document.querySelector('[data-camara-viaje=recuerdo]'))", { segundos: 15, lanzar: 'no sale el aviso de la foto guardada' })
-    const aviso = await texto(ev, '[data-camara-viaje=recuerdo]')
-    debe(/Guardada en /.test(aviso) && /Cambiar|Elegir parada/.test(aviso), `${destino}: K3 foto sin logro → aviso «Guardada en …» con [Cambiar] o [Elegir parada] (${aviso})`)
+    // (V115b) Al hacer una foto no se pregunta nada ni se avisa (antes, el aviso «Guardada en …» de la V103i).
+    await a.esp(4000)
+    debe(!(await hay(ev, '[data-camara-viaje=recuerdo]')) && !(await hay(ev, '[data-camara-viaje=algo]')), `${destino}: K3 foto sin logro → ni aviso ni pregunta (V115b)`)
     await cap(a, `${destino}_k3_recuerdo`)
-    await a.esp(3600)
-    debe(!(await hay(ev, '[data-camara-viaje=recuerdo]')), `${destino}: el aviso se va solo (a los 3 s)`)
     // La segunda vez, directa a la cámara.
     await tocarCamara(e)
     // (V5, 4) Con pase y durante el viaje, la segunda vez no sale la hoja de explicación: sale el selector [Hacer foto] / [Subir de la galería] (tocarCamara ya elige [Hacer foto]).
@@ -296,9 +295,9 @@ if (PARTE === 'todas' || PARTE === '2') {
     // (las escenas de lo ganado pueden tapar HOY unos segundos: se cierran si salieron)
     await tocarCamara(e)
     await disparar(e)
-    await a.hasta("Boolean(document.querySelector('[data-camara-viaje=sin-conexion]'))", { segundos: 20, lanzar: 'no sale «Guardada · La comprobamos…»' })
-    const sinRed = await texto(ev, '[data-camara-viaje=sin-conexion]')
-    debe(/Guardada/.test(sinRed) && /La comprobamos cuando vuelvas a tener conexión/.test(sinRed), `${destino}: K4 foto sin conexión → «Guardada · La comprobamos cuando vuelvas a tener conexión»`)
+    await a.hasta("Boolean(document.querySelector('[data-camara-viaje=recuerdo]'))", { segundos: 20, lanzar: 'no sale «La comprobamos…»' })
+    const sinRed = await texto(ev, '[data-camara-viaje=recuerdo]')
+    debe(/La comprobamos cuando vuelvas a tener conexión/.test(sinRed), `${destino}: K4 foto sin conexión → «La comprobamos cuando vuelvas a tener conexión» (V115b: sin «Guardada»)`)
     await cap(a, `${destino}_k4_sin_conexion`)
     const cola = JSON.parse((await ev("localStorage.getItem('trazo:logros:cola') ?? '[]'")) || '[]')
     debe(cola.some((h) => h.tipo === 'foto' && h.cuerpo.libre === true && h.cuerpo.origen === 'app'), `${destino}: sin conexión, la foto queda en la cola para comprobarla al volver (con su hora)`)
@@ -449,7 +448,7 @@ if (PARTE === 'todas' || PARTE === '2') {
     await cap(a, 'lanzarote_k1b_boton_sin_pase')
     await tocarCamara(e)
     const h = await texto(ev, '[data-camara-viaje=hoja]')
-    debe(/Sin pase, una foto por sitio y solo para tu álbum\. Las recompensas, con el\s+Pase Lanzarote\./.test(h.replace(/\n/g, ' ')) && /Abrir cámara/.test(h), 'sin pase: la hoja lleva la línea del pase (V103i) y deja [Abrir cámara]')
+    debe(/Tus recuerdos/.test(h) && /Haz todas las fotos que quieras\./.test(h) && /Tus recompensas/.test(h) && !/una foto por/.test(h) && (await hay(ev, '[data-camara-viaje=candado]')) && /Entendido/.test(h), 'sin pase: fotos sin límite (V114a), «Tus recompensas» con candado y [Entendido]')
     await cap(a, 'lanzarote_k1b_hoja_sin_pase')
     await clic(ev, '[data-camara-viaje=abrir]')
     await a.esp(600)
@@ -465,7 +464,7 @@ if (PARTE === 'todas' || PARTE === '2') {
     debe((await ev("document.querySelector('[data-camara-viaje=boton]').getAttribute('data-modo')")) === 'antes', 'antes del viaje: modo «antes»')
     await tocarCamara(e)
     const h = await texto(ev, '[data-camara-viaje=hoja]')
-    debe(/Se activa el 8 de noviembre, cuando empiece tu viaje/.test(h) && /Entendido/.test(h) && !/Abrir cámara/.test(h), 'antes del viaje: «Se activa el 8 de noviembre, cuando empiece tu viaje» + [Entendido] (V103i)')
+    debe(/se activa el 8 de noviembre/i.test(h) && /Cuando empiece tu viaje/.test(h) && /Entendido/.test(h) && !/Abrir cámara/.test(h), 'antes del viaje: «Se activa el 8 de noviembre · Cuando empiece tu viaje» + [Entendido] (V113w)')
     await cap(a, 'lanzarote_k1c_antes')
     await clic(ev, '[data-camara-viaje=entendido]')
     await a.esp(300)

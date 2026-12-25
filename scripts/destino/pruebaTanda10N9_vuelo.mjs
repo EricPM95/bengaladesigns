@@ -214,8 +214,8 @@ try {
   // antes: el bloque salía abierto → ahora (10S4): con la ida y la vuelta listas sale plegado; se abre tocando la cabecera.
   await ev("if (!document.querySelector('[data-blk=\"llegada\"] [data-mitad]')) document.querySelector('[data-blk=\"llegada\"] [data-llegada-cabecera]')?.click(); true")
   await a.esp(400)
-  const lineas = await ev("Array.from(document.querySelectorAll('[data-blk=\"llegada\"] *')).filter((e) => e.children.length === 0 && /Cambiar/.test(e.textContent || '')).length")
-  debe(lineas >= 1, 'A', 'con el vuelo guardado, el bloque ofrece «Cambiar»')
+  const lineas = await ev("document.querySelectorAll('[data-blk=\"llegada\"] [data-lapiz]').length")
+  debe(lineas >= 1, 'A', '(V113q) con el vuelo guardado, el bloque ofrece su lápiz')
   await ev("window.__ruta.getState().guardarVueloDelAdmin && true")
 
   /* ═══ B · el invitado: la misma hoja ═══ */
@@ -227,7 +227,11 @@ try {
   await ponerGente('ana')
   await loSuyo('s.setState({ mio: { vuelo: null, alojamiento: null }, grupo: {}, entradas: [] })')
   await irAReservas()
-  await clic('[data-pon-el-tuyo="vuelo"], [data-falta-tarjeta="vuelo"]')
+  // (V120b) Todos ven la misma RESERVAS: sin vuelo puesto, quien tiene «Puede editar» abre la misma hoja con [Añadir mi vuelo].
+  await ev("window.__ruta.setState((x) => ({ route: { ...x.route, arrivalFlightTime: null, departureFlightTime: null, arrivalPointId: null, departurePointId: null, arrivalCompania: null, arrivalCodigo: null, departureCompania: null, departureCodigo: null, arrivalOtroPunto: null, arrivalOtraHora: null, departureOtroPunto: null, departureOtraHora: null } })); true")
+  await a.esp(900)
+  if (!(await ev("Boolean(document.querySelector('[data-anadir-mi-vuelo]'))"))) { await clic('[data-blk="llegada"] [data-llegada-vacia]'); await a.esp(700) }
+  await clic('[data-anadir-mi-vuelo]')
   await a.esp(1000)
   m = await medidas()
   debe(m.botones.includes('Guardar el vuelo') && !m.botones.includes('Guardar'), '3a', 'la hoja del invitado: un solo «Guardar el vuelo»')

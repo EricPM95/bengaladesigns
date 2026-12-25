@@ -28,10 +28,10 @@ console.log('A. El código')
   debe(/withUndo\(mensaje/.test(lib) && /Hemos adaptado tus días a tus vuelos/.test(lib), 'apartado 3', 'tras «Sí, adaptarlos» sale la franja con [Deshacer]')
   const aloj = leer('src/components/route/reservas/AlojamientoReservas.tsx')
   // (V45/V64) En el alojamiento, «Datos de la reserva» ya no es un segundo lápiz: es el icono del documento (dorado si hay reserva, gris con «+» si falta) junto al lápiz de arriba.
-  debe(/esAdmin && hotel && <IconoDeDocumento hay=\{Boolean\(reserva\)\} tipo="reserva" onAbrir=\{abrirDatos\}/.test(aloj), 'apartado 4', 'alojamiento: el icono del documento (reserva) abre «Datos de la reserva»')
-  debe(/!soloVer && \(conCodigo \|\| localizador\) && onLapizDatos/.test(leer('src/components/route/reservas/EntradaConBillete.tsx')), 'apartado 4', 'entradas: el lápiz de «Datos de la entrada» solo con documento')
+  debe(/puedeCambiar && hotel && <IconoDeDocumento hay=\{Boolean\(reserva\)\} tipo="reserva" onAbrir=\{abrirDatos\}/.test(aloj), 'apartado 4', 'alojamiento: el icono del documento (reserva) abre los datos de la reserva (quien puede cambiarlo, V120b)')
+  debe(!/<LapizDeReserva[^>]*onLapizDatos|datos="entrada-datos"/.test(leer('src/components/route/reservas/EntradaConBillete.tsx')), 'apartado 4', '(V113q) entradas: una reserva, un lápiz (sin el segundo lápiz de «Datos de la entrada»)')
   // antes → ahora → decisión de Eric (10S9b, 1-nov): `conCodigo || localizador` → `conCodigo || localizador || personasEscritas` (las personas escritas a mano en «Datos de la excursión» cuentan como datos: salen en su fila y abren el bloque con su lápiz). Sin nada guardado sigue sin lápiz.
-  debe(/\(conCodigo \|\| localizador \|\| personasEscritas\) && onLapizDatos/.test(leer('src/components/route/reservas/ExcursionConBillete.tsx')), 'apartado 4', 'excursiones: el lápiz de «Datos de la excursión» solo con datos (documento o escritos a mano)')
+  debe(!/<LapizDeReserva[^>]*onLapizDatos|datos="excursion-datos"/.test(leer('src/components/route/reservas/ExcursionConBillete.tsx')), 'apartado 4', '(V113q) excursiones: una reserva, un lápiz (sin el segundo lápiz de «Datos de la excursión»)')
 }
 if (process.env.SOLO_SECO) {
   console.log(`\n${comprobaciones} comprobaciones, ${fallos.length} fallos`)
@@ -177,7 +177,7 @@ async function lapices(version) {
     await ev(`(async () => { const S = await import('/src/store/useBilleteStore.ts'); const st = S.useBilleteStore.getState(); st.ponerEntrada(st.tripId, ${JSON.stringify(base.nombre)}, { personas: 2, localizador: 'ABC123', codigo: null }); return true })()`)
     await a.esp(1500)
     const e2 = await lapizEntrada()
-    debe(e2.split(',').sort().join(',') === 'entrada-arriba,entrada-datos', 'apartado 4', `entrada con documento: los dos lápices (${e2})`)
+    debe(e2 === 'entrada-arriba', 'apartado 4', `(V113q) entrada con datos o documento: sigue un solo lápiz (${e2})`)
     await a.captura(path.join(SALIDA, `10s9_d_entrada_con_documento_${version}_1.jpg`)).catch(() => {})
   } finally {
     a.cerrar()

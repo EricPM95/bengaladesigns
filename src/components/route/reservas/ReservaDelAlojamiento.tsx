@@ -143,7 +143,7 @@ export function BotonAnadirReserva({ onLeida, año, onAMano }: { onLeida: (datos
 export interface ApiReservaAloj {
   reserva: ReservaAlojamiento | null
   localizador: string | null
-  esAdmin: boolean
+  puedeCambiar: boolean
   abrirDatos: () => void
   botonAnadir: ReactNode
   /** (V64 §2) [Cambiar] de la línea naranja: el selector de archivos (sin pase, el aviso del pase). */
@@ -151,7 +151,8 @@ export interface ApiReservaAloj {
 }
 
 export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, año, children, puerta }: { /** (V107b) La puerta «Subir reserva» de la hoja de añadir: se abre sola y, al acabar (leída y revisada, o a mano), avisa con `onTerminado`. [Añadir a mano] llama a `onMano`. */ puerta?: { onTerminado: () => void; onMano: () => void }; hotel: TuAlojamiento; segmentDayId: string; nombreMostrado: string | null; conPase: boolean; direccionDelViaje: string | null; año?: number; children: (api: ApiReservaAloj) => ReactNode }) {
-  const { esAdmin } = usePermisosDelViaje()
+  // (V120b) Cambian la reserva el administrador y quien tiene «Puede editar».
+  const { puedeEditar } = usePermisosDelViaje()
   // (V115a) Lo leído de un documento abre la MISMA hoja «Tu alojamiento» del lápiz (la vieja «Revisa los datos» ya no existe).
   const abrirHoja = (leidos: DatosReservaLeida) => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true, leidos)
   const [puertaVisible, setPuertaVisible] = useState(false)
@@ -223,7 +224,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
     <>
       <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={(e) => void subirOtro(e.target.files?.[0])} />
       {puerta && puertaVisible && <PuertaSubirReserva bloque="alojamiento" clave="documento_alojamiento" kicker="Alojamiento" titulo="Tu alojamiento" onMano={puerta.onMano} leer={leerReserva} alIrAOtroBloque={mandarAOtroBloque} onClose={() => setPuertaVisible(false)} />}
-      {children({ reserva, localizador, esAdmin, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: esAdmin && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
+      {children({ reserva, localizador, puedeCambiar: puedeEditar, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: puedeEditar && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
       {otroSitio && (
         <HojaEsOtroSitio
           tipo="alojamiento"
@@ -233,7 +234,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
           onSi={() => {
             // (V120d) «Me alojo en otro sitio»: su propia reserva, con lo leído, para revisarla y guardarla (no cambia el hotel del grupo).
             const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id ?? null
-            const clave = esAdmin ? nuevaClaveExtra() : REF_HOTEL_PROPIO
+            const clave = puedeEditar ? nuevaClaveExtra() : REF_HOTEL_PROPIO
             if (otroSitio.archivo) void guardarArchivoDeReserva('alojamiento', clave, otroSitio.archivo)
             useAlojamientoUi.getState().abrirTuAlojamiento(clave, null, true, otroSitio, yo ? [yo] : undefined)
             setOtroSitio(null)

@@ -5,7 +5,7 @@ import { useArrivalInfo, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { legOf, type LegKind } from '../../../lib/reservasLegs'
 import { leerBillete, leerBCBP, leerEntradasVarias, billeteVacio, type CodigoConNombre, type DatosBilleteLeido, type TramoLeido } from '../../../lib/billeteLeer'
 import type { TramoDeEscala } from '../../../lib/escalasYUnion'
-import { buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
+import { avisoDeBloqueEquivocado, buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { PuertaSubirReserva, type LecturaDeLaPuerta } from './PuertaSubirReserva'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
@@ -203,7 +203,9 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       datos = { ...billeteVacio(), aviso: `No hemos podido leer tu ${medio === 'avion' ? 'reserva' : 'billete'}. Ponlo a mano o prueba con una captura.` }
     }
     const revisiones = revisionesDe(kindPedido, datos)
-    return { parece: datos.parece, aplicar: () => { if (!onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) void conNombres(archivo, revisiones) } }
+    // (V107b) «¿La añadimos en Alojamiento?» › [No]: se sigue aquí con la hoja del vuelo al momento; de un papel que no es un billete no hay nombres que leer.
+    const noEsBillete = Boolean(avisoDeBloqueEquivocado(bloqueDe(kindPedido), datos.parece))
+    return { parece: datos.parece, aplicar: () => { if (onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) return; if (noEsBillete) setCola(revisiones); else void conNombres(archivo, revisiones) } }
   }
   const bloqueDe = (kind: LegKind): BloqueDeSubida => (legDe(kind).mode === 'avion' ? 'vuelo' : legDe(kind).mode === 'tren' ? 'tren' : legDe(kind).mode === 'bus' ? 'bus' : 'ferry')
   const palabra = (kind: LegKind) => (legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete')
