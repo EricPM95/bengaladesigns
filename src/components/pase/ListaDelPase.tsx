@@ -22,6 +22,7 @@ import { ANCHO_DE_DISENO, BarraDeAbajo, PaginaDelLibro, Portada, PuntosDePagina,
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../ui/TiradorDeHoja'
 import { DORADO } from '../ui/botonesOro'
+import { PrivacidadScreen } from '../cuenta/PrivacidadScreen'
 
 /**
  * EL PASE, COMO UN LIBRO (V111i; Design «Pase como libro», aprobado por Eric el 21-dic). Sustituye a la lista por puntos de la 10N11: una PORTADA (la tarjeta del pase, el día de prueba si lo hay, los tres precios y «Lo que incluye») y
@@ -56,6 +57,8 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
   const [ancho, setAncho] = useState(375)
   const [paisDeLaLista, setPaisDeLaLista] = useState<string | null>(null)
   const pase = usePaseEstado(tripId)
+  // La pantalla «Privacidad y condiciones», abierta desde la línea legal, por encima de la hoja de compra; al cerrarla se vuelve a ella.
+  const [legal, setLegal] = useState<'' | 'condiciones' | 'privacidad'>('')
   const ocupado = useRef(false)
   const libro = useRef<HTMLDivElement | null>(null)
   const raiz = useRef<HTMLDivElement | null>(null)
@@ -165,7 +168,8 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
 
   useEffect(() => {
     const alTeclado = (e: KeyboardEvent) => {
-      if (hoja) return
+      if (e.key === 'Escape' && legal) return setLegal('')
+      if (hoja || legal) return
       if (e.key === 'ArrowRight') irA(pagina + 1)
       else if (e.key === 'ArrowLeft') irA(pagina - 1)
       else if (e.key === 'Escape') onCerrar()
@@ -173,7 +177,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
     window.addEventListener('keydown', alTeclado)
     return () => window.removeEventListener('keydown', alTeclado)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pagina, hoja])
+  }, [pagina, hoja, legal])
 
   return createPortal(
     <div ref={raiz} className="bg-marmol" data-lista-del-pase={desde} data-libro-del-pase="1" data-libro-pagina-actual={pagina} data-moneda={moneda?.codigo ?? 'EUR'} role="dialog" aria-modal="true" aria-label={libre ? 'Acceso completo' : nombre} style={{ position: 'fixed', inset: 0, /* (V103h) Por encima de las pantallas de logros (9000-9100): los candados de dentro abren esta página directamente. */ zIndex: 9400, color: '#1C2230', fontFamily: "'Geist',sans-serif" }}>
@@ -275,8 +279,16 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
                   </div>
                 ))}
                 {textos.linea_legal_compra && (
-                  <p data-linea-legal="1" style={{ margin: 0, padding: '7px 10px', borderRadius: 10, background: 'rgba(28,34,48,.05)', font: "400 11.5px/1.4 'Geist'", color: 'rgba(28,34,48,.7)' }}>
-                    {textos.linea_legal_compra}
+                  <p data-linea-legal="1" style={{ margin: 0, textAlign: 'center', font: "400 11.5px/1.5 'Geist'", color: 'rgba(28,34,48,.55)' }}>
+                    {textos.linea_legal_compra.split(/(Términos|Política de privacidad)/).map((trozo, i) =>
+                      i % 2 === 0 ? (
+                        trozo
+                      ) : (
+                        <button key={trozo} type="button" data-enlace-legal={trozo === 'Términos' ? 'condiciones' : 'privacidad'} onClick={() => setLegal(trozo === 'Términos' ? 'condiciones' : 'privacidad')} style={{ padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', font: 'inherit', color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+                          {trozo}
+                        </button>
+                      ),
+                    )}
                   </p>
                 )}
                 <span role="button" data-comprar="1" onClick={() => void comprar(cuantos.plan, cuantos.personas)} style={{ height: 50, borderRadius: 15, background: DORADO, color: '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "700 15px 'Geist'", cursor: 'pointer', boxShadow: '0 10px 20px -12px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55)' }}>
@@ -301,6 +313,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
           </div>
         </>
       )}
+      {legal && <PrivacidadScreen onVolver={() => setLegal('')} apartado={legal === 'condiciones' ? 'condiciones' : undefined} zIndex={9500} />}
       {error && (
         <p role="alert" data-error-compra style={{ position: 'absolute', left: 16, right: 16, bottom: 'max(16px, env(safe-area-inset-bottom))', zIndex: 30, margin: 0, padding: '10px 14px', borderRadius: 14, background: '#FBF3E2', color: '#B3261E', font: "500 13px/1.4 'Geist'", textAlign: 'center' }}>
           {error}

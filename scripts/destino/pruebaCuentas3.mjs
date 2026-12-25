@@ -455,7 +455,8 @@ console.log('2b. Las pantallas del pase (P1, P6, P7, P8b, P9)')
   const peli = fs.readFileSync('src/components/pase/ListaDelPase.tsx', 'utf8')
   const adaptado = peli
   debe(cuantos.comprarTxt === 'Comprar · 19,96 €' && cuantos.personasTxt === '4 personas' && cuantos.filas.length === 3 && cuantos.hasta === 50, 'P6', 'P6 trae [Comprar · total] y las personas del Grupo (con [−] y [+] de la lista del pase)')
-  debe(/textos\.linea_legal_compra/.test(peli) && /data-linea-legal/.test(adaptado) && adaptado.indexOf('data-linea-legal') < adaptado.indexOf('data-comprar'), 'P6', 'antes de [Comprar] hay un hueco para la línea legal del gestor (data/pase/textos.json, «Texto pendiente»)')
+  debe(/textos\.linea_legal_compra/.test(peli) && /data-linea-legal/.test(adaptado) && adaptado.indexOf('data-linea-legal') < adaptado.indexOf('data-comprar'), 'P6', 'antes de [Comprar] va la línea legal (data/pase/textos.json)')
+  debe(JSON.parse(fs.readFileSync('data/pase/textos.json', 'utf8')).linea_legal_compra === 'Al comprar aceptas los Términos y la Política de privacidad.' && /data-enlace-legal/.test(peli) && /<PrivacidadScreen onVolver=\{\(\) => setLegal\(''\)\}/.test(peli), 'P6', 'la línea dice lo que decidió Eric y «Términos» y «Política de privacidad» abren «Privacidad y condiciones», que al cerrarse vuelve a la compra')
   debe(!/stripe/i.test(peli) && !new RegExp(M.marca.nombre, 'i').test(peli.replace(/\/\/.*$/gm, '')), 'P6', 'la hoja de compra no nombra al servicio de pago ni a la app')
   debe(M.hojaCuantosSois([], 4).comprarTxt === 'Comprar' && M.hojaCuantosSois([], 4).filas.length === 0, 'P6', 'sin precios del servidor no se puede comprar nada')
   // La hoja de compra no sale sin cobro: el anfitrión no pinta nada y la compra solo se abre si el servidor dice que se cobra.
