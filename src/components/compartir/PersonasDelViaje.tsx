@@ -3,6 +3,7 @@ import { formatHeaderDateRangeShortEs } from '../../lib/dateRange'
 import { supabase } from '../../lib/supabaseClient'
 import { useCuentasDelGrupo } from '../../hooks/useCuentasDelGrupo'
 import { nombreVisible } from '../../lib/nombrePersona'
+import { quitarReservasSinNadie } from '../../lib/reservasSinNadie'
 import { avisoDeDeuda, fotoDeSusCuentas, type SalidaDelViaje } from '../../lib/salieron'
 import { cambiarPermiso, dejarDeVerElViaje, infoQuitar, lineaDelPermiso, quitarDelViaje, salirDelViaje, textoDelPermiso, type InfoQuitar } from '../../lib/personasViaje'
 import { useFotosDePerfil } from '../../hooks/useFotosDePerfil'
@@ -248,6 +249,7 @@ function PersonasAbiertas() {
               })
             if (foto.lineas.length > 0) apuntar(foto)
             if (quitando.sinJutrip) {
+              quitarReservasSinNadie(id)
               quitarSinJutrip(id)
               setQuitando(null)
               setSinAbierta(null)
@@ -258,6 +260,7 @@ function PersonasAbiertas() {
               apuntar(undefined)
               return fallo
             }
+            quitarReservasSinNadie(id)
             // Su tarjeta «Debes…» o «… te debe»: 1 llamada de ~0,3 KB solo si hay algo pendiente. Sin la migración 0106 falla y no pasa nada.
             if (foto.deudas?.length || foto.meDeben?.length) void supabase?.rpc('apuntar_deudas_de_quien_salio', { p_trip: tripId, p_user: id, p_cuentas: { destino: route.destination, deudas: foto.deudas ?? [], me_deben: foto.meDeben ?? [] } }).then(undefined, () => undefined)
             await cargar(tripId)

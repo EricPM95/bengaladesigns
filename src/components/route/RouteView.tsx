@@ -30,6 +30,7 @@ import { AddToTripScreen } from './freeDay/AddToTripScreen'
 import { OwnDayScreen } from './freeDay/OwnDayScreen'
 import { UndoToast } from './freeDay/UndoToast'
 import { AvisosDeVuelosDelGrupo } from './reservas/VuelosDelGrupo'
+import { CuentasDeQuienSalio } from './presupuesto/CuentasDeQuienSalio'
 import { VentanaDelPaseHost } from '../pase/VentanaDelPaseHost'
 import { ExcursionsPage } from './excursions/ExcursionsPage'
 import { useDatesCalendarStore } from '../../store/useDatesCalendarStore'
@@ -152,6 +153,7 @@ export function RouteView() {
         <ExcursionsPage route={route} />
         {/* (Tanda 6m: el aviso corto también en RESERVAS —«Abriendo la tienda de entradas…»—, que es una pantalla aparte.) */}
         <AvisosDeVuelosDelGrupo />
+        <CuentasDeQuienSalio />
         <UndoToast />
         {datesDialog}
         {datesCalendar}
@@ -377,6 +379,7 @@ export function RouteView() {
       <OwnDayHost route={route} />
       <ExcursionsPage route={route} />
       <AvisosDeVuelosDelGrupo />
+      <CuentasDeQuienSalio />
       <UndoToast />
       <VentanaDelPaseHost />
       {datesDialog}

@@ -160,7 +160,6 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
   const soloMio = soloRecomienda
   const llegada = unDestino && (
     <PiezaSegura nombre="RESERVAS: Llegada y vuelta">
-    <ZonaGris activo={soloMio && !legs.arrival.done && !legs.departure.done} quien={grupo.nombreAdmin}>
       <LlegadaYVuelta
         route={route}
         info={arrivalInfo}
@@ -173,7 +172,6 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
         onCambioDeVuelo={cambioDeVuelo}
         onFechas={abrirFechas}
       />
-    </ZonaGris>
     </PiezaSegura>
   )
 
@@ -214,14 +212,12 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                 {llegada}
                 {unDestino ? (
                   <PiezaSegura nombre="RESERVAS: Alojamiento">
-                    <ZonaGris activo={soloMio && !alojamientoListo} quien={grupo.nombreAdmin}>
-                      <SoloParaMirarLaReserva.Provider value={soloMio}>
-                        <AlojamientoReservas route={route} info={info} pago={pago} abierto={Boolean(abiertos.aloj)} onToggle={() => alternar('aloj')} onCambioDeVuelo={cambioDeVuelo} />
-                      </SoloParaMirarLaReserva.Provider>
-                    </ZonaGris>
+                    <SoloParaMirarLaReserva.Provider value={soloMio}>
+                      <AlojamientoReservas route={route} info={info} pago={pago} abierto={Boolean(abiertos.aloj)} onToggle={() => alternar('aloj')} onCambioDeVuelo={cambioDeVuelo} />
+                    </SoloParaMirarLaReserva.Provider>
                   </PiezaSegura>
                 ) : (
-                  <ZonaGris activo={soloMio} quien={grupo.nombreAdmin} className="flex flex-col gap-2.5">
+                  <ZonaGris activo={soloMio} className="flex flex-col gap-2.5">
                     <span className="text-text/55" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
                       Destinos
                     </span>
@@ -247,7 +243,7 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                 {/* (V73 §5b) El bloque del coche (Lanzarote: «Coche de alquiler | Mi coche») va SIEMPRE justo debajo de «Entradas y Free Tour» y encima de «Excursiones y actividades», lleve o no «SÚPER RECOMENDADO». */}
                 {llevaCoche && (
                   <PiezaSegura nombre="RESERVAS: Coche">
-                    <ZonaGris activo={soloMio && !rentalVehicleBooking} quien={grupo.nombreAdmin}>
+                    <ZonaGris activo={soloMio && !rentalVehicleBooking}>
                       <SoloParaMirarLaReserva.Provider value={soloMio}>
                         <CocheDeViaje abierto={Boolean(abiertos.coche)} />
                       </SoloParaMirarLaReserva.Provider>

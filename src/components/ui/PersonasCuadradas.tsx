@@ -25,6 +25,8 @@ export interface PersonaElegible {
   nino?: boolean
   /** En gris y sin poder elegirlo (los niños en «¿Quién lo ha pagado?»). */
   desactivada?: boolean
+  /** (V123d §2) Por qué no se puede marcar («Ya tiene su vuelo»): texto pequeño debajo del nombre, en gris. */
+  nota?: string
 }
 
 export function PersonasCuadradas({
@@ -67,11 +69,12 @@ export function PersonasCuadradas({
             aria-pressed={marcada}
             data-persona-cuadrada={p.id}
             data-elegida={marcada ? '1' : '0'}
-            disabled={p.desactivada}
+            disabled={p.desactivada || Boolean(p.nota)}
+            data-con-nota={p.nota ? '1' : undefined}
             data-nino={p.nino ? '1' : undefined}
             onClick={() => alternar(p.id)}
             style={{
-              opacity: p.desactivada ? 0.45 : 1,
+              opacity: p.desactivada || p.nota ? 0.45 : 1,
               position: 'relative',
               height: alto,
               minWidth: 0,
@@ -85,7 +88,7 @@ export function PersonasCuadradas({
               background: marcada ? AZUL : '#FFFDF8',
               color: marcada ? CLARO : AZUL,
               border: `1px solid ${marcada ? AZUL : 'rgba(28,34,48,.14)'}`,
-              cursor: p.desactivada ? 'default' : 'pointer',
+              cursor: p.desactivada || p.nota ? 'default' : 'pointer',
               transition: 'background .15s,color .15s',
             }}
           >
@@ -99,6 +102,11 @@ export function PersonasCuadradas({
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: enLinea ? 'flex-start' : 'center', gap: 2, minWidth: 0, maxWidth: '100%' }}>
               <span style={{ font: "600 13px/1.1 'Geist'", maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: enLinea ? 0 : '0 6px' }}>{nombre}</span>
+              {p.nota && (
+                <span data-nota-persona style={{ font: "600 9.5px/1.15 'Geist'", color: AZUL, textAlign: enLinea ? 'left' : 'center' }}>
+                  {p.nota}
+                </span>
+              )}
               {p.nino && (
                 <span data-etiqueta-nino style={{ font: "600 9.5px/1 'Geist'", color: marcada ? ORO : '#8A6420' }}>
                   Niño

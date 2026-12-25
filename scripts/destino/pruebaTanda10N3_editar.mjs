@@ -196,15 +196,15 @@ for (const permiso of ['recomendar', 'editar']) {
   if (permiso === 'recomendar') await app.captura(jpg('invitado_mapa_alojamiento'))
   await ev(`const A = await import('/src/store/useAlojamientoUi.ts'); A.useAlojamientoUi.getState().cerrarMapa(); A.useAlojamientoUi.getState().abrirTuAlojamiento(null); return 1`)
   await app.esp(1000)
-  const propia = await app.evaluar("!/Esto lo cambia Eric/i.test(document.body.innerText) && /Tu alojamiento/.test(document.body.innerText)")
+  const propia = await app.evaluar("!/Necesitas permiso para editar/i.test(document.body.innerText) && /Tu alojamiento/.test(document.body.innerText)")
   debe(propia === true, '2.7', `(V120d §2) sin alojamiento puesto, la hoja «Tu alojamiento» se abre para poner el SUYO (${permiso})`)
   // Y en un hotel del viaje en el que esta: «Solo recomendar» no lo cambia; «Puede editar», si (V120b).
   await ev(`const A2 = await import('/src/store/useAlojamientoUi.ts'); A2.useAlojamientoUi.getState().cerrarTuAlojamiento?.(); A2.useAlojamientoUi.getState().cerrarHoja?.(); const d = st().route.days[0].id; st().setAccommodationHotel(d, { name: 'Hotel Prueba', precio: null }); const V2 = await import('/src/store/useViajeCompartido.ts'); V2.useViajeCompartido.getState().poner({ gente: [{ id: 'eric', nombre: 'Eric', esAdmin: true, esYo: false, permiso: 'admin' }, { id: 'ana', nombre: 'Ana', esAdmin: false, esYo: true, permiso: '${permiso}' }] }); return 1`)
   await app.esp(900)
   await ev(`const A3 = await import('/src/store/useAlojamientoUi.ts'); A3.useAlojamientoUi.getState().abrirTuAlojamiento(st().route.days[0].id); return 1`)
   await app.esp(1000)
-  const cerrada = /Esto lo cambia Eric/i.test(JSON.stringify(await app.evaluar("document.body.innerText")))
-  debe(cerrada === (permiso === 'recomendar'), '2.7', `en un hotel del viaje, ${permiso === 'recomendar' ? 'se cierra y dice «Esto lo cambia Eric»' : '(V120b) quien puede editar lo cambia'} (${permiso}: cerrada ${cerrada})`)
+  const cerrada = /Necesitas permiso para editar/i.test(JSON.stringify(await app.evaluar("document.body.innerText")))
+  debe(cerrada === (permiso === 'recomendar'), '2.7', `en un hotel del viaje, ${permiso === 'recomendar' ? 'se cierra y dice «Necesitas permiso para editar»' : '(V120b) quien puede editar lo cambia'} (${permiso}: cerrada ${cerrada})`)
   cierra(a)
 }
 const aloj = leer('src/components/route/alojamiento/AlojamientoHost.tsx')

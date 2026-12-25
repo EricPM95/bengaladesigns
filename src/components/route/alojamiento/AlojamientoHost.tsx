@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { reservaVacia } from '../../../lib/reservaAlojamiento'
+import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
@@ -45,7 +46,7 @@ export function AlojamientoHost() {
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
   const info = useDestinationExcursions(route?.destination)
   const tripId = useSyncStore((state) => state.activeTripId)
-  const { esAdmin, puedeEditar, nombreAdmin } = usePermisosDelViaje()
+  const { esAdmin, puedeEditar } = usePermisosDelViaje()
   const gente = useViajeCompartido((s) => s.gente)
   const docs = useDocumentosDeEntrada((s) => (s.tripId === tripId ? s.docs : null)) ?? []
   const yoId = gente.find((p) => p.esYo)?.id ?? null
@@ -60,8 +61,8 @@ export function AlojamientoHost() {
   useEffect(() => {
     if (puedeEditar || propio || !hoja) return
     cerrarHoja()
-    useAddFlowStore.setState({ toast: { message: `Esto lo cambia ${nombreAdmin || 'el dueño del viaje'}`, previous: null, id: Date.now() } })
-  }, [puedeEditar, propio, hoja, cerrarHoja, nombreAdmin])
+    useAddFlowStore.setState({ toast: { message: TEXTO_SIN_PERMISO, previous: null, id: Date.now() } })
+  }, [puedeEditar, propio, hoja, cerrarHoja])
   // (V64 §6) La hoja «Tu alojamiento está en Monti» vive aquí: la abre quien guarda la dirección (esta hoja, el mapa de RESERVAS o la reserva leída) con `revisarLaZonaDelAlojamiento`.
   const personaPorPagar = porPagar ? gente.find((p) => p.id === porPagar.id) : undefined
   const precioPorPagar = porPagar ? filaDeReserva('alojamiento', porPagar.ref, porPagar.id)?.datos?.precio : null

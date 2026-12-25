@@ -10,7 +10,8 @@ import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { inicialDe, nombreDe, useViajeCompartido, type Persona } from '../../../store/useViajeCompartido'
 import { useSyncStore } from '../../../store/useSyncStore'
 import type { BilleteGuardado } from '../../../store/useBilleteStore'
-import { alGuardarQuienVa, claveDeLeg, esDelVuelo, haDichoQueNo, mismoVuelo, otrosVuelosDe, vaAparte, type Leg, type OtroVuelo } from '../../../lib/vuelosDelGrupo'
+import { alGuardarQuienVa, claveDeLeg, conOtroVuelo, esDelVuelo, haDichoQueNo, listaDelVuelo, mandaEnElAparte, mismoVuelo, otrosVuelosDe, vaAparte, type Leg, type OtroVuelo } from '../../../lib/vuelosDelGrupo'
+import { preguntaQuitarTramo } from '../../../lib/queEliminar'
 import { vaEnLaClave } from '../../../lib/reservaCompartida'
 import { grupoDelTramo, chapitaDelGrupo } from '../../../lib/billetesDelGrupo'
 import type { DatosDeUnBillete, DocumentoGuardado, VueloAparte } from '../../../lib/entradasPorPersona'
@@ -55,12 +56,14 @@ export function cambiarFila(tripId: string, leg: LegState, personaId: string, da
   const yoId = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id ?? personaId
   const clave = { tipo: previo?.tipo ?? tipoDe(leg), refId: leg.kind, clave: personaId }
   useDocumentosDeEntrada.getState().poner(tripId, {
-    ...(previo ?? { ...clave, subidoPor: yoId, para: [], nombre: null, localizador: null, personas: null, codigo: null }),
+    ...(previo ?? { ...clave, para: [], nombre: null, localizador: null, personas: null, codigo: null }),
+    // (V123d) La base de datos solo admite la fila si va firmada por quien la escribe.
+    subidoPor: yoId,
     ...extra,
     datos: { ...(previo?.datos ?? {}), ...datos },
   })
   return () => {
-    if (previo) useDocumentosDeEntrada.getState().poner(tripId, previo)
+    if (previo) useDocumentosDeEntrada.getState().poner(tripId, { ...previo, subidoPor: yoId })
     else useDocumentosDeEntrada.getState().quitar(tripId, clave)
   }
 }
@@ -170,15 +173,26 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
   }
   const noun = legWord((ida.mode !== 'coche' ? ida : vuelta).mode).noun
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1)
+  const docsAqui = useDocumentosDeEntrada((s) => (s.tripId === tripId ? s.docs : SIN_DOCS))
+  // (V123d §2) Las personas de este vuelo aparte no están «ocupadas» por él; las demás con vuelo de ese tramo, sí.
+  const ocupadasEn = (leg: LegState): string[] => {
+    const datosDe = (id: string) => docsAqui.find((d) => d.refId === leg.kind && d.clave === id)?.datos
+    const ids = gente.map((p) => p.id)
+    const comunPuesto = leg.done && leg.mode !== 'coche'
+    const elMio = otrosVuelosDe(comunPuesto ? route : null, leg.kind, docsAqui, ids).find((o) => o.ids.includes(aparte.personaId))?.ids ?? []
+    return conOtroVuelo({ route: comunPuesto ? route : null, leg: leg.kind, ids, datosDe, destino: [...elMio, aparte.personaId], comunPuesto })
+  }
   const guardar = (gIda: LadoGuardado, gVuelta: LadoGuardado) => {
     if (!tripId) return
-    const marcados = dinero.solo ? [aparte.personaId] : dinero.paraIds
+    const todosMarcados = dinero.solo ? [aparte.personaId] : dinero.paraIds
     const limpio = (t: string | null | undefined) => (t ?? '').trim() || null
     let precioPuesto = false
     let unido: { leg: LegState; comun: string } | null = null
     const deshacer: (() => void)[] = []
     for (const [leg, g] of [[ida, gIda], [vuelta, gVuelta]] as const) {
       if (leg.mode === 'coche' || !g.puesto) continue
+      const ocupadas = ocupadasEn(leg)
+      const marcados = todosMarcados.filter((id) => !ocupadas.includes(id))
       const codigo = limpio(g.codigo)?.replace(/\s+/g, '').toUpperCase() ?? null
       const igual = leg.done && mismoVuelo({ codigo, hora: g.hora }, { codigo: leg.codigo, hora: leg.time })
       const vuelo: VueloAparte = { compania: limpio(g.compania), codigo, hora: g.hora, otraHora: g.otraHora, otroPunto: limpio(g.otroPunto), punto: g.punto }
@@ -210,7 +224,7 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
       conVuelo
       ladoInicial={aparte.leg === 'arrival' ? 'ida' : 'vuelta'}
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
-      extra={dinero.bloque('vuelo', tipoDe(ida.mode !== 'coche' ? ida : vuelta) as never)}
+      extra={(l) => dinero.bloque('vuelo', tipoDe(ida.mode !== 'coche' ? ida : vuelta) as never, undefined, { ids: ocupadasEn(l === 'ida' ? ida : vuelta), nota: `Ya tiene su ${noun}` })}
       onClose={onClose}
       onGuardar={(a, b) => { guardar(a, b); onClose() }}
     />
@@ -241,10 +255,23 @@ function BloqueAparte({ route, leg, uso, grupo, ciudad, onEditar }: { route: Rou
   const fecha = leg.dateIso ? fechaLarga(leg.dateIso).replace(/^./, (c) => c.toUpperCase()) : `Día ${leg.dayNumber}`
   const trayecto = trayectoDeLaMitad({ kind: esIda ? 'llegada' : 'vuelta', ciudadFuera, otroPunto: sinteticoLeg.otroPunto, ciudadRoma: ciudad, puntoRoma: punto })
   const noun = legWord(leg.mode).noun
-  const quitar = () => {
+  const comunPuesto = Boolean(leg.time)
+  const quitarA = (ids: readonly string[]) => {
     if (!tripId) return
-    for (const id of grupo.ids) cambiarFila(tripId, leg, id, { vuelo: null, otroVuelo: false, respuesta: { va: false, en: ahora() }, precio: null, pagadoPor: null, para: null, sumado: null })
+    // Sin vuelo del grupo, quitarse no es «no voy en el del grupo»: la fila queda sin respuesta.
+    for (const id of ids) cambiarFila(tripId, leg, id, { vuelo: null, otroVuelo: false, respuesta: comunPuesto ? { va: false, en: ahora() } : null, precio: null, pagadoPor: null, para: null, sumado: null })
   }
+  // (V123d §1 y §3) Lo cambia y lo quita quien lo puso, con el permiso que sea; los demás solo se quitan a sí mismos y tocan su billete.
+  const soyAdmin = Boolean(uso.gente.find((p) => p.esYo)?.esAdmin)
+  const manda = mandaEnElAparte({ yoId, puestoPor: docs.find((d) => d.datos?.creadoPor)?.datos?.creadoPor, ids: grupo.ids, genteIds: uso.gente.map((p) => p.id), soyAdmin, sinApp: new Set(uso.gente.filter((p) => p.sinJutrip).map((p) => p.id)) })
+  const soloYo = () => { if (yoId) quitarA([yoId]) }
+  const papelera = manda
+    ? voy && grupo.ids.length > 1
+      ? { soloLoMio: { pregunta: preguntaQuitarTramo(leg.mode), boton: 'Solo el mío' as const, onSolo: soloYo } }
+      : undefined
+    : voy
+      ? { onClick: soloYo, que: 'tu billete' }
+      : { oculta: true }
   const nombreBloque = voy ? undefined : `${noun.toUpperCase()} DE ${nombre(uso.gente.find((p) => p.id === titular))}`
   return (
     <div data-vuelo-aparte={leg.kind} data-vuelo-aparte-de={titular}>
@@ -257,10 +284,11 @@ function BloqueAparte({ route, leg, uso, grupo, ciudad, onEditar }: { route: Rou
         billete={billete}
         duracion={null}
         horaFuera={sinteticoLeg.otraHora}
-        onCambiar={() => onEditar(titular)}
-        onDatos={() => onEditar(titular)}
-        onAnadirTarjeta={() => onEditar(titular)}
-        onQuitar={quitar}
+        onCambiar={() => { if (manda) onEditar(titular); else if (yoId) sub.cambiarDe(yoId) }}
+        onDatos={() => { if (manda) onEditar(titular); else if (yoId) sub.cambiarDe(yoId) }}
+        onAnadirTarjeta={() => { if (manda) onEditar(titular); else if (yoId) sub.anadirDe(yoId) }}
+        onQuitar={() => quitarA(grupo.ids)}
+        papelera={papelera}
         onAmpliar={() => setAmpliado(true)}
         hayQr={Boolean(fila?.codigo && (fila.codigo.dibujo || fila.codigo.imagen))}
         enGrupo={{ chapita: chapitaDelGrupo(g), plegarDatos: g.hayGrupo, resumenDatos: '', billetes: { puestos: g.conBillete, total: g.total }, lista: <LosDeCadaUno grupo={g} uso={usoAqui} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={() => undefined} /> }}
@@ -277,7 +305,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
   const usoIda = useBilletesDelTramo(route, 'arrival')
   const usoVuelta = useBilletesDelTramo(route, 'departure')
   const docs = useDocumentosDeEntrada((s) => (s.tripId === tripId ? s.docs : SIN_DOCS))
-  const { puedeEditar } = usePermisosDelViaje()
+  const { puedeEditar, soloRecomienda } = usePermisosDelViaje()
   const [aparte, setAparte] = useState<Aparte | null>(null)
   const [costo, setCosto] = useState<Leg | null>(null)
   const [ocultas, setOcultas] = useState<string[]>([])
@@ -286,11 +314,14 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
   const yo = gente.find((p) => p.id === yoId)
   const enGrupo = gente.length > 1 && Boolean(yoId) && Boolean(tripId)
   const datosDe = (kind: Leg) => (id: string) => docs.find((d) => d.refId === kind && d.clave === id)?.datos
-  const vanDe = (kind: Leg) => gente.filter((p) => esDelVuelo(route, kind, p.id, datosDe(kind)(p.id)))
+  const comunPuesto = (kind: Leg) => Boolean(kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime)
+  /** (V123d §3) Sin vuelo del grupo, quien tiene el suyo aparte lo ve como suyo (las marcas del que se quitó ya no cuentan). */
+  const rutaDe = (kind: Leg) => (comunPuesto(kind) ? route : null)
+  const vanDe = (kind: Leg) => gente.filter((p) => esDelVuelo(rutaDe(kind), kind, p.id, datosDe(kind)(p.id)))
   const ids = gente.map((p) => p.id)
 
   /** ¿Voy yo en el vuelo del grupo de esta mitad? */
-  const voy = (kind: Leg) => !enGrupo || esDelVuelo(route, kind, yoId!, datosDe(kind)(yoId!))
+  const voy = (kind: Leg) => !enGrupo || esDelVuelo(rutaDe(kind), kind, yoId!, datosDe(kind)(yoId!))
 
   const textoDelVuelo = (leg: LegState, v: VueloAparte) => {
     const punto = leg.points.find((p) => puntoCorto(p) === v.punto) ?? leg.point
@@ -305,7 +336,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     const noun = legWord(leg.mode).noun
     const jefe = vanDe(leg.kind).find((p) => p.esAdmin) ?? vanDe(leg.kind)[0]
     const deshacer = cambiarFila(tripId, leg, id, otro
-      ? { respuesta: { va: false, en: ahora() }, vuelo: otro.vuelo, otroVuelo: true, numero: otro.vuelo.codigo ?? null, hora: otro.vuelo.hora ?? null }
+      ? { respuesta: { va: false, en: ahora() }, vuelo: otro.vuelo, otroVuelo: true, ...(id === yoId ? { creadoPor: yoId } : {}), numero: otro.vuelo.codigo ?? null, hora: otro.vuelo.hora ?? null }
       : { respuesta: { va: true, en: ahora() }, vuelo: null, otroVuelo: false })
     if (id === yoId) {
       const de = nombre(gente.find((p) => p.id === (otro ? otro.ids[0] : jefe?.id)))
@@ -322,7 +353,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     const kind = leg.kind
     if (leg.mode === 'coche' || !enGrupo || !tripId) return comun
     const uso = kind === 'arrival' ? usoIda : usoVuelta
-    const otros = otrosVuelosDe(route, kind, docs, ids)
+    const otros = otrosVuelosDe(rutaDe(kind), kind, docs, ids)
     const enComun = voy(kind)
     const mio = otros.find((o) => o.ids.includes(yoId!)) ?? null
     const noun = legWord(leg.mode).noun
@@ -391,7 +422,8 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
 
   /** La hoja «Tu vuelo» de quien no va en el del grupo. Devuelve false si voy en él (entonces sigue la de siempre). */
   const abrirMio = (kind: Leg, leido: DatosBilleteLeido | null = null): boolean => {
-    if (!enGrupo || voy(kind)) return false
+    // (V123d §3) Con «Recomendar» y sin vuelo del grupo, el que pone es el suyo.
+    if (!enGrupo || (voy(kind) && !(soloRecomienda && !comunPuesto(kind)))) return false
     setAparte({ leg: kind, personaId: yoId!, leido })
     return true
   }
@@ -413,7 +445,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
   )
   /** (V121a §3) Mi vuelo aparte, para DÍAS: el mismo bloque de RESERVAS. null = aún no tengo el mío. */
   const miBloque = (leg: LegState): ReactNode => {
-    const mio = otrosVuelosDe(route, leg.kind, docs, ids).find((o) => o.ids.includes(yoId!))
+    const mio = otrosVuelosDe(rutaDe(leg.kind), leg.kind, docs, ids).find((o) => o.ids.includes(yoId!))
     return mio ? <BloqueAparte route={route} leg={leg} uso={leg.kind === 'arrival' ? usoIda : usoVuelta} grupo={mio} ciudad={ciudad} onEditar={(id) => setAparte({ leg: leg.kind, personaId: id })} /> : null
   }
   return { vista, abrirMio, tengo, voy, nodos, miBloque }
@@ -431,6 +463,18 @@ export function AvisosDeVuelosDelGrupo() {
   const tripId = useSyncStore((s) => s.activeTripId)
   const docs = useDocumentosDeEntrada((s) => (s.tripId === tripId ? s.docs : SIN_DOCS))
   const yoId = gente.find((p) => p.esYo)?.id ?? null
+  // (V123d §2 y §3) Datos ya mal: el administrador, con el vuelo del grupo puesto y contado en él, metido además por otro en el suyo: se queda en el del grupo (1 upsert, una vez).
+  useEffect(() => {
+    if (!route || !tripId || !yoId || !gente.find((p) => p.id === yoId)?.esAdmin) return
+    for (const kind of ['arrival', 'departure'] as const) {
+      if (!(kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime)) continue
+      const lista = listaDelVuelo(route, kind)
+      const fila = docs.find((d) => d.refId === kind && d.clave === yoId && d.datos?.vuelo)
+      const por = fila?.datos?.creadoPor
+      if (!fila || !por || por === yoId || (lista && !lista.includes(yoId))) continue
+      useDocumentosDeEntrada.getState().poner(tripId, { ...fila, subidoPor: yoId, datos: { ...fila.datos, vuelo: null, otroVuelo: false, respuesta: { va: true, en: ahora() }, creadoPor: yoId, numero: null, hora: null } })
+    }
+  }, [route, gente, tripId, yoId, docs])
   useEffect(() => {
     if (!route || !tripId || !yoId || gente.length < 2) return
     const admin = gente.find((p) => p.esAdmin)
@@ -509,7 +553,7 @@ export function guardarQuienVa(entrada: { route: Route; tripId: string | null; l
     for (const id of Object.keys(r.cambios)) {
       if (!tripId || r.lista.includes(id) || !datosDe(id)?.sumado) continue
       const fila = filaDe(tripId, kind, id)
-      if (fila) useDocumentosDeEntrada.getState().poner(tripId, { ...fila, datos: { ...fila.datos, sumado: null, pagadoPor: [id], para: [id] } })
+      if (fila) useDocumentosDeEntrada.getState().poner(tripId, { ...fila, subidoPor: yoId ?? fila.subidoPor, datos: { ...fila.datos, sumado: null, pagadoPor: [id], para: [id] } })
     }
     if (yoId && r.cambios[yoId]) marcarDicho(route.id, 'vuelos', `alta:${clave}:${en}`)
     r.preguntar.forEach((id) => preguntar.push({ kind, id }))

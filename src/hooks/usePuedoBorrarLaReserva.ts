@@ -8,5 +8,7 @@ import { usePermisosDelViaje } from './usePermisosDelViaje'
 export function usePuedoBorrarLaReserva(): (puestoPor: string | null | undefined) => boolean {
   const { esAdmin } = usePermisosDelViaje()
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
-  return (puestoPor) => esAdmin || (Boolean(puestoPor) && puestoPor === yoId)
+  // (V123d §3) Si quien la puso ya no está en el viaje, pasa a quienes siguen en ella (la tarjeta solo la ven ellos y el administrador).
+  const gente = useViajeCompartido((s) => s.gente)
+  return (puestoPor) => esAdmin || (Boolean(puestoPor) && (puestoPor === yoId || (gente.length > 0 && !gente.some((p) => p.id === puestoPor))))
 }

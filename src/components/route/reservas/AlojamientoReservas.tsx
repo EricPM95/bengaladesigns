@@ -19,7 +19,7 @@ import { estanciasDelViaje, precioDeAlojamiento, zonaDeAlojamientoElegida } from
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { BloqueClaro } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
-import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva, PapeleraRoja, SoloParaMirarLaReserva } from './BotonesDeReserva'
 import { queEliminarAlojamiento } from '../../../lib/queEliminar'
 import { Icono } from '../../ui/Icono'
 import { useLoSuyo } from '../../../store/useLoSuyo'
@@ -226,7 +226,7 @@ export function AlojamientoReservas({
       />
     )
   })
-  const fichaPropia = miHotel ? <FichaPropia hotel={miHotel.hotel} docs={docs} datos={datosDeAlojamiento(docs, REF_HOTEL_PROPIO, yoId!)} otros={enOtroSitio({ clave: `suyo-${yoId}`, nombre: miHotel.hotel.nombre, ids: [yoId!], nochesIso: nochesDeFechas(miHotel.hotel.entrada, miHotel.hotel.salida) }, sitios, yoId)} persona={persona} yoId={yoId!} /> : null
+  const fichaPropia = miHotel ? <SoloParaMirarLaReserva.Provider value={false}><FichaPropia hotel={miHotel.hotel} docs={docs} datos={datosDeAlojamiento(docs, REF_HOTEL_PROPIO, yoId!)} otros={enOtroSitio({ clave: `suyo-${yoId}`, nombre: miHotel.hotel.nombre, ids: [yoId!], nochesIso: nochesDeFechas(miHotel.hotel.entrada, miHotel.hotel.salida) }, sitios, yoId)} persona={persona} yoId={yoId!} /></SoloParaMirarLaReserva.Provider> : null
   return (
     <>
       <BloqueClaro bloque="aloj">
@@ -281,7 +281,7 @@ export function AlojamientoReservas({
                             {a.boton}
                           </button>
                         )}
-                        {a.ajustar && (
+                        {a.ajustar && puedeEditar && (
                           <button type="button" data-alojamiento-aviso-boton="Ajustar" onClick={ajustarNoches} className="zona-toque flex-none border-none bg-transparent p-0 text-[13px] font-bold underline underline-offset-2" style={{ color: '#B4570F' }}>
                             Ajustar
                           </button>

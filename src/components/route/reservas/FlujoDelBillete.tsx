@@ -22,6 +22,7 @@ import { precioDeLosQueVan, recordadosDelViaje, textoDelPrecioPartido, tramoDelC
 import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { mismoVuelo } from '../../../lib/vuelosDelGrupo'
 import { marcarMiFila } from '../../../lib/espejoDeBilletes'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -157,6 +158,9 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       const tipo = tipoDelTramo(kind)
       if (!tipo || !tripId) return
       const b = leerBCBP(c.codigo.texto)
+      // (V123d §2) Quien ya tiene su propio vuelo de ese tramo no recibe otro billete.
+      const suyo = useDocumentosDeEntrada.getState().docs.find((d) => d.refId === kind && d.clave === id)?.datos?.vuelo
+      if (suyo && !(b && mismoVuelo(suyo, { codigo: `${b.companiaCodigo}${b.vuelo}` }))) return
       useDocumentosDeEntrada.getState().poner(tripId, { tipo, refId: kind, clave: id, subidoPor: yoId, para: [], nombre: p.filas[i].nombre, localizador: c.localizador ?? b?.localizador ?? null, personas: null, codigo: c.codigo, datos: { asiento: b?.asiento ?? null, numero: b ? `${b.companiaCodigo}${b.vuelo}`.toUpperCase() : null } })
     })
     // Si mi nombre no está en el documento, no me quedo con el código de otra persona.

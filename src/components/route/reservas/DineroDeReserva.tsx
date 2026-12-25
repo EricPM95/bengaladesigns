@@ -36,15 +36,16 @@ export function useDineroDeReserva(inicial: { para?: readonly string[] | null; p
   // (V121b, cambia V120b §3) «¿Quién lo ha pagado?» viene SIEMPRE marcado con quien sube o añade la reserva, vaya o no; se puede cambiar. Si quien la sube es un niño, el primer adulto.
   const elegidos = pagado.filter((id) => !ninos.has(id))
   const pagadoIds = elegidos.length > 0 ? elegidos : yoId && !ninos.has(yoId) ? [yoId] : adultos.slice(0, 1)
-  const bloque = (tipo: TipoDeHoja, cosa?: CosaReservada, notaPrecio?: string) => (
+  /** `ocupadas`: (V123d §2) quien ya tiene otro, en gris con su texto y sin marcar. */
+  const bloque = (tipo: TipoDeHoja, cosa?: CosaReservada, notaPrecio?: string, ocupadas?: { ids: readonly string[]; nota: string }) => (
     <BloqueDinero
       notaPrecio={notaPrecio}
       tipo={tipo}
       cosa={cosa}
       solo={solo}
-      personas={personas}
+      personas={ocupadas?.ids.length ? personas.map((p) => (ocupadas.ids.includes(p.id) ? { ...p, nota: ocupadas.nota } : p)) : personas}
       yoId={yoId}
-      paraQuien={paraIds}
+      paraQuien={ocupadas?.ids.length ? paraIds.filter((id) => !ocupadas.ids.includes(id)) : paraIds}
       onParaQuien={(id) => setPara(alternar(paraIds, id))}
       precio={precio}
       pagadoPor={pagadoIds}

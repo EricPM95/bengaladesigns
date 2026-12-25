@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
 
 /**
  * LO QUE COMPARTE EL GRUPO, EN GRIS (Tanda 10N §8). Un bloque de RESERVAS que es del dueño del viaje (Llegada y vuelta, Alojamiento) lo ve el invitado exactamente igual que el dueño, con sus datos,
- * pero «los campos para rellenar y los botones de editar, en gris y sin poder tocarlos»: al tocarlos no pasa nada, salvo una línea corta, «Esto lo cambia Eric». Lo único que sigue vivo es lo que abre y
+ * pero «los campos para rellenar y los botones de editar, en gris y sin poder tocarlos»: al tocarlos no pasa nada, salvo una línea corta, «Necesitas permiso para editar» (V123d, sin nombres). Lo único que sigue vivo es lo que abre y
  * cierra el bloque (la cabecera) y lo que lleve `data-activo-invitado` (p. ej. [Buscar alojamiento] cuando el dueño aún no ha puesto alojamiento).
  *
  * Se hace con una capa por encima, no tocando cada botón: en la fase de captura se cortan los clics y el foco en cualquier botón, casilla, lista o enlace que no sea activo. Sin `activo`, no hace nada
  * (el dueño ve su pantalla de siempre, sin una sola línea de más).
  */
-export function ZonaGris({ activo, quien, children, className = '' }: { activo: boolean; quien: string; children: ReactNode; className?: string }) {
+export function ZonaGris({ activo, children, className = '' }: { activo: boolean; children: ReactNode; className?: string }) {
   const raiz = useRef<HTMLDivElement>(null)
   const [linea, setLinea] = useState(false)
   const temporizador = useRef<number | null>(null)
@@ -67,7 +68,7 @@ export function ZonaGris({ activo, quien, children, className = '' }: { activo: 
       {children}
       {linea && (
         <p role="status" data-esto-lo-cambia className="mt-2 px-1 text-center text-[12.5px] leading-snug text-text/65">
-          Esto lo cambia {quien || 'el dueño del viaje'}
+          {TEXTO_SIN_PERMISO}
         </p>
       )}
     </div>

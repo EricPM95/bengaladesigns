@@ -179,11 +179,21 @@ async function subirUno(tripId: string | null, d: DocumentoGuardado) {
       ...(d.datos ? { datos: d.datos } : {}),
       actualizado_en: d.actualizado,
     })
+    // (V123d §3) La base de datos no deja escribir la fila de otra persona: no se guarda una copia que solo vería este móvil (ella no la vería). Se quita y la próxima sincronización trae la de verdad.
+    if (error?.code === '42501' && d.clave !== 'comun' && d.clave !== u.user.id) return olvidar(tripId, d)
     if (error) return pendiente()
     escribirPend(tripId, leerPend(tripId).filter((p) => !mismo(p, d)))
   } catch {
     pendiente()
   }
+}
+
+function olvidar(tripId: string | null, d: DocumentoGuardado) {
+  escribirPend(tripId, leerPend(tripId).filter((p) => !mismo(p, d)))
+  const st = useDocumentosDeEntrada.getState()
+  const docs = (st.tripId === tripId ? st.docs : leerLocal(tripId)).filter((x) => !mismo(x, d))
+  escribirLocal(tripId, docs)
+  if (st.tripId === tripId) useDocumentosDeEntrada.setState({ docs })
 }
 
 async function borrarUno(tripId: string | null, r: Pick<DocumentoGuardado, 'tipo' | 'refId' | 'clave'>) {

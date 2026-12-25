@@ -28,6 +28,8 @@ const respuestaQueVale = (route: RutaDeVuelos, leg: Leg, id: string, datos: Dato
 export function vaAparte(route: RutaDeVuelos, leg: Leg, id: string, datos: DatosDeUnBillete | null | undefined): boolean {
   if (!datos?.vuelo && !datos?.otroVuelo) return false
   if (respuestaQueVale(route, leg, id, datos)?.va) return false
+  // (V123d §2) El vuelo que puso ELLA es suyo: nadie la saca de él marcándola en otro (para cambiar, primero lo quita con su papelera).
+  if (datos.vuelo && datos.creadoPor === id) return true
   // La han marcado en el vuelo del grupo después.
   const lista = listaDelVuelo(route, leg)
   return !(cambioDe(route, leg, id) > (datos.respuesta?.en ?? '') && lista?.includes(id))
@@ -50,6 +52,26 @@ export const precioSuyo = (datos: DatosDeUnBillete | null | undefined): boolean 
 /** Lo que sale marcado en «¿Quién va?»: los que van, menos quien puso su propio precio (no compró con los demás). */
 export function marcadasEnLaHoja(route: RutaDeVuelos, leg: Leg, ids: readonly string[], datosDe: (id: string) => DatosDeUnBillete | null | undefined): string[] {
   return ids.filter((id) => esDelVuelo(route, leg, id, datosDe(id)) && !precioSuyo(datosDe(id)))
+}
+
+/**
+ * (V123d §2) QUIÉN TIENE YA OTRO VUELO DE ESTE TRAMO (una persona va en UN vuelo, tren, autobús o ferry de ida y en UNO de vuelta): sale en gris en «¿Quién va?» y no se puede marcar.
+ * `destino`: 'comun' (la hoja del vuelo del grupo) o las personas del vuelo aparte que se está poniendo. `comunPuesto`: el vuelo del grupo de ese tramo existe.
+ */
+export function conOtroVuelo(a: { route: RutaDeVuelos; leg: Leg; ids: readonly string[]; datosDe: (id: string) => DatosDeUnBillete | null | undefined; destino: 'comun' | readonly string[]; comunPuesto: boolean }): string[] {
+  const { route, leg, ids, datosDe, destino, comunPuesto } = a
+  const suyoAparte = (id: string) => Boolean(datosDe(id)?.vuelo) && vaAparte(route, leg, id, datosDe(id))
+  if (destino === 'comun') return ids.filter(suyoAparte)
+  return ids.filter((id) => !destino.includes(id) && (suyoAparte(id) || (comunPuesto && esDelVuelo(route, leg, id, datosDe(id)))))
+}
+
+/** (V123d §3) ¿Mando en este vuelo aparte? Quien lo puso; si ya no está en el viaje (o no se sabe quién fue), quienes van en él; y el administrador cuando todos van sin la app. */
+export function mandaEnElAparte(a: { yoId: string | null; puestoPor: string | null | undefined; ids: readonly string[]; genteIds: readonly string[]; soyAdmin: boolean; sinApp: ReadonlySet<string> }): boolean {
+  const { yoId, puestoPor, ids, genteIds, soyAdmin, sinApp } = a
+  if (!yoId) return false
+  if (puestoPor === yoId) return true
+  if ((!puestoPor || !genteIds.includes(puestoPor)) && ids.includes(yoId)) return true
+  return soyAdmin && ids.every((id) => sinApp.has(id))
 }
 
 export interface CambioDeQuienVa {

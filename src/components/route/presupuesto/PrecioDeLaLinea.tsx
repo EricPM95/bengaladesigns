@@ -70,7 +70,7 @@ export function PrecioDeLaLinea({ linea, pagan, onClose }: { linea: LineaPresupu
       const fila = docs.find((d) => d.tipo === 'seguro' && d.refId === 'suyo' && d.clave === persona)
       const seguro = fila?.datos?.seguro
       if (!fila || !seguro) return null
-      return { titulo: 'Seguro de viaje', inicial: precioGuardado(seguro), puestoPor: persona, guardar: (p) => useDocumentosDeEntrada.getState().poner(tripId, { ...fila, datos: { ...fila.datos, seguro: { ...seguro, precio: p } } }) }
+      return { titulo: 'Seguro de viaje', inicial: precioGuardado(seguro), puestoPor: persona, soloDe: persona, guardar: (p) => useDocumentosDeEntrada.getState().poner(tripId, { ...fila, datos: { ...fila.datos, seguro: { ...seguro, precio: p } } }) }
     }
     if (id === 'mi-ida' || id === 'mi-vuelta') {
       const lado = id === 'mi-ida' ? 'ida' : 'vuelta'

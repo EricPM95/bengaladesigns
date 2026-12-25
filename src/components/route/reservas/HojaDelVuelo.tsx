@@ -242,7 +242,7 @@ export function HojaDelVuelo({
   titulo?: string
   textoGuardar?: string
   lados: { ida: LadoDeHoja; vuelta: LadoDeHoja }
-  extra?: ReactNode
+  extra?: ReactNode | ((lado: 'ida' | 'vuelta') => ReactNode)
   onGuardar: (ida: LadoGuardado, vuelta: LadoGuardado) => void
   onQuitar?: () => void
   textoQuitar?: string
@@ -868,7 +868,7 @@ export function HojaDelVuelo({
           <div className="mt-6">
             <TituloDeSeccion datos="precio">Precio</TituloDeSeccion>
           </div>
-          <div className="mt-3 flex flex-col gap-5" data-mi-vuelo-extra>{extra}</div>
+          <div className="mt-3 flex flex-col gap-5" data-mi-vuelo-extra>{typeof extra === 'function' ? extra(lado) : extra}</div>
         </>
       )}
     </HojaAbajo>

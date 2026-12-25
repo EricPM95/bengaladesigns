@@ -61,6 +61,8 @@ export interface QuienMira {
 export function puedeCambiarElPrecio(yo: QuienMira, reserva: { puestoPor?: string | null; entre?: readonly string[] | null; soloDe?: string | null }): boolean {
   if (!yo.yoId) return true
   if (reserva.soloDe) return reserva.soloDe === yo.yoId
+  // (V123d §1) Lo que una persona puso SOLO para ella es suyo: ni el administrador lo cambia.
+  if (reserva.puestoPor && reserva.puestoPor !== yo.yoId && reserva.entre?.length === 1 && reserva.entre[0] === reserva.puestoPor) return false
   if (yo.esAdmin || reserva.puestoPor === yo.yoId) return true
   return yo.puedeEditar && (!reserva.entre?.length || reserva.entre.includes(yo.yoId))
 }

@@ -53,7 +53,10 @@ import { BilleteMarmol, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { TarjetaDeReservaExtra } from './OtrasReservas'
 import { guardarQuienVa, HojaLoPagasteTu, pagarSuBillete, useCasosDeVuelo } from './VuelosDelGrupo'
-import { gastosDeVuelos, marcadasEnLaHoja, precioSuyo } from '../../../lib/vuelosDelGrupo'
+import { conOtroVuelo, gastosDeVuelos, marcadasEnLaHoja, precioSuyo } from '../../../lib/vuelosDelGrupo'
+import { ZonaGris } from './ZonaGris'
+import type { ReactNode } from 'react'
+import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { textoDeImporte } from '../../../lib/dinero'
 import { conSumado, loSumado, sinLoSumado, sumadoDe } from '../../../lib/precioSumado'
@@ -132,6 +135,11 @@ export function HojaVueloDelAdmin({
   const datosDe = (kind: LegKind) => (id: string) => docs.find((d) => d.refId === kind && d.clave === id)?.datos
   const legBase: LegKind = ladoInicial === 'arrival' ? (ida.done || !vuelta.done ? 'arrival' : 'departure') : vuelta.done ? 'departure' : 'arrival'
   const [antes] = useState(() => marcadasEnLaHoja(route, legBase, ids, datosDe(legBase)))
+  // (V123d §2) Quien tiene su propio vuelo de ese tramo sale en gris y no entra en este.
+  const ocupadas = (kind: LegKind) => {
+    const puesto = (kind === 'arrival' ? ida : vuelta).done
+    return conOtroVuelo({ route: puesto ? route : null, leg: kind, ids, datosDe: datosDe(kind), destino: 'comun', comunPuesto: puesto })
+  }
   const sumado = sumadoDe(route, gastosDeVuelos(docs))
   const dinero = useDineroDeReserva({
     para: quienes?.length ? quienes : ida.done || vuelta.done ? antes : null,
@@ -241,7 +249,7 @@ export function HojaVueloDelAdmin({
       }
       ladoInicial={ladoInicial === 'arrival' ? 'ida' : 'vuelta'}
       escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: escalasLeidasDe('arrival') ?? escalasDe(route, 'arrival'), vuelta: escalasLeidasDe('departure') ?? escalasDe(route, 'departure') }}
-      extra={dinero.bloque('vuelo', tipoDeTransporte(principal.mode), propuesta?.nota ?? (leidoOtro ? 'Ida y vuelta' : undefined))}
+      extra={(l) => dinero.bloque('vuelo', tipoDeTransporte(principal.mode), propuesta?.nota ?? (leidoOtro ? 'Ida y vuelta' : undefined), { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` })}
       onClose={onClose}
       onGuardar={(gIda, gVuelta) => {
         const cambios: Parameters<typeof onGuardar>[0] = { medio: noun }
@@ -313,7 +321,10 @@ export function HojaVueloDelAdmin({
           const legs = ([[ida, gIda], [vuelta, gVuelta]] as const).filter(([leg, g]) => leg.mode !== 'coche' && (g.puesto || leg.done))
           // Se cambia la mitad de la pestaña, las nuevas y la otra si hasta ahora iban los mismos.
           const toca = legs.filter(([leg]) => !leg.done || leg.kind === legBase || marcadasEnLaHoja(route, leg.kind, ids, datosDe(leg.kind)).join() === antes.join())
-          const dudas = guardarQuienVa({ route, tripId, legs: toca.map(([leg]) => ({ kind: leg.kind, nuevo: !leg.done })), ids, antes, marcadas: dinero.paraIds })
+          const dudas = toca.flatMap(([leg]) => {
+            const fuera = ocupadas(leg.kind)
+            return guardarQuienVa({ route, tripId, legs: [{ kind: leg.kind, nuevo: !leg.done }], ids: ids.filter((id) => !fuera.includes(id)), antes, marcadas: dinero.paraIds.filter((id) => !fuera.includes(id)) })
+          })
           for (const clave of ['llegada', 'vuelta']) setPagadoPorDe(clave, paga)
           for (const d of dudas) if (tripId && pagadas.includes(d.id)) pagarSuBillete(tripId, d.kind === 'arrival' ? ida : vuelta, d.id)
         }
@@ -459,6 +470,12 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
   )
 }
 
+/** (V123d §4) El medio de cada tramo es del viaje: con «Recomendar», en gris con su línea. */
+function CambiarElMedio({ children }: { children: ReactNode }) {
+  const { soloRecomienda } = usePermisosDelViaje()
+  return <ZonaGris activo={soloRecomienda}>{children}</ZonaGris>
+}
+
 /** Una mitad en la tarjeta guardada: con billete (avión, tren, autobús, barco), o la línea de coche, o «Falta la ida». */
 export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onEscribir, rotulo, precio }: { /** (V113q) [Escribir los datos]. */ onEscribir: (kind: LegKind) => void; onCambioDeVuelo?: EnCambioDeVuelo; /** (V113p) La fila del precio, solo en la mitad que lo lleva. */ precio?: FilaFina | null; /** (V76) «IDA · 2 DE 2» cuando el vuelo tiene escalas. */ rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void }) {
   const esIda = leg.kind === 'arrival'
@@ -486,7 +503,7 @@ export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadi
           </button>
         )}
       </BilleteMarmol>
-      <ModoDeLeg route={route} leg={leg} />
+      <CambiarElMedio><ModoDeLeg route={route} leg={leg} /></CambiarElMedio>
     </div>
   )
 }
@@ -539,9 +556,17 @@ export function LlegadaYVuelta({
   const [vueloAbierto, setVueloAbierto] = useState<LegKind | null>(null)
   // (V113q) [Escribir los datos]: la misma hoja, bajada a «Más datos» y con el bloque abierto.
   const [masDatos, setMasDatos] = useState(false)
+  const { soloRecomienda } = usePermisosDelViaje()
   const abrirEscribir = (kind: LegKind) => {
+    if (sinPermisoPara(kind)) return
     setMasDatos(true)
     setVueloAbierto(kind)
+  }
+  /** (V123d §4) El vuelo del grupo ya puesto no lo cambia quien solo recomienda. */
+  const sinPermisoPara = (kind: LegKind): boolean => {
+    if (!soloRecomienda || !(kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime) || !casos.voy(kind)) return false
+    useAddFlowStore.setState({ toast: { message: TEXTO_SIN_PERMISO, previous: null, id: Date.now() } })
+    return true
   }
   // (V64 §1) Añadir el billete: la hoja pequeña (subir o escribir), la lectura del archivo y «Revisa los datos» viven en `useFlujoDelBillete` (los mismos de HOY).
   // La hoja pequeña del precio.
@@ -595,6 +620,7 @@ export function LlegadaYVuelta({
   }, [abierto])
 
   const abrirHoja = (mitad: LegKind) => {
+    if (sinPermisoPara(mitad)) return
     const leg = mitad === 'arrival' ? ida : vuelta
     // (V107b) Solo al AÑADIR (la mitad aún sin poner): lo primero es subir el documento. Cambiar una ya puesta (el lápiz, «Cambiar») abre la hoja como siempre.
     if (!leg.done && leg.mode !== 'coche') flujo.abrirPuerta(mitad)
@@ -631,7 +657,7 @@ export function LlegadaYVuelta({
   // (V113p) El PRECIO va como la última fila de la lista fina del primer billete que se pueda abrir (sin escalas); si no hay ninguno, la caja de siempre debajo.
   const kindDelPrecio: LegKind | null = ([ida, vuelta] as const).find((l) => l.done && l.mode !== 'coche' && escalasDe(route, l.kind).length === 0)?.kind ?? null
   const dosHechas = ida.done && vuelta.done && ida.mode !== 'coche' && vuelta.mode !== 'coche'
-  const filaDelPrecio: FilaFina | null = precioTotal ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(precioTotal), eur: true, sub: dosHechas ? 'La ida y la vuelta' : null, onClick: () => setPrecioAbierto(true) } : null
+  const filaDelPrecio: FilaFina | null = precioTotal ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(precioTotal), eur: true, sub: dosHechas ? 'La ida y la vuelta' : null, onClick: soloRecomienda ? undefined : () => setPrecioAbierto(true) } : null
   // (V76, R11c) Un tren o autobús unido a la llegada o a la vuelta, debajo de su vuelo: la tarjeta de billete con «TREN AL CENTRO» / «TREN AL AEROPUERTO» y sus tres iconos.
   const sitioDeLaMitad = (m: LegState): SitioDeLlegada => (m.mode === 'ferry' ? 'puerto' : m.mode === 'avion' ? 'aeropuerto' : 'estación')
   const unida = (r: Reservation, kind: LegKind) => (
@@ -664,8 +690,8 @@ export function LlegadaYVuelta({
                   <Icono nombre={iconoDeMedio(ida.mode)} size={15} />
                   {ida.mode === 'avion' ? 'Añadir mi vuelo' : 'Añadir mi billete'}
                 </button>
-                <ModoDeLeg route={route} leg={ida} />
-                <ModoDeLeg route={route} leg={vuelta} claro={!ida.done && ['tren', 'bus', 'ferry'].includes(ida.mode)} />
+                <CambiarElMedio><ModoDeLeg route={route} leg={ida} /></CambiarElMedio>
+                <CambiarElMedio><ModoDeLeg route={route} leg={vuelta} claro={!ida.done && ['tren', 'bus', 'ferry'].includes(ida.mode)} /></CambiarElMedio>
                 {faltaAvion && (
                   <>
                     <span className="mt-1 text-[14px] font-medium">¿Aún no?</span>
