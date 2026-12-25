@@ -198,7 +198,6 @@ export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar
           medio={legWord(mode as never).noun}
           contexto={contexto}
           sinAsiento={Boolean(v.enBrazos)}
-          titulo={titulo}
           avion={vuelo}
           conCoche={mode === 'tren' || mode === 'bus'}
           asiento={v.asiento}

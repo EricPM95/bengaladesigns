@@ -82,7 +82,7 @@ if (process.argv[2] === 'app') {
         await clic('[data-blk="llegada"] [data-anadir-el-de="ali"]')
         await a.esp(1000)
         const dos = await dialogo()
-        debe(/El billete de ALI/.test(dos) && /Subir billete Se rellena solo/.test(dos) && /Escribir los datos/.test(dos) && !/Gratis/.test(dos), `los dos botones: ${dos}`)
+        debe(/El billete de ALI/.test(dos) && /Subir reserva El PDF o el correo de tu compra\. Lo rellenamos todo\./.test(dos) && /Rellenar a mano/.test(dos) && !/Gratis/.test(dos), `los dos botones: ${dos}`)
         if (!aMano) await foto('dos_botones')
         await clic('[data-anadir-doc-escribir]')
         await a.esp(1000)
@@ -126,11 +126,11 @@ if (process.argv[2] === 'app') {
         await a.esp(1500)
         await ev(`(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); const b = d.querySelector('[data-mas-datos-boton]'); if (b && !d.querySelector('[data-mas-datos-campo="terminal"]')) b.click(); return true })()`)
         await a.esp(600)
-        const vuelo = await ev(`(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); return { mas: d.querySelector('[data-mas-datos]')?.innerText ?? '', billete: d.querySelector('[data-tu-billete]')?.innerText ?? '' } })()`)
+        const vuelo = await ev(`(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); return { mas: d.querySelector('[data-mas-datos]')?.innerText ?? '', billete: d.querySelector('[data-tarjetas-de-embarque]')?.innerText ?? '' } })()`)
         debe(!/Asiento|Equipaje/i.test(vuelo.mas) && /Terminal/i.test(vuelo.mas) && /Localizador/i.test(vuelo.mas), `«Más datos», solo lo común: ${vuelo.mas.replace(/\s+/g, ' ')}`)
-        debe(/TU BILLETE/i.test(vuelo.billete) && /Asiento/i.test(vuelo.billete) && /Equipaje/i.test(vuelo.billete) && /Foto o captura/i.test(vuelo.billete), `«TU BILLETE»: ${vuelo.billete.replace(/\s+/g, ' ')}`)
+        debe(/Tarjetas de embarque · \d de \d/i.test(vuelo.billete) && /Cada uno puede subir la suya desde su móvil/.test(vuelo.billete), `(V123f) las tarjetas, por persona: ${vuelo.billete.replace(/\s+/g, ' ')}`)
         if (!aMano) {
-          await ev(`(() => { [...document.querySelectorAll('[data-tu-billete]')].pop()?.scrollIntoView({ block: 'center' }); return true })()`)
+          await ev(`(() => { [...document.querySelectorAll('[data-tarjetas-de-embarque]')].pop()?.scrollIntoView({ block: 'center' }); return true })()`)
           await a.esp(500)
           await foto('tu_vuelo')
         }

@@ -242,7 +242,8 @@ export function HojaEliminarReserva({ que, datos = 'papelera', onCancelar, onEli
   )
 }
 
-export const D_QR = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18h2v2'
+// (V123f §3) Un QR que parece un QR: los tres cuadrados de las esquinas (con su punto) y puntitos. Se pinta a trazo, con las puntas redondas.
+export const D_QR = 'M3.5 3.5h6v6h-6zM14.5 3.5h6v6h-6zM3.5 14.5h6v6h-6zM6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01M12 3.5h.01M12 7h.01M3.5 12h.01M7 12h.01M12 12h.01M16.5 12h.01M20.5 12h.01M14.5 15h.01M18 15h.01M12 17h.01M20.5 17.5h.01M16 18h.01M12 20.5h.01M14.5 20.5h.01M18.5 20.5h.01'
 const D_RESERVA = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
 
 /**

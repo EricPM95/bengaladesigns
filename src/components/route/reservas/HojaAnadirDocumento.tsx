@@ -7,8 +7,8 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { CandadoRedondo } from '../../pase/Candado'
 
 /**
- * (V64 §1; V120b §5) LOS DOS BOTONES DE AÑADIR, los mismos en TODAS las hojas (vuelo, el billete de otra persona, tren, hotel, coche, entrada…): [Subir billete | reserva | entrada] «Se rellena solo» (dorado;
- * sin pase, con «Con pase» y el candado: lee la IA) y [Escribir los datos] «Gratis» (blanco con borde). Sacar el QR de una tarjeta, en «Tu billete», es gratis (se hace en el móvil).
+ * (V64 §1; V120b §5) LOS DOS BOTONES DE AÑADIR, los mismos en TODAS las hojas (vuelo, el billete de otra persona, tren, hotel, coche, entrada…): (V123f) [Subir reserva] (en entradas, [Subir entradas]) «El PDF o el correo de tu compra. Lo rellenamos todo.» (dorado;
+ * sin pase, con «Con pase» y el candado: lee la IA) y [Rellenar a mano] (blanco con borde). Sacar el QR de una tarjeta, en «Tu billete», es gratis (se hace en el móvil).
  */
 const TITULOS: Record<ClaveDocumento, string> = {
   documento_vuelo: 'Tu tarjeta de embarque',
@@ -21,7 +21,8 @@ const TITULOS: Record<ClaveDocumento, string> = {
 }
 
 export const rotuloDeSubir = (clave: ClaveDocumento): string =>
-  clave === 'documento_vuelo' || clave === 'documento_tren' || clave === 'documento_barco' ? 'Subir billete' : clave === 'documento_entrada' || clave === 'documento_excursion' ? 'Subir entrada' : 'Subir reserva'
+  // (V123f §5) Siempre «Subir reserva»; en las entradas, «Subir entradas».
+  clave === 'documento_entrada' ? 'Subir entradas' : 'Subir reserva'
 
 const CHIP = { padding: '4px 9px', borderRadius: 999, font: "700 10.5px 'Geist'", whiteSpace: 'nowrap' } as const
 
@@ -34,7 +35,7 @@ export function BotonesDeAnadir({ clave, sinPase, onSubir, onEscribir, datosSubi
         </svg>
         <span className="flex min-w-0 flex-1 flex-col">
           <span style={{ font: "700 17px 'Geist'", color: '#3A2A08' }}>{rotuloDeSubir(clave)}</span>
-          <span style={{ font: "400 13px 'Geist'", color: 'rgba(58,42,8,.72)' }}>Se rellena solo</span>
+          <span style={{ font: "400 13px 'Geist'", color: 'rgba(58,42,8,.72)' }}>El PDF o el correo de tu compra. Lo rellenamos todo.</span>
         </span>
         {sinPase && (
           <span data-chip-con-pase className="flex flex-none items-center gap-1.5" style={{ ...CHIP, background: 'var(--azul-noche)', color: '#F3D88F', padding: '3px 9px 3px 3px' }}>
@@ -47,14 +48,14 @@ export function BotonesDeAnadir({ clave, sinPase, onSubir, onEscribir, datosSubi
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
           <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
         </svg>
-        <span className="min-w-0 flex-1" style={{ font: "700 16px 'Geist'" }}>Escribir los datos</span>
+        <span className="min-w-0 flex-1" style={{ font: "700 16px 'Geist'" }}>Rellenar a mano</span>
       </button>
     </>
   )
 }
 
 export function HojaAnadirDocumento({ clave, titulo, sobre, onSubir, onEscribir, onClose, gratis = false }: { /** (V120e) Subir un QR de entrada se lee en el móvil: sin candado. */ gratis?: boolean; clave: ClaveDocumento; /** (V65) Otro título (p. ej. «El billete de ALI», al subir el de otra persona). */ titulo?: string; /** (V120b) «IDA · VY400», encima del título. */ sobre?: string; /** Abre el selector de archivos (la hoja se cierra antes). */ onSubir: () => void; onEscribir: () => void; onClose: () => void }) {
-  // (V113p) [Subir…] es del pase (con su candado sin pase: abre la página del pase); [Escribir los datos] es GRATIS, sin candado.
+  // (V113p) [Subir…] es del pase (con su candado sin pase: abre la página del pase); [Rellenar a mano] es gratis, sin candado.
   const sinPase = usePaseParaDocumentos() === 'sin' && !gratis
   const destino = useRouteStore((s) => s.route?.destination) ?? ''
   return (

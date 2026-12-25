@@ -225,7 +225,14 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
       conVuelo
       ladoInicial={aparte.leg === 'arrival' ? 'ida' : 'vuelta'}
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
-      extra={(l) => dinero.bloque('vuelo', tipoDe(ida.mode !== 'coche' ? ida : vuelta) as never, undefined, { ids: ocupadasEn(l === 'ida' ? ida : vuelta), nota: `Ya tiene su ${noun}` })}
+      grupo={{
+        solo: dinero.solo,
+        quien: (l) => dinero.bloque('vuelo', tipoDe(ida.mode !== 'coche' ? ida : vuelta) as never, undefined, { ids: ocupadasEn(l === 'ida' ? ida : vuelta), nota: `Ya tiene su ${noun}` }, 'quien'),
+        marcados: (l) => dinero.paraIds.filter((id) => !ocupadasEn(l === 'ida' ? ida : vuelta).includes(id)),
+        ocupadas: (l) => ocupadasEn(l === 'ida' ? ida : vuelta),
+        marcar: (id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) },
+      }}
+      extra={(l) => dinero.bloque('vuelo', tipoDe(ida.mode !== 'coche' ? ida : vuelta) as never, undefined, { ids: ocupadasEn(l === 'ida' ? ida : vuelta), nota: `Ya tiene su ${noun}` }, 'dinero')}
       onClose={onClose}
       onGuardar={(a, b) => { guardar(a, b); onClose() }}
     />

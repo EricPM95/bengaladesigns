@@ -17,6 +17,12 @@ import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
 import { FilaQueNoCuadra } from './HojaRevisaLasHoras'
 import { Asterisco } from '../../ui/MarcaDeCampo'
+import { Casilla, TarjetasDeEmbarque, type DatosDeTarjeta } from './TarjetasDeEmbarque'
+import { guardarLoDePersona } from './ComprobarTarjeta'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { useViajeCompartido } from '../../../store/useViajeCompartido'
+import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
+import { leerBCBP } from '../../../lib/billeteLeer'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 
 /**
@@ -109,18 +115,7 @@ function ladoConInicial(vuelta: boolean, lista: TramoDeEscala[], casa: string, o
   return { con: true, otros, ciudad: misma(otroPunto, casa) ? '' : otroPunto, horaEscala: otraHora }
 }
 
-const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
 const CAJA_HORA = 'flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] campo-marmol px-3.5 text-left'
-
-/** Una casilla blanca con su rótulo pequeño dentro (Design «Vuelo con escala»). */
-function Casilla({ rotulo, valor, onChange, ejemplo, max = 60, dato, obligatoria = false }: { rotulo: string; valor: string; onChange: (v: string) => void; ejemplo: string; max?: number; dato?: Record<string, string>; /** (V111c) Con *: hace falta para guardar. */ obligatoria?: boolean }) {
-  return (
-    <label className="flex h-[60px] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-[18px] campo-marmol px-3.5">
-      <span className="whitespace-nowrap" style={ROTULO_CAMPO}>{rotulo}{obligatoria && <Asterisco />}</span>
-      <input value={valor} onChange={(e) => onChange(e.target.value)} maxLength={max} autoComplete="off" aria-label={rotulo} placeholder={ejemplo} {...dato} className="w-full min-w-0 bg-transparent text-[15.5px] font-medium text-text outline-none placeholder:text-[13.5px] placeholder:font-normal placeholder:text-text/35" />
-    </label>
-  )
-}
 
 /** (V113q, Design «Tu vuelo, con más datos») El título pequeño de cada sección: letra de máquina dorada y una línea fina que se desvanece. */
 function TituloDeSeccion({ children, datos }: { children: ReactNode; datos: string }) {
@@ -150,10 +145,19 @@ function Pastilla({ activa, onClick, children, dato }: { activa: boolean; onClic
   )
 }
 
+/** (V123f) «¿Quién va?» de la hoja: va ANTES de las tarjetas, y ellas salen solo para los marcados. */
+export interface GrupoDeHoja {
+  solo: boolean
+  quien: (lado: 'ida' | 'vuelta') => ReactNode
+  marcados: (lado: 'ida' | 'vuelta') => string[]
+  ocupadas: (lado: 'ida' | 'vuelta') => readonly string[]
+  marcar: (id: string) => void
+}
+
 /**
- * (V120b §4, Design «Viaje compartido» 03) «TU BILLETE» (o «El billete de ALI»): lo ÚNICO de cada persona. Asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS.
+ * (V120b §4) LA TARJETA O EL BILLETE DE UNA PERSONA en su hoja suelta (la de «+ Añadir el de ALI»): asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS. Asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS.
  */
-export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia, medio = 'viaje', contexto = null }: { /** (V123e) «tren», «autobús», «ferry»: el título del bloque de subir su billete. */ medio?: string; /** (V123e §4) El vuelo y la persona con los que se compara la tarjeta. */ contexto?: ContextoDeTarjeta | null; titulo: string; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
+export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia, medio = 'viaje', contexto = null }: { /** (V123e) «tren», «autobús», «ferry»: el título del bloque de subir su billete. */ medio?: string; /** (V123e §4) El vuelo y la persona con los que se compara la tarjeta. */ contexto?: ContextoDeTarjeta | null; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState(false)
@@ -183,7 +187,7 @@ export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = 
   const pequeno = { font: "600 12.5px 'Geist'", color: '#1C2230', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' } as const
   return (
     <div className="mt-2 flex flex-col gap-2.5" data-tu-billete>
-      <TituloDeSeccion datos="tu-billete">{titulo}</TituloDeSeccion>
+      <TituloDeSeccion datos="tu-billete">{rotulo}</TituloDeSeccion>
       <div className="flex gap-2.5">
         {conCoche && <Casilla rotulo="Coche" valor={coche} onChange={(v) => onCambia({ coche: v })} ejemplo="Ej. 003" max={20} dato={{ 'data-mas-datos-campo': 'coche' }} />}
         {!sinAsiento && <Casilla rotulo="Asiento" valor={asiento} onChange={(v) => onCambia({ asiento: v })} ejemplo={avion ? 'Ej. 14C' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />}
@@ -209,7 +213,6 @@ export function BloqueTuBillete({ titulo, avion, sinAsiento = false, conCoche = 
           }) : null}
         />
       )}
-      {avion && <span className="mt-1" style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{rotulo}</span>}
       {avion && <>
       <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" data-tarjeta-archivo onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
       {foto ? (
@@ -260,13 +263,15 @@ export function HojaDelVuelo({
   datos = 'mi-vuelo',
   guardaSiempre = false,
   aviso,
-  tarjeta,
   escalas,
   masDatos = false,
   conVuelo = false,
   titular = null,
+  grupo,
 }: {
-  /** (V123e §4) De quién es la tarjeta que se sube en «Tu billete» (sin decirlo, la mía). */
+  /** (V123f) Con varias personas: «¿Quién va?» y las tarjetas de cada una. */
+  grupo?: GrupoDeHoja
+  /** (V123e §4) De quién son los datos privados de la hoja (sin decirlo, los míos). */
   titular?: string | null
   /** (V120c) Sin escalas pero con la compañía y el número (el vuelo aparte de una persona). */
   conVuelo?: boolean
@@ -288,8 +293,6 @@ export function HojaDelVuelo({
   guardaSiempre?: boolean
   /** (10S5) «Hemos leído tu billete. Revísalo.» arriba, tras añadir el PDF o la foto. */
   aviso?: ReactNode
-  /** (10S5) El bloque de la tarjeta de embarque (cambiar el archivo o quitarla), debajo de los datos. */
-  tarjeta?: ReactNode
 }) {
   const nombreDelDestino = useNombreDelDestino() // (LZ2b1) el ejemplo en gris de la casilla no es de Roma en Lanzarote
   const primero = lados[ladoInicial].activo ? ladoInicial : ladoInicial === 'ida' ? 'vuelta' : 'ida'
@@ -320,7 +323,13 @@ export function HojaDelVuelo({
   }
 
   const [tarjetas, setTarjetas] = useState<{ ida?: CodigoDelBillete | null; vuelta?: CodigoDelBillete | null }>({})
-  const [masAbierto, setMasAbierto] = useState(() => masDatos || (['ida', 'vuelta'] as const).some((k) => { const x = borrador[k]; return Boolean(x.terminal || x.localizador || x.embarque || x.puerta) }))
+  // (V123f §1) «Más datos», plegado; solo se abre solo con [Rellenar a mano] de un billete ya guardado.
+  const [masAbierto, setMasAbierto] = useState(masDatos)
+  // (V123f) Lo de las demás personas, en borrador hasta [Guardar].
+  const [otros, setOtros] = useState<Record<'ida' | 'vuelta', Record<string, Partial<DatosDeTarjeta>>>>({ ida: {}, vuelta: {} })
+  const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
+  const docs = useDocumentosDeEntrada((s) => s.docs)
+  const titularId = titular ?? yoId ?? 'yo'
   const masRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!masDatos) return
@@ -393,10 +402,32 @@ export function HojaDelVuelo({
     const otroPunto = c.ciudad.trim() || (k === 'ida' ? (lista[lista.length - 1]?.a ?? '') : (otros[0]?.de.trim() ?? ''))
     return { escalas: lista, origenes: otros.map((e) => e.origen), otroPunto, otraHora: c.horaEscala }
   }
+  const tramoDe = (k: 'ida' | 'vuelta') => (k === 'ida' ? ('arrival' as const) : ('departure' as const))
+  /** Lo de una persona en un lado: la del titular va en el borrador de la hoja; lo de las demás, sobre su fila compartida. */
+  const datosDe = (k: 'ida' | 'vuelta', id: string): DatosDeTarjeta => {
+    if (id === titularId) return { asiento: borrador[k].asiento, equipaje: borrador[k].equipaje, coche: borrador[k].coche, codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? null) }
+    const tipo = tipoDelTramo(tramoDe(k))
+    const fila = docs.find((d) => d.tipo === tipo && d.refId === tramoDe(k) && d.clave === id)
+    return { asiento: fila?.datos?.asiento ?? '', equipaje: fila?.datos?.equipaje ?? '', coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, ...otros[k][id] }
+  }
+  const ponerDe = (k: 'ida' | 'vuelta', id: string, cambios: Partial<DatosDeTarjeta>) => {
+    tocar(k)
+    if (id !== titularId) return setOtros((o) => ({ ...o, [k]: { ...o[k], [id]: { ...o[k][id], ...cambios } } }))
+    const { codigo, ...resto } = cambios
+    if (codigo !== undefined) setTarjetas((t) => ({ ...t, [k]: codigo }))
+    cambia(k, resto)
+  }
+  const marcadosEn = (k: 'ida' | 'vuelta'): string[] => {
+    const ids = grupo && !grupo.solo ? grupo.marcados(k) : []
+    return ids.length > 0 ? ids : [titularId]
+  }
   const guardar = () => {
     if (!puedeGuardar) return
+    // Antes de guardar: a quién hay que escribirle lo suyo (solo a los marcados).
+    const deLosDemas = (['ida', 'vuelta'] as const).flatMap((k) => (puesto(k) ? Object.entries(otros[k]).filter(([id]) => marcadosEn(k).includes(id)).map(([id, cambios]) => ({ k, id, cambios })) : []))
     const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje, codigoTarjeta: tarjetas[k] })
     onGuardar(salida('ida'), salida('vuelta'))
+    for (const x of deLosDemas) guardarLoDePersona(tramoDe(x.k), x.id, x.cambios)
   }
   const pestanas = (['ida', 'vuelta'] as const).filter((k) => lados[k].activo)
   const campo = 'h-12 w-full rounded-[14px] campo-marmol px-3.5 text-[15px] text-text outline-none focus:border-text/50'
@@ -715,7 +746,7 @@ export function HojaDelVuelo({
       </button>
     </div>
   )
-  /* (V113q, Design B y C) «Más datos · opcional», plegable: terminal (o coche), asiento, embarque (o andén), localizador y equipaje. Escribir es gratis: sin candados. */
+  /* (V113q; V123f §1) «Más datos», plegado, lo común del vuelo: terminal, hora de embarque, puerta y localizador (en tren, autobús y ferry, andén y nº de reserva). Escribir es gratis: sin candados. */
   const esVuelo = nombre === 'vuelo'
   const conCocheMas = Boolean(l.extras?.conCoche)
   const masDatosBloque = l.extras && (
@@ -730,7 +761,7 @@ export function HojaDelVuelo({
           )}
           <span className="flex min-w-0 flex-1 flex-col">
             <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos</span>
-            {!masAbierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, hora de embarque, localizador' : 'Andén, nº de reserva'}</span>}
+            {!masAbierto && <span style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, hora de embarque, puerta y localizador' : 'Andén, nº de reserva'}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
@@ -738,15 +769,16 @@ export function HojaDelVuelo({
         </button>
         {masAbierto && (
           <div className="mt-3 flex flex-col gap-2.5" data-mas-datos-campos>
-            {esVuelo && <div className="flex"><Casilla rotulo="Terminal" valor={b.terminal} onChange={(v) => cambia(lado, { terminal: v })} ejemplo="Ej. T1" max={20} dato={{ 'data-mas-datos-campo': 'terminal' }} /></div>}
-            <div className="flex gap-2.5">
-              {esVuelo ? (
+            {esVuelo && (
+              <div className="flex gap-2.5">
+                <Casilla rotulo="Terminal" valor={b.terminal} onChange={(v) => cambia(lado, { terminal: v })} ejemplo="Ej. T1" max={20} dato={{ 'data-mas-datos-campo': 'terminal' }} />
                 <div className="min-w-0 flex-1" data-mas-datos-campo="embarque">
                   <CampoDeHora valor={b.embarque} onChange={(h) => cambia(lado, { embarque: h })} titulo="Hora de embarque" etiqueta="Embarque" ejemplo="17:25" className={CAJA_HORA} datos="embarque" />
                 </div>
-              ) : (
-                <Casilla rotulo="Andén" valor={b.puerta} onChange={(v) => cambia(lado, { puerta: v })} ejemplo="Ej. 5" max={20} dato={{ 'data-mas-datos-campo': 'puerta' }} />
-              )}
+              </div>
+            )}
+            <div className="flex gap-2.5">
+              <Casilla rotulo={esVuelo ? 'Puerta' : 'Andén'} valor={b.puerta} onChange={(v) => cambia(lado, { puerta: v })} ejemplo={esVuelo ? 'Ej. B12' : 'Ej. 5'} max={20} dato={{ 'data-mas-datos-campo': 'puerta' }} />
               <Casilla rotulo={esVuelo ? 'Localizador' : 'Nº de reserva'} valor={b.localizador} onChange={(v) => cambia(lado, { localizador: v })} ejemplo="Ej. K7Q2XM" max={20} dato={{ 'data-mas-datos-campo': 'localizador' }} />
             </div>
           </div>
@@ -758,7 +790,6 @@ export function HojaDelVuelo({
     <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie}>
       <CabeceraDeFormulario icono={nombre === 'vuelo' ? 'avion' : (l.extras?.icono ?? 'avion')} kicker={nombre === 'vuelo' ? 'Llegada y vuelta' : `${lado === 'ida' ? 'IDA' : 'VUELTA'} · ${nombre.toUpperCase()}`} titulo={titulo} id="hoja-mi-vuelo" tamano={28} />
       {aviso}
-      {tarjeta}
       {pestanas.length > 1 && (
         <div className="mt-4 grid grid-cols-2 gap-2" role="tablist">
           {pestanas.map((k) => {
@@ -880,26 +911,33 @@ export function HojaDelVuelo({
         </div>
         </>
       )}
-      {masDatosBloque}
+      {grupo && !grupo.solo && (
+        <div className="mt-5" data-mi-vuelo-quien>
+          <TituloDeSeccion datos="quien-va">Quién va</TituloDeSeccion>
+          <div className="mt-3">{grupo.quien(lado)}</div>
+        </div>
+      )}
       {l.extras && (
-        <BloqueTuBillete
+        <TarjetasDeEmbarque
           key={lado}
-          medio={nombre}
-          contexto={{ kind: lado === 'ida' ? 'arrival' : 'departure', fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular }}
-          titulo="Tu billete"
           avion={esVuelo}
+          medio={nombre}
           conCoche={conCocheMas}
-          asiento={b.asiento}
-          equipaje={b.equipaje}
-          coche={b.coche}
-          codigo={tarjetas[lado] !== undefined ? tarjetas[lado]! : (l.extras.privados?.codigo ?? null)}
-          onCambia={({ codigo, ...resto }) => {
-            if (codigo !== undefined) setTarjetas((t) => ({ ...t, [lado]: codigo }))
-            cambia(lado, resto)
-            tocar(lado)
+          marcados={marcadosEn(lado)}
+          titularId={titularId}
+          datosDe={(id) => datosDe(lado, id)}
+          poner={(id, cambios) => ponerDe(lado, id, cambios)}
+          // (V123f §1) El localizador es uno por reserva: el de la tarjeta solo entra si no hay ninguno.
+          alLeer={(codigo) => {
+            const loc = leerBCBP(codigo.texto ?? null)?.localizador
+            if (loc) setBorrador((p) => (p[lado].localizador.trim() ? p : { ...p, [lado]: { ...p[lado], localizador: loc } }))
           }}
+          contexto={{ kind: tramoDe(lado), fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular }}
+          marcar={grupo && !grupo.solo ? grupo.marcar : undefined}
+          ocupadas={grupo?.ocupadas(lado)}
         />
       )}
+      {masDatosBloque}
       {extra && (
         <>
           <div className="mt-6">

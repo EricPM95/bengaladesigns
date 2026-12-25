@@ -1,3 +1,4 @@
+import { D_QR } from '../reservas/BotonesDeReserva'
 import { useRef, useState } from 'react'
 import type { Route } from '../../../lib/types'
 import type { MitadDelViaje } from '../../../lib/escalasYUnion'
@@ -11,7 +12,7 @@ import { CodigoPantallaCompleta } from '../reservas/TarjetaBillete'
 import { AnadirDocumentoDeHoy } from '../reservas/FlujoDelBillete'
 import { claveDocumentoDeMedio } from '../reservas/BotonesDeReserva'
 
-const QR = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2z'
+const QR = D_QR
 
 /**
  * (V105b) «Tus tarjetas de embarque»: una fila por vuelo (la hoja de MENÚ de siempre, `HojaOpciones`). La que está guardada se abre en grande; la que falta se añade aquí mismo, por el camino de siempre

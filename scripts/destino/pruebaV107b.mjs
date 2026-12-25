@@ -121,7 +121,7 @@ async function parteDestino(lanza, aMano) {
     await montarSin()
     await pedir('llegada', 'arrival')
     const s1 = await ev("(() => { const p = document.querySelector('[data-hoja-subir-reserva]'); if (!p) return null; const b = p.querySelector('[data-subir-reserva]'); const g = getComputedStyle(b).backgroundImage; return { titulo: p.querySelector('h2')?.innerText, kicker: p.querySelector('p')?.innerText, linea: b.innerText.replace(/\\s+/g, ' '), oro: /gradient/.test(g), buscar: Boolean(p.querySelector('[data-subir-reserva-buscar]')), mano: Boolean(p.querySelector('[data-subir-reserva-mano]')), candado: b.getAttribute('data-con-candado'), oros: [...p.querySelectorAll('button')].filter((q) => /gradient/.test(getComputedStyle(q).backgroundImage) && q.offsetWidth > 0 && !q.closest('[aria-label=Cerrar]')).length } })()")
-    debe(s1 && s1.titulo === 'Tu vuelo' && /Subir billete/.test(s1.linea) && /se rellena solo/i.test(s1.linea) && s1.oro && !s1.buscar && s1.mano && s1.candado === '0', `${NOM}·S1`, JSON.stringify(s1))
+    debe(s1 && s1.titulo === 'Tu vuelo' && /Subir reserva/.test(s1.linea) && /Lo rellenamos todo/i.test(s1.linea) && s1.oro && !s1.buscar && s1.mano && s1.candado === '0', `${NOM}·S1`, JSON.stringify(s1))
     debe(s1 && s1.oros === 1, `${NOM}·un-solo-dorado`, `botones dorados en la hoja: ${s1?.oros}`)
     await foto('S1_tu_vuelo')
     await cola(L.confirmacion)
@@ -132,6 +132,9 @@ async function parteDestino(lanza, aMano) {
     debe((await texto('[data-leyendo-reserva]')).includes('Sacamos las fechas, las horas y el localizador.'), `${NOM}·S4-texto`, await texto('[data-leyendo-reserva]'))
     // (V113q/V121b) Una reserva = UNA hoja: la ida y la vuelta del mismo documento salen juntas en la hoja «Revisa los datos», en dos pestañas y con un solo [Guardar].
     await a.hasta("Boolean(document.querySelector('[data-ida-y-vuelta]'))", { segundos: 20 })
+    // (V123f) «Más datos» va plegado: se abre para mirar el localizador.
+    await ev("(() => { const m = [...document.querySelectorAll('[data-mas-datos=cerrado] [data-mas-datos-boton]')].pop(); m?.click(); return true })()")
+    await a.esp(400)
     const LEE = "(() => ({ codigo: document.querySelector('[data-vuelo-codigo=\"principal\"]')?.value, loc: document.querySelector('[data-mas-datos-campo=\"localizador\"]')?.value, asiento: document.querySelector('[data-mas-datos-campo=\"asiento\"]')?.value }))()"
     const rv1 = await ev(LEE)
     debe(rv1.codigo === 'VY 6102' && rv1.loc === 'DMHS2N' && !rv1.asiento, `${NOM}·revisa-ida`, JSON.stringify(rv1))

@@ -173,7 +173,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         </button>
         <p style={{ margin: '-4px 0 0', padding: '0 6px', textAlign: 'center', font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>PDF, foto o captura</p>
         <button type="button" onClick={() => { onClose(); onEscribir() }} data-billetes-escribir className="flex items-center justify-center" style={{ ...BOTON_CLARO, height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
-          Escribir los datos
+          Rellenar a mano
         </button>
         <p style={{ margin: '-4px 0 0', padding: '0 6px', textAlign: 'center', font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>Asiento, embarque, terminal…</p>
       </div>

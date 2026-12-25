@@ -46,7 +46,7 @@ debe(/usePaseParaDocumentos\(\)/.test(botones) && !/usePasePintable/.test(botone
 const llegada = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
 // (V74) Desde la V64 el vuelo cambia de archivo por `FlujoDelBillete` (la hoja ya no decide nada del pase): ahí está la misma comprobación.
 const flujo = leer('src/components/route/reservas/FlujoDelBillete.tsx')
-debe(/estadoDelPaseParaDocumentos\(\) === 'sin'/.test(flujo) && !/estadoDelPaseParaPintar/.test(flujo) && !/estadoDelPaseParaPintar/.test(llegada) && /Cambiar el archivo/.test(llegada), '1h', '«Cambiar el archivo» del vuelo mira lo mismo')
+debe(/estadoDelPaseParaDocumentos\(\) === 'sin'/.test(flujo) && !/estadoDelPaseParaPintar/.test(flujo) && !/estadoDelPaseParaPintar/.test(llegada) && !/Cambiar el archivo/.test(llegada), '1h', '(V123f) el vuelo ya no tiene «Cambiar el archivo»: la tarjeta se quita y se sube en su bloque')
 const estado = leer('src/lib/paseEstado.ts')
 debe((estado.match(/fijarServidorDiceSinPase\(/g) ?? []).length >= 3 && /fijarServidorDiceSinPase\(r\.cobro && r\.pases\.length === 0, tripId\)/.test(estado), '1i', '(V114a) el estado del pase del servidor alimenta la única fuente de verdad (respuesta, sin respuesta, forzado)')
 const general = leer('src/lib/pago.ts')

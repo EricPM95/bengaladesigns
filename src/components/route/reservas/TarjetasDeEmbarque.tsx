@@ -1,0 +1,290 @@
+import { useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import type { CodigoDelBillete } from '../../../store/useBilleteStore'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { inicialDe, useViajeCompartido } from '../../../store/useViajeCompartido'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { acertarPersona, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
+import { leerBCBP } from '../../../lib/billeteLeer'
+import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
+import { nombreVisible } from '../../../lib/nombrePersona'
+import { BOTON_CLARO } from '../../ui/botonesOro'
+import { CruzDeHoja } from '../../ui/CruzDeHoja'
+import { Asterisco } from '../../ui/MarcaDeCampo'
+import { BloqueSubirPapel } from './BloqueSubirPapel'
+import { D_QR, PapeleraRoja } from './BotonesDeReserva'
+import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
+
+export const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
+
+/** Una casilla blanca con su rótulo pequeño dentro (Design «Vuelo con escala»). */
+export function Casilla({ rotulo, valor, onChange, ejemplo, max = 60, dato, obligatoria = false, fija = false }: { rotulo: string; valor: string; onChange: (v: string) => void; ejemplo: string; max?: number; dato?: Record<string, string>; /** (V111c) Con *: hace falta para guardar. */ obligatoria?: boolean; /** Solo se lee. */ fija?: boolean }) {
+  return (
+    <label className="flex h-[60px] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-[18px] campo-marmol px-3.5">
+      <span className="whitespace-nowrap" style={ROTULO_CAMPO}>{rotulo}{obligatoria && <Asterisco />}</span>
+      <input value={valor} readOnly={fija} onChange={(e) => onChange(e.target.value)} maxLength={max} autoComplete="off" aria-label={rotulo} placeholder={ejemplo} {...dato} className="w-full min-w-0 bg-transparent text-[15.5px] font-medium text-text outline-none placeholder:text-[13.5px] placeholder:font-normal placeholder:text-text/35" />
+    </label>
+  )
+}
+
+export interface DatosDeTarjeta {
+  asiento: string
+  equipaje: string
+  coche: string
+  codigo: CodigoDelBillete | null
+}
+
+interface Props {
+  /** Avión: «Tarjeta de embarque» y su código se lee y se comprueba. Si no, «Billete». */
+  avion: boolean
+  /** «vuelo», «tren», «autobús», «ferry». */
+  medio: string
+  conCoche: boolean
+  /** Las personas marcadas en «¿Quién va?». */
+  marcados: readonly string[]
+  /** La persona cuya tarjeta es «la de la hoja» (yo, o la del vuelo aparte). */
+  titularId: string
+  datosDe: (id: string) => DatosDeTarjeta
+  poner: (id: string, cambios: Partial<DatosDeTarjeta>) => void
+  /** La tarjeta aceptada: de ella sale el localizador si está vacío. */
+  alLeer: (codigo: CodigoDelBillete) => void
+  contexto: ContextoDeTarjeta
+  /** Marcar a alguien en «¿Quién va?» (sin esto, no se pregunta). */
+  marcar?: (id: string) => void
+  /** Quien ya tiene su propio vuelo de ese tramo. */
+  ocupadas?: readonly string[]
+}
+
+const ORO_SUAVE = 'rgba(181,138,46,.55)'
+const CAJA = { background: '#FFFDF8', border: `1px solid ${ORO_SUAVE}` } as const
+const GRIS = { font: "500 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' } as const
+
+function IconoQr({ tam }: { tam: number }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={D_QR} />
+    </svg>
+  )
+}
+
+/**
+ * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
+ * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
+ */
+export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, alLeer, contexto, marcar, ocupadas = [] }: Props) {
+  const gente = useViajeCompartido((s) => s.gente)
+  const tripId = useSyncStore((s) => s.activeTripId)
+  const rol = usePermisosDelViaje().rol
+  const docs = useDocumentosDeEntrada((s) => s.docs)
+  const yo = gente.find((p) => p.esYo) ?? null
+  const [abierta, setAbierta] = useState<string | null>(null)
+  const [leyendo, setLeyendo] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [viendo, setViendo] = useState<string | null>(null)
+  const [pendiente, setPendiente] = useState<{ id: string; cambios: Partial<DatosDeTarjeta> } | null>(null)
+  const archivo = useRef<HTMLInputElement>(null)
+  const desde = useRef(titularId)
+
+  const persona = (id: string) => gente.find((p) => p.id === id) ?? null
+  const nombreDe = (id: string) => nombreVisible(nombreDePila(persona(id))) || (id === titularId && !persona(id) ? '' : 'Alguien')
+  const esTitular = (id: string) => id === titularId
+  // (V120b) Con «Recomendar», solo lo suyo.
+  const puedeEditar = (id: string) => id === titularId || id === yo?.id || rol !== 'recomendar'
+  const puedeQuitar = (id: string) => {
+    const tipo = tipoDelTramo(contexto.kind)
+    const fila = docs.find((d) => d.tipo === tipo && d.refId === contexto.kind && d.clave === id)
+    return id === yo?.id || !yo || Boolean(yo.esAdmin) || fila?.subidoPor === yo.id
+  }
+  const orden = (id: string) => (id === yo?.id ? -1 : gente.findIndex((p) => p.id === id))
+  const filas = [...marcados].sort((a, b) => orden(a) - orden(b))
+
+  const aceptar = (destino: string, cambios: Partial<DatosDeTarjeta>) => {
+    if (marcados.includes(destino)) {
+      if (!puedeEditar(destino)) return setAviso(`Esa tarjeta es de ${nombreDe(destino)}: la puede subir desde su móvil.`)
+      poner(destino, cambios)
+      if (cambios.codigo) alLeer(cambios.codigo)
+      return
+    }
+    if (ocupadas.includes(destino)) return setAviso(`${nombreDe(destino)} ya tiene su ${medio}.`)
+    if (marcar && puedeEditar(destino)) return setPendiente({ id: destino, cambios })
+    setAviso(`Esa tarjeta es de ${nombreDe(destino)}: la puede subir desde su móvil.`)
+  }
+  const tarjeta = useComprobarTarjeta(avion ? contexto : null, (id, codigo) => {
+    const asiento = leerBCBP(codigo.texto ?? null)?.asiento
+    aceptar(id, { codigo, ...(asiento ? { asiento } : {}) })
+  })
+
+  const pedir = (id: string) => {
+    desde.current = id
+    archivo.current?.click()
+  }
+  const leer = async (f: File) => {
+    const fila = desde.current
+    setLeyendo(fila)
+    setAviso(null)
+    setPendiente(null)
+    const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
+    const r = await leerTarjetaEnElMovil(f)
+    setLeyendo(null)
+    if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
+    // (V123e §5) Lo leído del papel manda sobre lo escrito (lo que no trae, se queda).
+    const cambios: Partial<DatosDeTarjeta> = { codigo: r.codigo, ...(r.asiento ? { asiento: r.asiento } : {}) }
+    if (!avion) {
+      if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el billete entero.')
+      return aceptar(fila, cambios)
+    }
+    if (!r.conCodigo || !leerBCBP(r.codigo.texto)) {
+      setAviso('No hemos podido leer el código. Revisa que sea la de este vuelo.')
+      return aceptar(fila, cambios)
+    }
+    const nombre = nombreDeBCBP(r.codigo.texto ?? null)
+    const dueno = nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null
+    const destino = dueno?.id ?? fila
+    await tarjeta.comprobar(r.codigo, () => aceptar(destino, cambios), () => pedir(fila), destino)
+  }
+
+  const objeto = avion ? 'tarjeta de embarque' : 'billete'
+  const Objeto = avion ? 'Tarjeta de embarque' : 'Billete'
+  const sinNada = avion ? 'Aún sin tarjeta' : 'Aún sin billete'
+  const miniatura = (c: CodigoDelBillete) => c.dibujo ?? c.imagen ?? c.tarjeta ?? null
+
+  const qr = (id: string, c: CodigoDelBillete, lado: number) => {
+    const src = miniatura(c)
+    return (
+      <button type="button" onClick={() => setViendo(id)} data-tarjeta-ver aria-label={`Ampliar ${objeto}`} className="zona-toque flex flex-none items-center justify-center overflow-hidden rounded-[8px] border-none bg-white p-[2px]" style={{ width: lado, height: lado, color: '#1C2230', boxShadow: '0 3px 8px -4px rgba(28,34,48,.45)' }}>
+        {src ? <img src={src} alt={Objeto} className="h-full w-full object-contain" /> : <IconoQr tam={lado - 8} />}
+      </button>
+    )
+  }
+  const papelera = (id: string) =>
+    puedeQuitar(id) && (
+      <span data-billete-quitar-codigo={id} className="flex-none">
+        <PapeleraRoja onClick={() => poner(id, { codigo: null })} etiqueta={`Quitar ${objeto}`} que={id === yo?.id || !nombreDe(id) ? (avion ? 'tu tarjeta de embarque' : 'tu billete') : `${avion ? 'la tarjeta' : 'el billete'} de ${nombreDe(id)}`} datos="tarjeta-hoja" />
+      </span>
+    )
+  const cara = (id: string) => (
+    <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ font: "400 16px/1 'Instrument Serif',serif", background: esTitular(id) ? '#1C2230' : '#F1E8D6', color: esTitular(id) ? '#F3D88F' : 'rgba(28,34,48,.7)' }}>
+      {inicialDe(persona(id) ?? { nombre: null, inicial: null })}
+    </span>
+  )
+  const casillas = (id: string) => {
+    const x = datosDe(id)
+    const fija = !puedeEditar(id)
+    return (
+      <div className="flex gap-2.5">
+        {conCoche && <Casilla rotulo="Coche" valor={x.coche} fija={fija} onChange={(v) => poner(id, { coche: v })} ejemplo="Ej. 003" max={20} dato={{ 'data-mas-datos-campo': 'coche' }} />}
+        <Casilla rotulo="Asiento" valor={x.asiento} fija={fija} onChange={(v) => poner(id, { asiento: v })} ejemplo={avion ? 'Ej. 14D' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />
+        <Casilla rotulo="Equipaje" valor={x.equipaje} fija={fija} onChange={(v) => poner(id, { equipaje: v })} ejemplo="Ej. 1 maleta" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />
+      </div>
+    )
+  }
+
+  const unaSola = (id: string): ReactNode => {
+    const c = datosDe(id).codigo
+    const titulo = nombreDe(id) ? `${Objeto} · ${nombreDe(id)}` : Objeto
+    return (
+      <div data-tarjeta-fila={id} data-tarjeta-abierta="1" className="flex flex-col gap-2.5 rounded-[22px] p-3" style={{ background: '#FFFDF8', border: '1.5px solid rgba(181,138,46,.6)' }}>
+        {c ? (
+          <div className="flex items-center gap-3" data-tarjeta-puesta>
+            {qr(id, c, 52)}
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate" style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{titulo}</span>
+              <span style={GRIS}>Toca para ampliar</span>
+            </span>
+            {papelera(id)}
+          </div>
+        ) : !puedeEditar(id) ? (
+          <span style={GRIS}>{sinNada}</span>
+        ) : avion ? (
+          <div className="flex flex-col gap-1.5">
+            <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{titulo}</span>
+            <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-tarjeta-anadir className="zona-toque flex h-[50px] w-full items-center justify-center gap-2 rounded-[15px] text-[15px] font-bold" style={BOTON_CLARO}>
+              <IconoQr tam={19} />
+              {leyendo ? 'Leyendo el código…' : 'Subir tarjeta de embarque'}
+            </button>
+            <span className="text-center" style={GRIS}>Para embarcar: tendrás el QR a mano, también sin internet.</span>
+          </div>
+        ) : (
+          <BloqueSubirPapel titulo={`Tu billete de ${medio}`} datos="tu-billete" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = id; return true }} onArchivo={(f) => void leer(f)} atributosArchivo={{ 'data-tarjeta-archivo': '' }} atributosAnadir={{ 'data-tarjeta-anadir': '' }} />
+        )}
+        {casillas(id)}
+      </div>
+    )
+  }
+
+  const fila = (id: string): ReactNode => {
+    const x = datosDe(id)
+    const c = x.codigo
+    const abiertaYa = abierta === id
+    const resumen = c ? [x.coche && conCoche ? `Coche ${x.coche}` : '', x.asiento, x.equipaje].filter((t) => t.trim()).join(' · ') || (avion ? 'Con tarjeta' : 'Con billete') : sinNada
+    const alternar = () => setAbierta(abiertaYa ? null : id)
+    return (
+      <div key={id} data-tarjeta-fila={id} data-tarjeta-abierta={abiertaYa ? '1' : '0'} {...(c ? { 'data-tarjeta-puesta': '' } : {})} className="rounded-[20px]" style={{ background: '#FFFDF8', border: esTitular(id) ? '1.5px solid #B58A2E' : '1px solid rgba(181,138,46,.3)' }}>
+        <div className="flex min-h-[54px] items-center gap-2 px-2.5 py-1.5">
+          {cara(id)}
+          {c && qr(id, c, 36)}
+          <button type="button" onClick={alternar} data-tarjeta-abrir aria-expanded={abiertaYa} aria-label={`${Objeto} de ${nombreDe(id)}: ${resumen}`} className="min-w-0 flex-1 truncate border-none bg-transparent p-0 text-left" style={{ font: c ? "600 13.5px 'Geist'" : "500 13px 'Geist'", color: c ? '#1C2230' : 'rgba(28,34,48,.55)' }}>
+            {resumen}
+          </button>
+          {c ? papelera(id) : puedeEditar(id) && (
+            <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-tarjeta-anadir className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
+              {leyendo === id ? 'Leyendo…' : '↥ Subir'}
+            </button>
+          )}
+          <button type="button" onClick={alternar} aria-label={abiertaYa ? 'Plegar' : 'Desplegar'} data-tarjeta-flecha className="zona-toque flex h-7 w-7 flex-none items-center justify-center rounded-full border-none" style={{ background: '#F1E8D6', color: 'rgba(28,34,48,.6)' }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abiertaYa ? 'rotate(180deg)' : undefined }}>
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        {abiertaYa && <div className="mx-2.5 pb-2.5 pt-2.5" style={{ borderTop: '1px dashed rgba(181,138,46,.45)' }}>{casillas(id)}</div>}
+      </div>
+    )
+  }
+
+  const varios = filas.length > 1
+  const grande = viendo ? datosDe(viendo).codigo : null
+  const fotoGrande = grande ? (grande.tarjeta ?? grande.imagen ?? grande.dibujo) : null
+  return (
+    <div className="mt-2 flex flex-col gap-2.5" data-tarjetas-de-embarque={filas.length}>
+      <div className="mt-2 flex items-center gap-2.5" data-seccion="tarjetas">
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820', textTransform: 'uppercase' }}>{varios ? (avion ? 'Tarjetas de embarque' : 'Billetes') : Objeto}</span>
+        <span className="h-px flex-1" style={{ background: 'linear-gradient(90deg,rgba(181,138,46,.55),rgba(181,138,46,.1))' }} />
+      </div>
+      <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" {...(varios || avion || datosDe(filas[0] ?? titularId).codigo ? { 'data-tarjeta-archivo': '' } : {})} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
+      {varios && (
+        <span data-tarjetas-contador style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
+          {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => datosDe(id).codigo).length} de {filas.length}
+        </span>
+      )}
+      {varios ? filas.map(fila) : filas.map((id) => <div key={id}>{unaSola(id)}</div>)}
+      {pendiente && (
+        <div data-tarjeta-de-otro={pendiente.id} role="status" className="flex flex-col gap-2.5 rounded-[18px] p-3" style={CAJA}>
+          <span style={{ font: "600 14px/1.35 'Geist'", color: '#1C2230' }}>
+            Esta {objeto === 'billete' ? 'reserva' : 'tarjeta'} es de {nombreDe(pendiente.id)}. ¿Va en este {medio}?
+          </span>
+          <div className="flex gap-2.5">
+            <button type="button" data-tarjeta-de-otro-si onClick={() => { const p = pendiente; setPendiente(null); marcar?.(p.id); poner(p.id, p.cambios); if (p.cambios.codigo) alLeer(p.cambios.codigo) }} className="h-11 flex-1 rounded-full border-none text-[14px] font-bold" style={{ background: 'var(--azul-noche)', color: '#F3D88F' }}>
+              Sí, añadirla
+            </button>
+            <button type="button" data-tarjeta-de-otro-no onClick={() => setPendiente(null)} className="h-11 flex-1 rounded-full text-[14px] font-bold" style={BOTON_CLARO}>
+              No
+            </button>
+          </div>
+        </div>
+      )}
+      {varios && <span style={GRIS}>Cada uno puede subir {avion ? 'la suya' : 'el suyo'} desde su móvil.</span>}
+      {aviso && <p role="status" data-tarjetas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
+      {tarjeta.nodos}
+      {fotoGrande &&
+        createPortal(
+          <div role="dialog" aria-modal="true" aria-label={Objeto} data-tarjeta-grande className="fixed inset-0 flex items-center justify-center p-5" style={{ zIndex: 320, background: 'var(--azul-noche-degradado)' }}>
+            <CruzDeHoja onCerrar={() => setViendo(null)} oscura estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
+            <img src={fotoGrande} alt={Objeto} className="max-h-full max-w-full rounded-[18px] bg-white" />
+          </div>,
+          document.body,
+        )}
+    </div>
+  )
+}

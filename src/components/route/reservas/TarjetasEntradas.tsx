@@ -141,7 +141,7 @@ export function TarjetaPorReservar({
             <button type="button" onClick={onAdd} data-anadir-entrada className="zona-toque flex h-[46px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]" style={{ ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" }}>
               Añadir entrada
             </button>
-            {onSubir && <BotonAnadirDocumento texto="Subir entrada" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" sinIcono candadoADerecha />}
+            {onSubir && <BotonAnadirDocumento texto="Subir entradas" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" sinIcono candadoADerecha />}
           </div>
         ) : (
         <div className="flex items-center gap-2.5">

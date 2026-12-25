@@ -90,7 +90,10 @@ export function BloqueDinero({
   sinPrecio = false,
   cosa,
   notaPrecio,
+  parte,
 }: {
+  /** (V123f) La hoja del vuelo pone «¿Quién va?» antes de las tarjetas y el dinero al final: cada parte, por separado. */
+  parte?: 'quien' | 'dinero'
   /** (V121b §3 y §5) El gris de debajo del precio cuando lo propone la app. */
   notaPrecio?: string
   /** (V120b §3) Qué se reserva: decide la pregunta y el texto gris (tren, bus, ferry…). */
@@ -138,16 +141,16 @@ export function BloqueDinero({
   // Quién puede haber pagado: los que van; si solo va otra persona (o solo niños), cualquiera del viaje.
   const puedenPagar = unoSoloOtro || marcados.every((id) => ninos.has(id)) ? personas : personas.filter((p) => marcados.includes(p.id) || pagadoPor.includes(p.id))
   return (
-    <div className="flex flex-col gap-5" data-bloque-dinero={tipo}>
-      {!solo && !esGasto && textoPregunta && !sinParaQuien && (
+    <div className="flex flex-col gap-5" data-bloque-dinero={tipo} data-bloque-parte={parte}>
+      {parte !== 'dinero' && !solo && !esGasto && textoPregunta && !sinParaQuien && (
         <div className="flex flex-col gap-2.5" data-para-quien-cuadrados>
           <span style={ESTILO_PREGUNTA}>{textoPregunta}</span>
           <PersonasCuadradas enLinea personas={personas} marcados={paraQuien} onAlternar={onParaQuien} datos="para-quien" etiqueta={textoPregunta} />
           {personas.length > 1 && <AyudaQuienVa cosa={cosa ?? (tipo as CosaReservada)} />}
         </div>
       )}
-      {!sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : tipo === 'vuelo' ? 'Si compraste la ida y la vuelta por separado, pon la suma.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
-      {!solo && esGasto && cuenta === 'grupo' && (
+      {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : tipo === 'vuelo' ? 'Solo entre los que van.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
+      {parte !== 'quien' && !solo && esGasto && cuenta === 'grupo' && (
         <div className="flex flex-col gap-2.5" data-solo-para-algunos>
           <button type="button" onClick={() => onSoloParaAlgunos?.(!soloParaAlgunos)} aria-expanded={soloParaAlgunos} className="self-start text-[13px] font-semibold underline underline-offset-2" style={{ color: '#6F4E37' }}>
             Solo para algunos
@@ -155,13 +158,14 @@ export function BloqueDinero({
           {soloParaAlgunos && <PersonasCuadradas personas={personas} marcados={paraQuien} onAlternar={onParaQuien} datos="solo-para-algunos" etiqueta="Solo para algunos" />}
         </div>
       )}
-      {variosYPrecio && (
+      {parte !== 'quien' && variosYPrecio && (
         <div className="flex flex-col gap-2.5" data-quien-lo-ha-pagado>
           <span style={ESTILO_PREGUNTA}>{quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'}</span>
           <PersonasCuadradas personas={puedenPagar.map((p) => ({ ...p, desactivada: p.nino }))} marcados={pagadoPor} onAlternar={onPagadoPor} enLinea datos="pagado" etiqueta={quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'} />
         </div>
       )}
-      {destino ?? (!sinLineas && lineas.length > 0 && <CajaDeDestino lineas={lineas} />)}
+      {/* (V123f §2) En una reserva, sin ningún número escrito no sale: no hay nada que resumir. */}
+      {parte !== 'quien' && (destino ?? (!sinLineas && (esGasto || hayPrecio) && lineas.length > 0 && <CajaDeDestino lineas={lineas} />))}
     </div>
   )
 }

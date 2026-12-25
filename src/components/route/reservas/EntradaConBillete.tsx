@@ -1,3 +1,4 @@
+import { D_QR } from './BotonesDeReserva'
 import { useRef, useState, type ReactNode } from 'react'
 import { leerEntrada, type DatosEntradaLeida } from '../../../lib/billeteLeer'
 import type { BilleteDeEntrada } from '../../../store/useBilleteStore'
@@ -32,7 +33,7 @@ import { useDestinationExcursions } from '../../../lib/destinationExcursions'
  * Todo lo del billete es de esta persona: se guarda en su móvil (y en su fila privada, 0070) y se ve sin internet.
  */
 
-const QR = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18h2v2'
+const QR = D_QR
 
 /** El botón del código de L2: el cuadradito (redondo, dorado claro) de la derecha de una entrada reservada que tiene su billete. */
 export function BotonCodigoDeEntrada({ onClick }: { onClick: () => void }) {

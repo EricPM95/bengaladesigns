@@ -37,8 +37,9 @@ export function useDineroDeReserva(inicial: { para?: readonly string[] | null; p
   const elegidos = pagado.filter((id) => !ninos.has(id))
   const pagadoIds = elegidos.length > 0 ? elegidos : yoId && !ninos.has(yoId) ? [yoId] : adultos.slice(0, 1)
   /** `ocupadas`: (V123d §2) quien ya tiene otro, en gris con su texto y sin marcar. */
-  const bloque = (tipo: TipoDeHoja, cosa?: CosaReservada, notaPrecio?: string, ocupadas?: { ids: readonly string[]; nota: string }) => (
+  const bloque = (tipo: TipoDeHoja, cosa?: CosaReservada, notaPrecio?: string, ocupadas?: { ids: readonly string[]; nota: string }, /** (V123f) Solo «¿Quién va?» o solo el dinero. */ parte?: 'quien' | 'dinero') => (
     <BloqueDinero
+      parte={parte}
       notaPrecio={notaPrecio}
       tipo={tipo}
       cosa={cosa}
