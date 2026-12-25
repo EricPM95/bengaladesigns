@@ -100,17 +100,17 @@ async function parteDestino(lanza, aMano) {
     /* ── 3. Al guardar, a DÍAS con el aviso ── */
     debe(e1.modo === 'days' && Boolean(e1.dia), `${NOM}·lleva-a-dias`, `modo ${e1.modo}, día ${e1.dia}`)
     const aviso = await ev("(() => { const f = [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /^Coche colocado/.test(s)); return { aviso: f ?? null, deshacer: [...document.querySelectorAll('button')].some((b) => /Deshacer/.test(b.textContent)) } })()")
-    debe(/^Coche colocado/.test(aviso.aviso ?? '') && aviso.deshacer, `${NOM}·aviso-colocado`, JSON.stringify(aviso))
+    debe(/^Coche colocado/.test(aviso.aviso ?? '') && !aviso.deshacer, `${NOM}·aviso-colocado`, JSON.stringify(aviso))
     if (!lanza) {
       const marca = await ev("(() => ({ n: document.querySelectorAll('[data-coche-evento=\"recoge\"]').length, marcada: Boolean(document.querySelector('[data-parada-marcada]')) }))()")
       debe(marca.n === 2, `${NOM}·dias-recoge-2`, `el día de recogida enseña «Recoges el coche» de los dos coches (${marca.n})`)
       await foto('03_dias_recoge_y_aviso', '[data-coche-evento="recoge"]')
     } else await foto('03_dias_aviso', null)
-    // Deshacer devuelve las reservas tal cual estaban (el coche nuevo se va).
-    await ev("(() => { [...document.querySelectorAll('button')].find((b) => /Deshacer/.test(b.textContent))?.click(); return true })()")
+    // (V123c) Añadir no lleva [Deshacer]: el coche nuevo se quita como con su papelera.
+    await ev(`(${R}.getState().quitarCocheEn(1), true)`)
     await a.esp(900)
     const e2 = await estado()
-    debe(e2.primero === 'Hertz' && e2.otros.length === 0, `${NOM}·deshacer`, `Deshacer quita el coche nuevo: ${JSON.stringify(e2)}`)
+    debe(e2.primero === 'Hertz' && e2.otros.length === 0, `${NOM}·quitar`, `la papelera quita el coche nuevo: ${JSON.stringify(e2)}`)
     // Se vuelve a añadir (ya sin la hoja) con un precio, para ver los dos en RESERVAS y en el presupuesto.
     await ev(`(${R}.getState().anadirCoche({ provider: 'Sixt', coche: 'VW Polo', startDate: '${IDA}', endDate: '${VUELTA}', horaRecogida: '12:00', horaDevolucion: '19:00', lugarRecogida: '${sitio}', lugarDevolucion: '${sitio}', precio: { amount: 80, currency: 'EUR' }, codigo: null }), true)`)
 
@@ -201,7 +201,7 @@ async function parteDestino(lanza, aMano) {
           debe(h3.some((s) => s === '+ Añadir') && h3.some((s) => /\d+ min/.test(s)) , `${NOM}·aeropuerto-solo-no`, `«Aeropuerto» a secas no (solo «+ Añadir» delante) y «Termini» sí (detrás): ${JSON.stringify(h3)}`)
           await foto('08_dias_tren_con_trayecto', '[data-hoy-reserva-extra="tren"]')
         }
-        // c) guardar un tren con la hoja: a DÍAS, con «Tren colocado a las 8:30 · Deshacer»
+        // c) guardar un tren con la hoja: a DÍAS, con «Tren colocado a las 8:30» (V123c: sin [Deshacer])
         await ev(`(${R}.setState((s) => ({ reservations: [] })), ${R}.getState().setMode('bookings'), true)`)
         await a.esp(900)
         await ev("(await import('/src/store/useAnadirReservaStore.ts')).useAnadirReservaStore.getState().abrirFormulario('tren') ?? true")
@@ -215,10 +215,10 @@ async function parteDestino(lanza, aMano) {
         await clicSel('[data-guardar-extra="tren"]')
         await a.esp(1200)
         await ev("(() => { [...document.querySelectorAll('button')].find((b) => /^Guardarla igualmente/.test(b.textContent.trim()))?.click(); return true })()")
-        await a.esp(2300)
+        await a.esp(900) // (V123c) sin [Deshacer] el aviso dura 3 s
         const e3 = await estado()
         const av2 = await ev("(() => { const f = [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /^Tren colocado/.test(s)); return { aviso: f ?? null, deshacer: [...document.querySelectorAll('button')].some((b) => /Deshacer/.test(b.textContent)), tren: Boolean(document.querySelector('[data-hoy-reserva-extra=\"tren\"]')) } })()")
-        debe(e3.modo === 'days' && e3.dia === info.id && /^Tren colocado a las \d{1,2}:\d{2}$/.test(av2.aviso ?? '') && av2.deshacer && av2.tren, `${NOM}·tren-lleva-a-dias`, `${JSON.stringify(e3)} ${JSON.stringify(av2)}`)
+        debe(e3.modo === 'days' && e3.dia === info.id && /^Tren colocado a las \d{1,2}:\d{2}$/.test(av2.aviso ?? '') && !av2.deshacer && av2.tren, `${NOM}·tren-lleva-a-dias`, `${JSON.stringify(e3)} ${JSON.stringify(av2)}`)
         await foto('10_dias_tren_colocado', null)
       }
     } else {
@@ -235,7 +235,7 @@ async function parteDestino(lanza, aMano) {
         await clicSel('[data-guardar-extra="tren"]')
       await a.esp(1200)
       await ev("(() => { [...document.querySelectorAll('button')].find((b) => /^Guardarla igualmente/.test(b.textContent.trim()))?.click(); return true })()")
-      await a.esp(2300)
+      await a.esp(900) // (V123c) sin [Deshacer] el aviso dura 3 s
       const e3 = await estado()
       const av2 = await ev("(() => ({ aviso: [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /^Tren colocado/.test(s)) ?? null, tren: Boolean(document.querySelector('[data-hoy-reserva-extra=\"tren\"]')) }))()")
       debe(e3.modo === 'days' && /^Tren colocado a las/.test(av2.aviso ?? '') && av2.tren, `${NOM}·tren-lleva-a-dias`, `${JSON.stringify(e3)} ${JSON.stringify(av2)}`)

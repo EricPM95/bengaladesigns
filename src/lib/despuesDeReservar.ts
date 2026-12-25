@@ -13,17 +13,17 @@ import { useVentanaDelPase } from '../store/useVentanaDelPase'
 
 /**
  * (V103j, Eric) Lo que se ve después de guardar una entrada que ya está puesta en la ruta.
- *   · Sin pase: DÍAS baja hasta la parada y la resalta un momento; el aviso de abajo «Hemos colocado tu entrada · Deshacer» (V103l); y, si el pase ahorraría 10 minutos o más, la franja del día (V105d).
+ *   · Sin pase: DÍAS baja hasta la parada y la resalta un momento; el aviso de abajo «Hemos colocado tu entrada» (V123c: añadir no lleva [Deshacer], se quita con la papelera); y, si el pase ahorraría 10 minutos o más, la franja del día (V105d).
  *   · Con pase: si el día se ha ordenado (algo más se ha movido), el aviso de abajo con «Deshacer».
  */
-export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], reservation: Reservation, alDeshacer?: () => void): void {
+export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], reservation: Reservation): void {
   const ahora = useRouteStore.getState().route
   if (!ahora || reservation.kind !== 'entrada' || reservation.revisarHoras) return
   if (sinPaseParaColocar()) {
     const dia = ahora.days.find((d) => d.stops.some((s) => s.reservedId === reservation.id))
     const parada = dia?.stops.find((s) => s.reservedId === reservation.id)
     if (dia && parada) llevarALaParada(dia.id, parada.id)
-    if (dia && parada) avisoDeColocada(antes, reservasAntes, reservation, alDeshacer)
+    if (dia && parada) avisoDeColocada(antes, reservation)
     // (V105d) La ventana no se abre sola: se deja la franja «Puedes ahorrarte … este día» en ese día.
     // (V114c) El ahorro sale del cálculo de [Reorganizar] (`ventanaConReorganizar`): se pide por detrás y, si Reorganizar no cambiaría nada o no ahorra 10 min, no hay franja. Si mientras tanto el día cambia, no se pone.
     if (dia && parada) {
@@ -43,13 +43,13 @@ export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], re
 }
 
 /**
- * (V103l, Eric) Sin pase, al poner una reserva: abajo, «Hemos colocado tu entrada · Deshacer». [Deshacer] deja el día y RESERVAS como antes (y lo que se guardó con ella en el móvil, `alDeshacer`). Si el mismo cambio
+ * (V123c, Eric; cambia la V103l) Sin pase, al poner una reserva: abajo, «Hemos colocado tu entrada», SIN [Deshacer] (añadir se quita con la papelera). Si el mismo cambio
  * ya ha dejado su propio aviso con [Deshacer] (corregir desde un documento, mover la excursión), se queda ese.
  */
-export function avisoDeColocada(antes: Route, reservasAntes: Reservation[], reservation: Reservation, alDeshacer?: () => void): void {
+export function avisoDeColocada(antes: Route, reservation: Reservation): void {
   if (useAddFlowStore.getState().toast?.previous === antes) return
   const message = reservation.kind === 'excursion' ? 'Hemos colocado tu excursión' : reservation.refId === 'Free Tour' ? 'Hemos colocado tu Free Tour' : 'Hemos colocado tu entrada'
-  useAddFlowStore.setState({ toast: { message, previous: antes, previousReservations: reservasAntes, id: Date.now(), alDeshacer } })
+  useAddFlowStore.setState({ toast: { message, previous: null, id: Date.now() } })
 }
 
 const lista = (nombres: string[]) => (nombres.length <= 1 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`)

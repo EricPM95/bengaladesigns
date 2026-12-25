@@ -48,6 +48,18 @@ export function nombresDeLosAvisos(items: ItemDeFranja[]): string {
   return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
 }
 
+/** (V123c §3) Las caras que asoman: si varios avisos son de la misma persona, UNA sola cara suya. */
+export function carasDeLosAvisos(items: ItemDeFranja[]): ItemDeFranja[] {
+  const vistas = new Set<string>()
+  return items.filter((item) => {
+    const p = item.aviso?.payload ?? {}
+    const clave = item.quien ? nombreVisible(item.quien) || String(p.quien_id ?? item.id) : item.id
+    if (vistas.has(clave)) return false
+    vistas.add(clave)
+    return true
+  })
+}
+
 /** Lo que pasa al tocar la franja: un aviso, lo que abre ese aviso en la campana (y queda leído); varios, la campana. */
 export async function tocarFranja(items: ItemDeFranja[]) {
   const avisos = useAvisosStore.getState()
@@ -100,6 +112,7 @@ export function FranjaDeAviso() {
   if (!franja) return null
   const items = franja.items
   const varios = items.length > 1
+  const caras = carasDeLosAvisos(items).slice(0, 3)
   const fotoDe = (item: ItemDeFranja): string | null => {
     const p = item.aviso?.payload ?? {}
     const id = (p.autor_id ?? p.persona_id ?? p.admin_id ?? p.actor_id ?? p.quien_id) as string | undefined
@@ -161,9 +174,9 @@ export function FranjaDeAviso() {
       <style>{'@keyframes trazoFranjaEntra{from{transform:translateY(-140%);opacity:0}to{transform:translateY(0);opacity:1}}'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 13, padding: '14px 16px', borderRadius: 22, background: '#1C2230', color: '#FBF3E2', boxShadow: '0 18px 30px -14px rgba(14,21,48,.75)', fontFamily: "'Geist',sans-serif" }}>
         {varios ? (
-          <span style={{ display: 'flex', flex: 'none', width: 44 + 18 * (Math.min(items.length, 3) - 1), height: 44, position: 'relative' }}>
-            {items.slice(0, 3).map((item, i) => (
-              <span key={item.id} style={{ position: 'absolute', left: 18 * i, top: 0, width: 44, height: 44, borderRadius: '50%', border: '2px solid #1C2230', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', background: 'linear-gradient(145deg,#FFF6DC,#E9C77A 60%,#B58A2E)' }}>
+          <span style={{ display: 'flex', flex: 'none', width: 44 + 18 * (caras.length - 1), height: 44, position: 'relative' }}>
+            {caras.map((item, i) => (
+              <span key={item.id} data-franja-cara style={{ position: 'absolute', left: 18 * i, top: 0, width: 44, height: 44, borderRadius: '50%', border: '2px solid #1C2230', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', background: 'linear-gradient(145deg,#FFF6DC,#E9C77A 60%,#B58A2E)' }}>
                 <MonedaDelAviso item={item} foto={fotoDe(item)} tam={40} />
               </span>
             ))}

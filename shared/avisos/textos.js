@@ -146,6 +146,26 @@ export function queCambioEnElViaje(p, plural = false) {
   return partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
 }
 
+/** (V123c) Los avisos de reserva: dicen la ACCIÓN de quien la hizo. */
+export const CASOS_DE_RESERVA = ['anadido', 'quitado', 'cambiado', 'precio', 'quitado_reserva']
+
+/**
+ * (V123c §2 y §3) «ERIC te ha añadido a su vuelo» (él también va) · «ERIC ha añadido tu vuelo» (él no) · «ERIC ha quitado el alojamiento» · «ha cambiado el coche» · «ha cambiado el precio de la entrada del Coliseo».
+ * `cosa`: «vuelo», «tren», «autobús», «ferry», «alojamiento», «coche», «seguro», «excursión», «reserva», «Free Tour» o «entrada: Coliseo». `con_el`: si quien lo hizo va en ella (sin el dato, sí).
+ */
+function textoDeReserva(p) {
+  const quien = nombreDe(p.quien) || 'Alguien'
+  const cosa = String(p.cosa ?? 'reserva')
+  if (p.caso === 'quitado_reserva') return `${quien} ha quitado una reserva en la que vas: ${cosa}`
+  const entrada = /^entrada: (.*)$/.exec(cosa)
+  const nombre = entrada ? `entrada ${conDe(sitioConArticulo(entrada[1]))}` : cosa
+  const el = `${entrada || cosa === 'excursión' || cosa === 'reserva' ? 'la' : 'el'} ${nombre}`
+  if (p.caso === 'anadido') return p.con_el === false ? `${quien} ha añadido tu ${nombre}` : `${quien} te ha añadido a su ${nombre}`
+  if (p.caso === 'quitado') return `${quien} ha quitado ${el}`
+  if (p.caso === 'cambiado') return `${quien} ha cambiado ${el}`
+  return `${quien} ha cambiado el precio ${el.startsWith('el ') ? `del ${nombre}` : `de ${el}`}`
+}
+
 /** El texto de un aviso de la campanita, tal como se lee en la lista. */
 export function textoDelAviso(aviso) {
   const p = aviso.payload ?? {}
@@ -208,9 +228,8 @@ export function textoDelAviso(aviso) {
     // Tanda 10N §8 (la entrada que el dueño compra para varios): «Eric ha reservado el Coliseo para ti: jueves 26, 8:00.» · «Eric ha reservado el Coliseo el jueves 26 a las 8:00.»
     case 'reserva_grupo': {
       // «Tu entrada del Coliseo es el viernes 27, y en la ruta está el jueves 26.» (la del invitado que no cuadra con la ruta; la crea la base de datos o la calcula el móvil)
-      // (V123b §3) Te añaden a una reserva o quitan una en la que vas (migración 0108).
-      if (p.caso === 'anadido') return `${nombreDe(p.quien) || 'El administrador'} te ha añadido a su ${p.cosa}`
-      if (p.caso === 'quitado_reserva') return `${nombreDe(p.quien) || 'El administrador'} ha quitado una reserva en la que vas: ${p.cosa}`
+      // (V123b §3, V123c) Lo que ha hecho alguien con una reserva en la que vas (migraciones 0108 y 0109).
+      if (CASOS_DE_RESERVA.includes(p.caso)) return textoDeReserva(p)
       if (p.caso === 'no_cuadra') return `Tu entrada ${conDe(sitioConArticulo(p.sitio))} es el ${p.dia_reserva}, y en la ruta está el ${p.dia_ruta}.`
       // (Tanda 10N5 §6c) Lo de cada uno: «Ana ha puesto su propio vuelo.» (al administrador) · «Eric ha puesto el vuelo para todos. Se ha cambiado el tuyo.» (a quien el administrador le cambia el suyo).
       // (10N10) El vuelo que alguien pone solo para sí, con sus horas: «Viajes ha puesto su vuelo: ida jue 29 · 11:20, vuelta sáb 31 · 18:05.»
@@ -427,7 +446,7 @@ export function franjaDelAviso(aviso) {
       if (p.caso === 'vuelo_propio' || p.caso === 'alojamiento_propio') return persona(`${nombreDe(p.quien) || 'Alguien'} ha puesto su propio ${p.caso === 'vuelo_propio' ? 'vuelo' : 'alojamiento'}.`, p.detalle ?? '')
       if ((p.caso === 'vuelo_cambiado' || p.caso === 'alojamiento_cambiado') && p.para_txt) return persona(`${nombreDe(p.quien) || 'Alguien'} ha puesto ${p.caso === 'vuelo_cambiado' ? 'el vuelo' : 'el alojamiento'} para ${p.para_txt}.`, [p.detalle, p.suyo_cambiado === true ? 'Se ha cambiado el tuyo.' : ''].filter(Boolean).join(' · '))
       if (p.caso === 'vuelo_cambiado' || p.caso === 'alojamiento_cambiado') return persona(`${nombreDe(p.quien) || 'El administrador'} ha puesto ${p.caso === 'vuelo_cambiado' ? 'el vuelo' : 'el alojamiento'} ${PARA_DE_LO_SUYO[p.para] ?? 'para todos'}.`, p.suyo_cambiado === true ? 'Se ha cambiado el tuyo.' : '')
-      if (p.caso === 'anadido' || p.caso === 'quitado_reserva') return persona(textoDelAviso(aviso))
+      if (CASOS_DE_RESERVA.includes(p.caso)) return persona(textoDelAviso(aviso))
       if (p.caso === 'no_cuadra') return { titulo: 'Tu entrada no cuadra con la ruta', detalle: `${mayuscula(sitioConArticulo(p.sitio))} · ${p.dia_reserva}`, icono: 'ticket' }
       const [h, m] = String(p.hora ?? '').split(':')
       const hora = m === undefined ? String(p.hora ?? '') : `${Number(h)}:${m}`

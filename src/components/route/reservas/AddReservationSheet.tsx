@@ -880,8 +880,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     // (10S7b §7) Dónde estaba la parada antes: si la reserva la trae de otro día (o crea la del Free Tour), después se ilumina. Se lee aquí, en la pantalla, y no en el almacén de la ruta (que no puede mirar al del añadir: dependencia circular).
     const sitioDeLaParada = (stop: { name: string; isFreeTour?: boolean }) => (reservation.refId === FREE_TOUR_REF ? Boolean(stop.isFreeTour) : reservation.placeNames.includes(stop.name))
     const diaAntes = !llevarA && reservation.kind === 'entrada' && !esLibre ? (useRouteStore.getState().route?.days.find((day) => day.stops.some(sitioDeLaParada))?.id ?? null) : null
-    // (V103l) Para [Deshacer]: cómo estaba en el móvil lo que se va a guardar con la entrada (billete y documentos).
-    const opciones = { ...(stage === 'solo' ? { solo: true } : {}), alDeshacer: restaurarBilleteDeEntrada() }
+    const opciones = stage === 'solo' ? { solo: true } : {}
     try {
       // (V49) Con el día de excursión movido, el aviso de abajo con [Deshacer].
       if (movExc && !forzada) withUndo(`Tu ${nombreDeLaExcursion}, el ${fechaCorta(dateOfDay(route, resolvedDay), resolvedDay.dayNumber)}`, () => addReservation(reservation, target.excursion ?? null, freeTourEntry, opciones))
@@ -904,23 +903,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       // (10S7b §7) La reserva trae el Free Tour o una entrada de otro día: la parada se ilumina igual. Si no estaba (el Free Tour nuevo) o su día ha cambiado.
       const despues = useRouteStore.getState().route?.days.flatMap((day) => day.stops.filter((stop) => stop.reservedId === reservation.id).map((stop) => ({ dayId: day.id, stopId: stop.id })))[0]
       if (despues && despues.dayId !== diaAntes) llevarALaParada(despues.dayId, despues.stopId)
-    }
-  }
-
-  /** (V103l) Se llama ANTES de guardar: devuelve cómo dejar el billete y los documentos de esta entrada como estaban (para [Deshacer]). */
-  const restaurarBilleteDeEntrada = () => {
-    if (target.kind !== 'entrada' || isExcursion) return undefined
-    const { tripId } = billetes
-    const refId = target.refId
-    const billete = useBilleteStore.getState().datos.entradas?.[refId] ?? null
-    const suyos = () => useDocumentosDeEntrada.getState().docs.filter((d) => d.tipo === 'entrada' && d.refId === refId)
-    const documentos = suyos()
-    return () => {
-      if (billete) useBilleteStore.getState().ponerEntrada(tripId, refId, billete)
-      else useBilleteStore.getState().quitarEntrada(tripId, refId)
-      for (const doc of suyos()) if (!documentos.some((d) => d.clave === doc.clave)) useDocumentosDeEntrada.getState().quitar(tripId, doc)
-      // (Solo los que hayan cambiado al guardar: subir es una petición.)
-      for (const doc of documentos) if (!suyos().includes(doc)) useDocumentosDeEntrada.getState().poner(tripId, doc)
     }
   }
 

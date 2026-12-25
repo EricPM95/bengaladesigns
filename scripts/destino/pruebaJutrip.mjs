@@ -186,7 +186,12 @@ const raizDatos = 'data'
   debe(/prefers-reduced-motion: reduce\)\{#apertura \*\{animation:none!important\}\}/.test(css), 'apertura', 'con las animaciones reducidas la pantalla queda quieta, con el logo y la frase')
   debe(/DURACION = 3\.5\b/.test(css) && !/performance\.now\(\)/.test(leer('src/main.tsx')) && /animationend/.test(leer('src/main.tsx')) && !/pointerdown/.test(leer('src/main.tsx')), 'apertura', 'se quita cuando ACABA su animación (3,5 s) y nada la corta: ni el reloj de la página ni un toque (Tanda 10G)')
   await app.evaluar("import('/src/dev/escaparate.ts').then(() => window.__escaparate.abrir('c3-A1'))")
+  // (V123c) Se espera a que la pantalla esté, no un tiempo fijo: con un Vite recién arrancado tardaba más y la comprobación fallaba a veces.
+  const hasta = async (selector) => {
+    for (let i = 0; i < 60 && !(await app.evaluar(`Boolean(document.querySelector('${selector}'))`)); i++) await app.esp(250)
+  }
   await app.esp(1500)
+  await hasta('[data-entrar]')
   const entrar = await app.evaluar("document.querySelector('[data-entrar]')?.innerText ?? ''")
   // (V102a, pedido por Eric: sin traductor) el logo de entrar ya no son letras sino su dibujo (SVG): se lee en su `aria-label`.
   const logoDeEntrar = await app.evaluar("document.querySelector('[data-entrar] [data-nombre-app] svg[data-logo-jutrip]')?.getAttribute('aria-label') ?? ''")
@@ -194,6 +199,7 @@ const raizDatos = 'data'
   debe((await app.evaluar("document.querySelectorAll('[data-entrar] [data-nombre-app] svg').length")) === 1 && !(await app.evaluar("Boolean(document.querySelector('[data-entrar] [data-logo-hueco]'))")) && (await app.evaluar("document.querySelectorAll('[data-entrar] [data-logo-jutrip] path').length")) === 7, 'entrar', 'arriba, el logo nuevo: las seis letras de Italiana dibujadas y su estrella sobre la I, y nada más (sin recuadro)')
   debe((await app.evaluar("getComputedStyle(document.querySelector('[data-entrar]')).backgroundImage")).includes('radial-gradient'), 'entrar', 'el fondo de la pantalla de entrar es el degradado crema del diseño nuevo (V39C)')
   await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('[data-entrar] button')).find((x) => /Privacidad/.test(x.textContent)); b.click(); return true })()")
+  await hasta('[data-privacidad]')
   await app.esp(800)
   const privacidad = await app.evaluar("document.querySelector('[data-privacidad]')?.innerText ?? ''")
   debe(/JUTRIP/.test(privacidad) && /Avisos de destinos nuevos/.test(privacidad) && /Solo los usamos para avisarte cuando llegue ese destino/.test(privacidad) && !/\b(Routy|Trazo)\b/.test(privacidad), 'privacidad', 'la página de privacidad dice JUTRIP y para qué guardamos el email del aviso de destinos')

@@ -88,12 +88,6 @@ const quieta = async () => {
     previo = ahora
   }
 }
-/** Como [Deshacer] del aviso de abajo (useAddFlowStore). */
-const deshacer = async () => {
-  C.useAddFlowStore.getState().undo()
-  await quieta()
-}
-
 for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
   const base = (await generar(motor, caso(`l-${destino}`, destino, dias))).ruta
   await C.fetchDestinationPlaces(destino)
@@ -131,31 +125,23 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
     await quieta()
     const despues = C.useRouteStore.getState().route.days.find((d) => d.id === dia.id)
     debe(repetidas(dia).every((n) => despues.stops.some((s) => s.name === n)) && !despues.stops.some((s) => s.isFreeTour), `${et}: al quitar la reserva vuelven (${nombres(despues)})`)
-    // Y con [Deshacer], todo como antes.
-    if (v === 'gratis') {
-      C.useRouteStore.setState({ route: structuredClone(base), reservations: [] })
-      C.useRouteStore.getState().addReservation(reserva)
-      await quieta()
-      await deshacer()
-      debe(foto() === antes, `${et}: [Deshacer] deja el día y las reservas como antes`)
-    }
+    // (V123c) Añadir una reserva no lleva [Deshacer]: se quita con la papelera (arriba).
+    if (v === 'gratis') debe(aviso?.previous === null, `${et}: el aviso de añadir va sin [Deshacer]`)
   }
 
-  // ── 4. SIN PASE: una entrada y su [Deshacer]; una excursión, con su texto.
+  // ── 4. SIN PASE: una entrada, con su aviso sin [Deshacer] (V123c).
   version('gratis')
   C.useRouteStore.setState({ destination: destino, route: structuredClone(base), reservations: [] })
   C.useAddFlowStore.setState({ toast: null })
   const parada = base.days.flatMap((d) => d.stops.map((s) => [d, s])).find(([d, s]) => !d.isReturnLeg && !s.isArrival && !s.isNightExperience && !s.passThrough && s.visitMode !== 'fuera' && d.stops.length >= 4)
   const [d, s] = parada
   const antes = foto()
-  let restaurado = 0
-  C.useRouteStore.getState().addReservation({ id: `e-${destino}`, kind: 'entrada', refId: s.name, name: s.name, placeNames: [s.name], dateIso: C.dateOfDay(base, d), dayNumber: d.dayNumber, time: '17:00' }, null, null, { alDeshacer: () => restaurado++ })
+  C.useRouteStore.getState().addReservation({ id: `e-${destino}`, kind: 'entrada', refId: s.name, name: s.name, placeNames: [s.name], dateIso: C.dateOfDay(base, d), dayNumber: d.dayNumber, time: '17:00' })
   await quieta()
   const aviso = C.useAddFlowStore.getState().toast
   debe(aviso?.message === 'Hemos colocado tu entrada' && foto() !== antes, `${destino} sin pase: «Hemos colocado tu entrada» (${aviso?.message})`)
   debe(Date.now() - aviso.id < 15000, `${destino}: el plazo del aviso cuenta desde que sale`)
-  await deshacer()
-  debe(foto() === antes && restaurado === 1, `${destino}: [Deshacer] quita la entrada del día y de RESERVAS, y lo que se guardó con ella (${restaurado})`)
+  debe(aviso?.previous === null, `${destino}: el aviso de añadir va sin [Deshacer] (V123c)`)
   // Con pase, el texto de siempre.
   version('completa')
   C.useRouteStore.setState({ destination: destino, route: structuredClone(base), reservations: [] })
@@ -245,19 +231,14 @@ if (!process.argv.includes('solo=puras')) {
     await ev("document.querySelector('[data-hoja-de-hora-guardar]')?.click(); return true")
     await app.a.esp(900)
     debe(await ev("const g = document.querySelector('[data-guardar-reserva]'); if (!g || g.disabled) return false; g.click(); return true"), 'se guarda la entrada')
-    // (V106d) El aviso de abajo con [Deshacer] dura 4 s: se mira y se pulsa antes (antes se esperaban 4,2 s).
+    // (V106d) El aviso de abajo dura 4 s: se mira enseguida.
     await app.a.esp(1200)
     // La ventana del pase ya no sale sola (V105d); si saliera, tapa el aviso.
     const habia = await ev("const b = document.querySelector('[data-ventana-del-pase] [data-ahora-no]'); if (!b) return false; b.click(); return true")
     await app.a.esp(300)
-    const aviso = await abajo()
-    debe(Boolean(aviso) && aviso.includes('Hemos colocado tu entrada'), `el aviso de abajo (${aviso}; ventana: ${habia})`)
+    const texto = await ev('return document.body.innerText')
+    debe(texto.includes('Hemos colocado tu entrada') && !(await abajo()), `el aviso de abajo, sin [Deshacer] (V123c; ventana: ${habia})`)
     await captura('roma_2_aviso_colocada')
-    await ev("[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Deshacer')?.click(); return true")
-    await app.a.esp(1200)
-    const vuelta = await ev("const a = JSON.parse(window.__antes); return { igual: JSON.stringify(a.days.map((d) => d.stops.map((s) => s.name + s.time))) === JSON.stringify(route().days.map((d) => d.stops.map((s) => s.name + s.time))), reservas: S.getState().reservations.length }")
-    debe(vuelta.igual && vuelta.reservas === 0, `Deshacer deja el día y RESERVAS como antes (${JSON.stringify(vuelta)})`)
-    await captura('roma_3_deshecho')
   } catch (e) {
     debe(false, `navegador: ${e?.stack ?? e}`)
   } finally {

@@ -50,17 +50,26 @@ const firmaDelDia = (dia) => (dia?.stops ?? []).filter((s) => !s.isZoneWalk && !
 export function resumirCambio(antes, despues) {
   const a = paradasDe(antes)
   const d = paradasDe(despues)
-  const deAntes = new Map(a.map((p) => [p.clave, p]))
-  const deAhora = new Map(d.map((p) => [p.clave, p]))
+  // (V123c) Un sitio puede estar DOS veces en el viaje (el Coliseo de día y de noche): cada vez se empareja con la suya (mismo nombre y mismo día). Antes se cruzaban y salía «ha movido el Coliseo» sin tocar nada.
+  const clavesAntes = new Set(a.map((p) => p.clave))
+  const clavesAhora = new Set(d.map((p) => p.clave))
+  const sobran = new Map()
+  for (const p of a) sobran.set(p.clave, [...(sobran.get(p.clave) ?? []), p])
+  const sinPareja = []
+  for (const p of d) {
+    const lista = sobran.get(p.clave) ?? []
+    const i = lista.findIndex((x) => x.dia_n === p.dia_n)
+    if (i >= 0) lista.splice(i, 1)
+    else sinPareja.push(p)
+  }
   const movidas = []
   const anadidas = []
-  const quitadas = []
-  for (const p of d) {
-    const previa = deAntes.get(p.clave)
-    if (!previa) anadidas.push({ nombre: p.nombre, dia_n: p.dia_n, fecha: p.fecha })
-    else if (previa.dia_n !== p.dia_n) movidas.push({ nombre: p.nombre, dia_n: p.dia_n, fecha: p.fecha })
+  for (const p of sinPareja) {
+    const datos = { nombre: p.nombre, dia_n: p.dia_n, fecha: p.fecha }
+    if (sobran.get(p.clave)?.shift()) movidas.push(datos)
+    else if (!clavesAntes.has(p.clave)) anadidas.push(datos)
   }
-  for (const p of a) if (!deAhora.has(p.clave)) quitadas.push({ nombre: p.nombre, dia_n: p.dia_n })
+  const quitadas = a.filter((p) => !clavesAhora.has(p.clave)).map((p) => ({ nombre: p.nombre, dia_n: p.dia_n }))
   const firmasAntes = new Map((antes?.days ?? []).filter((x) => !x.isReturnLeg).map((x) => [x.id, firmaDelDia(x)]))
   const diasCambiados = []
   let reordenados = 0

@@ -91,9 +91,11 @@ try {
     await verElDia(c.dayId)
     debe(!(await franja()), `${destino}: sin reserva no hay franja`)
     await reservar(c, 'res-d')
-    await esp(3500)
+    // (V123c) Sin [Deshacer] el aviso dura 3 s: se mira antes.
+    await esp(1200)
+    debe(await app.a.evaluar("![...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Deshacer') && document.body.innerText.includes('Hemos colocado tu entrada')"), `${destino}: el aviso de abajo, sin [Deshacer] (V123c)`)
+    await esp(2300)
     debe(!(await ventana()), `${destino}: al guardar, las 3 páginas NO se abren solas`)
-    debe(await app.a.evaluar("[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Deshacer') && document.body.innerText.includes('Hemos colocado tu entrada')"), `${destino}: el aviso de abajo con [Deshacer]`)
     await alDia()
     await esp(500)
     let f = await franja()

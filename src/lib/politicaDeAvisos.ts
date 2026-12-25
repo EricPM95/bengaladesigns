@@ -17,14 +17,14 @@ const caso = (a: AvisoDeCuenta) => String(payload(a).caso ?? '')
 /** ¿Es un cambio de la ruta o de los datos de una reserva (los que se juntan)? */
 export function seJunta(a: AvisoDeCuenta): boolean {
   if (a.tipo === 'viaje_cambiado') return true
-  return a.tipo === 'reserva_grupo' && (caso(a) === 'vuelo_cambiado' || caso(a) === 'alojamiento_cambiado')
+  return a.tipo === 'reserva_grupo' && ['vuelo_cambiado', 'alojamiento_cambiado', 'cambiado', 'precio'].includes(caso(a))
 }
 
 /** ¿Este aviso suena? Solo: alguien entra (o te quitan), permisos, cambios de la ruta o de una reserva en la que vas, te añaden o te quitan una reserva, y las propuestas. */
 export function suena(a: AvisoDeCuenta): boolean {
   if (a.tipo === 'unido' || a.tipo === 'quitado' || a.tipo === 'permiso' || a.tipo === 'recomendacion' || a.tipo === 'viaje_cambiado') return true
   if (a.tipo !== 'reserva_grupo') return false
-  return ['vuelo_cambiado', 'alojamiento_cambiado', 'anadido', 'quitado_reserva', 'incluido'].includes(caso(a)) || payload(a).incluido === true
+  return ['vuelo_cambiado', 'alojamiento_cambiado', 'anadido', 'quitado_reserva', 'quitado', 'cambiado', 'precio', 'incluido'].includes(caso(a)) || payload(a).incluido === true
 }
 
 /** La persona cuyos cambios se juntan (para el tope de un sonido cada 30 minutos). */
@@ -63,8 +63,16 @@ export interface ListaAgrupada {
   proximo: number | null
 }
 
+/**
+ * (V123c) Guardar un vuelo, un tren… nunca es un aviso de «ha cambiado el viaje»: su aviso es el de la reserva. (Con la 0109 la base ya no lo crea; sin ella salían dos por una sola acción.)
+ */
+function esEcoDeUnaReserva(a: AvisoDeCuenta): boolean {
+  if (a.tipo !== 'viaje_cambiado') return false
+  return (payload(a).cambio as { accion?: { tipo?: string } } | undefined)?.accion?.tipo === 'vuelo'
+}
+
 export function agruparAvisos(crudos: AvisoDeCuenta[], ahora: number = Date.now()): ListaAgrupada {
-  const { lista, repetidos } = sinRepetidos(crudos)
+  const { lista, repetidos } = sinRepetidos(crudos.filter((a) => !esEcoDeUnaReserva(a)))
   const ids = new Map<string, string[]>()
   const todos = (grupo: AvisoDeCuenta[]) => grupo.flatMap((a) => [a.id, ...(repetidos.get(a.id) ?? [])])
   const porPersona = new Map<string, AvisoDeCuenta[]>()
