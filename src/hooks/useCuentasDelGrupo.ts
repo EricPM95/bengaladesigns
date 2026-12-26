@@ -111,7 +111,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       // (V123a §1) «Lo pagué yo» sin precio del grupo: ese gasto ya no existe.
       if (g.sumado && !(g.leg.startsWith('aloj-') ? precios.has(g.leg) : hayVueloDelGrupo)) return []
       const c = convertir(g.precio, moneda, cambio)
-      return c && c.amount > 0 ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `${g.leg.startsWith('aloj-') ? 'Alojamiento' : 'Billete'} de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
+      return c && c.amount > 0 ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `${g.leg.startsWith('aloj-') ? 'Alojamiento' : g.leg.startsWith('coche-') ? 'Coche' : 'Billete'} de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : g.leg.startsWith('coche-') ? ('coche' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
     const segurosDeCadaUno: Aportacion[] = gastosDeSeguros(docsDelViaje ?? []).flatMap((g) => {
       const c = convertir(g.precio, moneda, cambio)

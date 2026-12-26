@@ -10,6 +10,7 @@ import { textoGuardados } from '../../../lib/reservasExtra'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, ICONOS, tituloBloqueStyle } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
 import { TarjetaDeCoche } from './TarjetaDeCoche'
+import { CochesMios, useCochesMios } from './CocheMio'
 import { claveDeCoche } from '../../../lib/reservaEnGrupo'
 import type { DatosReservaCocheLeida } from '../../../lib/billeteLeer'
 
@@ -31,13 +32,14 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
   const coincide = useCoincidencias()
   const recien = useAnadirReservaStore((s) => s.recien)
   const coches = listaDeCoches(principal, otros)
+  const mios = useCochesMios()
   // Lo recién guardado abre el bloque una vez (el resto de las veces entra cerrado, como todos).
   useEffect(() => {
     if (!recien || !coches.some((c) => c.id === recien)) return
     onAbrir()
     useAnadirReservaStore.getState().guardada(null)
   }, [recien, coches.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!route || coches.length === 0) return null
+  if (!route || coches.length + mios.length === 0) return null
   const enHoja = editando != null ? (coches[editando] ?? null) : null
   return (
     <BloqueShell bloque="coche" className="p-3.5">
@@ -47,7 +49,7 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
           <span data-titulo-bloque style={tituloBloqueStyle}>
             Coche de alquiler
           </span>
-          <EstadoBloque texto={textoGuardados(coches.length)} hecho />
+          <EstadoBloque texto={textoGuardados(coches.length + mios.length)} hecho />
         </span>
         <FlechaBloque abierto={abierto} />
       </div>
@@ -64,6 +66,7 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
               coincidencias={coincide.delCoche(c.id ?? `coche-${i + 1}`)}
             />
           ))}
+          <CochesMios />
         </div>
       )}
       {enHoja && (

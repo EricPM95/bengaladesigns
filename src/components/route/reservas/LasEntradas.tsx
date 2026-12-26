@@ -42,7 +42,7 @@ function IconoQr({ tam }: { tam: number }) {
  * («Toca para ampliar»), la papelera y la flecha; sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, esDeTodos }: {
+export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar }: {
   /** Las personas marcadas (yo, la primera). Sin gente en el viaje, solo yo. */
   ids: readonly string[]
   yoId: string
@@ -53,8 +53,6 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   onQuitar: (id: string) => void
   puedeEditar: (id: string) => boolean
   puedeQuitar: (id: string) => boolean
-  /** Un solo papel para todos (su papelera lo quita para todos). */
-  esDeTodos: boolean
 }) {
   const [leyendo, setLeyendo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -86,7 +84,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const papelera = (id: string) =>
     puedeQuitar(id) && (
       <span data-entrada-quitar-codigo={id} className="flex-none">
-        <PapeleraRoja onClick={() => onQuitar(id)} etiqueta="Quitar la entrada" que={esDeTodos ? 'la entrada de todos' : id === yoId ? 'tu entrada' : `la entrada de ${nombreDe(id)}`} datos="entrada-hoja" />
+        <PapeleraRoja onClick={() => onQuitar(id)} etiqueta="Quitar la entrada" que={id === yoId ? 'tu entrada' : `la entrada de ${nombreDe(id)}`} datos="entrada-hoja" />
       </span>
     )
   const cara = (id: string) => (
@@ -160,13 +158,13 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   )
 }
 
-/** (E5) «¿Esta entrada vale para los 4?» · «Solo hemos encontrado un QR.» [Sí, para todos] [No, solo la mía]. */
-export function HojaValeParaTodos({ personas, onSi, onNo, onClose }: { personas: number; onSi: () => void; onNo: () => void; onClose: () => void }) {
+/** (E5; V124b §1) «¿Es la misma para todos?» · «Solo hemos encontrado un QR.» [Sí, para todos] [No, solo para mí] (subida desde el recuadro de otra persona: «No, solo para ANA»). */
+export function HojaValeParaTodos({ soloDe, onSi, onNo, onClose }: { soloDe?: string | null; onSi: () => void; onNo: () => void; onClose: () => void }) {
   return (
     <HojaAbajo titleId="hoja-vale-para-todos" onClose={onClose} capa={122}>
       <div data-hoja-vale-para-todos>
         <h2 id="hoja-vale-para-todos" data-titulo-de-hoja="1" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text">
-          ¿Esta entrada vale para los {personas}?
+          ¿Es la misma para todos?
         </h2>
         <p className="mt-2 text-[14.5px] text-text/70">Solo hemos encontrado un QR.</p>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
@@ -174,7 +172,7 @@ export function HojaValeParaTodos({ personas, onSi, onNo, onClose }: { personas:
             Sí, para todos
           </button>
           <button type="button" data-vale-no onClick={onNo} className="min-h-[54px] rounded-[16px] px-3 text-[14.5px] font-bold" style={BOTON_CLARO}>
-            No, solo la mía
+            No, solo para {soloDe || 'mí'}
           </button>
         </div>
       </div>

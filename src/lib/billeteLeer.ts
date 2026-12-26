@@ -580,6 +580,8 @@ export async function leerCodigosEnElMovil(archivo: File): Promise<{ codigos: Co
 
 /** Lo que sale de leer una entrada (Coliseo, Museos, Free Tour…): el día, la hora, cuántas personas, el localizador y el código. Lo que no se sepa, `null`. */
 export interface DatosEntradaLeida {
+  /** (V124b §1) El archivo, cuando lleva varios códigos: la hoja los reparte. */
+  archivoConVarios?: File | null
   /** `YYYY-MM-DD`. */
   fecha: string | null
   /** `HH:MM` 24 h. */
@@ -608,6 +610,14 @@ interface LecturaServidorEntrada {
 }
 
 /** PDF, foto o captura de una entrada → datos y código. Igual que `leerBillete`: nunca lanza; si no se puede leer nada, devuelve `entradaVacia()`. */
+/** (V124b §1) «El archivo entero»: si en alguna página hay más de un código, se apunta para repartirlos; si el único está más allá de la 4.ª, se recoge. En el móvil, gratis. */
+async function mirarElArchivoEntero(archivo: File, datos: { codigo: CodigoBillete | null; archivoConVarios?: File | null }): Promise<void> {
+  const todo = await leerCodigosEnElMovil(archivo)
+  if (!todo?.conCodigo) return
+  if (todo.codigos.length > 1) datos.archivoConVarios = archivo
+  datos.codigo ??= todo.codigos[0] ?? null
+}
+
 export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete = {}): Promise<DatosEntradaLeida> {
   const datos = entradaVacia()
   try {
@@ -645,6 +655,7 @@ export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete =
         imagen: recorte,
       }
     }
+    await mirarElArchivoEntero(archivo, datos)
   } catch {
     /* nunca lanza */
   }
@@ -655,6 +666,8 @@ export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete =
 
 /** Lo que sale de leer el billete de una excursión: nombre, día, hora, punto de encuentro, personas, localizador y código. Lo que no se sepa, `null`. */
 export interface DatosExcursionLeida {
+  /** (V124b §1) El archivo, cuando lleva varios códigos: la hoja los reparte. */
+  archivoConVarios?: File | null
   nombre: string | null
   /** `YYYY-MM-DD`. */
   fecha: string | null
@@ -724,6 +737,7 @@ export async function leerExcursion(archivo: File, opciones: OpcionesLeerBillete
         imagen: recorte,
       }
     }
+    await mirarElArchivoEntero(archivo, datos)
   } catch {
     /* nunca lanza */
   }

@@ -52,7 +52,10 @@ export function TarjetaDeCoche({
   onQuitar,
   coincidencias,
   onLeida,
+  mio = false,
 }: {
+  /** (V124b §2) El coche propio de quien solo «recomienda»: solo suyo, sin caras ni «quién va». */
+  mio?: boolean
   /** El alquiler guardado (null con «Mi coche»). */
   coche: GeneralBooking | null
   propio?: boolean
@@ -80,7 +83,7 @@ export function TarjetaDeCoche({
   const precio = coche ? precioGuardado(coche) : null
   // (V113v) Quién va en este coche: los que se marcaron (o todos).
   const quienes = cuentasEntre && cuentasEntre.length > 0 ? gente.filter((p) => cuentasEntre.includes(p.id)) : gente
-  const hayGrupo = gente.length >= 2 && !propio
+  const hayGrupo = gente.length >= 2 && !propio && !mio
   // (V120d §4) Solo ves un coche si vas en él o lo pusiste tú.
   const yo = gente.find((p) => p.esYo)
   if (!laVeo({ hayGrupo, yoId: yo?.id ?? null, quienes: quienes.map((p) => p.id), puestoPor: coche?.puestoPor, soyAdmin: Boolean(yo?.esAdmin) })) return null
@@ -103,7 +106,7 @@ export function TarjetaDeCoche({
   return (
     <ReservaPlegable
       datos="coche"
-      atributos={{ 'data-coche-tarjeta': String(indice + 1), 'data-coche-id': coche?.id ?? '', 'data-coche-tipo': propio ? 'propio' : 'alquiler' }}
+      atributos={{ ...(mio ? { 'data-coche-mio': '' } : {}), 'data-coche-tarjeta': String(indice + 1), 'data-coche-id': coche?.id ?? '', 'data-coche-tipo': propio ? 'propio' : 'alquiler' }}
       nombreDatos={{ 'data-coche-nombre': '' }}
       foto={null}
       sinMiniatura

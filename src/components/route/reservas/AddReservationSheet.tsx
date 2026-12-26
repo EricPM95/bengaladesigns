@@ -78,7 +78,7 @@ import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } f
 import { useDocsDelViaje } from './CompartidoAlojCoche'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { yaNoEstan } from '../../../lib/entradasDelGrupo'
-import { repartirLasSubidas } from '../../../lib/entradasPorPersona'
+import { mismoCodigo, repartirDesdeUna } from '../../../lib/entradasPorPersona'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
@@ -337,6 +337,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const [notaDePrecio, setNotaDePrecio] = useState<string | null>(null)
   const [preguntaQr, setPreguntaQr] = useState<'inicio' | 'mover' | 'solo' | null>(null)
   const respuestaQr = useRef<'todos' | 'mia' | null>(null)
+  // (V124b §1) Un solo QR recién subido y varias personas: se pregunta en el momento de subirlo.
+  const [qrAlSubir, setQrAlSubir] = useState<{ fila: string; subida: EntradaSubida } | null>(null)
   // (El localizador del billete es PRIVADO: va aparte del de la reserva, que viaja con la ruta compartida.)
   const [masAbierta, setMasAbierta] = useState(Boolean(target.masDatos))
   const masRef = useRef<HTMLDivElement>(null)
@@ -750,29 +752,37 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const soyAdmin = Boolean(personasDelViaje.find((p) => p.id === yoDeEntradas)?.esAdmin)
   const puedeQuitarEntrada = (id: string) => {
     if (id in puestas) return true
-    if (comunAntes) return comunAntes.subidoPor === yoDeEntradas || soyAdmin
+    if (comunAntes) return id === yoDeEntradas || comunAntes.subidoPor === yoDeEntradas || soyAdmin
     return id === yoDeEntradas || soyAdmin || docsDeEsta.find((d) => d.clave === id)?.subidoPor === yoDeEntradas
+  }
+  /** (V124b §1) Al cambiar o quitar el de UNA persona cuando había uno para todos, los demás lo conservan (cada uno, su copia). */
+  const copiasDelComun = (): Record<string, EntradaSubida> => {
+    const codigo = comunAntes?.codigo
+    return codigo ? Object.fromEntries(idsDeEntradas.map((id) => [id, { nombre: null, codigo }])) : {}
   }
   const ponerCodigos = (nuevas: Record<string, EntradaSubida>) => {
     respuestaQr.current = null
-    // Con un papel por persona, el de todos deja de valer.
+    const copias = copiasDelComun()
     if (comunAntes) setComunQuitado(true)
-    setPuestas((antes) => ({ ...antes, ...nuevas }))
+    setPuestas((antes) => ({ ...copias, ...antes, ...nuevas }))
     setBilleteTocado(true)
   }
   const quitarEntradaDe = (id: string) => {
     setBilleteTocado(true)
-    if (comunAntes && !(id in puestas)) {
-      setComunQuitado(true)
-      setPuestas((antes) => ({ ...antes, [yoDeEntradas]: null }))
-    } else setPuestas((antes) => ({ ...antes, [id]: null }))
+    const copias = copiasDelComun()
+    if (comunAntes) setComunQuitado(true)
+    setPuestas((antes) => ({ ...copias, ...antes, [id]: null }))
   }
-  /** Lo subido desde la fila de una persona: un QR es el suyo; varios, uno por persona (empezando por ella). */
+  /** Lo subido desde la fila de una persona: un QR es el suyo; varios, uno por persona, sin preguntar (empezando por ella y siguiendo por quienes no tienen). */
   const repartirDesde = (fila: string, subidas: EntradaSubida[]) => {
     if (subidas.length === 0) return
     if (subidas.length === 1) return ponerCodigos({ [fila]: subidas[0] })
-    const van = [fila, ...idsDeEntradas.filter((id) => id !== fila)].map((id) => ({ id, nombre: nombreDe(personasDelViaje.find((p) => p.id === id)) || null }))
-    ponerCodigos(repartirLasSubidas(subidas, van, fila))
+    const van = idsDeEntradas.map((id) => ({ id, nombre: nombreDe(personasDelViaje.find((p) => p.id === id)) || null }))
+    ponerCodigos(repartirDesdeUna(subidas, van, fila, (id) => Boolean(codigoDe(id))))
+  }
+  /** (V124b §1) «¿Es la misma para todos?»: un solo QR, varias personas y nadie más tiene ya el suyo. */
+  const preguntarSiEsDeTodos = (fila: string, subida: EntradaSubida) => {
+    if (paraQuienVisible && idsDeEntradas.length > 1 && subida.codigo.texto && idsDeEntradas.every((id) => id === fila || !codigoDe(id))) setQrAlSubir({ fila, subida })
   }
   /** (V121b §3) Las entradas con nombre: seguras, se apuntan solas; si no, se pregunta. */
   const ponerConNombres = (s: EntradaSubida[], ids: (string | null)[], total: Importe | null, cuenta: { delDocumento: number; van: number }) => {
@@ -793,13 +803,18 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const total = (r.total as Importe | null | undefined) ?? null
     if (!paraQuienVisible || s.length === 0 || !s.every((x) => x.nombre)) {
       repartirDesde(fila, s)
+      if (s.length === 1) preguntarSiEsDeTodos(fila, s[0])
       return r.aviso
     }
     const recordados = await recordadosDelViaje(billetes.tripId)
     const filas = s.map((x) => ({ nombre: x.nombre! }))
     const d = decisionesDeSalida(filas, personasDelViaje, recordados)
-    if (todosSeguros(d)) ponerConNombres(s, filas.map((x) => d[normalizarNombre(x.nombre)].personaId), total, { delDocumento: s.length, van: s.length })
-    else setPorNombres({ subidas: s, filas, recordados, total })
+    if (todosSeguros(d)) {
+      const ids = filas.map((x) => d[normalizarNombre(x.nombre)].personaId)
+      ponerConNombres(s, ids, total, { delDocumento: s.length, van: s.length })
+      // Un solo QR con MI nombre (entradas de grupo a nombre de quien compra): también se pregunta. Con el nombre de otra persona, es suyo.
+      if (s.length === 1 && ids[0] === yoDeEntradas) preguntarSiEsDeTodos(yoDeEntradas, s[0])
+    } else setPorNombres({ subidas: s, filas, recordados, total })
     return r.aviso
   }
   const lasEntradas = (
@@ -831,10 +846,24 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       onQuitar={quitarEntradaDe}
       puedeEditar={(id) => id === yoDeEntradas || permisos.rol !== 'recomendar'}
       puedeQuitar={puedeQuitarEntrada}
-      esDeTodos={Boolean(comunAntes)}
     />
     </>
   )
+  // (V124b §1) Lo que llega ya leído de «Subir reserva»: el archivo se lee ENTERO; con varios QR se reparten, y con uno se pregunta si es para todos.
+  const loLeidoMirado = useRef(false)
+  useEffect(() => {
+    if (loLeidoMirado.current) return
+    loLeidoMirado.current = true
+    const leida = isExcursion ? lecturaEx : lectura
+    if (!leida) return
+    if (leida.archivoConVarios) return void alSubirEntradas(yoDeEntradas, leida.archivoConVarios)
+    const codigo = conCodigo((leida.codigo ?? null) as CodigoDelBillete | null)
+    if (!codigo) return
+    // Había uno para todos y ahora llega el mío: cambia solo el mío.
+    if (comunAntes && !mismoCodigo(comunAntes.codigo, codigo)) return ponerCodigos({ [yoDeEntradas]: { nombre: null, codigo } })
+    preguntarSiEsDeTodos(yoDeEntradas, { nombre: null, codigo })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const nombreDeLaExcursion = (target.excursion?.title ?? target.name).replace(/^Excursión (a la|a los|a las|al|a)\s+/i, 'excursión a ').replace(/^(?!excursión)/i, 'excursión: ')
   // (V69) `stage`: 'inicio' (el botón de guardar), 'mover' ([Cambiar los días]) o 'solo' ([Solo mover la entrada/la excursión]). `forzada`: «Guardarla igualmente» de «Revisa las horas»: se guarda sin meterla en el día.
   const save = (stage: 'inicio' | 'mover' | 'solo' = 'inicio', forzada: RevisionDeHoras | null = null) => {
@@ -958,7 +987,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const docs = useDocumentosDeEntrada.getState()
     const base = { tipo: tipoDoc, refId, subidoPor: yoId, para: marcados, nombre: null, localizador, personas: null } as const
     const mio = puestas[yoId]
-    if (respuestaQr.current === 'todos' && mio && marcados.length > 1) {
+    // El mismo papel en los recuadros de todos (o «Sí, para todos»): se guarda UNA vez, para todos.
+    if (mio && marcados.length > 1 && (respuestaQr.current === 'todos' || marcados.every((id) => mismoCodigo(puestas[id]?.codigo, mio.codigo)))) {
       for (const d of docs.docs.filter((x) => x.tipo === tipoDoc && x.refId === refId && x.clave !== 'comun')) docs.quitar(billetes.tripId, d)
       docs.poner(billetes.tripId, { ...base, clave: 'comun', codigo: mio.codigo })
       return true
@@ -1302,9 +1332,23 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   {igual.quien || 'El dueño'} {/ y |,/.test(igual.quien) ? 'la tienen' : 'la tiene'} {diaDeLaReservaEnPalabras(route, igual.reserva)} a las {horaCorta(igual.reserva.time)}. Recuerda elegir esa hora al reservar.
                 </p>
               )}
+              {qrAlSubir && (
+                <HojaValeParaTodos
+                  soloDe={qrAlSubir.fila === yoDeEntradas ? null : nombreEnEntradas(qrAlSubir.fila)}
+                  onClose={() => setQrAlSubir(null)}
+                  onSi={() => {
+                    ponerCodigos(Object.fromEntries(idsDeEntradas.map((id) => [id, qrAlSubir.subida])))
+                    respuestaQr.current = 'todos'
+                    setQrAlSubir(null)
+                  }}
+                  onNo={() => {
+                    respuestaQr.current = 'mia'
+                    setQrAlSubir(null)
+                  }}
+                />
+              )}
               {preguntaQr && (
                 <HojaValeParaTodos
-                  personas={marcados.length}
                   onClose={() => setPreguntaQr(null)}
                   onSi={() => {
                     respuestaQr.current = 'todos'

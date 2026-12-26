@@ -3,7 +3,7 @@ import type { Route } from '../../../lib/types'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, useArrivalInfo, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { legOf, type LegKind } from '../../../lib/reservasLegs'
-import { leerBillete, leerBCBP, leerEntradasVarias, billeteVacio, type CodigoConNombre, type DatosBilleteLeido, type TramoLeido } from '../../../lib/billeteLeer'
+import { leerBillete, leerBCBP, leerCodigosEnElMovil, leerEntradasVarias, billeteVacio, type CodigoConNombre, type DatosBilleteLeido, type TramoLeido } from '../../../lib/billeteLeer'
 import type { TramoDeEscala } from '../../../lib/escalasYUnion'
 import { avisoDeBloqueEquivocado, buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
@@ -31,6 +31,10 @@ import { revisarBilleteDelViaje, revisarTarjetaDelVuelo } from '../../../lib/pap
 import { ciudadDeSalida } from '../../../lib/billete'
 import { escalasDe } from '../../../lib/escalasYUnion'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
+import { nombreAjenoEnTarjeta } from '../../../lib/papelDelViaje'
+import { HojaValeParaTodos } from './LasEntradas'
+import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
+import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
 
 /**
  * (V64 §1) EL FLUJO DE AÑADIR EL DOCUMENTO DE UN VUELO, TREN, BARCO O AUTOBÚS, una sola vez para RESERVAS (la tarjeta de la ida y de la vuelta) y HOY (el QR gris del billete):
@@ -85,8 +89,12 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
   // (V113t, Z) Mi billete es de OTRO vuelo que el del grupo: «¿Vas en otro vuelo?».
   const [otroVuelo, setOtroVuelo] = useState<{ kind: LegKind; datos: DatosBilleteLeido } | null>(null)
   const [porNombres, setPorNombres] = useState<PorNombres | null>(null)
+  // (V124b §1) Un solo código de tren, autobús o ferry y varias personas: «¿Es la misma para todos?».
+  const [unQr, setUnQr] = useState<{ p: PorNombres; personas: string[] } | null>(null)
+  const usoIda = useBilletesDelTramo(route, 'arrival')
+  const usoVuelta = useBilletesDelTramo(route, 'departure')
   // (V123e §3 y §4) El papel no es del viaje (o de este vuelo): no se rellena nada.
-  const [noCuadra, setNoCuadra] = useState<{ que: 'viaje' | 'vuelo'; kind: LegKind; gris: string } | null>(null)
+  const [noCuadra, setNoCuadra] = useState<{ que: 'viaje' | 'vuelo' | 'persona'; kind: LegKind; gris: string; titulo?: string } | null>(null)
   const hayGrupo = useViajeCompartido((s) => s.gente.length) > 1
   const tripId = useSyncStore((s) => s.activeTripId)
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
@@ -95,7 +103,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
   const legDe = (kind: LegKind) => (kind === 'arrival' ? ida : vuelta)
 
   /** (V123e §3) Se compara con el tramo donde se sube (y, si la app lo iba a llevar al otro, con ese); (§4) viajando solo, una tarjeta de embarque sobre un vuelo ya puesto, con ese vuelo. `true`: no se sigue. */
-  const noCuadraElPapel = async (kindPedido: LegKind, revisiones: Revision[], datos: DatosBilleteLeido): Promise<boolean> => {
+  const noCuadraElPapel = async (kindPedido: LegKind, revisiones: Revision[], datos: DatosBilleteLeido, archivo?: File): Promise<boolean> => {
     const destino = (kind: LegKind) => ({ ciudad: route.destination, puntos: legDe(kind).points.map((x) => ({ nombre: puntoCorto(x), codigo: x.codigo ?? null })) })
     const rango = route.answers.dateRange
     const delViaje = (kind: LegKind) => revisarBilleteDelViaje(datos, { kind, destino: destino(kind), ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
@@ -111,6 +119,17 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       const vuelo = await revisarTarjetaDelVuelo(datos.codigo?.texto, { kind: destinoDelPapel, fecha: leg.dateIso ?? null, numeros: [leg.codigo, ...escalas.map((e) => e.codigo)], destino: destino(destinoDelPapel), ciudadFuera: leg.otroPunto ?? (ciudadDeSalida(route) || null), conEscalas: escalas.length > 0 })
       if (vuelo) {
         setNoCuadra({ que: 'vuelo', kind: kindPedido, gris: vuelo.gris })
+        return true
+      }
+    }
+    // (V124b §2) Viajando solo, también desde «Subir reserva» se comprueba el nombre: si TODAS las tarjetas de embarque del archivo llevan el de otra persona, no se guarda. (En el móvil, sin consultas.)
+    if (!hayGrupo && archivo && leg.mode === 'avion' && leerBCBP(datos.codigo?.texto)) {
+      const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)
+      const codigos = (await leerCodigosEnElMovil(archivo))?.codigos ?? []
+      const textos = (codigos.length > 0 ? codigos : [datos.codigo!]).map((c) => c.texto).filter((t) => leerBCBP(t))
+      const ajenos = textos.map((t) => nombreAjenoEnTarjeta(t, yo, useSyncStore.getState().activeTripId))
+      if (yo && textos.length > 0 && ajenos.every(Boolean)) {
+        setNoCuadra({ que: 'persona', kind: kindPedido, gris: '', titulo: `Esta tarjeta es de ${ajenos[0]}, no de ${(yo.nombre ?? '').trim().toLocaleUpperCase('es-ES') || 'ti'}` })
         return true
       }
     }
@@ -135,7 +154,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     try {
       const medio = legDe(kind).mode
       const datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio })
-      if (await noCuadraElPapel(kind, revisionesDe(kind, datos), datos)) return
+      if (await noCuadraElPapel(kind, revisionesDe(kind, datos), datos, archivo)) return
       // (V120c) No voy en el vuelo del grupo: es el mío aparte.
       if (onRevisarAparte?.(kind, datos)) return
       // (V113t, Z) En grupo: un billete de OTRO vuelo no cambia el vuelo de todos; se pregunta antes.
@@ -172,7 +191,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     return revisiones
   }
   /** (V121b §3, §4) Lo que dicen los nombres: el código de cada uno, a su fila; el mío, a la hoja; los que no vienen, fuera. */
-  const ponerNombres = (p: PorNombres, ids: (string | null)[], cuenta: { delDocumento: number; van: number }) => {
+  const ponerNombres = (p: PorNombres, ids: (string | null)[], cuenta: { delDocumento: number; van: number }, /** (V124b §1) Sin nombres: no cambia «¿Quién va?» (quien no tiene sigue marcado). */ sinQuienes = false) => {
     const rev = p.revisiones[0]
     const kinds: LegKind[] = rev.otra ? [rev.kind, rev.otra.kind] : [rev.kind]
     const mios: Partial<Record<LegKind, CodigoConNombre>> = {}
@@ -190,7 +209,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       // (V123d §2) Quien ya tiene su propio vuelo de ese tramo no recibe otro billete.
       const suyo = useDocumentosDeEntrada.getState().docs.find((d) => d.refId === kind && d.clave === id)?.datos?.vuelo
       if (suyo && !(b && mismoVuelo(suyo, { codigo: `${b.companiaCodigo}${b.vuelo}` }))) return
-      useDocumentosDeEntrada.getState().poner(tripId, { tipo, refId: kind, clave: id, subidoPor: yoId, para: [], nombre: p.filas[i].nombre, localizador: c.localizador ?? b?.localizador ?? null, personas: null, codigo: c.codigo, datos: { asiento: b?.asiento ?? null, numero: b ? `${b.companiaCodigo}${b.vuelo}`.toUpperCase() : null } })
+      useDocumentosDeEntrada.getState().poner(tripId, { tipo, refId: kind, clave: id, subidoPor: yoId, para: [], nombre: p.filas[i].nombre || null, localizador: c.localizador ?? b?.localizador ?? null, personas: null, codigo: c.codigo, datos: { asiento: b?.asiento ?? null, numero: b ? `${b.companiaCodigo}${b.vuelo}`.toUpperCase() : null } })
     })
     // Si mi nombre no está en el documento, no me quedo con el código de otra persona.
     const soloMio = (kind: LegKind, d: DatosBilleteLeido): DatosBilleteLeido => {
@@ -199,7 +218,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     }
     const faltan = cuenta.van < cuenta.delDocumento
     const propuesta = p.total && faltan && cuenta.van > 0 ? { importe: { ...p.total, amount: precioDeLosQueVan(p.total.amount, cuenta.van, cuenta.delDocumento) } as Importe, nota: textoDelPrecioPartido(cuenta.van, cuenta.delDocumento) } : null
-    setCola([{ ...rev, datos: soloMio(rev.kind, rev.datos), ...(rev.otra ? { otra: { ...rev.otra, datos: soloMio(rev.otra.kind, rev.otra.datos) } } : {}), quienes: [...new Set(ids.filter((x): x is string => Boolean(x)))], propuesta }])
+    setCola([{ ...rev, datos: soloMio(rev.kind, rev.datos), ...(rev.otra ? { otra: { ...rev.otra, datos: soloMio(rev.otra.kind, rev.otra.datos) } } : {}), quienes: sinQuienes ? undefined : [...new Set(ids.filter((x): x is string => Boolean(x)))], propuesta }])
   }
   /** Los nombres del documento (un PDF: una lectura más en el servidor, solo al subirlo, con pase y con su límite; una foto: el nombre que lleva su propio código, gratis). */
   const conNombres = async (archivo: File, revisiones: Revision[]) => {
@@ -212,6 +231,28 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       total = (varios?.total as Importe | null | undefined) ?? null
     }
     if (codigos.length === 0) codigos = [primera, primera.otra].flatMap((r) => (r?.datos.codigo ? [{ nombre: null, localizador: null, codigo: r.datos.codigo, origen: archivo.name }] : []))
+    // (V124b §1) Con varias personas el archivo se lee entero, también una foto (en el móvil, gratis).
+    const hayVarias = useViajeCompartido.getState().gente.length > 1
+    const medio = legDe(primera.kind).mode
+    if (hayVarias && !primera.otra && medio !== 'avion') {
+      const entero = await leerCodigosEnElMovil(archivo)
+      if (entero?.conCodigo && entero.codigos.length > codigos.length) codigos = entero.codigos.map((codigo) => ({ nombre: null, localizador: null, codigo, origen: archivo.name }))
+      // Sin ningún nombre: en orden, sin preguntar (yo primero, después quien no tiene).
+      const g = (primera.kind === 'arrival' ? usoIda : usoVuelta).grupo
+      const personas = [g.yo, ...g.losDemas].flatMap((x) => (x ? [x] : []))
+      if (personas.length > 1 && codigos.length > 0 && codigos.length <= personas.length && codigos.every((c) => !c.nombre && !nombreDeBCBP(c.codigo.texto))) {
+        const filasSin = (cs: CodigoConNombre[]) => cs.map(() => ({ nombre: '', asiento: null, trayecto: null }))
+        if (codigos.length === 1 && codigos[0].codigo.texto && personas.every((x) => !x.doc?.codigo)) {
+          return setUnQr({ p: { codigos, filas: filasSin(codigos), revisiones, recordados: {}, total, archivo: archivo.name }, personas: personas.map((x) => x.persona.id) })
+        }
+        if (codigos.length > 1) {
+          const tiene = new Set(personas.filter((x) => x.doc?.codigo).map((x) => x.persona.id))
+          const reparto = repartirDesdeUna(codigos.map((c) => ({ nombre: null, c })), personas.map((x) => ({ id: x.persona.id, nombre: x.persona.nombre })), yoId ?? '', (id) => tiene.has(id))
+          const ids = codigos.map((c) => Object.keys(reparto).find((id) => reparto[id].c === c) ?? null)
+          return ponerNombres({ codigos, filas: filasSin(codigos), revisiones, recordados: {}, total, archivo: archivo.name }, ids, { delDocumento: codigos.length, van: codigos.length }, true)
+        }
+      }
+    }
     const conNombre = codigos.map((c) => ({ c, nombre: c.nombre ?? nombreDeBCBP(c.codigo.texto) })).filter((x): x is { c: CodigoConNombre; nombre: string } => Boolean(x.nombre))
     if (conNombre.length === 0) return setCola(revisiones)
     const kinds: LegKind[] = primera.otra ? [primera.kind, primera.otra.kind] : [primera.kind]
@@ -239,7 +280,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     // (V107b) «¿La añadimos en Alojamiento?» › [No]: se sigue aquí con la hoja del vuelo al momento; de un papel que no es un billete no hay nombres que leer.
     const noEsBillete = Boolean(avisoDeBloqueEquivocado(bloqueDe(kindPedido), datos.parece))
     const seguir = async () => {
-      if (!noEsBillete && (await noCuadraElPapel(kindPedido, revisiones, datos))) return
+      if (!noEsBillete && (await noCuadraElPapel(kindPedido, revisiones, datos, archivo))) return
       if (onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) return
       if (noEsBillete) setCola(revisiones)
       else await conNombres(archivo, revisiones)
@@ -258,6 +299,17 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       )}
       {hoja && hayGrupo && <HojaLosBilletes route={route} leg={legDe(hoja)} onSoloMio={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
       {hoja && !hayGrupo && <HojaAnadirDocumento clave={claveDocumentoDeMedio(legDe(hoja).mode)} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
+      {unQr && (
+        <HojaValeParaTodos
+          onClose={() => { setCola(unQr.p.revisiones); setUnQr(null) }}
+          onNo={() => { setCola(unQr.p.revisiones); setUnQr(null) }}
+          onSi={() => {
+            const n = unQr.personas.length
+            ponerNombres({ ...unQr.p, codigos: unQr.personas.map(() => unQr.p.codigos[0]), filas: unQr.personas.map(() => unQr.p.filas[0]) }, unQr.personas, { delDocumento: n, van: n }, true)
+            setUnQr(null)
+          }}
+        />
+      )}
       {porNombres && (
         <HojaNombresDelBillete
           filas={porNombres.filas}
@@ -277,11 +329,11 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       {noCuadra && (
         <HojaPapelNoCuadra
           datos={noCuadra.que}
-          titulo={noCuadra.que === 'vuelo' ? 'Esta tarjeta no parece de tu vuelo' : 'Este billete no parece de tu viaje'}
+          titulo={noCuadra.titulo ?? (noCuadra.que === 'vuelo' ? 'Esta tarjeta no parece de tu vuelo' : 'Este billete no parece de tu viaje')}
           gris={noCuadra.gris}
           onClose={() => setNoCuadra(null)}
-          principal={{ texto: noCuadra.que === 'vuelo' ? 'Subir otra' : 'Subir otro', onClick: () => { const k = noCuadra.kind; setNoCuadra(null); pedirArchivo(k) } }}
-          secundario={noCuadra.que === 'vuelo' ? { texto: 'Cancelar', onClick: () => setNoCuadra(null) } : { texto: 'Rellenar a mano', onClick: () => { const k = noCuadra.kind; setNoCuadra(null); if (onMano) onMano(k); else setEscribiendo(k) } }}
+          principal={{ texto: noCuadra.que !== 'viaje' ? 'Subir otra' : 'Subir otro', onClick: () => { const k = noCuadra.kind; setNoCuadra(null); pedirArchivo(k) } }}
+          secundario={noCuadra.que !== 'viaje' ? { texto: 'Cancelar', onClick: () => setNoCuadra(null) } : { texto: 'Rellenar a mano', onClick: () => { const k = noCuadra.kind; setNoCuadra(null); if (onMano) onMano(k); else setEscribiendo(k) } }}
         />
       )}
       {otroVuelo && (

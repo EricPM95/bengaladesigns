@@ -66,6 +66,8 @@ export interface DatosDeUnBillete {
   sumado?: { por: string | null; en: string } | null
   /** Quién creó su vuelo aparte (ve su bloque aunque no vaya en él). */
   creadoPor?: string | null
+  /** (V124b §2) El coche de quien solo «recomienda»: reserva suya, fuera de la ruta. */
+  cocheSuyo?: import('./readiness').GeneralBooking
   /** (V120d) Su alojamiento aparte. */
   hotel?: HotelPropio | null
   /** (V120d) «La reserva (PDF)» del hotel o del coche (fila `comun`). */
@@ -255,6 +257,18 @@ export function repartirLasSubidas<T extends { nombre: string | null }>(subidas:
   }
   return salida
 }
+
+/**
+ * (V124b §1) VARIOS QR DESDE EL RECUADRO DE UNA PERSONA, SIN PREGUNTAR: primero ella, después quienes aún no tienen y al final los demás. Por el nombre si lo lleva; si no, en orden.
+ * Con menos QR que personas se reparten los que hay y el resto queda «Aún sin entrada»; los que sobran se quedan fuera. Pura.
+ */
+export function repartirDesdeUna<T extends { nombre: string | null }>(subidas: readonly T[], personas: readonly { id: string; nombre: string | null }[], primero: string, yaTiene: (id: string) => boolean): Record<string, T> {
+  const rango = (id: string) => (id === primero ? 0 : yaTiene(id) ? 2 : 1)
+  return repartirLasSubidas(subidas, [...personas].sort((a, b) => rango(a.id) - rango(b.id)), primero)
+}
+
+/** (V124b §1) ¿Es el mismo papel? (El mismo código; sin código, la misma foto.) */
+export const mismoCodigo = (a: CodigoDelBillete | null | undefined, b: CodigoDelBillete | null | undefined): boolean => Boolean(a && b && (a.texto || b.texto ? a.texto === b.texto : a.imagen === b.imagen))
 
 /**
  * El documento que ve la app de siempre (HOY, «Tu entrada» de la ficha): el MÍO. Para las pantallas que ya leen un `BilleteDeEntrada`.

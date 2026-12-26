@@ -9,6 +9,8 @@ import { buildCarRentalLink } from '../../../lib/vehicleRentalLinks'
 import { useMonedaViajero } from '../../../lib/moneda'
 import { HojaReservaCoche } from './ReservaDelCoche'
 import { TarjetaDeCoche } from './TarjetaDeCoche'
+import { CochesMios, useCochesMios } from './CocheMio'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { claveDeCoche } from '../../../lib/reservaEnGrupo'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { BloqueClaro } from './PiezasDesignReservas'
@@ -50,7 +52,10 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
     setHoja(true)
   }
   const cocheEnHoja = indiceEnHoja === 0 ? rentalBooking : (otrosCoches[indiceEnHoja - 1] ?? null)
-  const hayCoche = propio || Boolean(rentalBooking)
+  // (V124b §2) Quien solo «recomienda» tiene además sus propios coches.
+  const { soloRecomienda } = usePermisosDelViaje()
+  const mios = useCochesMios()
+  const hayCoche = propio || Boolean(rentalBooking) || mios.length > 0
   const { url } = buildCarRentalLink()
 
   return (
@@ -90,7 +95,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                     onEditar={() => abrirHoja(null)}
                     onQuitar={() => quitarConDeshacer('Coche quitado del viaje', () => { setCocheDeViaje('alquiler'); void adaptarDiasDeCoche({ cambioDeCoche: true }) })}
                   />
-                ) : (
+                ) : rentalBooking && (
                   <>
                     <TarjetaDeCoche
                       coche={rentalBooking}
@@ -114,6 +119,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                     ))}
                   </>
                 )}
+                <CochesMios />
               </div>
             ) : (
               <div className="flex flex-col gap-2.5" data-coche-vacio>
@@ -139,6 +145,13 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                   Buscar coche
                 </a>
               </div>
+            )}
+
+            {soloRecomienda && hayCoche && (
+              <button type="button" data-anadir-coche-mio onClick={() => useSubirReservaStore.getState().pedirPuerta('coche')} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold btn-claro">
+                <Icono nombre={ICONOS.coche} size={15} />
+                Añadir mi coche
+              </button>
             )}
 
             <button

@@ -52,14 +52,21 @@ export function PrecioDeLaLinea({ linea, pagan, onClose }: { linea: LineaPresupu
     const aparte = gastosDeVuelos(docs).find((g) => id === `vuelo-aparte-${g.leg}-${g.personaId}`)
     if (aparte) {
       const aloj = aparte.leg.startsWith('aloj-')
+      const coche = aparte.leg.startsWith('coche-')
       return {
-        titulo: aloj ? 'Tu alojamiento' : linea.nombre,
+        titulo: aloj ? 'Tu alojamiento' : coche ? 'Tu coche' : linea.nombre,
         etiqueta: 'Lo que te costó',
         inicial: aparte.precio,
         soloDe: aparte.personaId,
         guardar: (p) => {
           const datos = { precio: p, pagadoPor: p ? [aparte.personaId] : null, para: p ? [aparte.personaId] : null, sumado: null }
           if (aloj) return void ponerFilaDeReserva('alojamiento', aparte.leg.slice(5), aparte.personaId, datos)
+          if (coche) {
+            const ref = aparte.leg.slice(6)
+            const suyo = docs.find((d) => d.tipo === 'coche' && d.refId === ref && d.clave === aparte.personaId)?.datos?.cocheSuyo
+            if (suyo) ponerFilaDeReserva('coche', ref, aparte.personaId, { ...datos, para: [aparte.personaId], cocheSuyo: { ...suyo, precio: p } })
+            return
+          }
           const previo = docs.find((d) => d.refId === aparte.leg && d.clave === aparte.personaId && d.tipo !== 'alojamiento' && d.datos?.precio)
           if (previo) useDocumentosDeEntrada.getState().poner(tripId, { ...previo, datos: { ...previo.datos, ...datos } })
         },

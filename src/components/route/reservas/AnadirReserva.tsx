@@ -14,6 +14,8 @@ import { avisoDeColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDia
 import { accionDeVuelo, CASILLAS_DE_ANADIR, esTipoExtra, type CasillaDeAnadir } from '../../../lib/reservasExtra'
 import { ICONOS } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
+import { guardarMiCoche } from './CocheMio'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { HojaEsOtroSitio } from './ReservaEnGrupo'
 import { claveDeCoche, esOtroNombre } from '../../../lib/reservaEnGrupo'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
@@ -148,6 +150,7 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
     } else setPuertaExtra(null)
   }, [hojaAbierta])
   const route = useRouteStore((state) => state.route)
+  const { soloRecomienda } = usePermisosDelViaje()
   const anadirCoche = useRouteStore((state) => state.anadirCoche)
   const pedir = useReservasFocusStore((state) => state.pedir)
   const pedirHoja = useReservasFocusStore((state) => state.pedirHoja)
@@ -237,7 +240,7 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
               parece: c.parece,
               aplicar: () => {
                 const primero = useRouteStore.getState().rentalVehicleBooking
-                if (c.leida && primero && useViajeCompartido.getState().gente.length >= 2 && esOtroNombre(c.compania, primero.provider)) {
+                if (c.leida && primero && !soloRecomienda && useViajeCompartido.getState().gente.length >= 2 && esOtroNombre(c.compania, primero.provider)) {
                   setOtroCoche(c)
                   return
                 }
@@ -275,8 +278,9 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
         <HojaReservaCoche
           reserva={null}
           leidos={leidoCoche}
-          permitirMiCoche={esDestinoDeCoche(route.destination ?? '') && !useRouteStore.getState().rentalVehicleBooking}
-          conParaQuien
+          permitirMiCoche={!soloRecomienda && esDestinoDeCoche(route.destination ?? '') && !useRouteStore.getState().rentalVehicleBooking}
+          conParaQuien={!soloRecomienda}
+          mio={soloRecomienda}
           claveDePara={claveDeCoche({ id: idCocheNuevo }, useRouteStore.getState().rentalVehicleBooking ? 1 : 0)}
           onMiCoche={() => {
             setCoche(false)
@@ -286,6 +290,13 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
           }}
           fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
+            // (V124b §2) Quien solo «recomienda»: es su reserva, no el coche del viaje.
+            if (soloRecomienda) {
+              guardarMiCoche(reserva)
+              setCoche(false)
+              setLeidoCoche(null)
+              return
+            }
             const nuevo = { ...reserva, id: reserva.id ?? idCocheNuevo }
             // (V113v §1c) «Sí, voy en otro coche»: quien lo sube sale del coche del grupo (la app avisa, nunca prohíbe).
             if (vaEnOtro) {

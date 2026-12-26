@@ -3,8 +3,10 @@ import type { Route } from '../../../lib/types'
 import { leerCodigosEnElMovil, leerEntradasVarias, type CodigoConNombre } from '../../../lib/billeteLeer'
 import { esOtroVuelo, nombreDeBCBP } from '../../../lib/billetesDelGrupo'
 import { recordadosDelViaje, tramoDelCodigo } from '../../../lib/nombresDelBillete'
+import { normalizarNombre, repartirDesdeUna } from '../../../lib/entradasPorPersona'
+import { HojaValeParaTodos } from './LasEntradas'
 import type { Importe } from '../../../lib/dinero'
-import { HojaNombresDelBillete, type NombreDelBillete } from './HojaNombresDelBillete'
+import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { datosDeLaTarjeta, revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
 import { ciudadDeSalida } from '../../../lib/billete'
@@ -33,6 +35,8 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
   // (V123e §3) Las tarjetas que no son del viaje no se guardan.
   const [noDelViaje, setNoDelViaje] = useState<string | null>(null)
   const [fuera, setFuera] = useState(0)
+  // (V124b §1) Un solo código de tren, autobús o ferry y varias personas.
+  const [unQr, setUnQr] = useState<{ codigo: CodigoConNombre; kind: LegKind; personas: string[] } | null>(null)
   const usoIda = useBilletesDelTramo(route, 'arrival')
   const usoVuelta = useBilletesDelTramo(route, 'departure')
   const sinPase = usePaseParaDocumentos() === 'sin'
@@ -116,10 +120,67 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
       const conNombre = unicos.map((c) => ({ c, nombre: c.nombre ?? nombreDeBCBP(c.codigo.texto) ?? c.origen }))
       const dosTramos = new Set(conNombre.map((x) => tramoDe(x.c))).size > 1
       const filas: NombreDelBillete[] = conNombre.map(({ c, nombre }) => ({ nombre, asiento: leerBCBP(c.codigo.texto)?.asiento ?? null, trayecto: dosTramos ? (tramoDe(c) === 'arrival' ? 'IDA' : 'VUELTA') : null }))
-      setPorNombres({ codigos: conNombre.map((x) => x.c), filas, recordados: await recordadosDelViaje(uso.tripId), total, tarjetas: conNombre.every((x) => leerBCBP(x.c.codigo.texto)) })
+      const recordados = await recordadosDelViaje(uso.tripId)
+      if (sinRepetir.length === unicos.length && colocarSinPreguntar(conNombre.map((x) => x.c), filas, recordados)) return
+      setPorNombres({ codigos: conNombre.map((x) => x.c), filas, recordados, total, tarjetas: conNombre.every((x) => leerBCBP(x.c.codigo.texto)) })
     } finally {
       setLeyendo(false)
     }
+  }
+
+  /**
+   * (V124b §1) Sin preguntar: con nombres seguros, cada uno al suyo; sin ningún nombre, en orden (yo primero, luego quien no tiene). Con un nombre que no se sabe de quién es, o con más
+   * billetes que personas, se pregunta en la hoja de siempre.
+   */
+  const colocarSinPreguntar = (codigos: CodigoConNombre[], filas: NombreDelBillete[], recordados: Record<string, string>): boolean => {
+    const conNombres = codigos.map((c) => c.nombre ?? nombreDeBCBP(c.codigo.texto))
+    if (conNombres.every(Boolean)) {
+      const d = decisionesDeSalida(filas, uso.gente, recordados)
+      if (!todosSeguros(d)) return false
+      codigos.forEach((c, i) => {
+        const id = d[normalizarNombre(filas[i].nombre)].personaId
+        if (id) guardarLeido(c, filas[i].nombre, id, tramoDe(c))
+      })
+      onClose()
+      return true
+    }
+    if (conNombres.some(Boolean) || leg.mode === 'avion') return false
+    const porTramo = (['arrival', 'departure'] as const).map((kind) => {
+      const g = (kind === 'arrival' ? usoIda : usoVuelta).grupo
+      return { kind, suyos: codigos.filter((c) => tramoDe(c) === kind), personas: [g.yo, ...g.losDemas].flatMap((x) => (x ? [x] : [])) }
+    }).filter((t) => t.suyos.length > 0)
+    if (porTramo.some((t) => t.suyos.length > t.personas.length)) return false
+    const unico = porTramo.length === 1 ? porTramo[0] : null
+    if (unico && unico.suyos.length === 1 && unico.personas.length > 1 && unico.personas.every((x) => !x.doc?.codigo) && unico.suyos[0].codigo.texto) {
+      setUnQr({ codigo: unico.suyos[0], kind: unico.kind, personas: unico.personas.map((x) => x.persona.id) })
+      return true
+    }
+    for (const t of porTramo) {
+      const tiene = new Set(t.personas.filter((x) => x.doc?.codigo).map((x) => x.persona.id))
+      const reparto = repartirDesdeUna(t.suyos.map((c) => ({ nombre: null, c })), t.personas.map((x) => ({ id: x.persona.id, nombre: x.persona.nombre })), uso.yoId ?? '', (id) => tiene.has(id))
+      for (const [id, x] of Object.entries(reparto)) guardarLeido(x.c, null, id, t.kind)
+    }
+    onClose()
+    return true
+  }
+
+  if (unQr) {
+    const soloMia = () => {
+      guardarLeido(unQr.codigo, null, uso.yoId ?? unQr.personas[0], unQr.kind)
+      setUnQr(null)
+      onClose()
+    }
+    return (
+      <HojaValeParaTodos
+        onClose={() => setUnQr(null)}
+        onNo={soloMia}
+        onSi={() => {
+          for (const id of unQr.personas) guardarLeido(unQr.codigo, null, id, unQr.kind)
+          setUnQr(null)
+          onClose()
+        }}
+      />
+    )
   }
 
   if (porNombres)

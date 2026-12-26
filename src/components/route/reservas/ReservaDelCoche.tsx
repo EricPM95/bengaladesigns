@@ -212,7 +212,10 @@ export function HojaReservaCoche({
   conParaQuien = false,
   claveDePara = 'coche',
   onMiCoche,
+  mio = false,
 }: {
+  /** (V124b §2) Coche propio de quien solo «recomienda»: se quita siempre y no toca los coches del viaje. */
+  mio?: boolean
   /** Lo que ya había guardado. */
   reserva: GeneralBooking | null
   /** Lo que acaba de leer la app (si viene de un archivo). */
@@ -249,7 +252,7 @@ export function HojaReservaCoche({
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
   // (V122) Quien no administra ni puso este coche no lo quita para todos (ni lo cambia por «Mi coche»).
   const puedoBorrar = usePuedoBorrarLaReserva()
-  const esDeTodos = Boolean(reserva) && !puedoBorrar(reserva?.puestoPor)
+  const esDeTodos = !mio && Boolean(reserva) && !puedoBorrar(reserva?.puestoPor)
   const [propio, setPropio] = useState(permitirMiCoche && miCocheInicial)
   const [c, setC] = useState<Campos>(() => ({
     compania: base?.compania ?? reserva?.provider ?? '',
@@ -319,7 +322,7 @@ export function HojaReservaCoche({
         { rotulo: 'localizador', antes: reserva.codigo, despues: base.codigo ? c.codigo : null },
       ])
     }
-    preguntarSiLoDevolvio(nuevo, claveDePara, hayParaQuien ? dinero.paraIds : (cuentasEntre ?? dinero.gente.map((p) => p.id)), reserva)
+    if (!mio) preguntarSiLoDevolvio(nuevo, claveDePara, hayParaQuien ? dinero.paraIds : (cuentasEntre ?? dinero.gente.map((p) => p.id)), reserva)
     onGuardar(nuevo)
   }
   const guardar = () => {

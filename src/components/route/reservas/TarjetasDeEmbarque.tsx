@@ -6,7 +6,12 @@ import { useSyncStore } from '../../../store/useSyncStore'
 import { inicialDe, useViajeCompartido } from '../../../store/useViajeCompartido'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { acertarPersona, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
-import { leerBCBP } from '../../../lib/billeteLeer'
+import { leerBCBP, type CodigoBillete } from '../../../lib/billeteLeer'
+import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
+import { revisarTarjetaDelVuelo } from '../../../lib/papelDelViaje'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { ciudadDeSalida } from '../../../lib/billete'
+import { HojaValeParaTodos } from './LasEntradas'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { BOTON_CLARO } from '../../ui/botonesOro'
@@ -82,6 +87,8 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   const [leyendo, setLeyendo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState<string | null>(null)
+  // (V124b §1) Un solo código de tren, autobús o ferry y varias personas: «¿Es la misma para todos?».
+  const [deTodos, setDeTodos] = useState<{ fila: string; codigo: CodigoDelBillete } | null>(null)
   const [pendiente, setPendiente] = useState<{ id: string; cambios: Partial<DatosDeTarjeta> } | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef(titularId)
@@ -119,12 +126,51 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     desde.current = id
     archivo.current?.click()
   }
+  /** (V124b §1) Un archivo con VARIOS códigos: cada uno a su persona (por el nombre si lo lleva; si no, en orden), sin preguntar. Devuelve false si no hay al menos dos que sirvan. */
+  const repartirVarios = async (fila: string, codigos: CodigoBillete[]): Promise<boolean> => {
+    const route = useRouteStore.getState().route
+    const sirven: { nombre: string | null; codigo: CodigoDelBillete }[] = []
+    let fuera = 0
+    for (const codigo of codigos) {
+      if (avion) {
+        if (!leerBCBP(codigo.texto)) continue
+        const mal = route && (await revisarTarjetaDelVuelo(codigo.texto, { kind: contexto.kind, fecha: contexto.fecha, numeros: contexto.numeros, destino: { ciudad: route.destination }, ciudadFuera: contexto.otroPunto?.trim() || ciudadDeSalida(route) || null, conEscalas: contexto.conEscalas }))
+        if (mal) {
+          fuera++
+          continue
+        }
+      }
+      const nombre = avion ? nombreDeBCBP(codigo.texto) : null
+      const dueno = nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null
+      // Es de alguien del viaje que no va marcado: no se le da a otra persona.
+      if (dueno && !filas.includes(dueno.id)) {
+        fuera++
+        continue
+      }
+      sirven.push({ nombre: dueno?.nombre ?? nombre, codigo })
+    }
+    if (sirven.length < 2) return false
+    const reparto = repartirDesdeUna(sirven, filas.map((id) => ({ id, nombre: persona(id)?.nombre ?? null })), fila, (id) => Boolean(datosDe(id).codigo))
+    let puestas = 0
+    for (const [id, x] of Object.entries(reparto)) {
+      if (!puedeEditar(id)) continue
+      const asiento = leerBCBP(x.codigo.texto ?? null)?.asiento
+      poner(id, { codigo: x.codigo, ...(asiento ? { asiento } : {}) })
+      alLeer(x.codigo)
+      puestas++
+    }
+    if (fuera > 0 || puestas === 0) setAviso(puestas === 0 ? 'No hemos sabido colocar ninguna. Súbelas una a una.' : `Hay ${fuera} que no ${fuera === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
+    return true
+  }
   const leer = async (f: File) => {
     const fila = desde.current
     setLeyendo(fila)
     setAviso(null)
     setPendiente(null)
-    const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
+    const { leerTarjetaEnElMovil, leerCodigosEnElMovil } = await import('../../../lib/billeteLeer')
+    // (V124b §1) Con varias personas, el archivo se lee entero (todas sus páginas).
+    const entero = filas.length > 1 ? await leerCodigosEnElMovil(f) : null
+    if (entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos))) return setLeyendo(null)
     const r = await leerTarjetaEnElMovil(f)
     setLeyendo(null)
     if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
@@ -132,7 +178,9 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     const cambios: Partial<DatosDeTarjeta> = { codigo: r.codigo, ...(r.asiento ? { asiento: r.asiento } : {}) }
     if (!avion) {
       if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el billete entero.')
-      return aceptar(fila, cambios)
+      aceptar(fila, cambios)
+      if (r.codigo.texto && filas.includes(fila) && filas.some((id) => id !== fila && puedeEditar(id)) && filas.every((id) => id === fila || !datosDe(id).codigo)) setDeTodos({ fila, codigo: r.codigo })
+      return
     }
     if (!r.conCodigo || !leerBCBP(r.codigo.texto)) {
       setAviso('No hemos podido leer el código. Revisa que sea la de este vuelo.')
@@ -275,6 +323,17 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
         </div>
       )}
       {varios && <span style={GRIS}>Cada uno puede subir {avion ? 'la suya' : 'el suyo'} desde su móvil.</span>}
+      {deTodos && (
+        <HojaValeParaTodos
+          soloDe={deTodos.fila === yo?.id ? null : nombreDe(deTodos.fila)}
+          onClose={() => setDeTodos(null)}
+          onNo={() => setDeTodos(null)}
+          onSi={() => {
+            for (const id of filas) if (id !== deTodos.fila && puedeEditar(id)) poner(id, { codigo: deTodos.codigo })
+            setDeTodos(null)
+          }}
+        />
+      )}
       {aviso && <p role="status" data-tarjetas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {tarjeta.nodos}
       {fotoGrande &&

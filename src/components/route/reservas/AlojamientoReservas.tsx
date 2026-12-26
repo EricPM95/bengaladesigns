@@ -237,7 +237,7 @@ export function AlojamientoReservas({
             onGuardar={(p) => void ponerFilaDeReserva('alojamiento', costo, yoId, { precio: p, pagadoPor: p ? [yoId] : null, para: p ? [yoId] : null, sumado: null })}
           />
         )}
-        {hayAlgo && (visibles.length > 0 || miHotel !== null) ? (
+        {(hayAlgo && visibles.length > 0) || miHotel !== null ? (
           <>
             {/* (10S8 §5, A1/A2) La cabecera clara: icono, título y el estado SIN línea de texto debajo. (V109b) El estado cuenta las noches: «Listo», «Falta 1 noche», «Faltan 2 noches» o «Revisa las noches». */}
             <div data-aloj-cabecera>

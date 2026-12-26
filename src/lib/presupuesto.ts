@@ -1,4 +1,4 @@
-import { entreDeLosVuelos, esDeAlojamiento, type GastoDeVuelo } from './vuelosDelGrupo'
+import { entreDeLosVuelos, esDeAlojamiento, esDeCoche, type GastoDeVuelo } from './vuelosDelGrupo'
 import { conSumado, sumadoDe } from './precioSumado'
 import type { Route } from './types'
 import { esTourGratis } from './tourGratis'
@@ -207,7 +207,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     .filter((g) => !g.sumado || (!esDeAlojamiento(g) && Boolean(monedaDelGrupo) && (soloLoSumado || g.precio.currency !== monedaDelGrupo)))
     .map((g): LineaPresupuesto | null => {
       const dia = g.leg.slice(5)
-      const l = linea(`vuelo-aparte-${g.leg}-${g.personaId}`, `${esDeAlojamiento(g) ? 'Alojamiento' : nombreDelBillete(route)} · ${vuelos!.nombreDe(g.personaId)}`, g.precio, esDeAlojamiento(g) ? { tipo: 'alojamiento', segmentDayId: dia } : { tipo: g.leg === 'arrival' ? 'llegada' : 'vuelta' })
+      const l = linea(`vuelo-aparte-${g.leg}-${g.personaId}`, `${esDeAlojamiento(g) ? 'Alojamiento' : esDeCoche(g) ? 'Coche' : nombreDelBillete(route)} · ${vuelos!.nombreDe(g.personaId)}`, g.precio, esDeAlojamiento(g) ? { tipo: 'alojamiento', segmentDayId: dia } : esDeCoche(g) ? { tipo: 'coche' } : { tipo: g.leg === 'arrival' ? 'llegada' : 'vuelta' })
       if (!l || !rep) return l
       const entre = conjunta ? (rep.porDefecto ?? rep.todos) : g.entre
       const conPagador = { ...l, aparte: true, entre }

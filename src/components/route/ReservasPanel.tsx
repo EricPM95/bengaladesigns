@@ -27,6 +27,7 @@ import { ExcursionesReservas } from './reservas/ExcursionesReservas'
 import { AvisoDeDestinoSinCargar } from './reservas/AvisoDeDestinoSinCargar'
 import { UtilParaElViaje } from './reservas/UtilParaElViaje'
 import { CocheDeViaje } from './reservas/CocheDeViaje'
+import { useCochesMios } from './reservas/CocheMio'
 import { AnadirReservaHost, BotonAnadirUnaReserva } from './reservas/AnadirReserva'
 import { OtrasReservasDelViaje } from './reservas/OtrasReservas'
 import { CochesDeAlquiler } from './reservas/CochesDeAlquiler'
@@ -71,6 +72,8 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
   // Tanda 10N §8: quien mira el viaje de otra persona ve ESTA MISMA pantalla; lo que comparte el grupo (llegada, vuelta, alojamiento) sale en gris y sin tocar; las entradas, cada uno las suyas.
   const grupo = useEntradasDelGrupo()
   const { soloRecomienda } = usePermisosDelViaje()
+  // (V124b §2) El coche propio de quien solo «recomienda» también cuenta como hecho para él.
+  const misCoches = useCochesMios()
   useLoSuyoDelViaje()
   const reservations = useReservasParaMi()
   const accommodationZone = useRouteStore((state) => state.route?.accommodationZone ?? null)
@@ -148,7 +151,7 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
     { bloque: 'llegada' as const, nombre: 'Llegada y vuelta', hecho: legs.arrival.done && legs.departure.done },
     { bloque: 'aloj' as const, nombre: 'Alojamiento', hecho: alojamientoListo },
     // (6-nov, RETOQUES 5e) Todo lo que se reserva cuenta: el coche (solo en los destinos de coche; con «Mi coche» ya está hecho) y una ficha por cada excursión de la ruta.
-    ...(llevaCoche ? [{ bloque: 'coche' as const, nombre: cocheElegido === 'propio' ? 'Mi coche' : 'Alquiler coche', hecho: cocheElegido === 'propio' || Boolean(rentalVehicleBooking) }] : []),
+    ...(llevaCoche ? [{ bloque: 'coche' as const, nombre: cocheElegido === 'propio' ? 'Mi coche' : 'Alquiler coche', hecho: cocheElegido === 'propio' || Boolean(rentalVehicleBooking) || misCoches.length > 0 }] : []),
     ...(entradas.length > 0 ? [{ bloque: 'entradas' as const, nombre: `Entradas ${entradas.filter((item) => item.reservation).length}/${entradas.length}`, hecho: entradas.every((item) => item.reservation || item.marca === 'tengo'), cuenta: { hechas: entradas.filter((item) => item.reservation).length, total: entradas.length } }] : []),
     ...(hayExcursiones ? excursionesDeRuta.map((x) => ({ id: `excursion-${x.excursion.id}`, bloque: 'excursiones' as const, nombre: nombreCortoDeExcursion(x.excursion), hecho: x.hecha })) : []),
     // (V22) Al final, el seguro (siempre) y la eSIM (solo de los países donde hace falta según el origen y el destino): cuentan como algo que hay que tener listo, y bajan a su tarjeta de «Útil para el viaje».
@@ -243,11 +246,10 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                 {/* (V73 §5b) El bloque del coche (Lanzarote: «Coche de alquiler | Mi coche») va SIEMPRE justo debajo de «Entradas y Free Tour» y encima de «Excursiones y actividades», lleve o no «SÚPER RECOMENDADO». */}
                 {llevaCoche && (
                   <PiezaSegura nombre="RESERVAS: Coche">
-                    <ZonaGris activo={soloMio && !rentalVehicleBooking}>
-                      <SoloParaMirarLaReserva.Provider value={soloMio}>
-                        <CocheDeViaje abierto={Boolean(abiertos.coche)} />
-                      </SoloParaMirarLaReserva.Provider>
-                    </ZonaGris>
+                    {/* (V124b §2) Sin zona gris: quien solo «recomienda» pone, cambia y quita SU coche; el del viaje solo se mira. */}
+                    <SoloParaMirarLaReserva.Provider value={soloMio}>
+                      <CocheDeViaje abierto={Boolean(abiertos.coche)} />
+                    </SoloParaMirarLaReserva.Provider>
                   </PiezaSegura>
                 )}
               </div>

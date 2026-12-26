@@ -68,6 +68,7 @@ if (process.argv[2] === 'app') {
           // La nube de mentira (la de verdad está cerrada en desarrollo): apunta qué se le pide.
           const { supabase } = await import('/src/lib/supabaseClient.ts')
           window.__rpc = []
+          ;(await import('/src/lib/codigosDeInvitacion.ts')).olvidarCodigos() // (V123b) el código se guarda 5 min: cada caso empieza sin él
           const vacio = { select: () => vacio, eq: () => vacio, order: () => Promise.resolve({ data: [], error: null }), then: (ok) => ok({ data: [], error: null }) }
           if (supabase) {
             supabase.from = () => vacio
@@ -86,7 +87,7 @@ if (process.argv[2] === 'app') {
             await ev(`(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /Añadir a alguien/.test(x.textContent)); b?.click(); return true })()`)
             await a.esp(800)
             if (!aMano) await foto('anadir_a_alguien')
-            debe(await ev(`(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /Invitar al viaje/.test(x.textContent)); b?.click(); return Boolean(b) })()`), '«Invitar al viaje»')
+            debe(await ev(`(() => { const b = document.querySelector('[data-anadir-invitar]'); b?.click(); return Boolean(b) })()`), '«Invitar a JUTRIP» (V123b)')
           }
           await a.esp(2000)
           debe(await hay('[data-hoja="RS2"], [data-codigo-invitacion]'), `${camino}: se abre la hoja`)

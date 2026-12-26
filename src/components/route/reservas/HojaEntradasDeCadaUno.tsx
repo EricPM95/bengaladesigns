@@ -1,8 +1,8 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import type { Reservation } from '../../../lib/bookings'
-import { leerEntrada, leerExcursion } from '../../../lib/billeteLeer'
+import { leerCodigosEnElMovil, leerEntrada, leerExcursion } from '../../../lib/billeteLeer'
 import { HojaValeParaTodos, leerLasEntradas, type EntradaSubida } from './LasEntradas'
-import { conCodigo, repartirLasSubidas, repartirPorNombre, type TipoDeDocumento } from '../../../lib/entradasPorPersona'
+import { conCodigo, repartirDesdeUna, repartirPorNombre, type TipoDeDocumento } from '../../../lib/entradasPorPersona'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
@@ -58,8 +58,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
   const [mensaje, setMensaje] = useState<string | null>(null)
   const clave = tipo === 'excursion' ? 'documento_excursion' : 'documento_entrada'
   // (V120e) Un solo QR y varias personas: se pregunta si vale para todos.
-  const [unQr, setUnQr] = useState<EntradaSubida | null>(null)
-  const enComun = uso.modo === 'comun'
+  const [unQr, setUnQr] = useState<{ subida: EntradaSubida; fila: string; guardada: boolean } | null>(null)
   const nombreDe = (id: string) => uso.lista.find((x) => x.personaId === id)?.nombre ?? ''
   const nombreCompleto = (id: string) => (gente.find((p) => p.id === id)?.nombre ?? '').trim()
 
@@ -76,6 +75,12 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
     setLeyendo(personaId)
     setMensaje(null)
     try {
+      // (V124b §1) El archivo se lee entero: con varios QR se reparten (primero el de esta persona), sin pasar por «Revisa».
+      const entero = uso.lista.length > 1 ? await leerCodigosEnElMovil(archivo) : null
+      if (entero?.conCodigo && entero.codigos.length > 1) {
+        const r = await leerLasEntradas(archivo)
+        if (r && r.subidas.length > 1) return await colocar(r.subidas, personaId)
+      }
       // (V120e) Gratis: sin pase el QR se saca en el móvil; con pase, además, se leen los datos.
       let codigo: CodigoDelBillete | null = null
       let localizador: string | null = null
@@ -90,6 +95,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
         codigo = r?.subidas[0]?.codigo ?? null
         aviso = r?.aviso ?? null
       }
+      codigo ??= entero?.conCodigo ? (entero.codigos[0] as CodigoDelBillete) : null
       setRevisando({ personaId, codigo, localizador, nombre: nombreCompleto(personaId) || null, leido: true })
       if (!codigo) setMensaje(aviso ?? 'No hemos podido leer el código de este archivo. Ponlo a mano o prueba con una captura.')
     } catch {
@@ -99,7 +105,6 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
       setLeyendo(null)
     }
   }
-  const claveDe = (personaId: string) => (enComun ? 'comun' : personaId)
   const abrirParaEscribir = (personaId: string) => {
     const actual = uso.lista.find((x) => x.personaId === personaId)?.doc ?? null
     setRevisando({ personaId, codigo: actual?.codigo ?? null, localizador: actual?.localizador ?? null, nombre: actual?.nombre ?? (nombreCompleto(personaId) || null), leido: false })
@@ -127,15 +132,27 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
         setMensaje(aviso ?? 'No hemos encontrado ningún código en los archivos. Súbelas una a una o escribe los datos.')
         return
       }
-      // (V121b §3 y §4) Con nombres y alguno que no es seguro (o que no está en la entrada), se pregunta antes de repartir.
+      await colocar(leidos, uso.yoId)
+    } finally {
+      setLeyendo(null)
+    }
+  }
+  /** Reparte lo leído: `primero`, la persona desde cuyo recuadro se sube. */
+  const colocar = async (leidos: EntradaSubida[], primero: string | null) => {
+      // (V121b §3; V124b §1) Con nombres seguros, a su dueño (quien no estaba en la entrada entra en ella); con alguno que no lo es, se pregunta de quién es. Sin nombres, en orden, sin preguntar.
       if (leidos.every((c) => c.nombre)) {
         const recordados = await recordadosDelViaje(uso_tripId)
         const filas = leidos.map((c) => ({ nombre: c.nombre! }))
         const d = decisionesDeSalida(filas, gente, recordados)
-        const dentro = new Set(uso.lista.map((x) => x.personaId))
-        if (!todosSeguros(d) || filas.some((x) => !dentro.has(d[normalizarNombre(x.nombre)].personaId ?? ''))) {
+        if (!todosSeguros(d)) {
           setPorNombres({ leidos, filas, recordados })
           return
+        }
+        const ids = filas.map((x) => d[normalizarNombre(x.nombre)].personaId)
+        const dentro = new Set(uso.lista.map((x) => x.personaId))
+        if (leidos.length > 1 || (ids[0] && !dentro.has(ids[0]))) {
+          colocarConNombres(leidos, ids)
+          return setMensaje('Cada entrada, en el móvil de su dueño.')
         }
       }
       const personas = uso.lista.map((x) => ({ id: x.personaId, nombre: nombreCompleto(x.personaId) || x.nombre }))
@@ -145,7 +162,9 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
       )
       if (reparto.comun) {
         // (V120e) Un solo QR: antes de dárselo a todos, se pregunta. Sin código que se entienda (el papel entero), se guarda para todos como siempre.
-        if (reparto.comun.codigo.texto) setUnQr({ nombre: null, codigo: reparto.comun.codigo })
+        const subida = { nombre: null, codigo: reparto.comun.codigo }
+        const fila = primero ?? uso.lista[0]?.personaId
+        if (reparto.comun.codigo.texto && fila) setUnQr({ subida, fila, guardada: false })
         else {
           for (const x of uso.lista) if (x.doc && x.doc.clave !== 'comun') uso.quitar(x.personaId)
           uso.guardar('comun', { codigo: reparto.comun.codigo, localizador: null, personas: uso.lista.length, nombre: null })
@@ -153,10 +172,12 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
         }
         return
       }
-      if (enComun) uso.quitar('comun')
+      // (V124b §1) Si había uno para todos, cada `guardar` se lo cambia solo a su persona (los demás lo conservan).
       // (V120e) Sin nombres (sin pase), los QR van en orden entre quienes faltan, yo primero.
       if (leidos.length > 1 && leidos.every((c) => !c.nombre)) {
-        for (const [id, s] of Object.entries(repartirLasSubidas(leidos, personas, uso.yoId))) reparto.porPersona[id] = { nombre: null, codigo: s.codigo }
+        reparto.porPersona = {}
+        const tienen = new Set(uso.lista.filter((x) => conCodigo(x.doc)).map((x) => x.personaId))
+        for (const [id, s] of Object.entries(repartirDesdeUna(leidos, personas, primero ?? '', (i) => tienen.has(i)))) reparto.porPersona[id] = { nombre: null, codigo: s.codigo }
       }
       let colocadas = 0
       for (const [personaId, c] of Object.entries(reparto.porPersona)) {
@@ -172,17 +193,13 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
             ? `Hemos colocado ${colocadas} de ${uso.lista.length}. Faltan: ${faltan.join(', ')}.`
             : `Listas las ${uso.lista.length}: cada una en el móvil de su dueño.`,
       )
-    } finally {
-      setLeyendo(null)
-    }
   }
 
   const guardarRevision = (r: NonNullable<typeof revisando>) => {
-    if (enComun) uso.guardar('comun', { codigo: r.codigo, localizador: r.localizador, personas: uso.lista.length, nombre: r.nombre })
-    else {
-      uso.guardar(r.personaId, { codigo: r.codigo, localizador: r.localizador, personas: 1, nombre: r.nombre })
-    }
+    const nadieMas = uso.lista.length > 1 && uso.lista.every((x) => x.personaId === r.personaId || !conCodigo(x.doc))
+    uso.guardar(r.personaId, { codigo: r.codigo, localizador: r.localizador, personas: 1, nombre: r.nombre })
     setRevisando(null)
+    if (r.leido && r.codigo?.texto && nadieMas) setUnQr({ subida: { nombre: null, codigo: r.codigo }, fila: r.personaId, guardada: true })
   }
 
   return (
@@ -229,7 +246,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
                     <button
                       type="button"
                       onClick={() => {
-                        quien.current = claveDe(x.personaId)
+                        quien.current = x.personaId
                         setHojaPara(x.personaId)
                       }}
                       disabled={leyendo !== null}
@@ -262,18 +279,17 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
       )}
       {unQr && (
         <HojaValeParaTodos
-          personas={uso.lista.length}
+          soloDe={unQr.fila === uso.yoId ? null : nombreDe(unQr.fila)}
           onClose={() => setUnQr(null)}
           onSi={() => {
             // El mismo en todos los móviles (los de cada uno, si los había, se quitan).
             for (const x of uso.lista) if (x.doc && x.doc.clave !== 'comun') uso.quitar(x.personaId)
-            uso.guardar('comun', { codigo: unQr.codigo, localizador: null, personas: uso.lista.length, nombre: null })
+            uso.guardar('comun', { codigo: unQr.subida.codigo, localizador: null, personas: uso.lista.length, nombre: null })
             setMensaje(`Un solo código para ${uso.lista.length}: lo tienen todos en su móvil.`)
             setUnQr(null)
           }}
           onNo={() => {
-            if (enComun) uso.quitar('comun')
-            if (uso.yoId) uso.guardar(uso.yoId, { codigo: unQr.codigo, localizador: null, personas: 1, nombre: nombreCompleto(uso.yoId) || null })
+            if (!unQr.guardada) uso.guardar(unQr.fila, { codigo: unQr.subida.codigo, localizador: null, personas: 1, nombre: nombreCompleto(unQr.fila) || null })
             setUnQr(null)
           }}
         />
