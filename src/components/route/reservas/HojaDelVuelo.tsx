@@ -22,6 +22,8 @@ import { guardarLoDePersona } from './ComprobarTarjeta'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { useBilleteStore } from '../../../store/useBilleteStore'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 
@@ -95,6 +97,8 @@ export interface EscalasDeHoja {
   destino: string
   ida: TramoDeEscala[]
   vuelta: TramoDeEscala[]
+  /** La papelera de una escala ya guardada la borra en el momento (`origen`: su puesto entre las guardadas). */
+  quitarYa?: (lado: 'ida' | 'vuelta', origen: number) => void
 }
 
 type Otro = TramoDeEscala & { origen: number | null }
@@ -440,6 +444,19 @@ export function HojaDelVuelo({
     if (codigo !== undefined) setTarjetas((t) => ({ ...t, [k]: codigo }))
     cambia(k, resto)
   }
+  /** La papelera confirmada borra de verdad en el momento; el resto de la hoja sigue esperando a [Guardar]. */
+  const quitarTarjetaYa = (k: 'ida' | 'vuelta', id: string) => {
+    const leg = tramoDe(k)
+    const tipo = tipoDelTramo(leg)
+    const tripId = useSyncStore.getState().activeTripId
+    if (docs.some((d) => d.tipo === tipo && d.refId === leg && d.clave === id)) guardarLoDePersona(leg, id, { codigo: null })
+    else if (id === titularId) {
+      const mio = useBilleteStore.getState().datos[leg]
+      if (mio?.codigo) useBilleteStore.getState().poner(tripId, leg, { ...mio, codigo: null })
+    }
+    if (id === titularId) setTarjetas((t) => ({ ...t, [k]: null }))
+    else setOtros((o) => ({ ...o, [k]: { ...o[k], [id]: { ...o[k][id], codigo: null } } }))
+  }
   const marcadosEn = (k: 'ida' | 'vuelta'): string[] => {
     const ids = grupo && !grupo.solo ? grupo.marcados(k) : []
     return ids.length > 0 ? ids : [titularId]
@@ -604,7 +621,9 @@ export function HojaDelVuelo({
   const principalVuelo = casillasVuelo({ compania: b.compania, codigo: b.codigo }, (x) => cambia(lado, x), 'principal')
   const cambiaOtro = (i: number, x: Partial<TramoDeEscala>) => cambiaCon(lado, { otros: c.otros.map((e, j) => (j === i ? { ...e, ...x } : e)) })
   const quitarOtro = (i: number) => {
-    const otros = c.otros.filter((_, j) => j !== i)
+    const origen = c.otros[i]?.origen
+    if (origen != null) escalas?.quitarYa?.(lado, origen)
+    const otros = c.otros.filter((_, j) => j !== i).map((e) => (origen != null && e.origen != null && e.origen > origen ? { ...e, origen: e.origen - 1 } : e))
     cambiaCon(lado, otros.length ? { otros } : { otros, con: false })
   }
   // La cadena: de dónde sale cada vuelo si no se escribe.
@@ -957,6 +976,7 @@ export function HojaDelVuelo({
           titularId={titularId}
           datosDe={(id) => datosDe(lado, id)}
           poner={(id, cambios) => ponerDe(lado, id, cambios)}
+          quitarYa={(id) => quitarTarjetaYa(lado, id)}
           // (V123f §1) El localizador es uno por reserva: el de la tarjeta solo entra si no hay ninguno.
           alLeer={(codigo) => {
             const loc = leerBCBP(codigo.texto ?? null)?.localizador

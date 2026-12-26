@@ -52,6 +52,8 @@ interface Props {
   titularId: string
   datosDe: (id: string) => DatosDeTarjeta
   poner: (id: string, cambios: Partial<DatosDeTarjeta>) => void
+  /** La papelera confirmada borra en el momento, sin esperar a [Guardar]. */
+  quitarYa: (id: string) => void
   /** La tarjeta aceptada: de ella sale el localizador si está vacío. */
   alLeer: (codigo: CodigoDelBillete) => void
   contexto: ContextoDeTarjeta
@@ -77,7 +79,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, alLeer, contexto, marcar, ocupadas = [] }: Props) {
+export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, contexto, marcar, ocupadas = [] }: Props) {
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -208,7 +210,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   const papelera = (id: string) =>
     puedeQuitar(id) && (
       <span data-billete-quitar-codigo={id} className="flex-none">
-        <PapeleraRoja onClick={() => poner(id, { codigo: null })} etiqueta={`Quitar ${objeto}`} pregunta={`¿Quitar ${id === yo?.id || !nombreDe(id) ? (avion ? 'tu tarjeta de embarque' : 'tu billete') : `${avion ? 'la tarjeta' : 'el billete'} de ${nombreDe(id)}`}?`} boton="Sí, quitar" aviso="Se quita al pulsar Guardar." datos="tarjeta-hoja" />
+        <PapeleraRoja onClick={() => quitarYa(id)} etiqueta={`Quitar ${objeto}`} pregunta={`¿Quitar ${id === yo?.id || !nombreDe(id) ? (avion ? 'tu tarjeta de embarque' : 'tu billete') : `${avion ? 'la tarjeta' : 'el billete'} de ${nombreDe(id)}`}?`} boton="Sí, quitar" datos="tarjeta-hoja" />
       </span>
     )
   const cara = (id: string) => (

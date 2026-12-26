@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
-import { useAddFlowStore, quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useLoUtilDeCadaUno } from '../../../hooks/useLoUtilDeCadaUno'
 import { claveDeSeguro, esYaTengo, segurosDeLaRuta, unirSeguros, type SeguroDelViaje } from '../../../lib/seguros'
 import type { GeneralBooking } from '../../../lib/readiness'
@@ -14,6 +13,7 @@ import { useDineroDeReserva } from './DineroDeReserva'
 import { HojaAbajo } from './HojaAbajo'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
+import { ConHojaDeEliminar } from './BotonesDeReserva'
 import { archivoParaGuardar } from './CompartidoAlojCoche'
 
 /**
@@ -48,6 +48,14 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
     if (!guardado) return setAviso('No hemos podido guardar ese archivo. Prueba con una captura.')
     setFichero(guardado)
   }
+  /** La póliza se borra al confirmar, sin esperar a [Guardar]. */
+  const quitarPoliza = () => {
+    setFichero(null)
+    if (!docDePoliza) return
+    const docs = useDocumentosDeEntrada.getState()
+    if (inicial?.origen === 'doc') docs.poner(lo.tripId, { ...docDePoliza, datos: { ...docDePoliza.datos, archivo: null } })
+    else docs.quitar(lo.tripId, docDePoliza)
+  }
   const guardar = () => {
     if (falta) return
     const booking: GeneralBooking = { id: previo?.id ?? (previo ? undefined : `seguro-${Date.now()}`), provider: compania.trim(), startDate: desde, endDate: hasta, precio: dinero.precio.importe, urgencias: urgencias.trim() || null, codigo: poliza.trim() || null, puestoPor: previo?.puestoPor ?? lo.yoId ?? undefined }
@@ -77,12 +85,9 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
     if (!inicial) return
     const docs = useDocumentosDeEntrada.getState()
     if (inicial.origen === 'doc') {
-      if (docDePoliza) {
-        docs.quitar(lo.tripId, docDePoliza)
-        useAddFlowStore.setState({ toast: { message: 'Seguro quitado del viaje', previous: useRouteStore.getState().route, id: Date.now(), alDeshacer: () => useDocumentosDeEntrada.getState().poner(lo.tripId, docDePoliza) } })
-      }
+      if (docDePoliza) docs.quitar(lo.tripId, docDePoliza)
     } else {
-      quitarConDeshacer('Seguro quitado del viaje', () => useRouteStore.getState().setInsuranceBooking(unirSeguros(segurosDeLaRuta(primero).filter((_s, n) => n !== inicial.indice))))
+      useRouteStore.getState().setInsuranceBooking(unirSeguros(segurosDeLaRuta(primero).filter((_s, n) => n !== inicial.indice)))
     }
     onClose()
   }
@@ -148,7 +153,9 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
               botones: (
                 <>
                   <button type="button" onClick={pedir} className="zona-toque h-9 flex-none rounded-full px-3 text-[12.5px] font-semibold btn-claro">Cambiar</button>
-                  <button type="button" onClick={() => setFichero(null)} className="zona-toque flex-none text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>Quitar</button>
+                  <ConHojaDeEliminar que="la póliza" datos="poliza-hoja" onEliminar={quitarPoliza}>
+                    {(abrir) => <button type="button" onClick={abrir} data-la-poliza-quitar className="zona-toque flex-none text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>Quitar</button>}
+                  </ConHojaDeEliminar>
                 </>
               ),
             }) : null}
@@ -162,9 +169,13 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
         <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
         {dinero.bloque('coche', 'seguro', undefined, undefined, 'dinero')}
         {inicial && (
-            <button type="button" onClick={quitar} data-seguro-quitar className="zona-toque min-h-[40px] text-[13px] font-semibold underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
-              Quitar el seguro
-            </button>
+            <ConHojaDeEliminar que="el seguro" datos="seguro-hoja" onEliminar={quitar}>
+              {(abrir) => (
+                <button type="button" onClick={abrir} data-seguro-quitar className="zona-toque min-h-[40px] text-[13px] font-semibold underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
+                  Quitar el seguro
+                </button>
+              )}
+            </ConHojaDeEliminar>
         )}
       </div>
     </HojaAbajo>

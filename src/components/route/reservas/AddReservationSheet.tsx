@@ -767,7 +767,24 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     setPuestas((antes) => ({ ...copias, ...antes, ...nuevas }))
     setBilleteTocado(true)
   }
+  /** La papelera confirmada borra en el momento (si la reserva ya estaba guardada). */
+  const borrarEntradaGuardada = (id: string) => {
+    if (!existing) return
+    const docs = useDocumentosDeEntrada.getState()
+    const comun = comunAntes
+    const doc = comun ?? docsDeEsta.find((d) => d.clave === id)
+    if (comun) {
+      docs.quitar(billetes.tripId, comun)
+      // Los demás conservan la suya, cada uno con su copia.
+      for (const x of idsDeEntradas) if (x !== id) docs.poner(billetes.tripId, { tipo: tipoDoc, refId: target.refId, clave: x, subidoPor: yoDeEntradas, para: idsDeEntradas, nombre: null, localizador: comun.localizador, personas: 1, codigo: comun.codigo })
+    } else if (doc) docs.quitar(billetes.tripId, doc)
+    if (id !== yoDeEntradas) return
+    if (!isExcursion) return useBilleteStore.getState().quitarEntrada(billetes.tripId, target.refId)
+    const mio = billetesEx.de(target.refId)
+    if (mio) useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: mio.personas, localizador: mio.localizador, codigo: null, dueno: mio.dueno })
+  }
   const quitarEntradaDe = (id: string) => {
+    borrarEntradaGuardada(id)
     setBilleteTocado(true)
     const copias = copiasDelComun()
     if (comunAntes) setComunQuitado(true)

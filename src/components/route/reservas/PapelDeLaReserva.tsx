@@ -4,6 +4,7 @@ import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
+import { ConHojaDeEliminar } from './BotonesDeReserva'
 import { ImagenDelCodigo } from './TarjetaBillete'
 
 /**
@@ -53,9 +54,13 @@ export function PapelDeLaReserva({ titulo, codigo, onPoner, datos }: { titulo: s
         }) : null}
       >
         {codigo && (
-          <button type="button" onClick={() => onPoner(null)} data-papel-quitar className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
-            Quitar
-          </button>
+          <ConHojaDeEliminar que={titulo === 'La reserva' ? 'el papel de la reserva' : titulo.charAt(0).toLowerCase() + titulo.slice(1)} datos="papel-hoja" onEliminar={() => onPoner(null)}>
+            {(abrir) => (
+              <button type="button" onClick={abrir} data-papel-quitar className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
+                Quitar
+              </button>
+            )}
+          </ConHojaDeEliminar>
         )}
         {aviso && <p role="status" className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       </BloqueSubirPapel>

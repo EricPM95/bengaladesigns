@@ -10,3 +10,13 @@
 - `pruebaV125b` (nueva, Roma y Lanzarote, nuestra ruta y «la hago yo»): 34 comprobaciones, 0 fallos.
 
 Sin migración.
+
+## 2. La papelera borra al momento (cambia lo de la V125a)
+- ✅ HECHO · Lo confirmado con [Sí, quitar] se borra en ese momento, sin esperar a [Guardar]; fuera «Se quita al pulsar Guardar.». Lo que se escribe en la hoja sigue esperando a [Guardar].
+- ✅ HECHO · Tarjetas de embarque, entradas por persona y escalas: probado (quitar, cerrar con la X, volver a abrir: ya no está).
+- 👀 HECHO SIN VER EN PANTALLA · El papel de tren, autobús, ferry u «otra», la póliza y «Quitar el seguro»: ahora preguntan antes y borran al momento (no preguntaban).
+- ✅ HECHO · Gastos: ya preguntaban y borraban al momento; no se han tocado. El papel del hotel y del coche se quita desde la tarjeta, no desde una hoja.
+- ❓ DUDA · «Quitar el seguro» ya no saca [Deshacer] (la regla: o pregunta o Deshacer).
+- ❓ DUDA · La fecha y la hora de una casilla (su papelera) son campos que se escriben: siguen esperando a [Guardar].
+
+`pruebaV125b_papelera`: 80 comprobaciones, 0 fallos. `pruebaV125a`: 41, 0 fallos. `pruebaDestinos`: 215, 0 fallos (cubre la tanda entera).

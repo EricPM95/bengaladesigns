@@ -261,7 +261,17 @@ export function HojaVueloDelAdmin({
         ) : undefined
       }
       ladoInicial={ladoInicial === 'arrival' ? 'ida' : 'vuelta'}
-      escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: escalasLeidasDe('arrival') ?? escalasDe(route, 'arrival'), vuelta: escalasLeidasDe('departure') ?? escalasDe(route, 'departure') }}
+      escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: escalasLeidasDe('arrival') ?? escalasDe(route, 'arrival'), vuelta: escalasLeidasDe('departure') ?? escalasDe(route, 'departure'), quitarYa: (l, origen) => {
+        const kind: LegKind = l === 'ida' ? 'arrival' : 'departure'
+        // Las leídas de un papel aún sin guardar no están en el viaje.
+        const ahora = useRouteStore.getState().route
+        if (!ahora || escalasLeidasDe(kind)) return
+        const antes = escalasDe(ahora, kind)
+        const fuera = antes[origen]
+        if (!fuera) return
+        moverBilletesDeEscala(tripId, kind, antes.map((_, j) => j).filter((j) => j !== origen))
+        setEscalas(kind, antes.filter((_, j) => j !== origen).map((e, j) => (j === origen && e.de === fuera.a ? { ...e, de: fuera.de } : e)))
+      } }}
       // (V123f §1) «¿Quién va?» va antes de las tarjetas; el precio y quién lo ha pagado, al final.
       grupo={{
         solo: dinero.solo,
