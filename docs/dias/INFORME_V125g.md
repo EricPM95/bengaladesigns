@@ -1,13 +1,13 @@
 # V125g · Reorganizar en un viaje compartido, grupos que van juntos y avisos sin [Deshacer]
 
-Hecho en la rama `worktree-agent-a90ac64b874fbf109`, sin push. No se ha abierto ningún navegador, así que todo lo de pantalla está marcado con 👀. No se ha usado `PERMITIR_SUPABASE_REAL`.
+Ya juntada en `main` y subida. No se ha mirado en pantalla lo marcado con 👀. No se ha usado `PERMITIR_SUPABASE_REAL`.
 
 ## Pruebas
 - `tsc`: bien. `npm run build`: bien.
 - `pruebaV125g` (nueva, sin navegador): 172 bien, 0 fallos.
 - `pruebaV100_rutas` (Roma y Lanzarote): 70 bien, 0 fallos (queda el pendiente conocido R-015).
-- `pruebaDestinos`: **no pasada** (necesita navegador y servidor). Hay que pasarla antes de subir.
-- `pruebaTanda10S7_R`: cambiada una línea (el texto del aviso); no pasada (necesita navegador).
+- `pruebaDestinos`: 215 comprobaciones, 0 fallos (pasada al juntar, ya con la V125e).
+- `pruebaTanda10S7_R`: cambiada una línea (el texto del aviso); 36 comprobaciones, 0 fallos.
 
 ## 1. Los avisos que te llegan de otro NUNCA llevan [Deshacer]
 - **Caso ERIC / ALI:** 👀 HECHO SIN VER EN PANTALLA. «ERIC te ha añadido a su vuelo» sale arriba, solo con el texto (`VuelosDelGrupo.tsx`, `avisarDeOtro`; `UndoToast.tsx`).
