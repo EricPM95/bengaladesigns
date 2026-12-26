@@ -960,3 +960,35 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - El seguro de quien va invitado entra en presupuesto y cartera (`gastosDeSeguros`, `lib/seguros.ts`).
 - Borrar para todos un hotel o un coche es de quien administra o de quien lo puso (`usePuedoBorrarLaReserva`); los demás solo se quitan a sí mismos.
 - Quien salió de un viaje y le deben ve «… te debe N €» (migración 0107).
+
+## V123a (Eric, 25-dic): el presupuesto
+- El gasto de una reserva es SIEMPRE copia de su precio: sin precio, a 0 o borrada, no hay gasto. De quien salió del viaje se conserva entre quién iba, nunca el importe (`conLoCongelado` + `precioDeAhora`).
+- La categoría sale de la reserva (`lib/lineasDelPresupuesto.ts`); «Extras» es solo lo apuntado con [Añadir gasto]. Dos bloques siempre: «Ruta» (sin cruz) y «Extras».
+- Tocar una línea de reserva abre `HojaPrecio` (`PrecioDeLaLinea`); sin permiso, bloqueada. La regla es `puedeCambiarElPrecio`.
+- La cruz de un gasto: solo quien lo añadió o el administrador. `pruebaV123a` lo vigila.
+
+## V123b (Eric, 25-dic): unirse, permisos y avisos
+- Quien entra en un viaje entra con «Puede editar» (migración 0108). Qué aviso suena, sale al momento o se junta se decide en UN sitio, `src/lib/politicaDeAvisos.ts`: un aviso nuevo se apunta ahí. Los cambios de ruta y de reservas se juntan (5 min sin tocar; 1 sonido cada 30 min por persona). El móvil nunca anuncia por su cuenta que «han cambiado el viaje».
+
+## V123c (Eric, 25-dic): los avisos de las reservas
+- El aviso dice la ACCIÓN de quien la hizo y es uno solo: «te ha añadido a su…» / «ha añadido tu…» / «ha quitado el…» / «ha cambiado el…» / «ha cambiado el precio del…». Solo a quien va (el del precio, también a quien pagó). Los crea la base de datos (migración 0109, `reservas_del_viaje`): una clase nueva de reserva se añade ahí.
+- Añadir una reserva no lleva [Deshacer] (se quita con la papelera); quitar, mover y lo que la app cambie sola, sí.
+- Un sitio puede estar dos veces en el viaje: al comparar rutas se empareja por nombre Y día, nunca solo por nombre.
+
+## V123d (Eric, 25-dic): de quién es cada reserva
+- Lo que una persona pone para sí es SUYO: lo cambia y borra con cualquier permiso, y el administrador no lo toca. Una persona va en UN solo vuelo (tren, bus, ferry) por tramo: quien ya tiene otro sale en gris, «Ya tiene su vuelo». Manda el vuelo que puso ella. Si vas en una reserva, la ves. Lo que no se puede tocar dice «Necesitas permiso para editar» (`lib/sinPermiso.ts`), sin nombres. No se envuelve en gris un bloque entero que tenga cosas propias. Una fila de otra persona que la base rechaza no se guarda solo en el móvil. `pruebaV123d` lo vigila.
+
+## V123e (Eric, 25-dic): subir papeles
+- Un solo bloque para subir un papel: `reservas/BloqueSubirPapel.tsx` (no lleva «Gratis»). Una subida nueva lo usa.
+- Toda puerta que suba un billete comprueba con `lib/papelDelViaje.ts` que es del viaje ANTES de rellenar; toda tarjeta de embarque, además, con `useComprobarTarjeta`.
+- Lo leído de un papel manda sobre lo escrito; lo no leído no borra nada; se dice con `apuntarActualizado` + `LineaActualizadoConPapel`.
+
+## V123f (Eric, 26-dic): la hoja del vuelo
+- Orden en TODAS las hojas de vuelo, tren, autobús y ferry: datos → «¿Quién va?» → tarjetas por persona (`reservas/TarjetasDeEmbarque.tsx`) → «Más datos» (terminal, embarque, puerta, localizador) → precio → [Guardar]. Ya no existe «Tu billete» en esa hoja.
+- Una tarjeta subida va a la fila de su dueño; si no está marcado, se pregunta si va. El localizador que hay no se sobrescribe.
+- Sin precio escrito no sale el resumen del dinero. Fuera la etiqueta «Gratis». Los botones son «Subir reserva» / «Subir entradas» y «Rellenar a mano».
+
+## V123g (Eric, 26-dic): el medio de cada tramo se elige DENTRO de la hoja (cambia el §6 de la V121b)
+- Fuera de la hoja no hay chapitas. Avión · Tren · Bus · Otro (Barco o ferry, Coche, Autocaravana) van debajo de «Ida | Vuelta» (`ChipsDeMedio`); el medio se guarda al pulsar [Guardar] (`lib/medioDelTramo.ts`).
+- Botón de buscar solo con enlace nuestro: avión y coche. Nunca buscadores de Google.
+- Las preguntas «¿Vas en el mismo…?» van sin caras; con ida y vuelta, una sola tarjeta; debajo, el bloque vacío de siempre.
