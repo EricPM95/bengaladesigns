@@ -12,7 +12,9 @@ import { nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { nombreAjenoEnTarjeta, revisarTarjetaDelVuelo } from '../../../lib/papelDelViaje'
-import { HojaOpciones, OpcionTarjeta, ICONOS_OPCION } from '../../ui/HojaOpciones'
+import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
+import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
+import { CaraDePersona } from '../../compartir/CarasDelViaje'
 import { BotonHoja } from '../../ui/Hoja'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 
@@ -24,6 +26,8 @@ export interface ContextoDeTarjeta {
   conEscalas?: boolean
   /** De quién es la tarjeta que se sube; sin decirlo, la mía. */
   personaId?: string | null
+  /** (V125b) Quienes van en este vuelo (en «¿Quién es?» los demás salen al final). Sin decirlo, los de «¿Quién va?» de la ruta. */
+  van?: readonly string[]
 }
 
 /**
@@ -60,9 +64,11 @@ export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: str
  */
 export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefined, /** (V123f) «Es de otra persona del viaje»: la hoja del vuelo lo deja en su borrador (sin decirlo, se guarda al momento). */ alElegirPersona?: (personaId: string, codigo: CodigoDelBillete) => void): { comprobar: (codigo: CodigoDelBillete, aceptar: () => void, subirOtra: () => void, personaId?: string | null) => Promise<void>; nodos: ReactNode } {
   const gente = useViajeCompartido((s) => s.gente)
-  const [fallo, setFallo] = useState<{ que: 'vuelo'; gris: string; subirOtra: () => void } | { que: 'persona'; nombre: string; codigo: CodigoDelBillete; personaId: string; subirOtra: () => void } | null>(null)
+  const [fallo, setFallo] = useState<{ que: 'vuelo'; gris: string; subirOtra: () => void } | { que: 'persona'; nombre: string; codigo: CodigoDelBillete; personaId: string; subirOtra: () => void; aceptar: () => void } | null>(null)
   const [eligiendo, setEligiendo] = useState(false)
   const [elegida, setElegida] = useState<string | null>(null)
+  // Las fotos de las caras: solo se piden con la hoja «¿Quién es?» abierta (una firma por persona con foto, ≈ 1 KB).
+  const fotos = useFotosDePerfil(eligiendo ? gente.map((p) => p.foto) : [])
 
   const comprobar = async (codigo: CodigoDelBillete, aceptar: () => void, subirOtra: () => void, personaId: string | null | undefined = contexto?.personaId) => {
     const route = useRouteStore.getState().route
@@ -79,7 +85,7 @@ export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefin
     const todos = useViajeCompartido.getState().gente
     const persona = todos.find((p) => (personaId ? p.id === personaId : p.esYo)) ?? null
     const ajeno = nombreAjenoEnTarjeta(codigo.texto, persona, useSyncStore.getState().activeTripId)
-    if (ajeno && persona) return setFallo({ que: 'persona', nombre: ajeno, codigo, personaId: persona.id, subirOtra })
+    if (ajeno && persona) return setFallo({ que: 'persona', nombre: ajeno, codigo, personaId: persona.id, subirOtra, aceptar })
     aceptar()
   }
 
@@ -88,7 +94,10 @@ export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefin
     setEligiendo(false)
     setElegida(null)
   }
-  const otras = fallo?.que === 'persona' ? gente.filter((p) => p.id !== fallo.personaId) : []
+  // (V125b) «¿Quién es?»: TODAS las personas del viaje, también la del recuadro desde donde se sube; las que no van en este vuelo, al final.
+  const marcados = contexto?.van ?? useRouteStore.getState().route?.cuentasEntre?.[contexto?.kind === 'departure' ? 'vuelta' : 'llegada']
+  const noVa = (id: string) => (Array.isArray(marcados) && !marcados.includes(id) ? 1 : 0)
+  const todas = [...gente].sort((a, b) => noVa(a.id) - noVa(b.id))
   const nombreDe = (id: string | null) => {
     const p = gente.find((x) => x.id === id)
     return p ? nombreVisible(p.nombre) || nombreDePila(p) || 'Alguien' : 'Alguien'
@@ -104,15 +113,15 @@ export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefin
           titulo={`Esta tarjeta es de ${fallo.nombre}, no de ${nombreDe(fallo.personaId)}`}
           onClose={cerrar}
           principal={{ texto: 'Subir otra', onClick: () => { const f = fallo.subirOtra; cerrar(); f() } }}
-          secundario={otras.length > 0 ? { texto: 'Es de otra persona del viaje: elegir', onClick: () => setEligiendo(true) } : { texto: 'Cancelar', onClick: cerrar }}
+          secundario={todas.length > 1 ? { texto: 'Elegir a alguien del viaje', onClick: () => setEligiendo(true) } : { texto: 'Cancelar', onClick: cerrar }}
         />
       )}
       {fallo?.que === 'persona' && eligiendo && (
         <HojaOpciones onCerrar={cerrar} etiqueta={fallo.nombre} titulo="¿Quién es?" datos="tarjeta-de-quien" z={130}>
-          {otras.map((p) => (
-            <OpcionTarjeta key={p.id} icono={ICONOS_OPCION.llave} titulo={nombreDe(p.id)} elegida={elegida === p.id} onClick={() => setElegida(p.id)} atributos={{ 'data-tarjeta-de-quien': p.id }} />
+          {todas.map((p) => (
+            <OpcionTarjeta key={p.id} sinCirculo icono={<CaraDePersona persona={p} tam={40} tono={gente.indexOf(p)} foto={p.foto ? (fotos[p.foto] ?? null) : null} />} titulo={nombreDe(p.id)} elegida={elegida === p.id} onClick={() => setElegida(p.id)} atributos={{ 'data-tarjeta-de-quien': p.id }} />
           ))}
-          <BotonHoja tipo="principal" disabled={!elegida} datos="tarjeta-de-quien-confirmar" onClick={() => { if (!elegida || !contexto) return; if (alElegirPersona) alElegirPersona(elegida, fallo.codigo); else { const asiento = leerBCBP(fallo.codigo.texto ?? null)?.asiento; guardarLoDePersona(contexto.kind, elegida, { codigo: fallo.codigo, ...(asiento ? { asiento } : {}) }) } aprenderNombre(useSyncStore.getState().activeTripId, nombreDeBCBP(fallo.codigo.texto ?? null) ?? fallo.nombre, gente.find((p) => p.id === elegida)!); cerrar() }}>
+          <BotonHoja tipo="principal" disabled={!elegida} datos="tarjeta-de-quien-confirmar" onClick={() => { if (!elegida || !contexto) return; if (elegida === fallo.personaId) fallo.aceptar(); else if (alElegirPersona) alElegirPersona(elegida, fallo.codigo); else { const asiento = leerBCBP(fallo.codigo.texto ?? null)?.asiento; guardarLoDePersona(contexto.kind, elegida, { codigo: fallo.codigo, ...(asiento ? { asiento } : {}) }) } aprenderNombre(useSyncStore.getState().activeTripId, nombreDeBCBP(fallo.codigo.texto ?? null) ?? fallo.nombre, gente.find((p) => p.id === elegida)!); cerrar() }}>
             {elegida ? `Es de ${nombreDe(elegida)}` : 'Elige quién es'}
           </BotonHoja>
         </HojaOpciones>

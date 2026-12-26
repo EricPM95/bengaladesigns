@@ -117,7 +117,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     if (marcar && puedeEditar(destino)) return setPendiente({ id: destino, cambios })
     setAviso(`Esa tarjeta es de ${nombreDe(destino)}: la puede subir desde su móvil.`)
   }
-  const tarjeta = useComprobarTarjeta(avion ? contexto : null, (id, codigo) => {
+  const tarjeta = useComprobarTarjeta(avion ? { ...contexto, van: marcados } : null, (id, codigo) => {
     const asiento = leerBCBP(codigo.texto ?? null)?.asiento
     aceptar(id, { codigo, ...(asiento ? { asiento } : {}) })
   })

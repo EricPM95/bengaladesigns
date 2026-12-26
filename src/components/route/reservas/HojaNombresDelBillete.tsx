@@ -9,7 +9,9 @@ import { esNino } from '../../../lib/quienVa'
 import { Avatar } from '../../ajustes/Avatar'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { BotonHoja } from '../../ui/Hoja'
-import { HojaOpciones, OpcionTarjeta, ICONOS_OPCION } from '../../ui/HojaOpciones'
+import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
+import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
+import { CaraDePersona } from '../../compartir/CarasDelViaje'
 import { HojaAbajo } from './HojaAbajo'
 
 /**
@@ -68,6 +70,8 @@ export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordado
   const [decisiones, setDecisiones] = useState<Record<string, Decision>>(() => decisionesDeSalida(filas, personas, recordados))
   const [eligiendo, setEligiendo] = useState<string | null>(null)
   const [elegida, setElegida] = useState<string | null>(null)
+  // Las fotos de las caras: solo con «¿Quién es?» abierta (una firma por persona con foto, ≈ 1 KB).
+  const fotos = useFotosDePerfil(eligiendo ? todas.map((p) => p.foto) : [])
   const nombres = [...new Set(filas.map((f) => clave(f.nombre)))]
   const decidir = (k: string, d: Decision) => setDecisiones((x) => ({ ...x, [k]: d }))
   const falta = nombres.some((k) => decisiones[k].estado === 'parecido' || decisiones[k].estado === 'nadie')
@@ -156,7 +160,7 @@ export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordado
       {eligiendo && (
         <HojaOpciones onCerrar={() => setEligiendo(null)} etiqueta={filas.find((f) => clave(f.nombre) === eligiendo)!.nombre} titulo="¿Quién es?" datos="quien-es" z={130}>
           {libres.map((p) => (
-            <OpcionTarjeta key={p.id} icono={ICONOS_OPCION.llave} titulo={nombreVisible(p.nombre) || 'Alguien'} linea={esNino(p) ? 'Niño' : p.sinJutrip ? (p.sinApp ? 'Va sin la app' : 'Sin JUTRIP') : 'Con JUTRIP'} elegida={elegida === p.id} onClick={() => setElegida(p.id)} atributos={{ 'data-quien-es-opcion': p.id }} />
+            <OpcionTarjeta key={p.id} sinCirculo icono={<CaraDePersona persona={p} tam={40} tono={todas.indexOf(p)} foto={p.foto ? (fotos[p.foto] ?? null) : null} />} titulo={nombreVisible(p.nombre) || 'Alguien'} linea={esNino(p) ? 'Niño' : p.sinJutrip ? (p.sinApp ? 'Va sin la app' : 'Sin JUTRIP') : 'Con JUTRIP'} elegida={elegida === p.id} onClick={() => setElegida(p.id)} atributos={{ 'data-quien-es-opcion': p.id }} />
           ))}
           <BotonHoja tipo="principal" disabled={!elegida} datos="quien-es-confirmar" onClick={() => { if (!elegida) return; decidir(eligiendo, { estado: 'seguro', personaId: elegida }); setEligiendo(null) }}>
             {elegida ? `Es ${pila(todas.find((p) => p.id === elegida))}` : 'Elige quién es'}
