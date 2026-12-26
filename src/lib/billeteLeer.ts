@@ -16,6 +16,7 @@
  *
  * ESTE ARCHIVO ES EL CONTRATO PARA LA UI (L): `leerBillete(archivo)` y los tipos de abajo.
  */
+import { COMPANIAS, companiaDeCodigoDeVuelo } from './aerolineas'
 import { aeropuertoPorIata } from './aeropuertosCiudad'
 import { duracionDelTrayecto } from './duracionViaje'
 
@@ -77,6 +78,9 @@ export interface DatosBilleteLeido {
   asiento: string | null
   /** Solo tren: «003». */
   coche: string | null
+  /** (V125e §5) La hora de embarque y el equipaje, si salen impresos. */
+  horaEmbarque?: string | null
+  equipaje?: string | null
   /** Minutos del trayecto, calculados con `duracionDelTrayecto` (hora de cada país). `null` si no se sabe. */
   duracionMin: number | null
   codigo: CodigoBillete | null
@@ -107,11 +111,13 @@ export function billeteVacio(): DatosBilleteLeido {
   const punto = (): PuntoBillete => ({ ciudad: null, codigo: null, nombre: null, terminal: null, puerta: null })
   return {
     modo: null, numero: null, compania: null, localizador: null, fecha: null, fechaLlegada: null, horaSalida: null, horaLlegada: null,
-    origen: punto(), destino: punto(), asiento: null, coche: null, duracionMin: null, codigo: null, fuentes: [], aviso: null, parece: null, tramos: [],
+    origen: punto(), destino: punto(), asiento: null, coche: null, horaEmbarque: null, equipaje: null, duracionMin: null, codigo: null, fuentes: [], aviso: null, parece: null, tramos: [],
   }
 }
 
 export interface OpcionesLeerBillete {
+  /** (V125e §5) Con pase: se lee todo lo impreso aunque el código ya traiga asiento, día y localizador. */
+  todo?: boolean
   /** Para los billetes sin año. */
   anioPorDefecto?: number
   /** Si ya se sabe (la ida de avión), ayuda a leer. */
@@ -121,18 +127,8 @@ export interface OpcionesLeerBillete {
 }
 
 // ── 1. El código BCBP de las tarjetas de embarque (IATA Resolution 792) ──────────────────────────────────────────────────────────────────
-const COMPANIAS: Record<string, string> = {
-  VY: 'Vueling', IB: 'Iberia', I2: 'Iberia Express', UX: 'Air Europa', FR: 'Ryanair', U2: 'easyJet', BA: 'British Airways', AF: 'Air France', KL: 'KLM', LH: 'Lufthansa', AZ: 'ITA Airways',
-  TP: 'TAP Air Portugal', W6: 'Wizz Air', LX: 'Swiss', OS: 'Austrian', SN: 'Brussels Airlines', TK: 'Turkish Airlines', EK: 'Emirates', QR: 'Qatar Airways', DL: 'Delta', UA: 'United',
-  AA: 'American Airlines', V7: 'Volotea', EW: 'Eurowings', DY: 'Norwegian', SK: 'SAS', AY: 'Finnair', LO: 'LOT', EI: 'Aer Lingus', TO: 'Transavia', HV: 'Transavia', AV: 'Avianca', LA: 'LATAM',
-  AR: 'Aerolíneas Argentinas', AM: 'Aeroméxico', IT: 'Tigerair', KM: 'Air Malta', A3: 'Aegean', JU: 'Air Serbia', RO: 'Tarom', OU: 'Croatia Airlines', FI: 'Icelandair', BT: 'airBaltic',
-}
 
-/** (V64 §1) La compañía por el código del vuelo, sin leer nada ni llamar a nadie: «VY 3063» → «Vueling». null si el código no es de un vuelo o la compañía no está en la lista. */
-export function companiaDeCodigoDeVuelo(codigo: string | null | undefined): string | null {
-  const m = (codigo ?? '').trim().toUpperCase().match(/^([A-Z0-9]{2})\s*\d{1,4}[A-Z]?$/)
-  return m ? (COMPANIAS[m[1]] ?? null) : null
-}
+export { companiaDeCodigoDeVuelo }
 
 /** Lo que dice un código BCBP, sin el nombre del pasajero (no se usa para nada). */
 export interface LecturaBCBP {
@@ -342,6 +338,8 @@ interface LecturaServidor {
   coche: string | null
   codigo_caja: { pagina: number; x0: number; y0: number; x1: number; y1: number } | null
   parece?: string | null
+  hora_embarque?: string | null
+  equipaje?: string | null
   tramos?: Array<{ numero: string | null; compania: string | null; fecha: string | null; fecha_llegada: string | null; hora_salida: string | null; hora_llegada: string | null; origen: PuntoBillete; destino: PuntoBillete; asiento: string | null }> | null
 }
 
@@ -458,7 +456,7 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
     // Basta el código si trae el vuelo, el día, el asiento y el localizador (las tarjetas de embarque de avión con código IATA). Las horas, la terminal y la puerta no vienen en él: se escriben a mano.
     const bastaElCodigo = Boolean(bcbp && bcbp.localizador && bcbp.asiento && bcbp.diaJuliano)
     let servidor: LecturaServidor | null = null
-    if (!bastaElCodigo) {
+    if (!bastaElCodigo || opciones.todo) {
       const r = await leerEnServidor<LecturaServidor>(archivo, paginas, opciones).catch(() => ({ datos: null, aviso: null }) as RespuestaServidor<LecturaServidor>)
       servidor = r.datos
       datos.aviso = r.aviso
@@ -478,6 +476,8 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
       datos.destino = { ...servidor.destino }
       datos.asiento = servidor.asiento
       datos.coche = servidor.coche
+      datos.horaEmbarque = servidor.hora_embarque ?? null
+      datos.equipaje = servidor.equipaje ?? null
       datos.parece = servidor.parece ?? null
       datos.tramos = (servidor.tramos ?? []).map((t) => ({ numero: t.numero, compania: t.compania, fecha: t.fecha, fechaLlegada: t.fecha_llegada, horaSalida: t.hora_salida, horaLlegada: t.hora_llegada, origen: { ...t.origen }, destino: { ...t.destino }, asiento: t.asiento }))
     }

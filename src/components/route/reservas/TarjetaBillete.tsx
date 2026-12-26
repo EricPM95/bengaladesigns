@@ -18,7 +18,7 @@ import { puntoCorto } from '../../../lib/arrivalReturn'
 import { ladoCortoDeBillete } from '../../../lib/aeropuertosCiudad'
 import { queEliminarTramo } from '../../../lib/queEliminar'
 import { minDeHora } from '../../../lib/vuelosConEscala'
-import { MasDatosPlegable } from './BilletesEnGrupo'
+import { MasDatosPlegable, PlegableDeTarjetas } from './BilletesEnGrupo'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { CaraDePersona } from '../../compartir/CarasDelViaje'
 import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
@@ -275,9 +275,9 @@ export function TarjetaBillete({
               atributos={{ 'data-vuelo-abrir': '1', 'data-billete-datos-fila': '1' }}
             >
               {enGrupo?.billetes ? (
-                // (V120b §4) «Billetes · 1 de 2», con ✓ solo cuando están todos.
+                // (V125e §1) Arriba solo «Billetes»; quién tiene su tarjeta va en el desplegable de dentro.
                 <span data-billetes-n={`${enGrupo.billetes.puestos}/${enGrupo.billetes.total}`} style={{ font: "600 15px 'Geist'", color: '#1C2230' }}>
-                  {enGrupo.billetes.puestos === enGrupo.billetes.total ? '✓ ' : ''}Billetes · {enGrupo.billetes.puestos} de {enGrupo.billetes.total}
+                  Billetes
                 </span>
               ) : conCodigo || tieneMio ? (
                 <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} chapita={enGrupo?.chapita ?? null} />
@@ -306,7 +306,9 @@ export function TarjetaBillete({
                     )}
                   </div>
                 )}
-                {enGrupo?.lista}
+                {enGrupo?.lista && (enGrupo.billetes ? (
+                  <PlegableDeTarjetas titulo={leg.mode === 'avion' ? 'Tarjetas de embarque' : 'Billetes'} puestos={enGrupo.billetes.puestos} total={enGrupo.billetes.total}>{enGrupo.lista}</PlegableDeTarjetas>
+                ) : enGrupo.lista)}
                 </div>
                 {!conCodigo && <BotonAnadirDocumento estilo="fila" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />}
               </div>

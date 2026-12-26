@@ -68,8 +68,10 @@ if (process.argv[2] === 'app') {
 
         // El billete en grupo: cerrado «Billetes · 0 de 4»; abierto, TÚ primero.
         const cerrado = await texto('[data-blk="llegada"] [data-billete-marmol]')
-        debe(/Billetes · 0 de 4/.test(cerrado), `cerrado: ${cerrado.replace(/\s+/g, ' ')}`)
+        debe(/Billetes/.test(cerrado) && !/Billetes · /.test(cerrado), `cerrado: ${cerrado.replace(/\s+/g, ' ')}`)
         await abrirIda()
+        await ev(`(() => { document.querySelector('[data-blk="llegada"] [data-tarjetas-grupo="cerrado"] [data-tarjetas-grupo-fila]')?.click(); return true })()`)
+        await a.esp(500)
         const filas = await ev(`[...document.querySelectorAll('[data-blk="llegada"] [data-de-cada-uno]')].map((e) => e.innerText.replace(/\\s+/g, ' '))`)
         debe(filas.length === 4 && /TÚ/.test(filas[0]) && filas.some((f) => /ALI/.test(f)), `una fila por persona, TÚ primero y nombres en mayúscula: ${JSON.stringify(filas)}`)
         const leo = filas.find((f) => /LEO/.test(f)) ?? ''
@@ -108,7 +110,7 @@ if (process.argv[2] === 'app') {
         await a.esp(1500)
         const trasAli = await texto('[data-blk="llegada"] [data-de-cada-uno="ali"]')
         debe(/14D/.test(trasAli), `la fila de ALI: ${trasAli.replace(/\s+/g, ' ')}`)
-        debe(/Billetes · 1 de 4/.test(await texto('[data-blk="llegada"] [data-billete-marmol]')), 'cuenta billetes puestos')
+        debe(/· 1 de 4/.test(await texto('[data-blk="llegada"] [data-tarjetas-grupo]')), 'cuenta billetes puestos')
         const guardado = await ev(`(async () => { const d = (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs.find((x) => x.clave === 'ali'); return d ? { texto: d.codigo?.texto ?? null, asiento: d.datos?.asiento ?? null } : null })()`)
         debe(guardado?.texto === 'BILLETE-DE-ALI-V120B' && guardado.asiento === '14D', `el QR, sacado gratis: ${JSON.stringify(guardado)}`)
         // Yo aún no tengo el mío: su QR lo veo igual.

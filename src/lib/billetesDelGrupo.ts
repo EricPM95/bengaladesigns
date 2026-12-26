@@ -70,7 +70,8 @@ export function grupoDelTramo(docs: readonly DocumentoGuardado[], gente: readonl
   const quienes = gente.filter((p) => !personasDelTramo || personasDelTramo.includes(p.id))
   const filaDe = (p: Persona): FilaDeLosDeCadaUno => {
     const doc = docs.find((d) => d.clave === p.id) ?? null
-    return { persona: p, doc, tiene: billeteConAlgoDelGrupo(doc), asiento: asientoDe(doc) }
+    return { persona: p, doc, // (V125e §1) En un vuelo, el ✓ de cada persona es SU TARJETA DE EMBARQUE (la reserva es un papel para todos y no marca a nadie). Quien va en brazos no lleva.
+      tiene: doc?.tipo === 'vuelo' ? conCodigo(doc) || Boolean(doc.datos?.enBrazos) : billeteConAlgoDelGrupo(doc), asiento: asientoDe(doc) }
   }
   const todas = quienes.map(filaDe)
   const enOtro = todas.filter((f) => f.doc?.datos?.otroVuelo)

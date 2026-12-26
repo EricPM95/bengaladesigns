@@ -1,3 +1,4 @@
+import { aerolineaDe, companiaDeCodigoDeVuelo, sugerirAerolineas } from '../../../lib/aerolineas'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -387,16 +388,16 @@ export function HojaDelVuelo({
     const c = con[k]
     const b2 = borrador[k]
     const vacio = (t: string | null | undefined): boolean => !(t ?? '').trim()
-    if (!c.con) return vacio(b2.compania) || vacio(b2.codigo) || vacio(b2.otroPunto) || !b2.otraHora
+    if (!c.con) return vacio(b2.otroPunto) || !b2.otraHora
     const casa = escalas.casaEtiqueta
     const esIda = k === 'ida'
     const otrosFalta = c.otros.some((e, i) => {
       const deDefecto = i > 0 ? c.otros[i - 1].a.trim() : esIda ? casa : c.ciudad.trim()
       const llegaACasa = !esIda && i === c.otros.length - 1
-      return vacio(e.compania) || vacio(e.codigo) || !e.salida || !e.llegada || (vacio(e.de) && vacio(deDefecto)) || (vacio(e.a) && !llegaACasa)
+      return !e.salida || !e.llegada || (vacio(e.de) && vacio(deDefecto)) || (vacio(e.a) && !llegaACasa)
     })
     const ciudadDefecto = esIda ? (c.otros[c.otros.length - 1]?.a.trim() ?? '') : ''
-    return otrosFalta || vacio(b2.compania) || vacio(b2.codigo) || (vacio(c.ciudad) && vacio(ciudadDefecto)) || !c.horaEscala
+    return otrosFalta || (vacio(c.ciudad) && vacio(ciudadDefecto)) || !c.horaEscala
   }
   const faltaCampos = (['ida', 'vuelta'] as const).some((k) => puesto(k) && campoSinRellenar(k))
   const puedeGuardar = hayAlgo && !faltaPunto && !faltaHora && !faltaCampos
@@ -428,7 +429,7 @@ export function HojaDelVuelo({
       const de = (reordenados ? '' : e.de.trim()) || anterior
       const a = e.a.trim() || (k === 'vuelta' && i === otros.length - 1 ? escalas.casaEtiqueta : '')
       anterior = a
-      lista.push({ compania: e.compania, codigo: e.codigo, salida: e.salida, llegada: e.llegada, de, a })
+      lista.push({ compania: nombre === 'vuelo' ? aerolineaDe(e.compania, e.codigo) : e.compania, codigo: nombre === 'vuelo' ? e.codigo.toUpperCase() : e.codigo, salida: e.salida, llegada: e.llegada, de, a })
     })
     const otroPunto = c.ciudad.trim() || (k === 'ida' ? (lista[lista.length - 1]?.a ?? '') : (otros[0]?.de.trim() ?? ''))
     return { escalas: lista, origenes: otros.map((e) => e.origen), otroPunto, otraHora: c.horaEscala }
@@ -469,7 +470,7 @@ export function HojaDelVuelo({
     if (!puedeGuardar) return
     // Antes de guardar: a quién hay que escribirle lo suyo (solo a los marcados).
     const deLosDemas = (['ida', 'vuelta'] as const).flatMap((k) => (puesto(k) ? Object.entries(otros[k]).filter(([id]) => marcadosEn(k).includes(id)).map(([id, cambios]) => ({ k, id, cambios })) : []))
-    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje, codigoTarjeta: tarjetas[k] })
+    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: nombre === 'vuelo' ? borrador[k].codigo.toUpperCase() : borrador[k].codigo, compania: nombre === 'vuelo' ? aerolineaDe(borrador[k].compania, borrador[k].codigo) : borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje, codigoTarjeta: tarjetas[k] })
     onGuardar(salida('ida'), salida('vuelta'))
     for (const x of deLosDemas) guardarLoDePersona(tramoDe(x.k), x.id, x.cambios)
   }
@@ -481,24 +482,17 @@ export function HojaDelVuelo({
     const k = ladoQueFalta
     const x = borrador[k]
     const c = con[k]
-    const nombre = (q: 'ida' | 'vuelta') => lados[q].extras?.nombre ?? 'vuelo'
     const vacio = (t: string | null | undefined): boolean => !(t ?? '').trim()
     const salida: string[] = []
     const si = (cond: unknown, selector: string) => cond && salida.push(selector)
     si(!x.hora, '[data-mi-vuelo-campo-hora]')
     si(lados[k].puntoObligatorio && lados[k].puntos.length > 1 && !x.punto, '[data-mi-vuelo-punto-lista]')
     if (lados[k].extras && escalas) {
-      const de = (i: number | 'principal') => (i === 'principal' ? '[data-vuelo-compania="principal"]' : `[data-escala="${i}"] [data-vuelo-compania]`)
-      const num = (i: number | 'principal') => (i === 'principal' ? '[data-vuelo-codigo="principal"]' : `[data-escala="${i}"] [data-vuelo-codigo]`)
-      si(vacio(x.compania), de('principal'))
-      si(nombre(k) === 'vuelo' && vacio(x.codigo), num('principal'))
       if (!c.con) {
         si(vacio(x.otroPunto), '[data-mi-vuelo-otro-punto]')
         si(!x.otraHora, '[data-mi-vuelo-otra-hora]')
       } else {
         c.otros.forEach((e, i) => {
-          si(vacio(e.compania), de(i))
-          si(nombre(k) === 'vuelo' && vacio(e.codigo), num(i))
           si(!e.salida, `[data-escala="${i}"] [data-escala-salida]`)
           si(!e.llegada, `[data-escala="${i}"] [data-escala-llegada]`)
         })
@@ -616,13 +610,34 @@ export function HojaDelVuelo({
   const esIda = lado === 'ida'
   const ciudadDestino = ciudadSola(escalas?.destino ?? '')
   const compania = l.extras?.etiquetaCompania ?? 'Aerolínea'
+  const esVueloAqui = nombre === 'vuelo'
+  // (V125e §3) Al escribir el número, la aerolínea se pone sola, bien escrita.
+  const conNumero = (x: { compania?: string; codigo?: string }) => {
+    if (!esVueloAqui || x.codigo === undefined) return x
+    const codigo = x.codigo.toUpperCase()
+    const sola = companiaDeCodigoDeVuelo(codigo)
+    return sola ? { ...x, codigo, compania: sola } : { ...x, codigo }
+  }
   const casillasVuelo = (valores: { compania: string; codigo: string }, poner: (x: { compania?: string; codigo?: string }) => void, dato: string) => (
     <div className="flex gap-2.5">
-      <Casilla obligatoria rotulo={compania} valor={valores.compania} onChange={(v) => poner({ compania: v })} ejemplo={nombre === 'vuelo' ? 'Ej. Vueling' : ''} max={40} dato={{ 'data-vuelo-compania': dato }} />
-      <Casilla obligatoria={nombre === 'vuelo'} rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner({ codigo: v })} ejemplo={nombre === 'vuelo' ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
+      <Casilla rotulo={compania} valor={valores.compania} onChange={(v) => poner({ compania: v })} ejemplo={esVueloAqui ? 'Ej. Vueling' : ''} max={40} dato={{ 'data-vuelo-compania': dato }} />
+      <Casilla rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner(conNumero({ codigo: v }))} ejemplo={esVueloAqui ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
     </div>
   )
-  const principalVuelo = casillasVuelo({ compania: b.compania, codigo: b.codigo }, (x) => cambia(lado, x), 'principal')
+  // (V125e §4, Design «menos campos obligatorios») En un vuelo directo, arriba solo el número, con la aerolínea debajo en gris; «Aerolínea» va en «Más datos».
+  const principalVuelo = esVueloAqui ? (
+    <div className="flex flex-col gap-2">
+      <div className="flex">
+        <Casilla rotulo="Nº de vuelo" valor={b.codigo} onChange={(v) => cambia(lado, conNumero({ codigo: v }))} ejemplo="Ej. VY1802" max={20} dato={{ 'data-vuelo-codigo': 'principal' }} />
+      </div>
+      {b.compania.trim() && (
+        <span className="flex items-center gap-2 px-1" data-aerolinea-sola style={{ font: "600 13px 'Geist'", color: 'rgba(28,34,48,.55)' }}>
+          <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full" style={{ background: '#F6EEDD', color: '#8E6820' }}><Icono nombre="avion" size={12} /></span>
+          {b.compania}
+        </span>
+      )}
+    </div>
+  ) : casillasVuelo({ compania: b.compania, codigo: b.codigo }, (x) => cambia(lado, x), 'principal')
   const cambiaOtro = (i: number, x: Partial<TramoDeEscala>) => cambiaCon(lado, { otros: c.otros.map((e, j) => (j === i ? { ...e, ...x } : e)) })
   const quitarOtro = (i: number) => {
     const origen = c.otros[i]?.origen
@@ -807,7 +822,7 @@ export function HojaDelVuelo({
           )}
           <span className="flex min-w-0 flex-1 flex-col">
             <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos</span>
-            {!masAbierto && <span style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, hora de embarque, puerta y localizador' : 'Andén, nº de reserva'}</span>}
+            {!masAbierto && <span style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Aerolínea, terminal, localizador, embarque y puerta' : 'Andén, nº de reserva'}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
@@ -815,6 +830,20 @@ export function HojaDelVuelo({
         </button>
         {masAbierto && (
           <div className="mt-3 flex flex-col gap-2.5" data-mas-datos-campos>
+            {esVuelo && !conEscala && (
+              <div className="flex flex-col gap-1.5" data-mas-datos-campo="aerolinea">
+                <div className="flex">
+                  <Casilla rotulo="Aerolínea" valor={b.compania} onChange={(v) => cambia(lado, { compania: v })} ejemplo="Ej. Vueling" max={40} dato={{ 'data-vuelo-compania': 'principal' }} />
+                </div>
+                {sugerirAerolineas(b.compania).map((n) => (
+                  <button key={n} type="button" onClick={() => cambia(lado, { compania: n })} data-aerolinea-sugerida={n} className="flex items-center gap-2 rounded-[14px] border-none px-3 py-2.5 text-left" style={{ background: '#FBF1DC', font: "600 14.5px 'Geist'", color: '#1C2230' }}>
+                    <span style={{ color: '#8E6820', display: 'inline-flex' }}><Icono nombre="avion" size={13} /></span>
+                    {n}
+                  </button>
+                ))}
+                <span className="px-1" style={{ font: "400 12px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Solo si el número de vuelo no la reconoce.</span>
+              </div>
+            )}
             {esVuelo && (
               <div className="flex gap-2.5">
                 <Casilla rotulo="Terminal" valor={b.terminal} onChange={(v) => cambia(lado, { terminal: v })} ejemplo="Ej. T1" max={20} dato={{ 'data-mas-datos-campo': 'terminal' }} />
@@ -901,7 +930,7 @@ export function HojaDelVuelo({
           {(escalas || conVuelo) && nombre !== 'viaje en coche' && (
             <>
               <TituloDeSeccion datos="el-vuelo">El {nombre}</TituloDeSeccion>
-              {tituloDeLado(`${compania} y ${nombre}`, 'obligatoria')}
+              {!esVueloAqui && tituloDeLado(`${compania} y ${nombre}`, null)}
               {principalVuelo}
             </>
           )}
@@ -987,6 +1016,19 @@ export function HojaDelVuelo({
           datosDe={(id) => datosDe(lado, id)}
           poner={(id, cambios) => ponerDe(lado, id, cambios)}
           quitarYa={(id) => quitarTarjetaYa(lado, id)}
+          alLeerTodo={(d) => {
+            const hay = (v: string | null | undefined) => (v ?? '').trim()
+            cambia(lado, {
+              ...(hay(d.origen.terminal) ? { terminal: hay(d.origen.terminal) } : {}),
+              ...(hay(d.origen.puerta) ? { puerta: hay(d.origen.puerta) } : {}),
+              ...(hay(d.horaEmbarque) ? { embarque: hay(d.horaEmbarque) } : {}),
+              // (V123f) El localizador que ya hay no se sobrescribe.
+              ...(hay(d.localizador) && !hay(borrador[lado].localizador) ? { localizador: hay(d.localizador) } : {}),
+              // El mismo número escrito de otra forma («VY6100» y «VY 6100») se queda como está.
+              ...(hay(d.numero) && hay(d.numero).replace(/\s/g, '').toUpperCase() !== borrador[lado].codigo.replace(/\s/g, '').toUpperCase() ? { codigo: hay(d.numero) } : {}),
+              ...(hay(d.compania) ? { compania: aerolineaDe(hay(d.compania), hay(d.numero) || borrador[lado].codigo) } : {}),
+            })
+          }}
           grande={{
             titulo: escalas ? (lado === 'ida' ? `${ciudadSola(escalas.casa)} → ${ciudadSola(escalas.destino)}` : `${ciudadSola(escalas.destino)} → ${ciudadSola(escalas.casa)}`) : titulo,
             cuando: diaEntero(b.fecha ?? l.fecha),

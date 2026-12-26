@@ -153,7 +153,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     setLeyendo(kind)
     try {
       const medio = legDe(kind).mode
-      const datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio })
+      const datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio, todo: medio === 'avion' && estadoDelPaseParaDocumentos() === 'con' })
       if (await noCuadraElPapel(kind, revisionesDe(kind, datos), datos, archivo)) return
       // (V120c) No voy en el vuelo del grupo: es el mío aparte.
       if (onRevisarAparte?.(kind, datos)) return
@@ -272,7 +272,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     const medio = legDe(kindPedido).mode
     let datos: DatosBilleteLeido
     try {
-      datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio })
+      datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio, todo: medio === 'avion' && estadoDelPaseParaDocumentos() === 'con' })
     } catch {
       datos = { ...billeteVacio(), aviso: `No hemos podido leer tu ${medio === 'avion' ? 'reserva' : 'billete'}. Ponlo a mano o prueba con una captura.` }
     }
@@ -285,7 +285,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       if (noEsBillete) setCola(revisiones)
       else await conNombres(archivo, revisiones)
     }
-    return { parece: datos.parece, aplicar: () => void seguir() }
+    return { parece: datos.parece, aplicar: () => seguir() }
   }
   const bloqueDe = (kind: LegKind): BloqueDeSubida => (legDe(kind).mode === 'avion' ? 'vuelo' : legDe(kind).mode === 'tren' ? 'tren' : legDe(kind).mode === 'bus' ? 'bus' : 'ferry')
   const palabra = (kind: LegKind) => (legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete')

@@ -17,6 +17,8 @@ export const LEER_BILLETE_SISTEMA = `Lees billetes (tarjetas de embarque, billet
  "origen":  {"ciudad": texto|null, "codigo": código IATA de 3 letras del aeropuerto si lo trae (o null; en tren, null), "nombre": nombre tal cual del aeropuerto o estación, "terminal": solo el número o la letra ("1", "2B"; sin la palabra Terminal)|null, "puerta": texto|null},
  "destino": {"ciudad": texto|null, "codigo": ..., "nombre": ..., "terminal": ..., "puerta": ...},
  "asiento": "14C" o null,
+ "hora_embarque": "HH:MM" 24 h, la hora de embarque ("Boarding", "Embarque", "Imbarco") si sale impresa, o null,
+ "equipaje": el equipaje que incluye el billete tal como lo dice, en pocas palabras ("1 maleta 23 kg"), o null,
  "coche": en tren, el coche o vagón ("003") o null,
  "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean al embarcar: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null,
  "tramos": SOLO si el documento trae MÁS de un viaje (la ida y la vuelta de una confirmación de compra, o un viaje con escala): la lista, en el orden del documento, de TODOS los tramos (el primero también), cada uno {"numero":..., "compania":..., "fecha":..., "fecha_llegada":..., "hora_salida":..., "hora_llegada":..., "origen": {"ciudad","codigo","nombre","terminal","puerta"}, "destino": {...}, "asiento":...} con las mismas reglas de arriba, máximo 8; si trae un solo viaje, null}
@@ -97,6 +99,8 @@ export function limpiarLecturaBillete(crudo) {
     destino: punto(c.destino),
     asiento: texto(c.asiento, 8)?.toUpperCase() ?? null,
     coche: texto(c.coche, 8),
+    hora_embarque: hora(c.hora_embarque),
+    equipaje: texto(c.equipaje, 40),
     codigo_caja: cajaBuena ? { pagina: Number.isInteger(caja.pagina) && caja.pagina >= 1 && caja.pagina <= 20 ? caja.pagina : 1, ...caja4 } : null,
     // (V107b) Ida y vuelta (o escalas) en el mismo documento: todos los tramos, cada uno limpio y sin código. Un solo viaje: null.
     tramos: Array.isArray(c.tramos) && c.tramos.length > 1 ? c.tramos.slice(0, 8).map((t) => limpiarTramo(t, hora, fecha)) : null,

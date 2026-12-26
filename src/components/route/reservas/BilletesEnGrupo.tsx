@@ -75,6 +75,28 @@ export function MasDatosPlegable({ resumen, children }: { resumen: string; child
   )
 }
 
+/** (V125e §1, Design «Tarjetas de embarque en la tarjeta del vuelo») El desplegable de las tarjetas (en tren, autobús y ferry, de los billetes): como «Más datos», cerrado cada vez que se abre la tarjeta del vuelo. */
+export function PlegableDeTarjetas({ titulo, puestos, total, children }: { titulo: string; puestos: number; total: number; children: ReactNode }) {
+  const [abierto, setAbierto] = useState(false)
+  return (
+    <div data-tarjetas-grupo={abierto ? 'abierto' : 'cerrado'}>
+      <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} className="flex w-full items-center gap-2.5 border-none bg-transparent py-3 text-left" data-tarjetas-grupo-fila>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="flex-none">
+          <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM7 10h6M7 14h4M17 9v6" />
+        </svg>
+        <span className="min-w-0 flex-1" style={{ font: "600 14.5px 'Geist'", color: '#1C2230' }}>
+          {titulo}{' '}
+          <span data-tarjetas-n={`${puestos}/${total}`} style={{ color: '#8E6820' }}>· {puestos} de {total}</span>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abierto ? 'rotate(180deg)' : undefined }}>
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      {abierto && <div style={{ borderTop: '1px dotted rgba(181,138,46,.35)' }}>{children}</div>}
+    </div>
+  )
+}
+
 function AvatarDe({ f, tam = 36, yo = false }: { f: FilaDeLosDeCadaUno; tam?: number; yo?: boolean }) {
   return <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona as never) || '·'} tam={tam} fondo={yo ? '#1C2230' : '#F3E7CF'} color={yo ? '#F3D88F' : '#6E5018'} />
 }

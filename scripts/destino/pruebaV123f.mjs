@@ -102,7 +102,7 @@ if (process.argv[2] === 'app') {
         debe(/Subir tarjeta de embarque/.test(una) && /Para embarcar: tendrás el QR a mano, también sin internet\./.test(una) && /Asiento/i.test(una) && /Equipaje/i.test(una) && !/Gratis/.test(una), `§1 §5 sola: ${una}`)
         debe(!(await hay('[data-mi-vuelo-quien]')) && !(await hay('[data-tu-billete]')), '§1: sola, sin «¿Quién va?» ni «Tu billete»')
         const mas = await ev(`(() => { const d = ${D}; return { e: d.querySelector('[data-mas-datos]').getAttribute('data-mas-datos'), t: d.querySelector('[data-mas-datos]').innerText.replace(/\\s+/g, ' ') } })()`)
-        debe(mas.e === 'cerrado' && /Terminal, hora de embarque, puerta y localizador/.test(mas.t), `§1: más datos plegado ${JSON.stringify(mas)}`)
+        debe(mas.e === 'cerrado' && /Aerolínea, terminal, localizador, embarque y puerta/.test(mas.t), `§1: más datos plegado ${JSON.stringify(mas)}`)
         await ver('[data-tarjetas-de-embarque]')
         if (!aMano) await foto('1_sola_sin_tarjeta')
 

@@ -1,0 +1,29 @@
+/** (V125e §3) LAS AEROLÍNEAS POR SU CÓDIGO. Una sola lista (la leen la hoja del vuelo y el lector de tarjetas). Sin consultas. */
+export const COMPANIAS: Record<string, string> = {
+  VY: 'Vueling', IB: 'Iberia', I2: 'Iberia Express', UX: 'Air Europa', FR: 'Ryanair', U2: 'easyJet', BA: 'British Airways', AF: 'Air France', KL: 'KLM', LH: 'Lufthansa', AZ: 'ITA Airways',
+  TP: 'TAP Air Portugal', W6: 'Wizz Air', LX: 'Swiss', OS: 'Austrian', SN: 'Brussels Airlines', TK: 'Turkish Airlines', EK: 'Emirates', QR: 'Qatar Airways', DL: 'Delta', UA: 'United',
+  AA: 'American Airlines', V7: 'Volotea', EW: 'Eurowings', DY: 'Norwegian', SK: 'SAS', AY: 'Finnair', LO: 'LOT', EI: 'Aer Lingus', TO: 'Transavia', HV: 'Transavia', AV: 'Avianca', LA: 'LATAM',
+  AR: 'Aerolíneas Argentinas', AM: 'Aeroméxico', IT: 'Tigerair', KM: 'Air Malta', A3: 'Aegean', JU: 'Air Serbia', RO: 'Tarom', OU: 'Croatia Airlines', FI: 'Icelandair', BT: 'airBaltic',
+  // El código de pruebas.
+  ZZ: 'Aerolínea de Prueba',
+}
+
+/** «VY 3063» → «Vueling». null si no es un número de vuelo o la compañía no está en la lista. */
+export function companiaDeCodigoDeVuelo(codigo: string | null | undefined): string | null {
+  const m = (codigo ?? '').trim().toUpperCase().match(/^([A-Z0-9]{2})\s*\d{1,4}[A-Z]?$/)
+  return m ? (COMPANIAS[m[1]] ?? null) : null
+}
+
+const plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+/** Lo que se sugiere al escribir («Vuel» → Vueling), como mucho 3; nada si ya está escrito entero. */
+export function sugerirAerolineas(texto: string): string[] {
+  const t = plano(texto)
+  if (t.length < 2) return []
+  const nombres = [...new Set(Object.values(COMPANIAS))]
+  if (nombres.some((n) => plano(n) === t)) return []
+  return nombres.filter((n) => plano(n).startsWith(t)).slice(0, 3)
+}
+
+/** La aerolínea bien escrita: la del número si se reconoce («Vuelin» con VY1802 → Vueling); si no, la escrita. */
+export const aerolineaDe = (escrita: string, codigo: string): string => companiaDeCodigoDeVuelo(codigo) ?? escrita

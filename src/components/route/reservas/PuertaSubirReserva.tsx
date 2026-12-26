@@ -27,7 +27,7 @@ export interface LecturaDeLaPuerta {
   /** Lo que parece el documento según la IA (`vuelo`, `alojamiento`…); null si no se sabe. */
   parece: string | null | undefined
   /** Lo que se hace con lo leído (abrir «Revisa los datos»). Siempre se llama aunque no se haya podido leer: la hoja sale con los campos vacíos. */
-  aplicar: () => void
+  aplicar: () => void | Promise<void>
 }
 
 /** El icono de cada tipo de reserva (el círculo de la cabecera). */
@@ -131,7 +131,8 @@ export function PuertaSubirReserva({
       setPaso('equivocado')
       return
     }
-    lectura.aplicar()
+    // (V125e §2) «Leyendo tu reserva…» se queda hasta que lo siguiente está listo para enseñarse: sin hueco en medio.
+    await lectura.aplicar()
     onClose()
   }
 
