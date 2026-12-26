@@ -28,7 +28,7 @@ const andar = (d) => { for (const x of fs.readdirSync(d, { withFileTypes: true }
 andar('src/components')
 debe(fuentes.every(([p, t]) => p.endsWith('paginasDelLibro.ts') || !t.includes('M4 4h6v6H4z')), '§3: ningún QR viejo en otra pieza')
 debe(fuentes.every(([, t]) => !/data-chip-gratis/.test(t)), '§4: sin la etiqueta «Gratis»')
-const viejos = fuentes.filter(([, t]) => /Escribir los datos|'Subir billete'|'Subir entrada'|"Subir entrada"|>Se rellena solo</.test(t)).map(([p]) => p)
+const viejos = fuentes.filter(([, t]) => /'Subir billete'|'Subir entrada'|"Subir entrada"|>Se rellena solo</.test(t)).map(([p]) => p)
 debe(viejos.length === 0, `§5: sin los nombres viejos ${viejos.join(' ')}`)
 
 if (process.argv[2] === 'app') {
@@ -189,7 +189,7 @@ if (process.argv[2] === 'app') {
         const boton = await clic('[data-blk="llegada"] [data-billete-anadir]')
         debe(boton && (await esperar('[data-hoja-anadir-documento]')), 'la hoja de añadir el documento')
         t = await texto('[data-hoja-anadir-documento]')
-        debe(/Subir reserva/.test(t) && /El PDF o el correo de tu compra\. Lo rellenamos todo\./.test(t) && /Rellenar a mano/.test(t) && !/Gratis/.test(t), `§4 §5: ${t}`)
+        debe(/Subir reserva/.test(t) && /Te rellenamos todos los datos\./.test(t) && /Escribir los datos a mano/.test(t) && !/Gratis/.test(t), `§4 §5: ${t}`)
         if (!aMano) await foto('6_dos_botones')
         await cerrarTodo()
 

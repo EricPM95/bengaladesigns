@@ -182,10 +182,8 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await a.esp(1200)
         debe((await hay('[data-hoja-subir-reserva]')) && (await hay('[data-subir-reserva]')) && (await hay('[data-subir-reserva-mano]')), `la puerta: ${await texto('[role=dialog]')}`)
         debe(await abrirHoja(), 'el lápiz de la ida')
-        debe(await hay('[data-hoja-subir-reserva-enlace]'), 'con «Subir reserva» arriba')
-        await clic('[data-hoja-subir-reserva-enlace]')
-        await a.esp(1200)
-        debe((await hay('[data-hoja-subir-reserva]')) || (await hay('[data-hoja="documento-pase"], [data-lista-del-pase]')), `abre la puerta: ${await texto('[role=dialog]')}`)
+        // (V126a) El enlace de dentro de la hoja es ahora el botón redondo junto a la X.
+        debe((await hay('[data-subir-en-hoja]')) && !(await hay('[data-hoja-subir-reserva-enlace]')), 'con el botón de subir junto a la X')
         await cerrarTodo()
       }
     } finally {

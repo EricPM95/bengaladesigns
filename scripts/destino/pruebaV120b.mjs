@@ -84,7 +84,7 @@ if (process.argv[2] === 'app') {
         await clic('[data-blk="llegada"] [data-anadir-el-de="ali"]')
         await a.esp(1000)
         const dos = await dialogo()
-        debe(/El billete de ALI/.test(dos) && /Subir reserva El PDF o el correo de tu compra\. Lo rellenamos todo\./.test(dos) && /Rellenar a mano/.test(dos) && !/Gratis/.test(dos), `los dos botones: ${dos}`)
+        debe(/El billete de ALI/.test(dos) && /Subir reserva Te rellenamos todos los datos\./.test(dos) && /Escribir los datos a mano/.test(dos) && !/Gratis/.test(dos), `los dos botones: ${dos}`)
         if (!aMano) await foto('dos_botones')
         await clic('[data-anadir-doc-escribir]')
         await a.esp(1000)
