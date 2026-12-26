@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -15,10 +14,10 @@ import { HojaValeParaTodos } from './LasEntradas'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { BOTON_CLARO } from '../../ui/botonesOro'
-import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
+import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
 
 export const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
@@ -54,6 +53,8 @@ interface Props {
   poner: (id: string, cambios: Partial<DatosDeTarjeta>) => void
   /** La papelera confirmada borra en el momento, sin esperar a [Guardar]. */
   quitarYa: (id: string) => void
+  /** La cabecera de la tarjeta en grande: el trayecto, el día y los datos del vuelo (lo mismo que abre el icono del billete). */
+  grande: { titulo: string; cuando: string; vuelta: boolean; datos: { rotulo: string; valor: string }[] }
   /** La tarjeta aceptada: de ella sale el localizador si está vacío. */
   alLeer: (codigo: CodigoDelBillete) => void
   contexto: ContextoDeTarjeta
@@ -79,7 +80,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, contexto, marcar, ocupadas = [] }: Props) {
+export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, contexto, marcar, ocupadas = [], grande }: Props) {
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -294,8 +295,14 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   }
 
   const varios = filas.length > 1
-  const grande = viendo ? datosDe(viendo).codigo : null
-  const fotoGrande = grande ? (grande.tarjeta ?? grande.imagen ?? grande.dibujo) : null
+  // La tarjeta en grande: las de todos los que la tienen (la mía primero), abierta en la que se ha tocado.
+  const paginas = filas.flatMap((id) => {
+    const d = datosDe(id)
+    if (!d.codigo) return []
+    const asiento = (d.asiento ?? '').trim() || null
+    return [{ nombre: id === yo?.id || !nombreDe(id) ? 'TÚ' : nombreDe(id), codigo: d.codigo, pie: asiento ? `Asiento ${asiento}` : '', personaId: persona(id)?.id ?? null, asiento }]
+  })
+  const tocada = viendo ? filas.filter((id) => datosDe(id).codigo).indexOf(viendo) : -1
   return (
     <div className="mt-2 flex flex-col gap-2.5" data-tarjetas-de-embarque={filas.length}>
       <div className="mt-2 flex items-center gap-2.5" data-seccion="tarjetas">
@@ -338,14 +345,22 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
       )}
       {aviso && <p role="status" data-tarjetas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {tarjeta.nodos}
-      {fotoGrande &&
-        createPortal(
-          <div role="dialog" aria-modal="true" aria-label={Objeto} data-tarjeta-grande className="fixed inset-0 flex items-center justify-center p-5" style={{ zIndex: 320, background: 'var(--azul-noche-degradado)' }}>
-            <CruzDeHoja onCerrar={() => setViendo(null)} oscura estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
-            <img src={fotoGrande} alt={Objeto} className="max-h-full max-w-full rounded-[18px] bg-white" />
-          </div>,
-          document.body,
-        )}
+      {tocada >= 0 && paginas.length > 0 && (
+        <CodigoPantallaCompleta
+          codigo={paginas[0].codigo}
+          otros={paginas.slice(1)}
+          inicial={tocada}
+          nombreDelPrimero={paginas[0].nombre}
+          quienId={paginas[0].personaId}
+          asiento={paginas[0].asiento}
+          pie={paginas[0].pie}
+          datos={grande.datos}
+          rotulo={paginas.length > 1 ? `Billetes · ${grande.vuelta ? 'Vuelta' : 'Ida'}` : paginas[0].nombre === 'TÚ' ? `Tu ${objeto}` : `${Objeto} de ${paginas[0].nombre}`}
+          titulo={paginas.length > 1 ? [grande.datos[0]?.valor, `${paginas.length} personas`].filter(Boolean).join(' · ') : grande.titulo}
+          cuando={grande.cuando}
+          onClose={() => setViendo(null)}
+        />
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { etiquetaDeTerminal } from '../../../lib/etiquetaDeTerminal'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ICONOS } from '../../../lib/iconos'
 import { createPortal } from 'react-dom'
 import type { LegState } from '../../../lib/reservasLegs'
@@ -384,11 +384,11 @@ export interface PaginaDeCodigo {
   asiento?: string | null
 }
 
-export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'TÚ', rotulo, quienId = null, paraIds, asiento = null, datos }: { /** (V120b) Mi asiento y la fila VUELO · EMBARQUE · TERMINAL (billetes). */ asiento?: string | null; datos?: { rotulo: string; valor: string }[]; codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
+export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'TÚ', rotulo, quienId = null, paraIds, asiento = null, datos, inicial = 0 }: { /** La página en la que se abre (el QR que se ha tocado). */ inicial?: number; /** (V120b) Mi asiento y la fila VUELO · EMBARQUE · TERMINAL (billetes). */ asiento?: string | null; datos?: { rotulo: string; valor: string }[]; codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
   const gente = useViajeCompartido((st) => st.gente)
   const fotos = useFotosDePerfil(gente.map((x) => x.foto))
   const paginas: PaginaDeCodigo[] = [{ nombre: nombreDelPrimero, codigo, pie, personaId: quienId, asiento }, ...(otros ?? [])]
-  const [pagina, setPagina] = useState(0)
+  const [pagina, setPagina] = useState(inicial)
   const [ancho, setAncho] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const [alto, setAlto] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight))
   useEffect(() => {
@@ -406,6 +406,11 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
     }
   }, [onClose])
   const varios = paginas.length > 1
+  // Al abrir, el carrusel va a la tarjeta que se ha tocado.
+  const irA = useCallback((el: HTMLDivElement | null) => {
+    const hijo = el?.children[inicial] as HTMLElement | undefined
+    if (el && hijo && inicial > 0) el.scrollLeft = hijo.offsetLeft - (el.children[0] as HTMLElement).offsetLeft
+  }, [inicial])
   // La tarjeta blanca: casi todo el ancho (con la siguiente asomando si hay varias) y el QR, cuadrado, lo más grande que quepa en ella.
   const anchoTarjeta = Math.min(varios ? ancho - 64 : ancho - 40, 560)
   const lado = Math.max(180, Math.min(anchoTarjeta - 48, alto - 330, 520))
@@ -488,7 +493,7 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
       </div>
       {varios ? (
         <div className="mt-5 flex min-h-0 w-full flex-1 flex-col items-center" data-codigo-varios={paginas.length}>
-          <div className="flex w-full flex-1 snap-x snap-mandatory gap-3 overflow-x-auto px-5" style={{ scrollbarWidth: 'none', scrollPaddingLeft: 20 }} onScroll={(e) => setPagina(Math.round(e.currentTarget.scrollLeft / Math.max(1, anchoTarjeta + 12)))}>
+          <div ref={irA} className="flex w-full flex-1 snap-x snap-mandatory gap-3 overflow-x-auto px-5" style={{ scrollbarWidth: 'none', scrollPaddingLeft: 20 }} onScroll={(e) => setPagina(Math.round(e.currentTarget.scrollLeft / Math.max(1, anchoTarjeta + 12)))}>
             {paginas.map((x, i) => (
               <div key={i} className="flex snap-start" data-codigo-pagina={i}>
                 {tarjeta(x, i)}

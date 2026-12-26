@@ -23,6 +23,7 @@ import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { useSyncStore } from '../../../store/useSyncStore'
+import { diaEntero } from '../../../lib/billete'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
@@ -977,6 +978,12 @@ export function HojaDelVuelo({
           datosDe={(id) => datosDe(lado, id)}
           poner={(id, cambios) => ponerDe(lado, id, cambios)}
           quitarYa={(id) => quitarTarjetaYa(lado, id)}
+          grande={{
+            titulo: escalas ? (lado === 'ida' ? `${ciudadSola(escalas.casa)} → ${ciudadSola(escalas.destino)}` : `${ciudadSola(escalas.destino)} → ${ciudadSola(escalas.casa)}`) : titulo,
+            cuando: diaEntero(b.fecha ?? l.fecha),
+            vuelta: lado === 'vuelta',
+            datos: ([[esVuelo ? 'VUELO' : 'TREN', b.codigo], ['EMBARQUE', b.embarque], ['TERMINAL', b.terminal]] as const).flatMap(([rotulo, v]) => ((v ?? '').trim() ? [{ rotulo, valor: (v ?? '').trim() }] : [])),
+          }}
           // (V123f §1) El localizador es uno por reserva: el de la tarjeta solo entra si no hay ninguno.
           alLeer={(codigo) => {
             const loc = leerBCBP(codigo.texto ?? null)?.localizador

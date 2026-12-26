@@ -20,3 +20,9 @@ Sin migración.
 - ❓ DUDA · La fecha y la hora de una casilla (su papelera) son campos que se escriben: siguen esperando a [Guardar].
 
 `pruebaV125b_papelera`: 80 comprobaciones, 0 fallos. `pruebaV125a`: 41, 0 fallos. `pruebaDestinos`: 215, 0 fallos (cubre la tanda entera).
+
+## 3. El QR pequeño de una persona abre la tarjeta en grande
+- ✅ HECHO · Tocar el QR de un recuadro abre lo mismo que el icono del billete (la tarjeta grande), en la tarjeta de ESA persona. El visor aparte (el del circulito) ya no existe.
+- 👀 HECHO SIN VER EN UN iPHONE DE VERDAD · Probado en el motor de Safari con un iPhone emulado (se ve bien) y en Chrome.
+
+`pruebaV125b_qr`: Chrome 45 y Safari 23 comprobaciones, 0 fallos.
