@@ -4,6 +4,7 @@ import type { ActividadCerca } from '../../../lib/actividadesDeLaApi'
 import type { StopEntrada } from '../../../lib/types'
 import { openTicketShop } from './EntradaCard'
 import { EntradaDeLaFicha } from './EntradaDeLaFicha'
+import { enlaceDeCompraDeEntrada } from '../../../lib/entradaEnlace'
 
 /** Una actividad de cerca, con la forma de una entrada: lo que la actividad no da, vacío (no sale). */
 function comoEntrada(a: ActividadCerca): StopEntrada {
@@ -42,7 +43,7 @@ function comoEntrada(a: ActividadCerca): StopEntrada {
  * hay cerca de sus coordenadas (radio pequeño). Nuestros sitios no traen el número de lugar de Google, así que se busca por coordenadas. (V103g) Con la MISMA tarjeta que las entradas (`EntradaDeLaFicha`).
  * Sin nombrar a la empresa; el botón abre el enlace con nuestro código de afiliado y la campaña del viaje (openTicketShop).
  */
-export function ActividadesDelSitio({ lista }: { lista: ActividadCerca[] }) {
+export function ActividadesDelSitio({ lista, sitio, destino, fotoDelSitio = null, fotoGrandeDelSitio = null }: { lista: ActividadCerca[]; sitio: string; destino: string; fotoDelSitio?: string | null; fotoGrandeDelSitio?: string | null }) {
   useMonedaViajero() // (10N7)
   const [abierta, setAbierta] = useState<number | null>(null)
   if (lista.length === 0) return null
@@ -54,7 +55,10 @@ export function ActividadesDelSitio({ lista }: { lista: ActividadCerca[] }) {
           entrada={comoEntrada(actividad)}
           reservarTexto="Ver horas y reservar"
           recomendada={null}
-          onReservar={actividad.url ? () => openTicketShop(actividad.url) : null}
+          // (V124c) El mismo bloque siempre: sin foto de la actividad, la del sitio; sin enlace, la búsqueda del sitio.
+          fotoDelSitio={fotoDelSitio}
+          fotoGrandeDelSitio={fotoGrandeDelSitio}
+          onReservar={() => openTicketShop(enlaceDeCompraDeEntrada(comoEntrada(actividad), destino, sitio).url)}
           abierta={abierta === actividad.id}
           onAlternar={() => setAbierta((actual) => (actual === actividad.id ? null : actividad.id))}
         />

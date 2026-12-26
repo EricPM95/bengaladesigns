@@ -6,6 +6,7 @@ import { limpiarImportes, precioConNumero } from '../../../lib/importesTexto'
 import { precioTiendaEnVista } from '../../../lib/moneda'
 import type { StopEntrada } from '../../../lib/types'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 
 /**
  * (V103g, Design «Ficha de parada» › «ENTRADAS»; antes V40D) CADA OPCIÓN DE LA PESTAÑA «ENTRADAS». Cerrada: la foto a la izquierda, el título en letra de titular, la ★ dorada con la nota y «· N opiniones», en la misma fila
@@ -185,10 +186,11 @@ export function EntradaDeLaFicha({
   const abierta = abiertaDeFuera ?? propia
   const alternar = onAlternar ?? (() => setPropia((v) => !v))
   const c = entrada.civitatis
-  // (V107d) La entrada oficial lleva la foto del sitio (la misma tarjeta que las de Civitatis) y la etiqueta «Web oficial».
+  // (V107d) La entrada oficial lleva la etiqueta «Web oficial».
   const oficial = entrada.esOficial === true && !c
-  const foto = c?.fotos.principal?.url ?? (oficial ? fotoDelSitio : null)
-  const fotoGrande = c?.fotos.principal?.grande ?? (oficial ? (fotoGrandeDelSitio ?? fotoDelSitio) : null) ?? foto
+  // (V124c, punto 2) Si hay entrada, SIEMPRE el mismo bloque: sin foto de la actividad (no llegan sus datos), la foto del sitio. Vale para todos los destinos.
+  const foto = c?.fotos.principal?.url ?? fotoDelSitio
+  const fotoGrande = c?.fotos.principal?.grande ?? c?.fotos.principal?.url ?? fotoGrandeDelSitio ?? foto
   const precio = precioDeLaEntrada(entrada)
   const enlaceMapa = enlaceAlPuntoDeEncuentro(c?.puntoDeEncuentro ?? null)
   const nota = c?.valoracion != null ? c.valoracion.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null
@@ -228,7 +230,7 @@ export function EntradaDeLaFicha({
     </span>
   )
   return (
-    <div data-entrada-ficha={entrada.nombre} data-abierta={abierta ? '1' : '0'} style={{ borderRadius: 24, background: '#FFFDF8', boxShadow: '0 14px 26px -20px rgba(28,34,48,.45)', overflow: 'hidden' }}>
+    <div data-entrada-ficha={entrada.nombre} data-abierta={abierta ? '1' : '0'} style={{ borderRadius: 24, ...ESTILO_TARJETA, overflow: 'hidden' }}>
       {!abierta ? (
         <button type="button" onClick={alternar} aria-expanded={false} data-entrada-tarjeta style={{ display: 'flex', width: '100%', gap: 14, padding: 12, textAlign: 'left', border: 'none', background: 'transparent', cursor: 'pointer' }}>
           {foto && (

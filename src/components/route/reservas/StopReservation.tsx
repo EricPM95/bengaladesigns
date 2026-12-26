@@ -114,9 +114,9 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
           fotoGrandeDelSitio={fotoGrandeDelSitio}
           abierta={abierta === entrada.nombre}
           onAlternar={() => setAbierta((actual) => (actual === entrada.nombre ? null : entrada.nombre))}
-          reservarTexto={textoDelBotonDeEntrada(enlaceDeCompraDeEntrada(entrada, route.destination), stop.isFreeTour ? 'Reservar Free Tour' : 'Ver horas y reservar')}
+          reservarTexto={textoDelBotonDeEntrada(enlaceDeCompraDeEntrada(entrada, route.destination, stop.isFreeTour ? null : stop.name), stop.isFreeTour ? 'Reservar Free Tour' : 'Ver horas y reservar')}
           recomendada={recomendada && horasDelViaje?.actividadId === entrada.civitatis?.id ? recomendada : null}
-          onReservar={enlaceDeCompraDeEntrada(entrada, route.destination) ? () => openTicketShop(enlaceDeCompraDeEntrada(entrada, route.destination)?.url ?? null) : null}
+          onReservar={() => openTicketShop(enlaceDeCompraDeEntrada(entrada, route.destination, stop.isFreeTour ? null : stop.name).url)}
         />
       ))}
       {reservation && (

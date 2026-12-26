@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Icono } from '../../ui/Icono'
 import type { SinEntrada } from '../../../lib/destinationExcursions'
 import type { NearbyTransit } from '../../../lib/nearbyTransitApi'
@@ -12,7 +12,8 @@ import { ESTILO_DORADO_PESTANA, ESTILO_TARJETA } from '../../ui/marmol'
  */
 
 // (V103g, Design «Ficha de parada») UNA tarjeta para todo lo que hay debajo de las pestañas: blanca, esquinas de 24 y su sombra suave, sin borde.
-export const TARJETA_DE_FICHA = 'rounded-[24px] bg-bg-card shadow-[0_14px_26px_-20px_rgba(28,34,48,.45)]'
+// (V124c) La MISMA tarjeta que «Tus recuerdos»: blanca, borde fino dorado y sombra (las variables de `index.css`). En la ficha no hay ninguna caja ni franja de otro color.
+export const TARJETA_DE_FICHA = 'rounded-[24px] border border-[color:var(--tarjeta-borde)] [background:var(--tarjeta-fondo)] [box-shadow:var(--tarjeta-sombra)]'
 const TARJETA = TARJETA_DE_FICHA
 const OJO = 'font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-text/55'
 
@@ -33,7 +34,7 @@ export function CabeceraDeSeccion({ icono, titulo }: { icono: Parameters<typeof 
  */
 export function FichaConsejo({ etiqueta, texto }: { etiqueta: string; texto: string }) {
   return (
-    <div data-ficha-seccion="consejo" className="relative overflow-hidden rounded-[24px] px-[18px] py-5 text-text" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', boxShadow: 'inset 0 0 0 1.5px rgba(181,138,46,.6),0 16px 28px -20px rgba(110,80,24,.55)' }}>
+    <div data-ficha-seccion="consejo" className={`relative overflow-hidden px-[18px] py-5 text-text ${TARJETA_DE_FICHA}`}>
       <span aria-hidden="true" className="absolute -top-1.5 right-3.5 font-display text-[96px] leading-none" style={{ color: 'rgba(181,138,46,.25)' }}>
         “
       </span>
@@ -58,11 +59,10 @@ export function FichaDescripcion({ texto, capital = true }: { texto: string; cap
   )
 }
 
-/** (V103g) «Por qué te lo recomendamos»: la tarjeta dorada suave con su barra a la izquierda. */
+/** (V103g; V124c: la tarjeta blanca de la ficha) «Por qué te lo recomendamos». */
 export function FichaPorQue({ texto }: { texto: string }) {
   return (
-    <div data-ficha-seccion="por-que" className="relative overflow-hidden rounded-[22px] py-[18px] pl-[22px] pr-[18px]" style={{ background: 'linear-gradient(135deg,#F6E8BE,#EFD9A0)' }}>
-      <span aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-1.5" style={{ background: 'linear-gradient(180deg,#C99A44,#8E6820)' }} />
+    <div data-ficha-seccion="por-que" className={`p-[18px] ${TARJETA_DE_FICHA}`}>
       <CabeceraDeSeccion icono="gusta" titulo="Por qué te lo recomendamos" />
       <p className="m-0 mt-3 text-[15.5px] font-medium leading-[1.5] [text-wrap:pretty]" style={{ color: '#3B2A0C' }}>
         {texto}
@@ -85,11 +85,47 @@ function EntradaConNumero({ numero }: { numero: number }) {
   )
 }
 
+/** Cuando las pestañas están pegadas arriba de la lista, dónde poner una copia del fondo de la ficha (`[data-ficha-panel]`) para que quede pixel con pixel sobre la de detrás; si no están pegadas, null (transparentes). */
+function useFondoAlPegarse(caja: RefObject<HTMLDivElement | null>, activo: boolean): CSSProperties | null {
+  const [fondo, setFondo] = useState<CSSProperties | null>(null)
+  useLayoutEffect(() => {
+    const el = caja.current
+    const lista = el?.closest<HTMLElement>('.overflow-y-auto')
+    const panel = el?.closest<HTMLElement>('[data-ficha-panel]')
+    if (!activo || !el || !lista || !panel) return undefined
+    const mirar = () => {
+      const c = el.getBoundingClientRect()
+      const p = panel.getBoundingClientRect()
+      if (c.top > lista.getBoundingClientRect().top + 0.5) return setFondo(null)
+      const nuevo = { left: p.left - c.left, top: p.top - c.top, width: p.width, height: p.height }
+      setFondo((antes) => (antes && antes.left === nuevo.left && antes.top === nuevo.top && antes.width === nuevo.width && antes.height === nuevo.height ? antes : nuevo))
+    }
+    mirar()
+    lista.addEventListener('scroll', mirar, { passive: true })
+    // El panel cambia de alto al arrastrar el mapa: se vuelve a mirar.
+    const vigia = new ResizeObserver(mirar)
+    vigia.observe(panel)
+    return () => {
+      lista.removeEventListener('scroll', mirar)
+      vigia.disconnect()
+    }
+  }, [caja, activo])
+  return fondo
+}
+
 /** Las pestañas de la ficha (Resumen · Entradas · Tips · Logros), como en Design «Ficha de parada» (V111f, Y1 y K): píldora blanca y la elegida en la pastilla dorada de la pestaña (la del menú). Pegadas arriba al hacer scroll. */
 export function FichaPestanas<T extends string>({ pestanas, activa, onPick }: { pestanas: { id: T; label: string; /** (10S10 §7) El número de la pestaña (Entradas · 9), dentro del icono de la entrada. */ numero?: number }[]; activa: T; onPick: (id: T) => void }) {
+  const caja = useRef<HTMLDivElement>(null)
+  const fondo = useFondoAlPegarse(caja, pestanas.length >= 2)
   if (pestanas.length < 2) return null
   return (
-    <div data-ficha-pestanas className="sticky top-0 z-[4] -mx-4 px-4 py-2" style={{ background: 'rgba(246,239,224,.94)' }}>
+    <div ref={caja} data-ficha-pestanas data-pegadas={fondo ? '1' : '0'} className="sticky top-0 z-[4] -mx-4 py-2 px-4">
+      {/* (V124c, punto 1) Nunca una franja de color: pegadas arriba, detrás va el MISMO fondo de la ficha, en su mismo sitio, para que lo que sube no se cruce con las pestañas. */}
+      {fondo && (
+        <span aria-hidden="true" data-fondo-de-pestanas className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <span className="bg-marmol absolute" style={fondo} />
+        </span>
+      )}
       <div className="flex gap-0.5 rounded-full p-1" style={ESTILO_TARJETA}>
         {pestanas.map((pestana) => (
           <button
@@ -475,7 +511,7 @@ export function FichaSinEntrada({ bloque }: { bloque: SinEntrada }) {
   const hayTasa = Boolean(bloque.titulo || bloque.concepto) && Boolean(bloque.precio || bloque.detalle)
   return (
     <div data-ficha-seccion="sin-entrada" className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-3 rounded-[20px] p-3.5" style={{ background: 'oklch(0.96 0.035 150)', border: '1px solid oklch(0.55 0.11 150 / .3)' }}>
+      <div className={`flex items-center gap-3 p-3.5 ${TARJETA}`}>
         <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-white" style={{ background: 'oklch(0.55 0.11 150)' }}>
           <Icono nombre="hecho" size={16} grosor={2.4} />
         </span>
@@ -575,8 +611,8 @@ export function FichaListaConTicks({ titulo, puntos }: { titulo: string; puntos:
 export function FichaTerminaEn({ sitio, linea = null, extra = null }: { sitio: string | null; linea?: string | null; extra?: string | null }) {
   if (!sitio && !linea && !extra) return null
   return (
-    <div data-ficha-seccion="free-tour-termina" className="flex items-center gap-3.5 rounded-[24px] p-4" style={{ background: 'linear-gradient(135deg,#FBE3CF,#F6D2B4)', boxShadow: 'inset 0 0 0 1.5px rgba(196,104,50,.45),0 14px 26px -20px rgba(150,70,30,.6)' }}>
-      <span aria-hidden="true" className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl bg-[#FFFDF8] text-[#A8481E]" style={{ boxShadow: '0 6px 12px -8px rgba(150,70,30,.6)' }}>
+    <div data-ficha-seccion="free-tour-termina" className={`flex items-center gap-3.5 p-4 ${TARJETA}`}>
+      <span aria-hidden="true" className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl bg-[#FBE3CF] text-[#A8481E]" style={{ boxShadow: '0 6px 12px -8px rgba(150,70,30,.6)' }}>
         <Icono nombre="comida" size={24} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">

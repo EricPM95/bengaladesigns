@@ -84,7 +84,7 @@ function TarjetaDelPase({ ciudad }: { ciudad: string }): ReactNode {
   const pase = nombreDelPase(ciudad)
   const boton = useBotonDelPase(ciudad, ciudad)
   return (
-    <div data-logros-pase style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, background: 'radial-gradient(120% 90% at 100% 0%,#FFF6DC 0%,#F6E8BE 45%,#EBD29A 100%)', boxShadow: 'inset 0 0 0 1.5px rgba(181,138,46,.75),0 20px 34px -22px rgba(110,80,24,.8)', padding: '20px 18px 18px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div data-logros-pase style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, ...ESTILO_TARJETA, padding: '20px 18px 18px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.18em', color: '#8E6820', textTransform: 'uppercase' }}>{pase}</span>
         <span style={{ font: `400 27px/1.02 ${SERIF}`, color: '#1C2230' }}>Cada sitio que ves <em style={{ color: '#8E6820' }}>suma</em></span>
@@ -127,7 +127,7 @@ export function PestanaLogros({ datos, nombreDelSitio }: { datos: LogrosDeLaFich
         <TarjetaDelPase ciudad={estado.ciudad} />
       ) : (
         estadoPase === 'con' && (
-          <div data-logros-con-pase style={{ borderRadius: 20, background: '#E8F3EA', padding: '14px 16px', textAlign: 'center', font: "600 14.5px/1.4 'Geist'", color: '#1F6B3A' }}>Marca la visita al llegar y las gemas son tuyas.</div>
+          <div data-logros-con-pase style={{ borderRadius: 24, ...ESTILO_TARJETA, padding: '14px 16px', textAlign: 'center', font: "600 14.5px/1.4 'Geist'", color: '#1F6B3A' }}>Marca la visita al llegar y las gemas son tuyas.</div>
         )
       )}
     </div>

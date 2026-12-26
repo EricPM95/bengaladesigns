@@ -1538,7 +1538,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
           // [Reservar la mía a la misma hora] (Tanda 10N8 §8): «Comprar a las 14:00» abre la web; «Ya la tengo · Guardarla» la guarda en RESERVAS con ese día y esa hora, sin abrir la web.
           const comprando = igual?.modo === 'comprar'
           const entradaDeCompra = entradasPorSitio?.[isFreeTour ? 'Free Tour' : (target.placeNames[0] ?? '')]?.[0]
-          const urlDeCompra = entradaDeCompra ? (enlaceDeCompraDeEntrada(entradaDeCompra, route.destination)?.url ?? null) : buildActivitySearchUrl(`${target.name} ${route.destination}`)
+          const urlDeCompra = entradaDeCompra ? enlaceDeCompraDeEntrada(entradaDeCompra, route.destination, target.name).url : buildActivitySearchUrl(`${target.name} ${route.destination}`)
           return (
             <div className="shrink-0 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2" data-pie-de-hoja>
               <button

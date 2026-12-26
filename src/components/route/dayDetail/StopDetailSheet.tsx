@@ -620,8 +620,8 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
                   onPick={setTab}
                 />
   
-                {/* (V103g, Design «Ficha de parada») De las pestañas hacia abajo, sobre el crema que se va tostando. */}
-                <div data-ficha-cuerpo className="-mx-4 flex flex-col gap-[22px] px-4 pb-4 pt-2" style={{ background: 'linear-gradient(180deg,rgb(var(--bg)) 0,#EFE3CC 60px,#EDDFC4 calc(100% - 60px),rgb(var(--bg)) 100%)' }}>
+                {/* (V124c, punto 1) UN SOLO FONDO en toda la ficha (el mármol del panel, el de detrás de «Tus recuerdos»): el cuerpo no pinta ninguno (antes, el crema que se iba tostando). */}
+                <div data-ficha-cuerpo className="-mx-4 flex flex-col gap-[22px] px-4 pb-4 pt-2">
                 {activeTab === 'resumen' && stop.isFreeTour && (
                   <div className="flex flex-col gap-[22px]" data-free-tour-resumen>
                     {/* (V104b, Design «Ficha de parada» › «FREE TOUR · PESTAÑA RESUMEN») Con las piezas de la ficha nueva: consejo → lo que verás → dónde termina → punto de encuentro con su metro. Cada una sale solo si hay dato. */}
@@ -646,8 +646,8 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
                   <div className="flex flex-col gap-[18px]">
                     {/* La línea de la ficha (Navidad, o el Ángelus de los domingos): arriba, destacada y con su icono. */}
                     {stop.seasonLine && (
-                      <p className="flex items-start gap-2.5 rounded-2xl border border-accent/25 bg-accent-soft px-3 py-2.5 text-small leading-relaxed text-text">
-                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-bg-card text-accent">
+                      <p className={`flex items-start gap-2.5 px-3 py-2.5 text-small leading-relaxed text-text ${TARJETA_DE_FICHA}`}>
+                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
                           <DateNoticeSmallIcon icon={stop.seasonLineIcon === 'religioso' ? 'religioso' : 'navidad'} />
                         </span>
                         <span>{stop.seasonLine}</span>
@@ -655,14 +655,14 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
                     )}
                     {/* El paseo nocturno al que pertenece (PROMPT_UI_REPASO_2, 5: ya no va en la tarjeta). */}
                     {stop.isNightExperience && (
-                      <p className="flex items-center gap-2 rounded-2xl bg-bg-hover px-3 py-2.5 text-small text-text">
+                      <p className={`flex items-center gap-2 px-3 py-2.5 text-small text-text ${TARJETA_DE_FICHA}`}>
                         <span className="font-medium">{stop.nightWalkName && stop.nightWalkName !== 'Paseo nocturno' ? `Paseo nocturno: ${stop.nightWalkName}` : stop.nightWalkName ? 'Paseo nocturno' : 'Experiencia nocturna'}</span>
                       </p>
                     )}
                     {/* Por fuera: el motivo, en una línea (cerrado, ya cerrado o para llegar a todo lo del día). */}
                     {stop.visitMode === 'fuera' && stop.outsideReason && (
                       <div className="space-y-2">
-                        <p className={`flex items-center gap-2 rounded-2xl bg-bg-hover px-3 py-2.5 text-small ${stop.outsideKind === 'cerrado' || stop.outsideKind === 'ya_cerrado' || stop.outsideKind === 'no_abre' ? 'text-accent-red' : 'text-text'}`}>
+                        <p className={`flex items-center gap-2 px-3 py-2.5 text-small ${TARJETA_DE_FICHA} ${stop.outsideKind === 'cerrado' || stop.outsideKind === 'ya_cerrado' || stop.outsideKind === 'no_abre' ? 'text-accent-red' : 'text-text'}`}>
                           <Icono nombre="camara" className="h-4 w-4 shrink-0 text-text-soft" />
                           <span>
                             <span className="font-medium">Por fuera</span>
@@ -733,7 +733,7 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
                   <div className="flex flex-col gap-3">
                     {/* Las entradas de los datos (Tanda 6n): una debajo de otra, con [Reservar] y «¿Ya la tienes? Añádela». Un sitio con tasa en vez de entrada lleva «No necesitas entrada» (Tanda 6y4). */}
                     {(hasEntradas || sinEntrada) && <StopEntradasTab stop={stop} sinEntrada={sinEntrada} fotoDelSitio={photo?.small ?? stop.photoUrl ?? null} fotoGrandeDelSitio={photo?.regular ?? photo?.small ?? stop.photoUrl ?? null} />}
-                    {actividadesCerca.length > 0 && <ActividadesDelSitio lista={actividadesCerca} />}
+                    {actividadesCerca.length > 0 && <ActividadesDelSitio lista={actividadesCerca} sitio={stop.name} destino={city} fotoDelSitio={photo?.small ?? stop.photoUrl ?? null} fotoGrandeDelSitio={photo?.regular ?? photo?.small ?? stop.photoUrl ?? null} />}
                     {/* (V103h) El Free Tour, al final del todo (si no hay nada más, solo); reservado, «Tu entrada» arriba. */}
                     {freeTour && <FreeTourEnEntradas tour={freeTour} info={infoDestino} ciudad={city} />}
                     {/* El Free Tour de la ruta: su ticketInfo, como hasta ahora. */}

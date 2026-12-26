@@ -252,7 +252,7 @@ console.log('4. Las 18 insignias: cada círculo con SU baldosa, entera, derecha 
     }))`))
     debe(/civitatis\.com\/es\/roma\//.test(botones.civ?.url ?? '') && botones.civ.oficial === false, 'boton_entrada', 'con página de Civitatis: el botón lleva a esa página (con aid al abrirla)')
     debe(botones.oficial?.oficial === true && botones.textoOficial === 'Comprar en la web oficial' && botones.textoCiv === 'Ver horas y reservar', 'boton_entrada', 'sin Civitatis y con web oficial: «Comprar en la web oficial», a esa web y sin aid')
-    debe(botones.ninguno === null, 'boton_entrada', 'sin Civitatis ni web oficial: ningún botón (nunca el buscador)')
+    debe(/civitatis\.com\/es\/buscar\?q=Domus/.test(botones.ninguno?.url ?? ''), 'boton_entrada', '(V124c) sin página ni web oficial: la búsqueda de ese sitio')
     const codigo = leer('src/components/logros/pantallas/destino/baldosa.tsx') // V92: ColeccionPorDentro ya no existe; la baldosa suelta vive en destino/baldosa.tsx
     debe(/BaldosaEnCirculo/.test(codigo) && !/encajeEnCirculo/.test(codigo), 'insignias', 'la baldosa suelta (BaldosaEnCirculo) no usa el recorte con la medalla del centro')
     await a.evaluar("document.querySelector('[data-baldosas-hoja]').scrollIntoView(); true")

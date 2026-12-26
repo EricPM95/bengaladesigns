@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 import { limpiarNombre } from '../../../../shared/logros/articulos.js'
 import type { DestinationExcursions, FreeTourEnFicha } from '../../../lib/destinationExcursions'
 import { fetchPlacePhoto } from '../../../lib/placePhoto'
@@ -33,7 +34,8 @@ export function freeTourDelSitio(info: Pick<DestinationExcursions, 'freeTourEnFi
 /** «2 h 30», «2 h», «45 min». */
 export const duracionDelTour = (min: number | null): string | null => (min == null || min <= 0 ? null : min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`)
 
-const TARJETA: CSSProperties = { display: 'flex', width: '100%', gap: 14, padding: 12, borderRadius: 24, background: '#FFFDF8', boxShadow: '0 14px 26px -20px rgba(28,34,48,.45)', textAlign: 'left', textDecoration: 'none', color: '#1C2230' }
+// (V124c) La tarjeta de la ficha, la misma que «Tus recuerdos».
+const TARJETA: CSSProperties = { display: 'flex', width: '100%', gap: 14, padding: 12, borderRadius: 24, ...ESTILO_TARJETA, textAlign: 'left', textDecoration: 'none', color: '#1C2230' }
 
 /** La reserva del Free Tour de ESTE viaje (la mía o la del dueño que me cubre) y lo que abre su hoja. La comparten la tarjeta y el «Añádela» del final de la pestaña. */
 export function useFreeTourDeEsteViaje(tour: FreeTourEnFicha | null, ciudad: string) {
