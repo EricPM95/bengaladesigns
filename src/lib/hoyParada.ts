@@ -1,3 +1,4 @@
+import { posicionDeLaCena } from './franjaDelDia'
 import { dayOfReservation, excursionesDeLaRuta } from './bookings'
 import { elSitio, lugarCon } from './articulos'
 import { DIA_DE_VUELTA, esDiaDeExcursion } from './tituloDelDia'
@@ -166,6 +167,8 @@ export function filasDelDia(day: DayPlan, paradas: Stop[]): FilaDeTuDia[] {
       const t = parseTimeToMinutes(meal.time)
       despuesDe = paradas.filter((s) => s.time && !Number.isNaN(t) && parseTimeToMinutes(s.time) < t).length - 1
     }
+    // (V124d) La cena nunca delante de una parada de día (la NOCHE es solo para lo nocturno).
+    if (meal.mealTime === 'dinner') despuesDe = posicionDeLaCena(paradas, despuesDe, day.cenaAMano)
     posiciones.push({ meal, despuesDe })
   }
   const filas: FilaDeTuDia[] = []

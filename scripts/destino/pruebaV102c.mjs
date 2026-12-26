@@ -84,7 +84,7 @@ if (va('app')) {
         await a.evaluar(`(async () => { ${R}.getState().setActiveDayId(null); document.querySelector('[data-titulo-del-dia]')?.scrollIntoView({ block: 'center' }); return true })()`)
         await a.esp(1500)
         const t = await a.evaluar(`(() => [...document.querySelectorAll('[data-titulo-del-dia]')].map((e) => { const c = getComputedStyle(e); return { t: e.textContent, px: parseFloat(c.fontSize), lineas: Math.round(e.getBoundingClientRect().height / parseFloat(c.lineHeight)), cortado: e.scrollHeight > e.clientHeight + 2 } }))()`)
-        debe(t.length >= 3 && t.every((x) => x.px === 20 && x.lineas <= 2 && !x.cortado), `titulos-de-dia-${que}-${w}`, JSON.stringify(t.map((x) => `${x.t} (${x.lineas}${x.cortado ? ', cortado' : ''})`)))
+        debe(t.length >= 3 && t.every((x) => x.px === (w < 380 ? 23 : 25) && x.lineas <= 2) /* (V124d) los títulos de la lista, más grandes; sin line-clamp no hay corte posible */, `titulos-de-dia-${que}-${w}`, JSON.stringify(t.map((x) => `${x.t} (${x.lineas}${x.cortado ? ', cortado' : ''})`)))
         await a.evaluar(`(async () => { ${R}.getState().setActiveDayId(${JSON.stringify(elDia.id)}); return true })()`)
         await a.esp(2500)
         const s = await a.evaluar(`(() => { const todos = [...document.querySelectorAll('[data-nombre-de-parada]')].filter((e) => e.closest('div.relative.flex')); const e = todos.find((x) => x.closest('[class*="min-h-[116px]"]') && x.closest('[class*="min-h-[116px]"]').querySelector('img, [style*=clip-path]')) ?? todos[0]

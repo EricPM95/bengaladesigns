@@ -20,8 +20,6 @@ interface TarjetaDeDiaProps {
   colorIndex: number
   expanded: boolean
   pasado: boolean
-  hizoAlgo: boolean
-  fotosDelDia: number
   travel: DayTravelInfo | null
   nombre: NombreDelDia
   ficha: ReturnType<typeof fichaDelDia>
@@ -41,14 +39,14 @@ interface TarjetaDeDiaProps {
  * LA TARJETA DE UN DÍA de la lista de DÍAS (la cabecera: franja de color, cuadrado de la fecha, título, etiquetas y los tres puntitos; y debajo, lo que se le pone: el interruptor y el día abierto).
  * Una sola pieza: la pinta `DayList` (la lista de DÍAS) y la pinta el probador de Reorganizar del panel (`/admin/reorganizar`, solo lectura), para que el día salga igual en los dos sitios.
  */
-export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, pasado, hizoAlgo, fotosDelDia, travel, nombre, ficha, dragHandle, menu, onToggle, onPonleNombre, interruptor, children }: TarjetaDeDiaProps): ReactNode {
+export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, pasado, travel, nombre, ficha, dragHandle, menu, onToggle, onPonleNombre, interruptor, children }: TarjetaDeDiaProps): ReactNode {
   const title = nombre.titulo
   const sinNombre = nombre.ponleNombre
   const enExcursion = day.interruptor?.mode === 'excursion'
   // (V103e) Donde el día abierto pinta sus tres cifras, dentro de la cabecera.
   const [huecoDeCifras, setHuecoDeCifras] = useState<HTMLElement | null>(null)
   // (V111e) Los títulos de todos los días miden lo mismo que «Día libre» (en la lista, 20 px; abierto, 26) y, si no caben, pasan a la segunda línea: nunca «…» (sin `line-clamp`).
-  const tamDelTitulo = expanded ? 'text-[26px] max-[379px]:text-[23px]' : 'text-[20px]'
+  const tamDelTitulo = expanded ? 'text-[26px] max-[379px]:text-[23px]' : 'text-[25px] max-[379px]:text-[23px]'
   return (
     <div
       data-day-id={day.id}
@@ -98,7 +96,7 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
           ) : title === DIA_POR_ORGANIZAR ? (
             <>
               <p data-titulo-del-dia="1" className={`min-h-[22px] font-display leading-[1.1] text-text [overflow-wrap:anywhere] ${tamDelTitulo}`}>{title}</p>
-              <p data-anade-tus-sitios="1" className="text-[12.5px] leading-snug text-text/55">{AÑADE_TUS_SITIOS}</p>
+              {expanded && <p data-anade-tus-sitios="1" className="text-[12.5px] leading-snug text-text/55">{AÑADE_TUS_SITIOS}</p>}
             </>
           ) : sinNombre ? (
             <button
@@ -108,17 +106,12 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
                 event.stopPropagation()
                 onPonleNombre()
               }}
-              className="self-start text-left font-display text-[20px] italic leading-[1.08] text-text/45"
+              className="self-start text-left font-display text-[25px] italic leading-[1.08] text-text/45"
             >
               Ponle nombre
             </button>
           ) : (
             <p data-titulo-del-dia="1" className={`min-h-[22px] font-display leading-[1.1] text-text [overflow-wrap:anywhere] ${tamDelTitulo}`}>{title}</p>
-          )}
-          {pasado && (
-            <p data-dia-hecho={hizoAlgo ? '1' : undefined} data-dia-ya-paso={hizoAlgo ? undefined : '1'} className="text-[11.5px] font-medium leading-snug text-text/60">
-              {fotosDelDia > 0 ? `Hecho · ${fotosDelDia} ${fotosDelDia === 1 ? 'foto' : 'fotos'}` : hizoAlgo ? 'Hecho · Ver tu día' : 'Ya pasó · Ver tu día'}
-            </p>
           )}
           <EtiquetaRecomendacion dayId={day.id} />
           {/* Las etiquetas de día van en el naranja de la app: el rojo es solo para avisos de verdad (Tanda 6g). El trayecto («Madrid → Roma») va pequeño, junto a la marca, y no es el título (tanda 6y7). */}
@@ -129,15 +122,14 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
               {nombre.viaje && etiquetaDeViaje(title) && <span data-marca-dia-de-viaje="1" className="whitespace-nowrap">· <span className="text-accent">{etiquetaDeViaje(title)}</span></span>}
             </p>
           )}
-          {/* El día de la excursión lleva su etiqueta, como el primero y el último llevan «Día de viaje» (tanda 3); en el día 4 con interruptor, con sus horas y la reserva. */}
-          {enExcursion && !travel && <ExcursionCardMeta excursion={viewedExcursion(day)} reservedName={excursionReservationOf(route, reservations, day)?.name.replace(/^Excursión (a la|a los|a las|al|a)\s+/i, '') ?? null} />}
+          {/* (V124d, Eric) Bajo el título de un día CERRADO, solo «X → Y · Día de viaje» o «Día de excursión»; en un día normal, nada. Abierto, la excursión lleva además sus horas y su reserva. */}
+          {enExcursion && !travel && !expanded && <p data-marca-dia-de-excursion="1" className="text-[12.5px] font-medium text-accent">Día de excursión</p>}
+          {enExcursion && !travel && expanded && <ExcursionCardMeta excursion={viewedExcursion(day)} reservedName={excursionReservationOf(route, reservations, day)?.name.replace(/^Excursión (a la|a los|a las|al|a)\s+/i, '') ?? null} />}
           {day.dayType === 'excursion' && !enExcursion && !travel && (
             <>
               <p className="text-[12.5px] font-medium text-accent">Día de excursión</p>
-              {/* (V18, Design E5) El día cerrado dice si la excursión está reservada: «Sin reservar» en rojo o «Reservada · salida 08:15» en verde. */}
-              {!pasado && (day.excursions ?? []).length > 0 && (
-                <ExcursionEstadoDelDia reserva={excursionReservationOf(route, reservations, day)} />
-              )}
+              {/* (V124d) Nunca «Sin reservar»; con la excursión reservada, el día abierto dice su hora de salida. */}
+              {expanded && !pasado && excursionReservationOf(route, reservations, day) && <ExcursionEstadoDelDia reserva={excursionReservationOf(route, reservations, day)} />}
             </>
           )}
         </div>

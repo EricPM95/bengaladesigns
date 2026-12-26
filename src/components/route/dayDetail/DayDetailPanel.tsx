@@ -1,4 +1,4 @@
-import { franjaMinimaPorHora, masTardia } from '../../../lib/franjaDelDia'
+import { esNocturna, franjaMinimaPorHora, masTardia, posicionDeLaCena } from '../../../lib/franjaDelDia'
 import { createPortal } from 'react-dom'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -844,7 +844,9 @@ export function DayDetailPanel({
   // La ventana de cena la decide el día (20:00 o 20:30, ver dinnerWindowFor) — ya no es constante.
   // (6-nov, RETOQUES_TARJETAS §5) El día de vuelta no lleva cena (el vuelo sale por la tarde): sin comida de cena en el día, no se pinta el bloque «Hora de cenar». (FINDE paso 6: antes solo en los destinos de coche; Roma con vuelo a las 15:30 pintaba COMIDA y CENA tras «Fin del día».)
   const diaDeVueltaSinCena = day.isReturnLeg === true && !day.meals.some((meal) => meal.mealTime === 'dinner')
-  const dinnerInsertionIndex = diaDeVueltaSinCena || day.comidasIncluidas?.cena ? null : (movedMeal('dinner') ?? findMealInsertionIndex(schedule, dinnerWindowFor(day)))
+  const cenaPorHora = diaDeVueltaSinCena || day.comidasIncluidas?.cena ? null : (movedMeal('dinner') ?? findMealInsertionIndex(schedule, dinnerWindowFor(day)))
+  // (V124d, Eric) La NOCHE es solo para lo nocturno: la cena nunca queda delante de una parada de día (salvo que el viajero la haya puesto ahí a mano).
+  const dinnerInsertionIndex = cenaPorHora === null ? null : posicionDeLaCena(realStops.slice(0, stops.length), cenaPorHora, day.cenaAMano)
   const destino = route?.destination ?? day.city
 
   /**
@@ -1053,6 +1055,7 @@ export function DayDetailPanel({
   const hasLunch = timeline.some((item) => item.type === 'lunch')
   const hasDinner = timeline.some((item) => item.type === 'dinner')
   let phase: DayPeriod = 'manana'
+  let hayNocturna = false
   for (const item of timeline) {
     const floor = placed.length > 0 ? placed[placed.length - 1].period : null
     let start = floor ? placed[placed.length - 1].end : DAY_START_MINUTES
@@ -1091,11 +1094,14 @@ export function DayDetailPanel({
       // si el Castillo pasa por detrás de la cena, es de Noche. Solo en un día sin comida o sin cena (media jornada, día libre) se sigue por la hora, la franja del motor y lo nocturno, porque ahí no hay dónde caer.
       // (Sin comida en el día, la tarde empieza a las 14:00.)
       if (!hasLunch && phase === 'manana' && start >= AFTERNOON_FROM) phase = 'tarde'
+      // (V124d) Una parada de día NUNCA es de la NOCHE, ni por la hora ni por la franja que traiga del motor.
+      const deDia = Boolean(realStops[item.index] && !esNocturna(realStops[item.index]))
       if (!hasDinner && flags.night && phase !== 'manana') phase = 'noche'
       // (V68, 4) La hora a la que el motor pone la parada manda como suelo: desde las 14:00 nunca es MAÑANA y desde las 20:00 es NOCHE (aterrizas a las 17:30: sin comida, con cena; la primera parada no es de «Mañana»).
-      phase = masTardia(phase, franjaMinimaPorHora(start))
+      const suelo = franjaMinimaPorHora(start)
+      phase = masTardia(phase, deDia && suelo === 'noche' ? 'tarde' : suelo)
       period = phase
-      if (!hasDinner && realStops[item.index]?.franja) {
+      if (!hasDinner && !deDia && realStops[item.index]?.franja) {
         const delMotor = realStops[item.index].franja as DayPeriod
         const orden = ['manana', 'tarde', 'noche']
         if (orden.indexOf(delMotor) > orden.indexOf(phase)) {
@@ -1103,7 +1109,10 @@ export function DayDetailPanel({
           if (delMotor === 'noche') phase = 'noche'
         }
       }
+      if (realStops[item.index] && !deDia) hayNocturna = true
     }
+    // (V124d) La cabecera «Noche» solo la abre algo nocturno: lo de día que quede detrás de la cena (puesto ahí a mano) va debajo de ella, sin cabecera.
+    if (!hayNocturna && period === 'noche' && item.type !== 'dinner') period = placed.some((entry) => entry.item.type === 'dinner') ? 'cena' : 'tarde'
     placed.push({ item, period, start, end })
   }
   // Lo que se arrastra, en el orden en que se ve: las paradas, la comida y la cena.

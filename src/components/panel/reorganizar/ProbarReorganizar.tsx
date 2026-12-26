@@ -60,8 +60,6 @@ function DiaDelProbador({ ruta, dia, cual }: { ruta: Route; dia: DayPlan; cual: 
           colorIndex={dayColorIndex(dia, Math.max(0, sinVuelta.findIndex((candidato) => candidato.id === dia.id)))}
           expanded={abierto}
           pasado={false}
-          hizoAlgo={false}
-          fotosDelDia={0}
           travel={travel}
           nombre={nombreDe(dia)}
           ficha={fichaDelDia(ruta, dia.dayNumber)}

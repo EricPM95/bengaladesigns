@@ -10,7 +10,7 @@ const sinCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm
 console.log('1. Código')
 {
   const panel = sinCom(L('src/components/route/dayDetail/DayDetailPanel.tsx'))
-  debe(/!hasDinner && realStops\[item\.index\]\?\.franja/.test(panel) && !/period = realStops\[item\.index\]\.franja as DayPeriod\s*\n\s*if \(period === 'noche'\)/.test(panel), 'ap1', 'la franja guardada en la parada ya no manda cuando el día tiene cena')
+  debe(/!hasDinner && !deDia && realStops\[item\.index\]\?\.franja/.test(panel) && !/period = realStops\[item\.index\]\.franja as DayPeriod\s*\n\s*if \(period === 'noche'\)/.test(panel), 'ap1', 'la franja guardada en la parada ya no manda cuando el día tiene cena')
   debe(!/if \(flags\.night && phase !== 'manana'\) phase = 'noche'/.test(panel), 'ap1', 'lo «nocturno» ya no mete una parada en la Noche si el día tiene cena')
   debe(/colocarLinea\(day\.id, lineaVisible, nueva\)/.test(panel) && !/handleMealDrop/.test(panel), 'ap1', 'arrastrar (parada, comida y cena) usa la línea entera, sin «vuelve a su sitio»')
   const menu = sinCom(L('src/components/route/dayDetail/StopMenu.tsx'))
@@ -32,7 +32,7 @@ try {
     if (!d) return null
     return { id: d.id, n: d.stops.length }`)
   debe(Boolean(dia), 'ap1', 'hay un día con 5 paradas o más')
-  const fijar = (lunch, dinner) => st(`s.setActiveDayId(${JSON.stringify(dia.id)}); const d = r.days.find((x) => x.id === ${JSON.stringify(dia.id)}); useRouteStoreSet(d); return true`.replace('useRouteStoreSet(d)', `m.useRouteStore.setState({ route: { ...r, days: r.days.map((x) => x.id === d.id ? { ...x, mealAfter: { lunch: ${lunch}, dinner: ${dinner} } } : x) } })`))
+  const fijar = (lunch, dinner) => st(`s.setActiveDayId(${JSON.stringify(dia.id)}); const d = r.days.find((x) => x.id === ${JSON.stringify(dia.id)}); useRouteStoreSet(d); return true`.replace('useRouteStoreSet(d)', `m.useRouteStore.setState({ route: { ...r, days: r.days.map((x) => x.id === d.id ? { ...x, mealAfter: { lunch: ${lunch}, dinner: ${dinner} }, cenaAMano: true } : x) } })`))
   await fijar(0, 3)
   await st(`s.setMode('days'); s.setActiveDayId(${JSON.stringify(dia.id)}); return true`)
   await esp(2500)
@@ -84,8 +84,8 @@ try {
   const iCast = l2.indexOf('S:' + castillo)
   debe(iCast > iCena && iCena >= 0, 'ap1', `el Castillo queda DETRÁS de la cena (${l2.join(' ')})`)
   const hDespues = l2.slice(iCena).find((x) => x.startsWith('H:'))
-  debe(sinRepetir(l2) && l2.filter((x) => x === 'H:noche').length === 1, 'ap1', `una sola NOCHE y ninguna cabecera repetida (${l2.join(' ')})`)
-  debe(l2.indexOf('H:noche') > iCena && l2.indexOf('H:noche') < iCast, 'ap1', 'la NOCHE abre justo después de la cena y el Castillo es el primero de la Noche')
+  debe(sinRepetir(l2) && l2.filter((x) => x === 'H:noche').length <= 1, 'ap1', `una sola NOCHE y ninguna cabecera repetida (${l2.join(' ')})`)
+  debe(l2.indexOf('H:noche') < 0 || l2.indexOf('H:noche') > iCast, 'ap1', '(V124d) una parada de día detrás de la cena NO es de la Noche: la cabecera, solo con lo nocturno')
   const fr = await st(`return r.days.find((x) => x.id === ${JSON.stringify(dia.id)}).mealAfter`)
   void hDespues
   debe(fr && fr.dinner === posCastillo, 'ap1', `la cena queda detrás de la parada que le toca (${JSON.stringify(fr)})`)
@@ -109,7 +109,7 @@ try {
   debe(r1 && r1.mealAfter.dinner === 0, 'ap1', `arrastrar la cena sobre la 2.ª parada: la cena sube (${JSON.stringify(r1?.mealAfter)})`)
   await esp(1200)
   let l4 = await lineaPantalla()
-  debe(sinRepetir(l4) && l4.indexOf('M:cena') < l4.indexOf('H:noche') && l4.filter((x) => x === 'H:noche').length === 1, 'ap1', `con la cena arriba, la NOCHE se mueve con ella (${l4.join(' ')})`)
+  debe(sinRepetir(l4) && (l4.indexOf('H:noche') < 0 || l4.indexOf('M:cena') < l4.indexOf('H:noche')) && l4.filter((x) => x === 'H:noche').length <= 1, 'ap1', `(V124d) con la cena arriba, una sola NOCHE y detrás de ella (${l4.join(' ')})`)
   // Una parada arrastrada por encima de la cena (suelta sobre ella) la cruza.
   const r2 = await aplicar(`const nueva = l.arrastrarAlSitioDe(antes, { tipo: 'stop', id: d.stops[d.stops.length - 1].id }, { tipo: 'meal', comida: 'dinner' }); if (!nueva) return null;`)
   debe(r2 && r2.linea.findIndex((x) => x.tipo === 'meal' && x.comida === 'dinner') > r2.linea.findIndex((x) => x.tipo === 'stop' && x.id === ids.at(-1)), 'ap1', 'una parada soltada sobre la cena la cruza (no «vuelve a su sitio»)')

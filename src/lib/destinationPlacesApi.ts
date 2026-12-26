@@ -128,6 +128,8 @@ export interface DatosDeColocacion {
   accesos: [string, string][]
   /** Los sitios que enseña el Free Tour (vacío si el destino no lo dice). */
   cubre: string[]
+  /** (V124d) La hora de cena tardía del destino (`cena_horas`): la de siempre y la de las tardes largas. */
+  cena?: { hasta: string | null; hasta_larga: string | null } | null
   coche: { puntos: { id: string; nombre: string; lat: number; lng: number; aparcar: number; zona: boolean }[]; min: number[][]; km: number[][] } | null
 }
 

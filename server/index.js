@@ -4521,7 +4521,9 @@ function colocacionDelDestino(data, destinationKey) {
     const puntos = datos.matriz.points.map((p) => p.refs[0].id).filter((id) => t.punto(id)).map((id) => ({ id, ...t.punto(id), aparcar: t.aparcar(id, false), zona: zonas.has(id) }))
     coche = { puntos, min: puntos.map((a) => puntos.map((b) => t.min(a.id, b.id))), km: puntos.map((a) => puntos.map((b) => t.km(a.id, b.id))) }
   }
-  return { grupos, accesos, cubre: data.default_free_tour?.covers ?? [], coche }
+  const horas = data.destination_config?.cena_horas
+  const cena = horas ? { hasta: horas.normal?.hasta ?? null, hasta_larga: horas.D?.hasta ?? null } : null
+  return { grupos, accesos, cubre: data.default_free_tour?.covers ?? [], cena, coche }
 }
 
 /**

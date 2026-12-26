@@ -2,6 +2,7 @@
  * «Reorganizar este día» (Tanda 6y, punto 3): el cliente le pide al servidor el orden nuevo de las paradas de UN día (la regla vive en un solo sitio:
  * shared/routeEngine/reorganizarDia.js, que también usa «Crear mi propio día»). Solo ordena: devuelve los mismos ids, nunca añade ni quita.
  */
+import { acomodarAntesDeCenar, conOrden } from './antesDeCenar'
 import type { DayPlan, Route } from './types'
 import type { Reservation } from './bookings'
 import { conUltimoCambio } from './accionDeCambio'
@@ -113,6 +114,8 @@ export interface CambioDeUnDia {
   movidas: string[]
   /** (10S7b) Solo el primer y el último día con vuelo: el día rehecho por el motor con la hora del vuelo (nada antes de la llegada ni después de irse al aeropuerto). Con él, no se usa `order`. */
   reconstruido?: DayPlan
+  /** (V124d) El día rehecho se guarda tal cual (no es del motor de los vuelos: conserva su «Recuperar este día»). */
+  exacto?: boolean
   /** (10S7c) Los imprescindibles que no caben ese día con el vuelo: se avisan debajo de la franja. */
   noCaben?: NoCabe[]
   /**
@@ -210,6 +213,24 @@ export async function diasQueCambian(dayIds: string[]): Promise<CambioDeUnDia[]>
     if (orden.order.every((id, i) => id === antes[i])) continue
     cambian.push({ dayId, dayNumber: day.dayNumber, order: orden.order, mealAfter: orden.mealAfter, movidas: orden.order.filter((id, i) => id !== antes[i]), detalle: [] })
   }
+  // (V124d, Eric) Una parada de día va antes de la cena (con la cena como mucho a la hora tardía del destino); si no cabe, a otro día. Nunca a la noche.
+  const trabajo = new Map(route.days.map((d) => [d.id, d]))
+  for (const cambio of cambian) {
+    const d = trabajo.get(cambio.dayId)
+    if (d) trabajo.set(cambio.dayId, cambio.reconstruido ?? conOrden(d, cambio.order))
+  }
+  const cena = await acomodarAntesDeCenar(route, [...new Set([...dayIds, ...cambian.map((c) => c.dayId)])], trabajo)
+  for (const [id, next] of cena.dias) {
+    const antesDe = route.days.find((d) => d.id === id)
+    if (!antesDe) continue
+    const ya = cambian.find((c) => c.dayId === id)
+    const movidas = cena.movidas.get(id) ?? []
+    if (ya) {
+      if (!ya.reconstruido) ya.exacto = true
+      ya.reconstruido = next
+      ya.movidas = [...new Set([...ya.movidas, ...movidas])]
+    } else cambian.push({ dayId: id, dayNumber: antesDe.dayNumber, order: antesDe.stops.map((s) => s.id), mealAfter: {}, movidas, reconstruido: next, exacto: true, detalle: [] })
+  }
   // (V61) El detalle sitio por sitio de los días rehechos por el motor (con todos los días ya calculados, para saber a qué día va lo que sale de uno).
   const rehechos = cambian.flatMap((cambio) => (cambio.reconstruido ? [cambio.reconstruido] : []))
   for (const cambio of cambian) {
@@ -234,7 +255,8 @@ export async function reorganizarDias(dayIds: string[], { avisar = false }: { av
   const primero = cambian[0]
   withUndo(cambian.length === 1 ? 'Hemos reorganizado tu día' : 'Hemos reorganizado tus días', () => {
     for (const cambio of cambian) {
-      if (cambio.reconstruido) useRouteStore.getState().replaceDayRebuilt(cambio.dayId, cambio.reconstruido)
+      if (cambio.reconstruido && cambio.exacto) useRouteStore.getState().replaceDayExact(cambio.dayId, cambio.reconstruido)
+      else if (cambio.reconstruido) useRouteStore.getState().replaceDayRebuilt(cambio.dayId, cambio.reconstruido)
       else useRouteStore.getState().reorganizeDay(cambio.dayId, cambio.order, cambio.mealAfter)
     }
     // (V68) Nunca un sitio dos veces: se mira el resultado COMPLETO; si repite uno nuevo, no se guarda.

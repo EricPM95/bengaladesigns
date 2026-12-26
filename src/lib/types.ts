@@ -892,6 +892,8 @@ export interface DayPlan {
    * (su posición; -1 = antes de la primera). Un restaurante no es una parada del motor: solo cambia el orden en el que se ve.
    */
   mealAfter?: { lunch?: number; dinner?: number }
+  /** (V124d) El viajero dejó a mano una parada de día detrás de la cena: se respeta (sin esto, la cena va siempre detrás de la última parada de día). */
+  cenaAMano?: boolean
   id: string
   dayNumber: number
   city: string

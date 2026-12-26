@@ -1,3 +1,4 @@
+import { esDeDia } from '../../../../lib/franjaDelDia'
 import { marcarSalidaTarde } from '../../../../lib/salidaTarde'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CirculoDelDescanso } from '../../../descanso/BloqueDescanso'
@@ -730,11 +731,12 @@ export function filasConFranja(day: DayPlan, paradas: Stop[]): FilaConFranja[] {
   let franja: FranjaDeTuDia = 'manana'
   const salida: FilaConFranja[] = []
   let ultima: FranjaDeTuDia | null = null
-  for (const f of filas) {
+  for (const [i, f] of filas.entries()) {
     let esta: FranjaDeTuDia = franja
     if (f.tipo === 'comida') {
-      const cena = f.meal.mealTime === 'dinner'
-      esta = cena ? 'noche' : franja === 'noche' ? 'noche' : 'mediodia'
+      // (V124d) Con una parada de día puesta a mano detrás de la cena, la cena y ella siguen en la tarde: nunca «Noche» sin nada nocturno.
+      const cena = f.meal.mealTime === 'dinner' && !filas.slice(i + 1).some((x) => x.tipo === 'parada' && esDeDia(x.stop))
+      esta = cena ? 'noche' : franja === 'noche' ? 'noche' : f.meal.mealTime === 'dinner' ? 'tarde' : 'mediodia'
       franja = cena || franja === 'noche' ? 'noche' : 'tarde'
     } else if (f.tipo === 'parada' && (f.stop.isNightExperience || f.stop.isNightView)) {
       franja = 'noche'

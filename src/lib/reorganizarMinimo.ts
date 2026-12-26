@@ -436,7 +436,7 @@ function compactar(route: Route, day: DayPlan, enCoche: boolean, horarios: Map<s
 }
 
 /** El día POSTERIOR donde la parada cabe: abierto ese día, a continuación de la última visita y antes de la hora de cenar; el más cercano y menos lleno. null si no cabe en ninguno. */
-function mejorDia(route: Route, trabajo: Map<string, DayPlan>, desde: DayPlan, stop: Stop, horarios: Map<string, Record<string, unknown>>, enCoche: boolean, hoy: string, hacerSitio: DatosDeImportancia | null = null): { dia: DayPlan } | null {
+export function mejorDia(route: Route, trabajo: Map<string, DayPlan>, desde: DayPlan, stop: Stop, horarios: Map<string, Record<string, unknown>>, enCoche: boolean, hoy: string, hacerSitio: DatosDeImportancia | null = null): { dia: DayPlan } | null {
   const duracion = stop.durationMinutes || 45
   let mejor: { dia: DayPlan; puntos: number } | null = null
   for (const original of route.days) {

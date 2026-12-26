@@ -165,12 +165,14 @@ console.log('3. Lanzarote: EXPLORAR y DÍAS')
     // E5: cerrada
     await ev("(() => { const b = Array.from(document.querySelectorAll('[role=button]')).find((x) => /La Graciosa \\(excursión\\)/.test(x.innerText || '')); b?.click(); return true })()")
     await a.esp(1200)
-    const e5 = await ev("document.querySelector('[data-estado-excursion]')?.innerText ?? ''")
-    debe(/Reservada · salida 08:15/.test(e5), 'E5', `E5: el día cerrado dice «Reservada · salida 08:15» (${e5})`)
+    // (V124d) Cerrado, bajo el título solo «Día de excursión»: ni «Reservada · salida» ni «Sin reservar».
+    const lista = "(document.querySelector('[data-estado-excursion]') ? 'estado ' : '') + Array.from(document.querySelectorAll('[data-cabecera-del-dia=plegada]')).map((x) => x.innerText).join(' ').replace(/\\s+/g, ' ')"
+    const e5 = await ev(lista)
+    debe(/Día de excursión/.test(e5) && !/^estado|Reservada|Sin reservar/.test(e5), 'E5', `E5: el día cerrado solo dice «Día de excursión» (${e5.slice(0, 200)})`)
     await R("st().removeReservation?.('res-v18'); return true")
     await a.esp(800)
-    const e5b = await ev("document.querySelector('[data-estado-excursion]')?.innerText ?? ''")
-    debe(/Sin reservar/.test(e5b), 'E5', `y sin reserva, «Sin reservar» (${e5b})`)
+    const e5b = await ev(lista)
+    debe(!/^estado|Sin reservar/.test(e5b), 'E5', 'y sin reserva tampoco sale «Sin reservar»')
     await a.captura(`${CAP}/E5_dia_cerrado.jpg`)
   } finally {
     await a.cerrar()

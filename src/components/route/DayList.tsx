@@ -281,8 +281,6 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
             colorIndex={colorIndex}
             expanded={expanded}
             pasado={pasado}
-            hizoAlgo={hizoAlgo}
-            fotosDelDia={fotosDelDia}
             travel={travel}
             nombre={nombre}
             ficha={ficha}

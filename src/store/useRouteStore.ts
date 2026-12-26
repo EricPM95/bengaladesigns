@@ -114,6 +114,7 @@ import { avisosDeFechaLeidos, dateNoticesKey } from '../lib/dateNotices'
 import { cardSeasonOfNote } from '../lib/seasonCard'
 import { conLasFotosNuevas, fotosNuevasDelViaje } from '../lib/refrescarFotosViaje'
 import { conHariaEnDosParadas } from '../lib/migrarHariaPartida'
+import { conLaNocheSoloDeNoche, posicionDeLaCena } from '../lib/franjaDelDia'
 import { claveDeCoche } from '../lib/reservaEnGrupo'
 
 /** hotel salvo que el vehículo elegido sea camper/autocaravana, que bloquea hoteles por completo. */
@@ -1402,7 +1403,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     // (V67) Haría en dos paradas: un viaje ya creado se corrige al abrirlo (en el móvil, sin red), sin perder nada de lo visto.
     const sinCorregir = get().route
     if (sinCorregir) {
-      const corregido = conHariaEnDosParadas(sinCorregir)
+      // (V124d) Y un viaje con una parada de día en la NOCHE la devuelve a su franja.
+      const corregido = conLaNocheSoloDeNoche(conHariaEnDosParadas(sinCorregir))
       if (corregido !== sinCorregir) set({ route: corregido })
     }
     const abierto = get().route
@@ -1596,6 +1598,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
               candidate === meal ? { ...candidate, time: newMealTime, ...(candidate.windowEnd ? { windowEnd: minutesToTime(newMealStart + mealMinutes) } : {}) } : candidate,
             ),
             mealAfter: { ...(day.mealAfter ?? {}), [mealTime]: toAfter },
+            // (V124d) La cena que el viajero deja delante de una parada de día se respeta.
+            ...(mealTime === 'dinner' ? { cenaAMano: posicionDeLaCena(day.stops, toAfter, false) > toAfter } : {}),
           }
         }),
       }
@@ -1641,9 +1645,12 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
             if (parada) horasParadas.set(parada.id, minutesToTime(inicio))
             else horasComidas[(item as { comida: NombreComida }).comida] = minutesToTime(inicio)
           })
+          const cena = comidas.dinner
           return conComidas(
             {
               ...day,
+              // (V124d) Si el viajero deja una parada de día detrás de la cena, se respeta.
+              cenaAMano: cena !== undefined && posicionDeLaCena(reordenadas, cena, false) > cena,
               stops: reordenadas.map((stop) => ({ ...stop, time: horasParadas.get(stop.id) ?? stop.time })),
               meals: day.meals.map((meal) => {
                 const nueva = horasComidas[meal.mealTime as NombreComida]
@@ -1708,7 +1715,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         route: updateDay(state.route, dayId, (current) => ({
           ...current,
           stops,
-          ...(mealAfter && Object.keys(mealAfter).length > 0 ? { mealAfter: { ...(current.mealAfter ?? {}), ...mealAfter } } : {}),
+          ...(mealAfter && Object.keys(mealAfter).length > 0 ? { mealAfter: { ...(current.mealAfter ?? {}), ...mealAfter }, cenaAMano: false } : {}),
         })),
       }
     }),
