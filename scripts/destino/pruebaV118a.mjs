@@ -82,7 +82,7 @@ for (const ancho of (process.env.ANCHOS ?? '390,360').split(',').map(Number)) {
         e = await abrirPagina('v-despues', 5)
         debe(e.momento === 'despues' && /Viaje hecho/.test(e.etiqueta) && e.resumen && e.abrir === 1, `después: ${e.etiqueta}, resumen y [Abrir el viaje]`)
         debe(e.album && e.mapa && e.fotos === 4 && e.cajas.length === 2 && e.cajas[0][0] === e.cajas[1][0] && Math.abs(e.cajas[0][2] - e.cajas[1][2]) <= 1 && Math.abs(e.cajas[0][1] - e.cajas[1][1]) <= 1, `álbum y mapa lado a lado y del mismo alto ${JSON.stringify(e.cajas)}`)
-        debe(/En el mapa/.test(e.texto) && /6 días · 18 paradas/.test(e.texto) && /5 fotos/.test(e.texto), '«En el mapa · 6 días · 18 paradas» y «Álbum · 5 fotos»')
+        debe(/Tu viaje en el mapa/.test(e.texto) && /6 días · 18 paradas/.test(e.texto) && /5 fotos/.test(e.texto), '(V124e) «Tu viaje en el mapa · 6 días · 18 paradas» y «Álbum · 5 fotos»')
         debe(await ev("(() => { const p = document.querySelector('[data-viaje-guardado] [data-pagina-del-viaje]'); const y = (s) => p.querySelector(s).getBoundingClientRect().top; return y('[data-ver-resumen-del-viaje]') < y('[data-bloques-del-viaje]') && y('[data-bloques-del-viaje]') < y('[data-abrir-el-viaje]') && y('[data-abrir-el-viaje]') < y('[data-titulo-tus-dias]') })()"), 'orden: resumen, álbum y mapa, [Abrir el viaje], Tus días')
         await captura(`${NOM}_despues`)
         e = await abrirPagina('v-despues', 0)

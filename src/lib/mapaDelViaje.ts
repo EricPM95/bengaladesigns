@@ -7,6 +7,7 @@
  * Cuentas puras. SOLO para el mapa y los recuerdos: las recompensas siguen pidiendo estar allí de verdad.
  */
 import { dayColor, dayColorIndex } from './dayColors'
+import { diasDelViaje } from './duracionViaje'
 import { hasRealCoordinates } from './distanceMock'
 import { kmAPie } from './kmAPie'
 import { getPoolPhoto } from './placePhoto'
@@ -100,10 +101,21 @@ export function cerrarDiasDelMapa(route: Route, antes: Route | null, hoy: string
   return cambia ? { ...route, mapaDias: guardados } : route
 }
 
+/**
+ * (V124e §1) TODOS los días del viaje, en orden, también los de llegada y vuelta sin paradas («29 – 31 dic · 3 días»). Con fechas mandan las del calendario: el día que la ruta no tiene entra
+ * vacío, y un día de vuelta de más (fuera de las fechas) solo cuenta si tiene paradas.
+ */
+export function diasDeTodoElViaje(route: Route): DayPlan[] {
+  const total = route.answers?.dateRange?.start && route.answers.dateRange.end ? diasDelViaje(route) : 0
+  if (!total) return route.days
+  const salida = route.days.filter((d) => d.dayNumber <= total || numberedStopsOf(d).length > 0)
+  for (let n = 1; n <= total; n++) if (!salida.some((d) => d.dayNumber === n)) salida.push({ id: `dia-sin-paradas-${n}`, dayNumber: n, stops: [] } as unknown as DayPlan)
+  return salida.sort((a, b) => a.dayNumber - b.dayNumber)
+}
+
 export function diasDelMapa(route: Route, fotos: readonly FotoViaje[], conPase: boolean, hoy: string = todayIso()): DiaDelMapa[] {
   const llegado = yaLlegoACasa(route, hoy) // (V117b §2) con el viaje terminado, también el último día
-  return route.days
-    .filter((d) => !d.isReturnLeg || numberedStopsOf(d).length > 0)
+  return diasDeTodoElViaje(route)
     .map((plan, i) => {
       const fecha = fechaDelDia(route, plan.dayNumber)
       const guardado = route.mapaDias?.[plan.id]
@@ -125,10 +137,46 @@ export function diasDelMapa(route: Route, fotos: readonly FotoViaje[], conPase: 
     })
 }
 
-/** «4 días · 18 paradas» (de los días que ya cuentan). */
+/** «4 días · 18 paradas»: (V124e §1) los días son TODOS los del viaje; las paradas, las que ya salen en el mapa. */
 export function totalesDelMapa(dias: readonly DiaDelMapa[]): { dias: number; paradas: number } {
-  const con = dias.filter((d) => d.paradas.length > 0)
-  return { dias: con.length, paradas: con.reduce((n, d) => n + d.paradas.length, 0) }
+  return { dias: dias.length, paradas: dias.reduce((n, d) => n + d.paradas.length, 0) }
+}
+
+export interface PinEnPantalla {
+  x: number
+  y: number
+}
+/**
+ * (V124e §2) Qué pins se tocan en pantalla: se juntan (también en cadena) hasta que ningún círculo pisa a otro. Cada grupo lleva los índices que junta y su centro. Ninguno desaparece.
+ */
+export function juntarPines(pines: readonly PinEnPantalla[], distancia: number): { indices: number[]; x: number; y: number }[] {
+  const grupos = pines.map((p, i) => ({ indices: [i], x: p.x, y: p.y }))
+  for (let junto = true; junto; ) {
+    junto = false
+    for (let a = 0; a < grupos.length && !junto; a++) {
+      for (let b = a + 1; b < grupos.length && !junto; b++) {
+        if (Math.hypot(grupos[a].x - grupos[b].x, grupos[a].y - grupos[b].y) >= distancia) continue
+        const indices = [...grupos[a].indices, ...grupos[b].indices].sort((m, n) => m - n)
+        grupos[a] = { indices, x: indices.reduce((s, i) => s + pines[i].x, 0) / indices.length, y: indices.reduce((s, i) => s + pines[i].y, 0) / indices.length }
+        grupos.splice(b, 1)
+        junto = true
+      }
+    }
+  }
+  return grupos
+}
+
+/** «24–27 dic», «30 dic – 2 ene», «24 dic». */
+export function fechasCortasDelViaje(inicio: string | null | undefined, fin: string | null | undefined): string {
+  if (!inicio) return ''
+  const trozos = (iso: string) => {
+    const d = new Date(`${iso}T12:00:00Z`)
+    return { dia: d.getUTCDate(), mes: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'][d.getUTCMonth()] }
+  }
+  const a = trozos(inicio)
+  if (!fin || fin === inicio) return `${a.dia} ${a.mes}`
+  const b = trozos(fin)
+  return a.mes === b.mes ? `${a.dia}–${b.dia} ${a.mes}` : `${a.dia} ${a.mes} – ${b.dia} ${b.mes}`
 }
 
 export function cifrasDelMapa(dias: readonly DiaDelMapa[], elegido: number | null): { valor: string; unidad: string }[] {

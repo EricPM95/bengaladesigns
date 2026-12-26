@@ -108,7 +108,7 @@ async function ventana(lanza, aMano) {
       await poner({ d: -5 })
       debe(await espera(true), `${NOM} ${ancho}: a 5 días sale la ventana`)
       await a.esp(700)
-      const w = JSON.parse(await ev(`JSON.stringify((() => { const v = document.querySelector('[data-ventana-ubicacion]'); const p = v.querySelector('.trazo-notice-panel'); return { texto: p.innerText.replace(/\\n+/g, ' | '), oros: [...v.querySelectorAll('button')].filter((b) => /243, 226, 176/.test(getComputedStyle(b).backgroundImage)).length, aros: v.querySelectorAll('.ubicacion-aro').length, cabe: p.scrollHeight <= p.clientHeight + 1 && p.getBoundingClientRect().right <= innerWidth } })())`))
+      const w = JSON.parse(await ev(`JSON.stringify((() => { const v = document.querySelector('[data-ventana-ubicacion]'); const p = v.querySelector('.trazo-notice-panel'); return { texto: p.innerText.replace(/\\n+/g, ' | '), oros: [...v.querySelectorAll('button')].filter((b) => /246, 231, 189/.test(getComputedStyle(b).backgroundImage)).length, aros: v.querySelectorAll('.ubicacion-aro').length, cabe: p.scrollHeight <= p.clientHeight + 1 && p.getBoundingClientRect().right <= innerWidth } })())`))
       debe(w.texto === 'Tu viaje, en su sitio | En JUTRIP te recomendamos activar tu ubicación para guiarte mejor en tu ruta, guardar tus fotos en su sitio y vivir tu viaje al completo. | Activar ubicación | Ahora no', `textos exactos (${w.texto})`)
       debe(w.oros === 1 && w.aros === 2 && w.cabe, `un solo dorado, el símbolo late y cabe (${JSON.stringify(w)})`)
       if (CAPTURAS) await a.captura(`${CAPTURAS}/${NOM}_${ancho}_A.jpg`, 80)

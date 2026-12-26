@@ -121,7 +121,7 @@ function AlbumYMapa({ viaje, momento, onAlbum }: { viaje: ResumenViaje; momento:
         <div data-bloques-del-viaje className={juntos ? 'grid grid-cols-2 items-stretch gap-3' : 'grid grid-cols-1'}>
           {hayFotos && <BloqueAlbum viaje={viaje} fotos={fotos} medio={juntos} onAlbum={onAlbum} />}
           {hayMapa && (
-            <div className="flex min-w-0 flex-col rounded-[22px] p-2" style={ESTILO_TARJETA}>
+            <div className="flex min-w-0 flex-col">
               <BloqueMapa route={viaje.route} fotos={fotos} enPagina={juntos ? 'media' : 'entera'} encima />
             </div>
           )}

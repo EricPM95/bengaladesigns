@@ -136,7 +136,7 @@ if (process.argv[2] === 'app') {
           debe(e.texto === 'Aquí irán las fotos de tu viaje y tu ruta en el mapa.' && e.desde === null && e.boton && !e.mapa, `primer día sin fotos: ${JSON.stringify(e)}`)
           await captura(`${NOM}_dia1`)
           e = await pagina('v-durante', -1)
-          debe(e.mapa && e.texto === 'Aquí irán las fotos de tu viaje.' && e.boton && /^1 día · 3 paradas$/.test(e.cifras ?? ''), `día 2 con mapa y sin fotos: ${JSON.stringify(e)}`)
+          debe(e.mapa && e.texto === 'Aquí irán las fotos de tu viaje.' && e.boton && /^4 días · 3 paradas$/.test(e.cifras ?? ''), `día 2 con mapa y sin fotos: ${JSON.stringify(e)}`)
           await captura(`${NOM}_dia2_mapa`)
           await clic('[data-viaje-guardado] [data-anadir-fotos-de-la-pagina]')
           await app.esp(1500)

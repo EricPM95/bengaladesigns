@@ -5920,7 +5920,8 @@ function zonePhotoFor(name, city, dateIso) {
  * w=400 la de Unsplash). Una petición en vez de una por lugar.
  */
 app.post('/api/pool-photos', async (req, res) => {
-  const { destination, names, date } = req.body ?? {}
+  // (V124e) `soloPropias`: la portada del mapa solo quiere las fotos nuestras (sin mirar la caché ni buscar fuera).
+  const { destination, names, date, soloPropias } = req.body ?? {}
   const list = Array.isArray(names) ? [...new Set(names.filter((name) => typeof name === 'string' && name.trim()))].slice(0, 60) : []
   if (!destination || list.length === 0) {
     res.status(400).json({ error: 'Faltan datos necesarios (destination, names).' })
@@ -5935,7 +5936,7 @@ app.post('/api/pool-photos', async (req, res) => {
     // (Una foto propia —también la de un hueco que acaba de llegar— va antes que el «sin foto».)
     const own = ownPhotoFor(name, destination, date)
     if (own) photos[name] = { url: own.photo_small, source: 'propia' }
-    else if (!isHidden(name)) missing.push(name)
+    else if (!soloPropias && !isHidden(name)) missing.push(name)
   }
   // (Tanda 6y5) De la caché solo se lee lo que lleva un nombre de nuestros datos.
   const paraLeer = missing.filter((name) => esNombreNuestro(findPipelineV2Data(destination), name))

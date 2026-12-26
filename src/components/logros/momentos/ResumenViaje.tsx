@@ -30,7 +30,6 @@ import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 import { usePasePintable } from '../../../lib/pago'
 import { BloqueMapa } from '../../viaje/BloqueMapa'
-import { ESTILO_TARJETA } from '../../ui/marmol'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { cifraQueSube, claveResumenViaje, dentroDelEstudio, marcarVisto, movimientoReducido, sonarResumenUnaVez, useProgresoDeCifras, yaSeVio } from './cifrasQueSuben'
 import { useGanados, useHojasDeLogros } from '../pantallas/todos/api'
@@ -386,7 +385,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           secretos={d.secretos && secretos ? d.secretos : null}
           trasLasFotos={
             !ejemplo && route ? (
-              <div style={{ flex: 'none', borderRadius: 22, padding: '12px 14px', ...ESTILO_TARJETA }}>
+              <div style={{ flex: 'none' }}>
                 <BloqueMapa route={route} siempre encima />
               </div>
             ) : null
