@@ -155,6 +155,14 @@ export const useDocumentosDeEntrada = create<Estado>((set, get) => ({
   },
 }))
 
+/** (V125d) La reserva se borra para todos: se van las filas de cada persona (un `delete` por fila, al borrar). */
+export function quitarFilasDeLaReserva(tripId: string | null, tipo: TipoDeDocumento, refId: string): void {
+  if (!tripId) return
+  const st = useDocumentosDeEntrada.getState()
+  st.cargar(tripId)
+  for (const d of useDocumentosDeEntrada.getState().docs) if (d.tipo === tipo && d.refId === refId) useDocumentosDeEntrada.getState().quitar(tripId, d)
+}
+
 /** Sube una fila (1 `upsert`, ≈ 5 KB). Si falla (sin la 0095, sin conexión), queda pendiente y se reintenta al volver la conexión. */
 async function subirUno(tripId: string | null, d: DocumentoGuardado) {
   const pendiente = () => escribirPend(tripId, [...leerPend(tripId).filter((p) => !mismo(p, d)), d])

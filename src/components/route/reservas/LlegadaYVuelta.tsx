@@ -1,3 +1,6 @@
+import { esDelVuelo } from '../../../lib/vuelosDelGrupo'
+import { borrarTramoParaTodos, salirDelTramo } from '../../../lib/borrarTramo'
+import { preguntaQuitarLoMio } from '../../../lib/queEliminar'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -22,7 +25,7 @@ import { TarjetaGrandeDelVuelo } from './TarjetaGrandeDelVuelo'
 import { HojaDelVuelo, type LadoDeHoja } from './HojaDelVuelo'
 import { useDineroDeReserva } from './DineroDeReserva'
 import { Icono } from '../../ui/Icono'
-import { quitarConDeshacer, useAddFlowStore } from '../../../store/useAddFlowStore'
+import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { useBilleteStore } from '../../../store/useBilleteStore'
@@ -450,6 +453,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V113t) Billetes en grupo: los de cada uno de ESTE tramo (no en las escalas, que llevan su rótulo).
   const uso = useBilletesDelTramo(route, leg.kind)
   const sub = useSubirBilleteDeOtro({ route, leg, uso })
+  const { rol: rolDelViaje } = usePermisosDelViaje()
   const grupoActivo = !rotulo && Boolean(uso.tipo)
   const [ampliado, setAmpliado] = useState(false)
   const [plegadaAbierta, setPlegadaAbierta] = useState(false)
@@ -467,17 +471,20 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V45 §2) Cada vuelo guardado se ve ABIERTO (las horas grandes, el trayecto, el lápiz, el QR y, sin tarjeta, [+ Añade tu tarjeta de embarque]): la Ida ya pasada ya no se pliega en una línea.
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
-  const hayMio = Boolean(billete && (billete.asiento || billete.localizador || billete.terminal || billete.coche || billete.embarque || billete.puerta || billete.equipaje || billete.codigo))
   const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total }, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
   // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
   // (V120b §1) El administrador y quien tiene «Editar» mandan en lo común; con «Recomendar», solo lo suyo.
   const { puedeEditar: soyAdmin } = usePermisosDelViaje()
   const tocar = () => (soyAdmin || !uso.yoId ? onCambiar() : sub.cambiarDe(uso.yoId))
   const escribir = () => (soyAdmin || !uso.yoId ? onEscribir(leg.kind) : sub.cambiarDe(uso.yoId))
-  const quitarLoMio = () => { if (uso.yoId) uso.quitar(uso.yoId) }
-  // (V120b §2) La papelera no cambia con «Editar»: solo quien administra elige «para todos».
-  const soyElAdmin = uso.gente.find((p) => p.esYo)?.esAdmin ?? true
-  const papelera = !grupoActivo || !uso.grupo.hayGrupo ? undefined : soyElAdmin ? (hayMio ? { soloLoMio: { pregunta: preguntaQuitarTramo(leg.mode), boton: 'Solo el mío' as const, onSolo: quitarLoMio } } : undefined) : hayMio ? { onClick: quitarLoMio, que: 'tu billete' } : { oculta: true }
+  // (V125d §2) «Puede editar» tiene los mismos poderes que el administrador: elige «solo el mío» o «para todos». Con «Recomendar» solo quita lo suyo, y su papelera está siempre que vaya.
+  const salir = () => salirDelTramo(leg.kind)
+  const puedeTodo = uso.gente.find((p) => p.esYo)?.esAdmin || rolDelViaje !== 'recomendar'
+  const voyEnEl = Boolean(uso.yoId) && esDelVuelo(route, leg.kind, uso.yoId!, useDocumentosDeEntrada.getState().docs.find((d) => d.refId === leg.kind && d.clave === uso.yoId)?.datos)
+  const conTarjeta = Boolean(billete?.codigo || uso.grupo.yo?.doc?.codigo)
+  const papelera = !grupoActivo || (puedeTodo && !uso.grupo.hayGrupo) ? undefined
+    : puedeTodo ? (voyEnEl ? { soloLoMio: { pregunta: preguntaQuitarTramo(leg.mode), boton: 'Solo el mío' as const, onSolo: salir, conDeshacer: true } } : undefined)
+    : voyEnEl ? { onClick: salir, pregunta: preguntaQuitarLoMio(leg.mode, esIda, conTarjeta) } : { oculta: true }
   // (V120b §1) Todos los QR del tramo, el mío primero: los ve cualquiera que vaya (aunque yo aún no tenga el mío).
   const billetesConQr = [
     ...(billete?.codigo && (billete.codigo.dibujo || billete.codigo.imagen) ? [{ nombre: 'TÚ', codigo: billete.codigo, pie, personaId: uso.yoId, asiento: billete.asiento ?? null }] : []),
@@ -516,7 +523,6 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
 export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: LegKind }) {
   const info = useArrivalInfo(route.destination, route.days[0]?.city ?? route.destination, route.origin)
   const flujo = useFlujoDelBillete({ route, info })
-  const removeLeg = useRouteStore((state) => state.removeFlightLeg)
   const leg = legOf(route, info, kind)
   const ciudad = route.days[0]?.city ?? route.destination
   // (V121a §3) Quien va en otro vuelo ve AQUÍ el suyo (o «Falta añadir…»), no el del viaje.
@@ -533,7 +539,7 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
   // Los gestos que solo salen dentro de la tarjeta de un viaje en grupo llevan a las mismas hojas que en RESERVAS.
   const quitar = () => {
     const teniaHora = Boolean(leg.time)
-    quitarConDeshacer(`${leg.kind === 'arrival' ? 'Ida' : 'Vuelta'} quitada del viaje`, () => removeLeg(leg.kind))
+    borrarTramoParaTodos(leg.kind)
     if (teniaHora) void alCambiarElVuelo({ que: 'quitar', mitad: leg.kind })
   }
   return (
@@ -635,7 +641,6 @@ export function LlegadaYVuelta({
 }) {
   useMonedaViajero() // se repinta al cambiar la moneda
   const guardarVueloDelAdmin = useRouteStore((state) => state.guardarVueloDelAdmin)
-  const removeLeg = useRouteStore((state) => state.removeFlightLeg)
   const marcarVueltaVista = useRouteStore((state) => state.marcarVueltaVista)
   // La hoja del vuelo: la ida y la vuelta juntas y UN solo botón «Guardar el vuelo». `vueloAbierto` es la pestaña con la que se abre.
   const [vueloAbierto, setVueloAbierto] = useState<LegKind | null>(null)
@@ -785,7 +790,7 @@ export function LlegadaYVuelta({
   )
   const quitar = (leg: LegState) => {
     const teniaHora = Boolean(leg.time)
-    quitarConDeshacer(`${leg.kind === 'arrival' ? 'Ida' : 'Vuelta'} quitada del viaje`, () => removeLeg(leg.kind))
+    borrarTramoParaTodos(leg.kind)
     if (teniaHora) onCambioDeVuelo({ que: 'quitar', mitad: leg.kind })
   }
 

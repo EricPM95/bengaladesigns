@@ -33,3 +33,8 @@ export const queEliminarTransporteNuevo = (tipo: 'ferry' | 'tren' | 'bus' | 'otr
 export const preguntaQuitarTramo = (modo: string): string => `¿Quitar solo tu billete o el ${modo === 'tren' ? 'tren' : modo === 'bus' ? 'autobús' : modo === 'ferry' ? 'ferry' : 'vuelo'} para todos?`
 export const preguntaQuitarEntrada = (freeTour = false): string => `¿Quitar solo tu entrada o ${freeTour ? 'el Free Tour' : 'la entrada'} para todos?`
 export const preguntaQuitarExcursion = (): string => '¿Quitar solo tu reserva o la excursión para todos?'
+/** (V125d §2) Con «Recomendar» solo se quita lo propio: la pregunta dice lo que esa persona tiene. */
+export const preguntaQuitarLoMio = (modo: string, esIda: boolean, conTarjeta: boolean): string =>
+  modo === 'avion' ? `¿Seguro que quieres quitar tu billete${conTarjeta ? ' y tu tarjeta de embarque' : ''} de la ${esIda ? 'ida' : 'vuelta'}?` : `¿Seguro que quieres quitar tu billete del ${modo === 'bus' ? 'autobús' : modo === 'ferry' ? 'ferry' : 'tren'} de ${esIda ? 'ida' : 'vuelta'}?`
+export const preguntaQuitarMiEntrada = (nombre: string, freeTour = false): string => `¿Seguro que quieres quitar ${freeTour ? 'tu plaza del Free Tour' : queEliminarEntrada(nombre)}?`
+export const preguntaQuitarMiExcursion = (nombre: string): string => `¿Seguro que quieres quitar tu reserva ${nombre.trim() ? `de la excursión ${lugarCon('a', nombre.trim())}` : 'de la excursión'}?`

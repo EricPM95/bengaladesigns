@@ -37,6 +37,7 @@ const CAMPOS = [
   'departureFechaVista',
   'cuentasEntre',
   'quienVaEn',
+  'tramosBorrados',
   'pagadoPorDe',
   'personasSinJutrip',
   'salieron',

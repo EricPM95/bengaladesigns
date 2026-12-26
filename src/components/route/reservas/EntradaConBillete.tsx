@@ -1,3 +1,5 @@
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { preguntaQuitarMiEntrada } from '../../../lib/queEliminar'
 import { D_QR } from './BotonesDeReserva'
 import { useRef, useState, type ReactNode } from 'react'
 import { leerEntrada, type DatosEntradaLeida } from '../../../lib/billeteLeer'
@@ -196,12 +198,13 @@ export function TarjetaEntradaDesign({
   // (V119b §2) Sin «Cambiar mi entrada»: la papelera. Con 2 personas o más y la mía subida, pregunta «solo la mía o para todos»; quien no la puso (no administra) solo puede quitar la suya.
   const miDoc = uso.lista.find((x) => x.esMio) ?? null
   const tengoLaMia = textos.enGrupo && textos.porPersona && Boolean(miDoc && docConCodigo(miDoc.doc))
+  const { soloRecomienda } = usePermisosDelViaje()
   const quitarLaMia = () => { if (uso.yoId) uso.quitar(uso.yoId) }
   const papelera =
-    onQuitar && !soloVer ? (
+    onQuitar && !soloVer && !soloRecomienda ? (
       <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la entrada" que={queEliminarEntrada(nombre)} datos="entrada" soloLoMio={tengoLaMia && gente.length >= 2 ? { pregunta: preguntaQuitarEntrada(freeTour), boton: 'Solo la mía', onSolo: quitarLaMia } : undefined} />
     ) : tengoLaMia ? (
-      <PapeleraRoja onClick={quitarLaMia} etiqueta="Quitar mi entrada" que="tu entrada" datos="entrada" />
+      <PapeleraRoja onClick={quitarLaMia} etiqueta="Quitar mi entrada" pregunta={preguntaQuitarMiEntrada(nombre, freeTour)} que="tu entrada" datos="entrada" />
     ) : null
   // (V65 §1) «PERSONAS»: cuántas y quiénes (solo en un viaje en grupo); sin grupo, las que dice el documento.
   const personas = textos.enGrupo ? null : (billete?.personas ?? null)

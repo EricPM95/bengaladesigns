@@ -1,3 +1,5 @@
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { preguntaQuitarMiExcursion } from '../../../lib/queEliminar'
 import { LineaFueraDeRuta } from './FueraDeRutaFila'
 import { TextoDeFilaConDocumento } from './FilasDeDatos'
 import { CarasPequenas } from './ReservaEnGrupo'
@@ -159,12 +161,13 @@ export function TarjetaExcursionDesign({
   // (V119b §2) Sin «Cambiar mi reserva»: la papelera. Con 2 personas o más y la mía subida, pregunta «solo la mía o para todos»; quien no la puso (no administra) solo puede quitar la suya.
   const miDoc = uso.lista.find((x) => x.esMio) ?? null
   const tengoLaMia = textos.enGrupo && textos.porPersona && Boolean(miDoc && docConCodigo(miDoc.doc))
+  const { soloRecomienda } = usePermisosDelViaje()
   const quitarLaMia = () => { if (uso.yoId) uso.quitar(uso.yoId) }
   const papelera =
-    onQuitar && !deOtro ? (
+    onQuitar && !deOtro && !soloRecomienda ? (
       <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" soloLoMio={tengoLaMia && gente.length >= 2 ? { pregunta: preguntaQuitarExcursion(), boton: 'Solo la mía', onSolo: quitarLaMia } : undefined} />
     ) : tengoLaMia ? (
-      <PapeleraRoja onClick={quitarLaMia} etiqueta="Quitar mi reserva" que="tu reserva" datos="excursion" />
+      <PapeleraRoja onClick={quitarLaMia} etiqueta="Quitar mi reserva" pregunta={preguntaQuitarMiExcursion(nombre)} que="tu reserva" datos="excursion" />
     ) : null
   const personas = textos.enGrupo ? null : personasEscritas
   const incluyeVisto = Array.isArray(reserva?.incluye) ? reserva.incluye.join(', ') : (reserva?.incluye ?? null)

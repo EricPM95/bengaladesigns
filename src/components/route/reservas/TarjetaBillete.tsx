@@ -202,7 +202,7 @@ export function TarjetaBillete({
   /** (V120b §1) Hay algún QR que enseñar (el mío o el de quien va conmigo). */
   hayQr?: boolean
   /** (V119b §2) En grupo: la pregunta «¿solo tu billete o para todos?», quitar solo el mío (quien no administra) o ninguna papelera (no administra y no tiene nada suyo). */
-  papelera?: { oculta?: boolean; onClick?: () => void; que?: string; soloLoMio?: SoloLoMio }
+  papelera?: { oculta?: boolean; onClick?: () => void; que?: string; pregunta?: string; soloLoMio?: SoloLoMio }
   /** (V113p) La fila del PRECIO (siempre la última de la lista fina): solo la lleva la mitad que guarda el precio. */
   precio?: FilaFina | null
   /** (V76) Un tramo de un vuelo con escala: «IDA · 1 DE 2» y la clave de sus iconos. */
@@ -321,7 +321,7 @@ export function TarjetaBillete({
           <span className="-mr-3 -mt-2 flex flex-none items-center">
             <IconoDeDocumento hay={conCodigo || Boolean(hayQr)} onAbrir={onAmpliar} onAnadir={() => setAbierto(true)} datos={`vuelo-${clave ?? leg.kind}`} />
             <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
-            {!papelera?.oculta && <PapeleraRoja onClick={papelera?.onClick ?? onQuitar} soloLoMio={papelera?.soloLoMio} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={papelera?.que ?? (rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda))} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />}
+            {!papelera?.oculta && <PapeleraRoja onClick={papelera?.onClick ?? onQuitar} soloLoMio={papelera?.soloLoMio} pregunta={papelera?.pregunta} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={papelera?.que ?? (rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda))} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />}
           </span>
         </div>
         {/* El día entero para quien lee con el lector de pantalla y para las pruebas: el talón lo dice con letras pequeñas. */}

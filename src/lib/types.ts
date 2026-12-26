@@ -1081,6 +1081,8 @@ export interface Route {
   cuentasEntre?: Record<string, string[]>
   /** (V120c) Cuándo se marcó o desmarcó a cada persona en «¿Quién va?» de la ida (`llegada`) y la vuelta: frente a lo que ella contestó, manda lo último. */
   quienVaEn?: Record<string, Record<string, string>>
+  /** (V125d) Cuándo se borró cada tramo: lo de antes se tira en todos los móviles. */
+  tramosBorrados?: { arrival?: string; departure?: string }
   /** (V121a §3) Solo en la VISTA de DÍAS y HOY de quien va en otro vuelo (`lib/miVuelo.ts`): nunca se guarda. */
   miVuelo?: { arrival?: boolean; departure?: boolean }
   /** (V113u) Las personas del viaje que NO usan Jutrip (niños, personas mayores) o que aún están «por completar» (las de «¿Con quién viajas?»): solo con su nombre, para que sus billetes y entradas lleven su nombre. Viven en la ruta, así que las ve todo el viaje. */

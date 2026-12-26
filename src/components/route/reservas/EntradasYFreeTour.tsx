@@ -1,3 +1,4 @@
+import { quitarFilasDeLaReserva } from '../../../store/useDocumentosDeEntrada'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useEffect, useState } from 'react'
 import { comoTitulo, nombreCortoDe } from '../../../lib/nombresCortos'
@@ -239,7 +240,10 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     const fecha = reserva.dateIso && route.answers.dateRange ? diaEnCajas(reserva.dateIso) : { rotulo: 'DÍA', grande: `Día ${reserva.dayNumber ?? ''}`.trim() }
     const quitar = () => {
       if (grupo.esInvitado) useMisReservas.getState().quitar(reserva.id)
-      else removeReservationWithUndo(reserva.id)
+      else {
+        removeReservationWithUndo(reserva.id)
+        quitarFilasDeLaReserva(billetes.tripId, 'entrada', reserva.refId)
+      }
       if (reserva.kind === 'entrada' && billete) useBilleteStore.getState().quitarEntrada(billetes.tripId, reserva.refId)
     }
     return (

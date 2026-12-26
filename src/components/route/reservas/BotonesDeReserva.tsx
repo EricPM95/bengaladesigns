@@ -174,16 +174,18 @@ const Z_DE_CONFIRMAR = 340
 export interface SoloLoMio {
   pregunta: string
   boton: 'Solo el mío' | 'Solo la mía'
+  /** (V125d) Se puede deshacer en el aviso de abajo: la hoja no dice que no se recupera. */
+  conDeshacer?: boolean
   onSolo: () => void
 }
 
 /** (V119b §2) La hoja de la papelera en grupo: la pregunta y [Solo el mío] / [Para todos] lado a lado (se cierra con la cruz o tocando fuera). Es la confirmación: no hay otra detrás. */
-function HojaSoloLoMio({ pregunta, boton, datos, onSolo, onTodos, onCerrar }: { pregunta: string; boton: string; datos: string; onSolo: () => void; onTodos: () => void; onCerrar: () => void }) {
+function HojaSoloLoMio({ conDeshacer, pregunta, boton, datos, onSolo, onTodos, onCerrar }: { conDeshacer?: boolean; pregunta: string; boton: string; datos: string; onSolo: () => void; onTodos: () => void; onCerrar: () => void }) {
   return (
     <Hoja onCerrar={onCerrar} titulo={pregunta} datos={`solo-o-todos-${datos}`} z={Z_DE_CONFIRMAR}>
-      <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
+      {!conDeshacer && <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
         Lo que quites no se puede recuperar.
-      </span>
+      </span>}
       <DosBotonesHoja>
         <BotonHoja tipo="secundario" onClick={onSolo} datos="eliminar-solo-lo-mio">
           {boton}

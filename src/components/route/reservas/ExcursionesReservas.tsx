@@ -1,3 +1,4 @@
+import { quitarFilasDeLaReserva } from '../../../store/useDocumentosDeEntrada'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useMonedaViajero } from '../../../lib/moneda'
 import { TARJETA_VERDE } from './PiezasDesignReservas'
@@ -240,7 +241,10 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           const fecha = reserva.dateIso && route.answers.dateRange ? diaEnCajas(reserva.dateIso) : { rotulo: 'DÍA', grande: `Día ${reserva.dayNumber ?? ''}`.trim() }
           const quitar = () => {
             if (grupo.esInvitado) useMisReservas.getState().quitar(reserva.id)
-            else removeReservationWithUndo(reserva.id)
+            else {
+              removeReservationWithUndo(reserva.id)
+              quitarFilasDeLaReserva(billetes.tripId, 'excursion', reserva.refId)
+            }
             if (billete) useBilleteStore.getState().quitarExcursion(billetes.tripId, reserva.refId)
           }
           return (

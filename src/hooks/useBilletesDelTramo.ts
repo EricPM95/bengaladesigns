@@ -1,3 +1,4 @@
+import { anteriorAlBorrado } from '../lib/borrarTramo'
 import { useEffect, useMemo } from 'react'
 import type { Route } from '../lib/types'
 import { grupoDelTramo, type GrupoDelTramo } from '../lib/billetesDelGrupo'
@@ -44,7 +45,7 @@ export function useBilletesDelTramo(route: Route, kind: LegDelBillete): Billetes
   useEffect(() => {
     sincronizarDocumentosDeEntrada(tripId)
   }, [tripId])
-  const docs = useMemo(() => (cargado === tripId && tipo ? docsTodos.filter((d) => d.tipo === tipo && d.refId === kind) : []), [docsTodos, cargado, tripId, tipo, kind])
+  const docs = useMemo(() => (cargado === tripId && tipo ? docsTodos.filter((d) => d.tipo === tipo && d.refId === kind && !anteriorAlBorrado(route, kind, d.actualizado)) : []), [docsTodos, cargado, tripId, tipo, kind, route])
   // Lo que otros subieron a mi nombre llega a mi billete de siempre; lo que ya tenía de antes se copia a la fila compartida (una vez).
   useEffect(() => {
     if (cargado !== tripId || !yoId) return

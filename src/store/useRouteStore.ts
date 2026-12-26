@@ -2359,6 +2359,19 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         ? {
             route: {
               ...state.route,
+              // (V125d) Con el vuelo se van quién iba, quién lo pagó y la marca de «en mi cuenta»; y se apunta cuándo, para que ningún móvil vuelva a subir lo de antes.
+              ...(() => {
+                const clave = kind === 'arrival' ? 'llegada' : 'vuelta'
+                const sin = <T,>(m: Record<string, T> | undefined) => {
+                  const resto = { ...(m ?? {}) }
+                  delete resto[clave]
+                  return Object.keys(resto).length > 0 ? resto : undefined
+                }
+                const r = state.route!
+                // La vuelta sin lista propia heredaba la de la ida: se le deja la suya.
+                const entre = clave === 'llegada' && r.cuentasEntre?.llegada && !r.cuentasEntre.vuelta ? { ...r.cuentasEntre, vuelta: r.cuentasEntre.llegada } : r.cuentasEntre
+                return { cuentasEntre: sin(entre), quienVaEn: sin(r.quienVaEn), pagadoPorDe: sin(r.pagadoPorDe), enMiCuenta: sin(r.enMiCuenta), tramosBorrados: { ...(r.tramosBorrados ?? {}), [kind]: new Date().toISOString() } }
+              })(),
               ...(kind === 'arrival'
                 ? { arrivalFlightTime: null, arrivalPointId: null, arrivalPrecio: null, arrivalCodigo: null, arrivalCompania: null, arrivalOtroPunto: null, arrivalOtraHora: null, arrivalEscalas: null }
                 : { departureFlightTime: null, departurePointId: null, departurePrecio: null, departureCodigo: null, departureCompania: null, departureOtroPunto: null, departureOtraHora: null, departureEscalas: null, departureFechaVista: null }),

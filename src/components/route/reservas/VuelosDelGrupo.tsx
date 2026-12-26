@@ -12,7 +12,7 @@ import { inicialDe, nombreDe, useViajeCompartido, type Persona } from '../../../
 import { useSyncStore } from '../../../store/useSyncStore'
 import type { BilleteGuardado } from '../../../store/useBilleteStore'
 import { alGuardarQuienVa, claveDeLeg, conOtroVuelo, esDelVuelo, haDichoQueNo, listaDelVuelo, mandaEnElAparte, mismoVuelo, otrosVuelosDe, vaAparte, type Leg, type OtroVuelo } from '../../../lib/vuelosDelGrupo'
-import { preguntaQuitarTramo } from '../../../lib/queEliminar'
+import { preguntaQuitarLoMio, preguntaQuitarTramo } from '../../../lib/queEliminar'
 import { vaEnLaClave } from '../../../lib/reservaCompartida'
 import { grupoDelTramo, chapitaDelGrupo } from '../../../lib/billetesDelGrupo'
 import type { DatosDeUnBillete, DocumentoGuardado, VueloAparte } from '../../../lib/entradasPorPersona'
@@ -279,7 +279,7 @@ function BloqueAparte({ route, leg, uso, grupo, ciudad, onEditar }: { route: Rou
       ? { soloLoMio: { pregunta: preguntaQuitarTramo(leg.mode), boton: 'Solo el mío' as const, onSolo: soloYo } }
       : undefined
     : voy
-      ? { onClick: soloYo, que: 'tu billete' }
+      ? { onClick: soloYo, pregunta: preguntaQuitarLoMio(leg.mode, esIda, false) }
       : { oculta: true }
   const nombreBloque = voy ? undefined : `${noun.toUpperCase()} DE ${nombre(uso.gente.find((p) => p.id === titular))}`
   return (
