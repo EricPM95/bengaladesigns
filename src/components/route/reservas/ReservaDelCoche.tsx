@@ -1,3 +1,4 @@
+import { SubirEnHoja } from './SubirEnHoja'
 import { useRef, useState, type ReactNode } from 'react'
 import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -421,6 +422,12 @@ export function HojaReservaCoche({
         titleId="hoja-reserva-coche"
         onClose={onClose}
         capa={115}
+        junto={<SubirEnHoja clave="documento_coche" leer={async (f) => {
+          const d = await leerReservaCoche(f, { anioPorDefecto: fechasDelViaje.start ? Number(fechasDelViaje.start.slice(0, 4)) : undefined })
+          if (!d.leida) return d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
+          alLeer(d, f)
+          return null
+        }} />}
         pie={
           <>
             <button type="button" onClick={guardar} disabled={!puede} data-reserva-coche-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">

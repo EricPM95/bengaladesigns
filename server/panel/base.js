@@ -113,7 +113,7 @@ async function leerBaseDeVerdad(admin) {
   const avisos = []
   // (V113y §6) La misma lectura de `trips` de siempre (cada 60 s en el panel) con UNA columna más, `compania` (~8 bytes por viaje): con quién viaja cada persona sale de su viaje más reciente.
   // (V39) `trips` lleva ahora `updated_at` (+~30 bytes por viaje) para saber cuál es el último viaje de cada persona («Dónde viven» sin contestar: el origen de su último viaje). Misma lectura que ya había, guardada 60 s.
-  const [usuarios, travelers, trips, miembros, pases, miembrosPase, pagos, logros, perfiles, primeraVez, avisosDestino, uso, clics, pruebas, proximamente] = await Promise.all([
+  const [usuarios, travelers, trips, miembros, pases, miembrosPase, pagos, logros, perfiles, primeraVez, avisosDestino, uso, clics, pruebas, proximamente, lecturas] = await Promise.all([
     leerUsuarios(admin, avisos),
     todas(admin, 'travelers', 'id,nombre,alta_cuenta,zona', avisos),
     todas(admin, 'trips', 'id,traveler_id,destino:route->>destination,origen:route->>origin,lugar:route->answers->originPlace,inicio:route->answers->dateRange->>start,fin:route->answers->dateRange->>end,actualizado:updated_at,compania:route->answers->>companion', avisos),
@@ -129,11 +129,13 @@ async function leerBaseDeVerdad(admin) {
     soloSiExiste(admin, 'afiliados_clics', 'dia,destino,tipo,proveedor,clics'),
     soloSiExiste(admin, 'cuentas_de_prueba', 'email'),
     soloSiExiste(admin, 'destinos_proximamente', 'clave,nombre,pais,iso,continente,lat,lng,orden,creado_en'),
+    // (V126a §3) Lecturas con IA por viaje (0113): ~45 bytes por viaje con lecturas, cada 60 s con el panel abierto.
+    soloSiExiste(admin, 'lecturas_por_viaje', 'trip_id,n'),
   ])
   // (V35B) `hay`: qué datos nuevos existen en la base (con la 0091 aplicada). Donde falta, el panel enseña «Pronto».
   const hay = { pagos: pagos.nuevo, pais: primeraVez.nuevo, uso: uso.nuevo, clics: clics.nuevo, pruebas: pruebas.nuevo, proximamente: proximamente.nuevo }
   return {
     usuarios, travelers, trips, miembros, pases, miembros_pase: miembrosPase, pagos: pagos.filas, logros, perfiles, primera_vez: primeraVez.filas, avisos_destino: avisosDestino,
-    uso_diario: uso.filas, afiliados_clics: clics.filas, cuentas_de_prueba: pruebas.filas.map((x) => String(x.email).toLowerCase()), destinos_proximamente: proximamente.filas, hay, avisos,
+    uso_diario: uso.filas, afiliados_clics: clics.filas, cuentas_de_prueba: pruebas.filas.map((x) => String(x.email).toLowerCase()), destinos_proximamente: proximamente.filas, lecturas_por_viaje: lecturas.filas, hay, avisos,
   }
 }

@@ -56,7 +56,7 @@ export function crearServicioUsuarios({ admin, datos, ahora = () => new Date(), 
     /** La ficha, o null si el id no es válido o no existe. */
     async ficha(id) {
       if (!/^[\w-]{1,64}$/.test(String(id))) return null
-      const { registros: r } = await registros()
+      const { b, registros: r } = await registros()
       let reportes = []
       if (r.some((x) => x.id === id)) {
         try {
@@ -66,7 +66,7 @@ export function crearServicioUsuarios({ admin, datos, ahora = () => new Date(), 
           reportes = []
         }
       }
-      return fichaDe(r, id, { hoy: diaDe(ahora()), ahora: ahora(), datos: datos(), reportes })
+      return fichaDe(r, id, { hoy: diaDe(ahora()), ahora: ahora(), datos: datos(), reportes, lecturas: new Map((b.lecturas_por_viaje ?? []).map((x) => [x.trip_id, x.n])) })
     },
   }
 }

@@ -411,16 +411,23 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
   const control = new AbortController()
   const reloj = setTimeout(() => control.abort(), opciones.esperaServidorMs ?? 40_000)
   try {
+    // (V126a §3) El viaje abierto, para el tope de lecturas por viaje.
+    const viaje = await import('../store/useSyncStore').then((m) => m.useSyncStore.getState().activeTripId).catch(() => null)
     const r = await fetch('/api/read-ticket', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(sesion?.access_token ? { Authorization: `Bearer ${sesion.access_token}` } : {}) },
       signal: control.signal,
-      body: JSON.stringify({ ...(todasLasPaginas ? { files: todasLasPaginas } : { file: adjunto }), mode: opciones.modo, year_hint: opciones.anioPorDefecto, ...(tipo ? { tipo } : {}) }),
+      body: JSON.stringify({ ...(todasLasPaginas ? { files: todasLasPaginas } : { file: adjunto }), mode: opciones.modo, year_hint: opciones.anioPorDefecto, ...(tipo ? { tipo } : {}), ...(viaje ? { trip_id: viaje } : {}) }),
     })
     if (r.ok) return { datos: (await r.json()) as T, aviso: null }
     // 401 sin sesión · 403 sin pase · 429 límite del día · 413 demasiado grande: el servidor trae su texto; si no, el de siempre.
     if ([401, 403, 413, 429].includes(r.status)) {
       const cuerpo = (await r.json().catch(() => null)) as { error?: string; codigo?: string } | null
+      // (V126a §3) Tope del viaje: se dice arriba y se sigue como sin lectura (el archivo se guarda igual, con su QR).
+      if (cuerpo?.codigo === 'limite_viaje') {
+        void import('./avisoDeFallo').then((m) => m.avisarFallo(cuerpo.error))
+        return { datos: null, aviso: null }
+      }
       const texto = r.status === 413 ? AVISO_ARCHIVO_GRANDE : r.status === 429 ? AVISO_LIMITE_DE_LECTURAS : r.status === 401 ? AVISO_SIN_SESION : cuerpo?.error
       // (LZ1) El servidor no sabe de qué destino es el viaje: su texto dice «Pase Roma» y aquí se pone el nombre del pase del destino del viaje abierto (sin él, el texto tal cual).
       const destino = r.status === 403 && texto ? await import('../store/useRouteStore').then((m) => m.useRouteStore.getState().route?.destination ?? null).catch(() => null) : null

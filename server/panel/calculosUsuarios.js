@@ -255,7 +255,7 @@ export function listar(registros, query, { hoy, conocidos }) {
 }
 
 /** La ficha de una persona, o null si no existe. */
-export function ficha(registros, id, { hoy, ahora, datos, reportes = [] }) {
+export function ficha(registros, id, { hoy, ahora, datos, reportes = [], lecturas = new Map() }) {
   const u = registros.find((x) => x.id === id)
   if (!u) return null
   const L = logrosDe(u.logros, datos)
@@ -270,7 +270,7 @@ export function ficha(registros, id, { hoy, ahora, datos, reportes = [] }) {
     hoy,
     ahora: ahora.toISOString(),
     pase_texto: u.pases.length ? `Sí · ${destinosConPase} ${destinosConPase === 1 ? 'destino' : 'destinos'}` : 'No',
-    viajes: u.viajes.map((v) => ({ id: v.id, destino: v.destino, iso: v.iso, inicio: v.inicio, fin: v.fin, hecho: v.hecho, personas: v.personas, con_quien: conQuien(v), suyo: v.suyo, de: v.de, de_id: v.de_id })),
+    viajes: u.viajes.map((v) => ({ id: v.id, destino: v.destino, iso: v.iso, inicio: v.inicio, fin: v.fin, hecho: v.hecho, personas: v.personas, con_quien: conQuien(v), suyo: v.suyo, de: v.de, de_id: v.de_id, lecturas_ia: lecturas.get(v.id) ?? 0 })),
     pases: [...u.pases].sort((a, b) => String(b.fecha ?? '').localeCompare(String(a.fecha ?? ''))).map((p) => ({ fecha: p.fecha, destino: p.destino, tipo: p.tipo, plan: nombreDePlan(p.tipo), origen: p.origen, de: p.de, de_id: p.de_id, etiqueta: p.etiqueta, importe_cent: p.importe_cent, moneda: p.moneda, reembolsado: p.reembolsado })),
     logros: L,
     reportes,

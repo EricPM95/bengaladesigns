@@ -725,3 +725,10 @@ html[data-teclado] [role='dialog'][aria-modal='true']:has(> .hoja-marmol) {
 html[data-teclado] [role='dialog'][aria-modal='true'] > .hoja-marmol {
   box-shadow: 0 90px 0 0 #faf6ee !important;
 }
+
+/* (V126a §2) El botón de subir junto a la X: el título no se mete debajo, y lo que cambia el papel queda con borde dorado. */
+[role='dialog']:has([data-junto-a-la-x] > button) [data-cabecera-de-formulario] { padding-right: 5rem; }
+[role='dialog']:has([data-junto-a-la-x] > button) [data-cabecera-de-formulario] [data-titulo-de-hoja] { max-width: 100%; }
+[role='dialog']:has([data-junto-a-la-x] > button) [data-titulo-de-hoja]:not([data-cabecera-de-formulario] *) { max-width: calc(100% - 6rem); }
+[data-linea-del-papel] > [data-actualizado-en-hoja] { padding-right: 5.75rem; min-height: 2.5rem; }
+.campo-del-papel { box-shadow: 0 0 0 2px #B58A2E !important; }

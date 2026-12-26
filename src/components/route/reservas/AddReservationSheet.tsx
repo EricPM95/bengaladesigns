@@ -1,3 +1,4 @@
+import { SubirEnHoja } from './SubirEnHoja'
 import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { fechaCorta as fechaCortaDeIso } from '../../../lib/nombreDeDia'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -834,6 +835,25 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     } else setPorNombres({ subidas: s, filas, recordados, total })
     return r.aviso
   }
+  /** (V126a §2) La compra subida desde el botón de junto a la X: día, hora, personas, localizador y los códigos, sin cerrar la hoja. */
+  const leerEnLaHoja = async (archivo: File) => {
+    const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
+    const l: DatosEntradaLeida | DatosExcursionLeida = isExcursion ? await leerExcursion(archivo, { anioPorDefecto: anio }) : await leerEntrada(archivo, { anioPorDefecto: anio })
+    if (!l.fecha && !l.hora && !l.localizador && !l.personas && !l.codigo && !l.archivoConVarios) return l.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
+    const punto = (l as Partial<DatosExcursionLeida>).puntoEncuentro ?? null
+    setFields((previo) => ({ ...previo, dateIso: hasDates && l.fecha ? l.fecha : previo.dateIso, time: l.hora ?? previo.time, meetingPoint: punto ?? previo.meetingPoint }))
+    if (l.hora) setHoraLeida(l.hora)
+    if (punto) setPuntoTocado(true)
+    if (l.personas) (isExcursion ? setPersonasEx : setPersonas)(String(l.personas))
+    if (l.localizador) (isExcursion ? setLocalizadorEx : setLocalizadorDeEntrada)(l.localizador)
+    setBilleteTocado(true)
+    if (isExcursion) setMasExAbierto(true)
+    else setMasAbierta(true)
+    if (l.archivoConVarios) return await alSubirEntradas(yoDeEntradas, l.archivoConVarios)
+    const codigo = conCodigo((l.codigo ?? null) as CodigoDelBillete | null)
+    if (codigo) preguntarSiEsDeTodos(yoDeEntradas, { nombre: null, codigo })
+    return null
+  }
   const lasEntradas = (
     <>
     {notaDePrecio && <p data-nota-precio-partido className="m-0 text-[12.5px] leading-[1.35] text-text/55">{notaDePrecio}</p>}
@@ -1121,9 +1141,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
         <div className="flex shrink-0 justify-center pt-3" aria-hidden="true">
           <TiradorDeHoja />
         </div>
+        {!isFreeTour && <div className="absolute z-10 empty:hidden" style={{ right: 60, top: 16 }} data-junto-a-la-x><SubirEnHoja clave={isExcursion ? 'documento_excursion' : 'documento_entrada'} leer={leerEnLaHoja} /></div>}
         <CruzDeHoja onCerrar={onClose} estilo={{ right: 12, top: 12 }} />
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+          <div data-linea-del-papel />
           {view === 'hora' ? (
             <div>
               <div data-cabecera-de-formulario className="flex items-center gap-3 pr-12"><CirculoMarmol lado={48} datos="formulario"><Icono nombre={isExcursion ? "excursion" : isFreeTour ? "ruta" : "reservas"} size={22} /></CirculoMarmol><div className="min-w-0">

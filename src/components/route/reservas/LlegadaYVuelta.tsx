@@ -1,9 +1,6 @@
 import { esDelVuelo } from '../../../lib/vuelosDelGrupo'
 import { borrarTramoParaTodos, salirDelTramo } from '../../../lib/borrarTramo'
 import { preguntaQuitarLoMio } from '../../../lib/queEliminar'
-import { claveDocumentoDeMedio } from './BotonesDeReserva'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { usePaseParaDocumentos } from '../../../lib/pago'
 import type { Importe } from '../../../lib/dinero'
 import { useEffect, useState } from 'react'
 import { AvisoDelPaseEnBloque } from '../../pase/AvisoDelPaseEnBloque'
@@ -80,7 +77,6 @@ const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.sli
  */
 export function HojaVueloDelAdmin({
   route,
-  onSubirReserva,
   ida: idaGuardada,
   vuelta: vueltaGuardada,
   ladoInicial,
@@ -95,7 +91,6 @@ export function HojaVueloDelAdmin({
   quienes = null,
   propuesta = null,
 }: {
-  onSubirReserva?: (kind: LegKind) => void
   /** (V121b §5) El documento trae la ida y la vuelta: la otra mitad, en su pestaña, y las dos se guardan a la vez. */
   leidoOtro?: { kind: LegKind; datos: DatosBilleteLeido } | null
   escalasOtro?: TramoDeEscala[] | null
@@ -120,7 +115,6 @@ export function HojaVueloDelAdmin({
   onClose: () => void
   onGuardar: (cambios: { arrival?: { time: string; pointId?: string | null }; departure?: { time: string; pointId?: string | null }; medio?: string }, cambiosDeVuelo: CambioDeVuelo[]) => void
 }) {
-  const paseDocs = usePaseParaDocumentos()
   const setLegPrecio = useRouteStore((s) => s.setLegPrecio)
   const setLegCodigo = useRouteStore((s) => s.setLegCodigo)
   const setLegCompania = useRouteStore((s) => s.setLegCompania)
@@ -247,6 +241,33 @@ export function HojaVueloDelAdmin({
     const kind: LegKind = l === 'ida' ? 'arrival' : 'departure'
     return leido ? null : <ChipsDeMedio key={kind} kind={kind} medio={medios[kind]} onElegir={(m) => elegirMedio(kind, m)} />
   }
+  /** (V126a §2) La reserva subida desde el botón de junto a la X: lo leído de cada lado, sin cerrar la hoja. (Las escalas del papel no se añaden solas aquí.) */
+  const leerReservaEnHoja = async (archivo: File) => {
+    const [{ leerBillete }, { repartirTramos }, { revisarBilleteDelViaje }] = await Promise.all([import('../../../lib/billeteLeer'), import('../../../lib/subirReserva'), import('../../../lib/papelDelViaje')])
+    const modo = ida.mode === 'coche' ? undefined : ida.mode
+    const d = await leerBillete(archivo, { modo, todo: true })
+    if (!d.fuentes.length && !d.numero && !d.horaSalida && !d.horaLlegada && !d.localizador) return { aviso: d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.' }
+    const rango = route.answers.dateRange
+    let partes: { leg: LegState; datos: typeof d }[]
+    if (d.tramos.length >= 2) {
+      const r = repartirTramos(d.tramos, { inicio: rango?.start ?? null, fin: rango?.end ?? null, destino: route.destination })
+      const de = (t: (typeof d.tramos)[number]) => ({ ...d, numero: t.numero, compania: t.compania ?? d.compania, fecha: t.fecha, fechaLlegada: t.fechaLlegada, horaSalida: t.horaSalida, horaLlegada: t.horaLlegada, origen: t.origen, destino: t.destino, asiento: t.asiento, codigo: null })
+      partes = [...(r.ida.length ? [{ leg: ida, datos: de(r.ida[r.ida.length - 1]) }] : []), ...(r.vuelta.length ? [{ leg: vuelta, datos: de(r.vuelta[0]) }] : [])]
+    } else {
+      const lejos = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b))
+      const esVuelta = Boolean(d.fecha && rango && lejos(d.fecha, rango.end) < lejos(d.fecha, rango.start))
+      partes = [{ leg: esVuelta ? vuelta : ida, datos: d }]
+    }
+    const res: { aviso?: string; ida?: Record<string, string>; vuelta?: Record<string, string> } = {}
+    for (const { leg, datos } of partes) {
+      const fallo = revisarBilleteDelViaje(datos, { kind: leg.kind, destino: { ciudad: route.destination, puntos: leg.points.map((x) => ({ nombre: puntoCorto(x), codigo: x.codigo ?? null })) }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
+      if (fallo) return { aviso: `Ese papel no parece de tu viaje. ${fallo.gris}` }
+      const l = ladoDesdeBillete(leg, datos, ciudadFuera)
+      const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipaje: datos.equipaje ?? null }
+      res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
+    }
+    return res
+  }
   const leidoAlgo = leido ? Boolean(leido.datos.numero || leido.datos.horaSalida || leido.datos.horaLlegada || leido.datos.localizador || leido.datos.asiento || leido.datos.fuentes.length > 0) : false
   return (
     <>
@@ -258,11 +279,7 @@ export function HojaVueloDelAdmin({
       datos="admin"
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
       bajoPestanas={chips}
-      subirReserva={onSubirReserva && !leido ? { conCandado: paseDocs === 'sin', pulsar: (l) => {
-        const kind: LegKind = l === 'ida' ? 'arrival' : 'departure'
-        if (paseDocs === 'sin') return abrirAvisoPase(claveDocumentoDeMedio((l === 'ida' ? idaGuardada : vueltaGuardada).mode), { destino: route.destination })
-        onSubirReserva(kind)
-      } } : undefined}
+      leerReserva={leerReservaEnHoja}
       aviso={
         leido && leidoOtro ? (
           <p className="mt-3 rounded-[14px] px-3.5 py-2.5 text-[13.5px] font-bold" style={{ background: '#E4F1E6', color: '#1F6B38' }} data-ida-y-vuelta>
@@ -852,11 +869,6 @@ export function LlegadaYVuelta({
           vuelta={vuelta}
           ladoInicial={vueloAbierto}
           masDatos={masDatos}
-          onSubirReserva={(kind) => {
-            setVueloAbierto(null)
-            setMasDatos(false)
-            flujo.abrirPuerta(kind)
-          }}
           onClose={() => {
             setVueloAbierto(null)
             setMasDatos(false)
@@ -877,7 +889,7 @@ export function LlegadaYVuelta({
 /**
  * (V113q) LA HOJA «TU VUELO» CON SU GUARDADO: la misma hoja para dar de alta, cambiar, escribir los datos («Más datos» abierto y bajada) y revisar lo leído de un documento («Revisa los datos»). La usan RESERVAS y el flujo de añadir el documento (también desde HOY).
  */
-export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose, onCambioDeVuelo, leido = null, escalasLeidas = null, paso = null, masDatos = false, leidoOtro = null, escalasOtro = null, quienes = null, propuesta = null, onSubirReserva }: { onSubirReserva?: (kind: LegKind) => void; leidoOtro?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasOtro?: TramoDeEscala[] | null; quienes?: string[] | null; propuesta?: { importe: Importe; nota: string } | null; route: Route; ida: LegState; vuelta: LegState; ladoInicial: LegKind; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo; leido?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasLeidas?: TramoDeEscala[] | null; paso?: { n: number; de: number } | null; masDatos?: boolean }) {
+export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose, onCambioDeVuelo, leido = null, escalasLeidas = null, paso = null, masDatos = false, leidoOtro = null, escalasOtro = null, quienes = null, propuesta = null }: { leidoOtro?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasOtro?: TramoDeEscala[] | null; quienes?: string[] | null; propuesta?: { importe: Importe; nota: string } | null; route: Route; ida: LegState; vuelta: LegState; ladoInicial: LegKind; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo; leido?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasLeidas?: TramoDeEscala[] | null; paso?: { n: number; de: number } | null; masDatos?: boolean }) {
   const guardarVueloDelAdmin = useRouteStore((state) => state.guardarVueloDelAdmin)
   return (
     <HojaVueloDelAdmin
@@ -893,7 +905,6 @@ export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose,
       propuesta={propuesta}
       paso={paso}
       masDatos={masDatos}
-      onSubirReserva={onSubirReserva}
       onClose={onClose}
       onGuardar={(cambios, cambiosDeVuelo) => {
         guardarVueloDelAdmin(cambios)

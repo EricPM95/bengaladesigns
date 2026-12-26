@@ -34,6 +34,7 @@ function ViajeTarjeta({ v, destacado }: { v: UsuarioFicha['viajes'][number]; des
       </span>
       <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {destacado ? pastilla(v.con_quien, 'rgba(243,216,143,.18)', '#F3D88F') : pastilla(v.con_quien, '#FCE3EC', '#A02A5A')}
+        {Boolean(v.lecturas_ia) && <span data-lecturas-ia>{pastilla(`${v.lecturas_ia} ${v.lecturas_ia === 1 ? 'lectura' : 'lecturas'} IA`, destacado ? 'rgba(243,216,143,.18)' : '#F1EADC', destacado ? '#F3D88F' : 'rgba(28,34,48,.6)')}</span>}
         {destacado ? pastilla(quien, 'rgba(243,216,143,.18)', '#F3D88F') : pastilla(quien, v.suyo ? '#F1EADC' : '#DDEBFA', v.suyo ? 'rgba(28,34,48,.6)' : '#1F5CA8')}
       </span>
     </div>

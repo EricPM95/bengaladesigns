@@ -269,7 +269,7 @@ export interface UsuarioFicha {
   hoy: string
   ahora: string
   pase_texto: string
-  viajes: { id: string; destino: string; iso: string | null; inicio: string | null; fin: string | null; hecho: boolean; personas: number; con_quien: string; suyo: boolean; de: string | null; de_id: string | null }[]
+  viajes: { id: string; destino: string; iso: string | null; inicio: string | null; fin: string | null; hecho: boolean; personas: number; con_quien: string; suyo: boolean; de: string | null; de_id: string | null; lecturas_ia?: number }[]
   pases: { fecha: string | null; destino: string; tipo: string; plan: string; origen: 'comprado' | 'regalado' | 'compartido'; de: string | null; de_id: string | null; etiqueta: string; importe_cent: number; moneda: string; reembolsado: boolean }[]
   logros: { medallas: { grado: string; texto: string }[]; colecciones: { texto: string }[]; emblemas: { texto: string; tipo: string }[]; pasaporte: { paises: number; sellos: number; texto: string } }
   reportes: { id: string; tipo: string; titulo: string; estado: string; en: string }[]

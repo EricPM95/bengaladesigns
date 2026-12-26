@@ -1,3 +1,5 @@
+import { claveDocumentoDeMedio } from './BotonesDeReserva'
+import { SubirEnHoja } from './SubirEnHoja'
 import { aerolineaDe, companiaDeCodigoDeVuelo, sugerirAerolineas } from '../../../lib/aerolineas'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -158,6 +160,13 @@ function Pastilla({ activa, onClick, children, dato }: { activa: boolean; onClic
 }
 
 /** (V123f) «¿Quién va?» de la hoja: va ANTES de las tarjetas, y ellas salen solo para los marcados. */
+/** (V126a §2) Lo leído de una reserva subida con la hoja abierta. */
+export interface LoLeidoEnHoja {
+  aviso?: string | null
+  ida?: Record<string, string>
+  vuelta?: Record<string, string>
+}
+
 export interface GrupoDeHoja {
   solo: boolean
   quien: (lado: 'ida' | 'vuelta') => ReactNode
@@ -281,10 +290,11 @@ export function HojaDelVuelo({
   titular = null,
   grupo,
   bajoPestanas,
-  subirReserva,
+  leerReserva,
 }: {
   /** (V125c §1) «Subir reserva» arriba, al cambiar un vuelo ya puesto: se rellena desde el papel. */
-  subirReserva?: { conCandado: boolean; pulsar: (lado: 'ida' | 'vuelta') => void }
+  /** (V126a §2) Con pase: lee la reserva que se sube desde el botón de junto a la X y devuelve lo que rellenar de cada lado. */
+  leerReserva?: (archivo: File) => Promise<LoLeidoEnHoja>
   /** (V123g) Lo que va justo debajo de «Ida | Vuelta»: las chapitas del medio. */
   bajoPestanas?: (lado: 'ida' | 'vuelta') => ReactNode
   /** (V123f) Con varias personas: «¿Quién va?» y las tarjetas de cada una. */
@@ -862,7 +872,19 @@ export function HojaDelVuelo({
     </div>
   )
   return (
-    <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie}>
+    <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie} junto={leerReserva && <SubirEnHoja clave={claveDocumentoDeMedio(lados[lado].extras?.nombre === 'tren' ? 'tren' : lados[lado].extras?.nombre === 'autobús' ? 'bus' : lados[lado].extras?.nombre === 'ferry' ? 'ferry' : 'avion')} leer={async (f) => {
+      const r = await leerReserva(f)
+      if (r.aviso) return r.aviso
+      for (const k of ['ida', 'vuelta'] as const) {
+        const parte = r[k]
+        if (!parte || !lados[k].activo) continue
+        // (V123f) El localizador que ya hay no se sobrescribe.
+        const { localizador, ...resto } = parte
+        cambia(k, { ...resto, ...(localizador && !borrador[k].localizador.trim() ? { localizador } : {}) })
+        tocar(k)
+      }
+      return null
+    }} />}>
       <CabeceraDeFormulario icono={l.cabecera?.icono ?? (nombre === 'vuelo' ? 'avion' : (l.extras?.icono ?? 'avion'))} kicker={l.cabecera?.kicker ?? (nombre === 'vuelo' ? 'Llegada y vuelta' : `${lado === 'ida' ? 'IDA' : 'VUELTA'} · ${nombre.toUpperCase()}`)} titulo={l.cabecera?.titulo ?? titulo} id="hoja-mi-vuelo" tamano={28} />
       {aviso}
       {pestanas.length > 1 && (
@@ -891,12 +913,6 @@ export function HojaDelVuelo({
         </div>
       )}
       {bajoPestanas?.(lado)}
-      {subirReserva && l.hecho && !l.coche && (
-        <button type="button" onClick={() => subirReserva.pulsar(lado)} data-hoja-subir-reserva-enlace={subirReserva.conCandado ? 'candado' : 'libre'} className="zona-toque mt-3 flex items-center gap-1.5 self-end border-none bg-transparent p-0 text-[13.5px] font-bold underline underline-offset-2" style={{ color: '#8E6820' }}>
-          {subirReserva.conCandado && <Icono nombre="candado" size={13} />}
-          Subir reserva
-        </button>
-      )}
       {escalas && l.extras ? (c.con ? tarjetaTipo : filaDirecta) : null}
       {l.dias.length > 0 && (
         <div className="mt-5" data-mi-vuelo-dias>

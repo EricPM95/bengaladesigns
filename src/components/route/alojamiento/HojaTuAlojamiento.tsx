@@ -1,3 +1,4 @@
+import { SubirEnHoja } from '../reservas/SubirEnHoja'
 import { LineaConPase } from '../../pase/Candado'
 import { useMemo, useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -325,6 +326,12 @@ export function HojaTuAlojamiento({
       titleId="hoja-tu-alojamiento"
       onClose={onClose}
       capa={110}
+      junto={<SubirEnHoja clave="documento_alojamiento" leer={async (f) => {
+        const d = await leerReservaAlojamiento(f, { anioPorDefecto: rangoDelViaje?.start ? Number(rangoDelViaje.start.slice(0, 4)) : undefined })
+        if (!d.leida) return d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
+        alLeer(d, f)
+        return null
+      }} />}
       pie={
         <>
           <button type="button" onClick={() => guardar()} disabled={!puede} data-guardar-alojamiento className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">

@@ -1,3 +1,4 @@
+import { SubirEnHoja } from './SubirEnHoja'
 import { useMemo, useState } from 'react'
 import { esTourGratis } from '../../../lib/tourGratis'
 import { acomodarElDiaALaActividad } from '../../../lib/acomodarActividad'
@@ -212,7 +213,20 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
 
   return (
     <>
-    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda}>
+    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda} junto={<SubirEnHoja clave={tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren'} leer={async (f) => {
+      const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
+      const { leerBillete, leerExcursion } = await import('../../../lib/billeteLeer')
+      let leido: LeidoExtra
+      if (tipo === 'otra') leido = { excursion: await leerExcursion(f, { anioPorDefecto: anio }) }
+      else leido = { billete: await leerBillete(f, { modo: tipo === 'ferry' ? 'ferry' : tipo }) }
+      const parche = Object.fromEntries(Object.entries(borradorDeLoLeido(tipo, leido, route)).filter((x) => x[1] !== '' && x[1] != null)) as Partial<BorradorExtra>
+      const codigo = ('billete' in leido ? leido.billete.codigo : leido.excursion.codigo) as CodigoDelBillete | null
+      if (codigo) setPapel(codigo)
+      if (Object.keys(parche).length === 0 && !codigo) return 'No hemos podido leer ese archivo. Prueba con una captura.'
+      set(parche)
+      setMasAbierto(true)
+      return null
+    }} />}>
       <div data-hoja-reserva-extra={tipo} className="flex flex-col gap-5">
         {/* (V111c, Design R) La cabecera de todo formulario: círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
         <CabeceraDeFormulario

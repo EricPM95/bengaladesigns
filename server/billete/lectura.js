@@ -172,6 +172,9 @@ export function limpiarLecturaExcursion(crudo) {
 // Cada lectura cuesta dinero (una llamada a Claude). Antes de leer el cuerpo —que puede pesar decenas de MB— se mira, solo con la cabecera: sesión de una cuenta (no anónima),
 // pase (de esa persona o el de grupo del viaje, que `pases_de` ya cuenta) y el límite del día. Sin sesión o sin pase se responde con error y NO se llama a Claude.
 export const MAX_LECTURAS_AL_DIA = 10
+/** (V126a §3) Tope invisible de lecturas con IA por viaje, sumando todas las personas. Se cambia SOLO aquí. */
+export const MAX_LECTURAS_POR_VIAJE = 30
+export const TEXTO_LIMITE_VIAJE = 'Hoy ya hemos leído muchos archivos de este viaje. Escribe los datos a mano.'
 export const MAX_ARCHIVO_BYTES = 10 * 1024 * 1024
 export const TEXTO_SIN_SESION = 'Entra en tu cuenta para leer documentos. Puedes añadir los datos a mano.'
 export const TEXTO_SIN_PASE = 'Leer documentos es parte del Pase Roma. Puedes añadir los datos a mano.'
@@ -229,6 +232,25 @@ export function registrarLeerBillete(app, deps) {
   }
   let avisadoSinTabla = false
 
+  // (V126a §3) El contador del viaje: tabla `lecturas_por_viaje` (0113); sin ella, en memoria. Una llamada a la base por lectura (~0,1 KB).
+  const porViaje = new Map()
+  const reservarViaje = async (trip) => {
+    try {
+      const { data, error } = await admin.rpc('registrar_lectura_de_viaje', { p_trip: trip, p_limite: MAX_LECTURAS_POR_VIAJE })
+      if (!error && typeof data === 'boolean') return { puede: data, tabla: true }
+    } catch {
+      /* sin la base: en memoria */
+    }
+    const n = porViaje.get(trip) ?? 0
+    if (n >= MAX_LECTURAS_POR_VIAJE) return { puede: false, tabla: false }
+    porViaje.set(trip, n + 1)
+    return { puede: true, tabla: false }
+  }
+  const liberarViaje = async ({ trip, tabla }) => {
+    if (tabla) await Promise.resolve(admin.rpc('devolver_lectura_de_viaje', { p_trip: trip })).catch(() => {})
+    else porViaje.set(trip, Math.max(0, (porViaje.get(trip) ?? 1) - 1))
+  }
+
   // 1. La puerta: sin leer el cuerpo.
   const puerta = async (req, res, next) => {
     try {
@@ -257,7 +279,11 @@ export function registrarLeerBillete(app, deps) {
 
   app.post('/api/read-ticket', puerta, cuerpo, async (req, res) => {
     const uid = req.usuarioLectura.id
-    const devolver = () => liberar(uid, req.lecturaEnTabla)
+    let delViaje = null
+    const devolver = async () => {
+      await liberar(uid, req.lecturaEnTabla)
+      if (delViaje) await liberarViaje(delViaje)
+    }
     const { file, files, mode, year_hint: yearHint, tipo } = req.body ?? {}
     const esEntrada = tipo === 'entrada'
     const esExcursion = tipo === 'excursion' // 10R §4: el billete de una excursión
@@ -277,6 +303,16 @@ export function registrarLeerBillete(app, deps) {
       await devolver()
       res.status(413).json({ error: TEXTO_GRANDE, codigo: 'grande' })
       return
+    }
+    const trip = typeof req.body?.trip_id === 'string' && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(req.body.trip_id) ? req.body.trip_id : null
+    if (trip) {
+      const r = await reservarViaje(trip)
+      if (!r.puede) {
+        await devolver()
+        res.status(429).json({ error: TEXTO_LIMITE_VIAJE, codigo: 'limite_viaje' })
+        return
+      }
+      delViaje = { trip, tabla: r.tabla }
     }
     try {
       const intro = `Año por defecto: ${Number.isInteger(yearHint) ? yearHint : new Date().getFullYear()}.${esEntrada || esAlojamiento || esExcursion || esCoche || esVarias ? '' : ['avion', 'tren', 'bus', 'ferry'].includes(mode) ? ` Es un billete de ${{ avion: 'avión', tren: 'tren', bus: 'autobús', ferry: 'barco' }[mode]}.` : ''}`
