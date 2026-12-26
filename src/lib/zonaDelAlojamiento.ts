@@ -3,7 +3,6 @@ import type { Coordinates } from './types'
 import { useRouteStore } from '../store/useRouteStore'
 import { destinoYaCargado } from './destinationExcursions'
 import { buscarLugarPhoton, distanciaKm, referenciasDelViaje } from './buscarLugarPhoton'
-import { zonaDeAlojamientoElegida } from './tuAlojamiento'
 import { pagoActivo } from './pago'
 
 /**
@@ -67,14 +66,10 @@ export const dejarLaZonaComoEsta = (clave: string) => dejadas.add(clave)
  * Mira si la dirección guardada cae en otra zona que la elegida y, si es así, abre la pregunta. Solo con pase (la zona es de pago), solo si el viajero ya había elegido una zona
  * (con «Aún no lo sé» o sin zona no hay nada que contradecir) y solo si el destino tiene zonas con punto. `punto`: el del mapa o de la sugerencia, si lo hay; si no, se busca la dirección.
  */
-export async function revisarLaZonaDelAlojamiento({ direccion, punto }: { direccion: string | null | undefined; punto?: Coordinates | null }): Promise<void> {
+export async function zonaQueSaleDeLaDireccion({ direccion, punto }: { direccion: string | null | undefined; punto?: Coordinates | null }): Promise<string | null> {
   const route = useRouteStore.getState().route
-  if (!route || !pagoActivo()) return
-  const elegidaId = route.accommodationZone
-  if (!zonaDeAlojamientoElegida(elegidaId)) return
+  if (!route || !pagoActivo()) return null
   const zonas = (destinoYaCargado(route.destination)?.zonasAlojamiento ?? []) as ZonaDelDestino[]
-  const elegida = zonas.find((z) => z.id === elegidaId)
-  if (!elegida) return
   let donde: Coordinates | null = punto && Number.isFinite(punto.lat) && Number.isFinite(punto.lng) ? { lat: punto.lat, lng: punto.lng } : null
   const texto = direccion?.trim() ?? ''
   if (!donde && texto.length >= 3) {
@@ -82,10 +77,19 @@ export async function revisarLaZonaDelAlojamiento({ direccion, punto }: { direcc
     const lugares = await buscarLugarPhoton(texto, refs[0] ?? null, refs)
     if (lugares[0]) donde = { lat: lugares[0].lat, lng: lugares[0].lng }
   }
-  if (!donde) return
+  if (!donde) return null
   const cae = zonaDeUnPunto(donde, zonas)
-  if (!cae || cae.id === elegida.id) return
-  const clave = `${texto || `${donde.lat.toFixed(4)},${donde.lng.toFixed(4)}`}|${elegida.id}`
-  if (dejadas.has(clave)) return
-  useZonaDelAlojamientoUi.getState().poner({ zonaNueva: cae, zonaElegida: elegida, clave })
+  return cae && cae.id !== route.accommodationZone ? cae.id : null
+}
+
+/**
+ * (V125f §2) CON DIRECCIÓN, LA ZONA SALE SOLA: al guardar (escrita, en el mapa o leída) se pone la zona donde cae el hotel y los días se organizan con la lógica de zonas de siempre.
+ * Cambia la V64 §6 (antes se preguntaba): ya no hay dos sitios donde decirlo, porque la casilla de la zona desaparece en cuanto hay dirección.
+ */
+export async function revisarLaZonaDelAlojamiento(lugar: { direccion: string | null | undefined; punto?: Coordinates | null }): Promise<void> {
+  const zona = await zonaQueSaleDeLaDireccion(lugar)
+  if (!zona) return
+  useRouteStore.getState().setAccommodationZone(zona)
+  const { alCambiarElVuelo } = await import('./adaptarVuelos')
+  await alCambiarElVuelo({ que: 'zona', mitad: null })
 }

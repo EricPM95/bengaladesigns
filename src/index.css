@@ -717,3 +717,11 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
 .bloques-del-billete [data-cajas-grandes] { padding-top: 8px; padding-bottom: 8px; }
 .bloques-del-billete [data-cajas-grandes] + [data-lista-fina] { border-top: 1px solid rgba(181, 138, 46, 0.4); }
 .bloques-del-billete [data-rejilla-datos] { gap: 0; }
+
+/* (V125f §3) Con el teclado abierto, detrás de la hoja TODO oscurecido (también la franja de la barra de Safari) y la hoja llega hasta el teclado: su fondo sigue hacia abajo por detrás de la barra. */
+html[data-teclado] [role='dialog'][aria-modal='true']:has(> .hoja-marmol) {
+  box-shadow: 0 0 0 100vmax rgba(20, 16, 10, 0.5);
+}
+html[data-teclado] [role='dialog'][aria-modal='true'] > .hoja-marmol {
+  box-shadow: 0 90px 0 0 #faf6ee !important;
+}

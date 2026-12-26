@@ -11,13 +11,10 @@ import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { datosDeLaTarjeta, revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { leerBCBP } from '../../../lib/billeteLeer'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
-import { CandadoRedondo } from '../../pase/Candado'
 import { HojaAbajo } from './HojaAbajo'
-import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import type { LegKind, LegState } from '../../../lib/reservasLegs'
 
 /**
@@ -40,15 +37,8 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
   const usoIda = useBilletesDelTramo(route, 'arrival')
   const usoVuelta = useBilletesDelTramo(route, 'departure')
   const sinPase = usePaseParaDocumentos() === 'sin'
-  const clave = claveDocumentoDeMedio(leg.mode)
 
   const pedirVarios = () => {
-    // (V121b §5) Sin pase, las tarjetas de embarque de avión se leen gratis; lo demás (subir documentos) es del pase.
-    if (sinPase && leg.mode !== 'avion') {
-      abrirAvisoPase(clave, { destino: route.destination })
-      onClose()
-      return
-    }
     if (archivosRef.current) {
       archivosRef.current.value = ''
       archivosRef.current.click()
@@ -75,6 +65,26 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
     })
   }
 
+  const mioRef = useRef<HTMLInputElement>(null)
+  /** (V125f §1) Sin pase, guardar MI billete es gratis: el código se saca en el móvil. */
+  const alElegirElMio = async (archivo: File | undefined) => {
+    if (!archivo || !uso.yoId) return
+    setLeyendo(true)
+    setMensaje(null)
+    try {
+      const codigo = (await leerCodigosEnElMovil(archivo))?.codigos?.[0]
+      if (!codigo) {
+        setMensaje('No hemos encontrado ningún código en el archivo. Puedes rellenar los datos a mano.')
+        return
+      }
+      const c: CodigoConNombre = { nombre: null, localizador: null, codigo, origen: archivo.name }
+      guardarLeido(c, null, uso.yoId, tramoDe(c))
+      onClose()
+    } finally {
+      setLeyendo(false)
+    }
+  }
+
   const fechas = () => ({ ida: route.answers.dateRange?.start ?? null, vuelta: route.answers.dateRange?.end ?? null })
   const tramoDe = (c: CodigoConNombre) => tramoDelCodigo(c.codigo.texto, fechas().ida, fechas().vuelta, leg.kind)
 
@@ -90,7 +100,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         if (sinPase) {
           // (V121b §5) Gratis: el QR de una tarjeta de embarque ya lleva el nombre, el vuelo, el día y el asiento. Se lee en el móvil, sin IA.
           const r = await leerCodigosEnElMovil(a)
-          for (const codigo of r?.codigos ?? []) if (leerBCBP(codigo.texto)) leidos.push({ nombre: null, localizador: null, codigo, origen: a.name })
+          for (const codigo of r?.codigos ?? []) if (leg.mode !== 'avion' || leerBCBP(codigo.texto)) leidos.push({ nombre: null, localizador: null, codigo, origen: a.name })
         } else {
           const r = await leerEntradasVarias(a, {})
           leidos.push(...r.codigos)
@@ -215,12 +225,11 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         </h2>
         {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo="Este billete no parece de tu viaje" gris={noDelViaje} onClose={() => setNoDelViaje(null)} principal={{ texto: 'Subir otro', onClick: () => { setNoDelViaje(null); pedirVarios() } }} secundario={{ texto: 'Rellenar a mano', onClick: () => { onClose(); onEscribir() } }} />}
         <input ref={archivosRef} type="file" accept="application/pdf,image/*" multiple hidden data-billetes-archivo="varios" onChange={(e) => void alElegirVarios(e.target.files)} />
-        <button type="button" onClick={pedirVarios} disabled={leyendo} data-billetes-subir-todos data-con-candado={sinPase && leg.mode !== 'avion' ? '1' : '0'} className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_ORO, border: 'none', height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
+        <button type="button" onClick={pedirVarios} disabled={leyendo} data-billetes-subir-todos data-con-candado="0" className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_ORO, border: 'none', height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
           </svg>
           {leyendo ? 'Leyendo los billetes…' : 'Subir todos a la vez'}
-          {sinPase && leg.mode !== 'avion' && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
         </button>
         <p style={{ margin: '-4px 0 0', padding: '0 6px', textAlign: 'center', font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>Los repartimos por el nombre</p>
         {mensaje && (
@@ -228,9 +237,9 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
             {mensaje}
           </p>
         )}
-        <button type="button" onClick={() => { onClose(); onSoloMio() }} data-billetes-solo-mio className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_CLARO, height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
+        <input ref={mioRef} type="file" accept="application/pdf,image/*" hidden data-billetes-archivo="mio" onChange={(e) => void alElegirElMio(e.target.files?.[0])} />
+        <button type="button" onClick={() => { if (sinPase) { mioRef.current?.click(); return } onClose(); onSoloMio() }} data-billetes-solo-mio className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_CLARO, height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
           Subir solo el mío
-          {sinPase && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
         </button>
         <p style={{ margin: '-4px 0 0', padding: '0 6px', textAlign: 'center', font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>PDF, foto o captura</p>
         <button type="button" onClick={() => { onClose(); onEscribir() }} data-billetes-escribir className="flex items-center justify-center" style={{ ...BOTON_CLARO, height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>

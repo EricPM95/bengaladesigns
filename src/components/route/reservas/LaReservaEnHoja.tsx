@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
@@ -22,7 +21,8 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
     setLeyendo(true)
     setAviso(null)
     try {
-      const leidos = await leer(archivo)
+      // (V125f §1) Guardar el papel es gratis: sin pase no se lee (eso es [Subir reserva]), solo se guarda.
+      const leidos = sinPase ? ({ leida: false } as T) : await leer(archivo)
       // Límite del día, archivo grande o sin sesión: se enseña el texto del servidor y no se cambia nada.
       if (leidos.aviso && !leidos.leida) {
         setAviso(leidos.aviso)
@@ -42,13 +42,7 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
         datos={`reserva-${tipo}`}
         accept="application/pdf,image/*"
         leyendo={leyendo}
-        textoLeyendo="Leyendo tu reserva…"
-        candado={sinPase}
-        onPedir={() => {
-          if (!sinPase) return true
-          abrirAvisoPase(tipo === 'coche' ? 'documento_coche' : 'documento_alojamiento', {})
-          return false
-        }}
+        textoLeyendo={sinPase ? 'Guardando…' : 'Leyendo tu reserva…'}
         onArchivo={(f: File) => void alElegir(f)}
         puesto={
           nombre
