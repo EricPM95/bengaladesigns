@@ -208,7 +208,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   const papelera = (id: string) =>
     puedeQuitar(id) && (
       <span data-billete-quitar-codigo={id} className="flex-none">
-        <PapeleraRoja onClick={() => poner(id, { codigo: null })} etiqueta={`Quitar ${objeto}`} que={id === yo?.id || !nombreDe(id) ? (avion ? 'tu tarjeta de embarque' : 'tu billete') : `${avion ? 'la tarjeta' : 'el billete'} de ${nombreDe(id)}`} datos="tarjeta-hoja" />
+        <PapeleraRoja onClick={() => poner(id, { codigo: null })} etiqueta={`Quitar ${objeto}`} pregunta={`¿Quitar ${id === yo?.id || !nombreDe(id) ? (avion ? 'tu tarjeta de embarque' : 'tu billete') : `${avion ? 'la tarjeta' : 'el billete'} de ${nombreDe(id)}`}?`} boton="Sí, quitar" aviso="Se quita al pulsar Guardar." datos="tarjeta-hoja" />
       </span>
     )
   const cara = (id: string) => (

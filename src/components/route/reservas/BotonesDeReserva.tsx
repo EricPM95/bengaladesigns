@@ -109,7 +109,7 @@ export const SoloParaMirarLaReserva = createContext(false)
  * Al tocarla sale la hoja de abajo de D1: «¿Seguro que quieres eliminar {que}?», «Se borrará de tus reservas y no se puede deshacer.» y [Cancelar] / [Sí, eliminar] lado a lado; solo [Sí, eliminar] llama a `onClick` (lo que hacía la papelera de antes).
  * `etiqueta` es lo que lee el lector de pantalla («Quitar la ida»); `que` es la frase del título, ya con su artículo («tu vuelo de ida», «tu entrada del Coliseo», «tu ferry a La Graciosa»).
  */
-export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false, soloLoMio }: { /** (V119b §2) Con 2 personas o más y algo mío que quitar: la hoja pregunta «¿Quitar solo tu billete o el vuelo para todos?»; [Para todos] hace `onClick`. */ soloLoMio?: SoloLoMio; onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
+export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false, soloLoMio, pregunta, boton, aviso }: { /** (V125a) Otra pregunta, otro botón y otra frase en la hoja (la tarjeta de embarque: «¿Quitar la tarjeta de ALI?», [Sí, quitar]). */ pregunta?: string; boton?: string; aviso?: string; /** (V119b §2) Con 2 personas o más y algo mío que quitar: la hoja pregunta «¿Quitar solo tu billete o el vuelo para todos?»; [Para todos] hace `onClick`. */ soloLoMio?: SoloLoMio; onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
   const [abierta, setAbierta] = useState(false)
   const soloMirar = useContext(SoloParaMirarLaReserva)
   if (soloMirar) return null
@@ -150,6 +150,9 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
         <HojaEliminarReserva
           que={que}
           datos={datos}
+          pregunta={pregunta}
+          boton={boton}
+          aviso={aviso}
           onCancelar={() => setAbierta(false)}
           onEliminar={() => {
             setAbierta(false)
@@ -161,6 +164,12 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
   )
 }
 
+/**
+ * (V125a) La pregunta de borrar va POR ENCIMA de todo lo que puede tener una papelera (las hojas de reserva llegan a 130 y el código en grande a 320). Con la capa por defecto (90) se abría debajo de la hoja del vuelo y `capasSeguras`
+ * la escondía: la papelera «no hacía nada». Los logros y el libro empiezan en 9000 y no llevan papeleras.
+ */
+const Z_DE_CONFIRMAR = 340
+
 /** (V119b §2) Lo que pregunta la papelera cuando hay 2 personas o más: la frase, el botón de lo mío («Solo el mío» / «Solo la mía») y qué quita. */
 export interface SoloLoMio {
   pregunta: string
@@ -171,7 +180,7 @@ export interface SoloLoMio {
 /** (V119b §2) La hoja de la papelera en grupo: la pregunta y [Solo el mío] / [Para todos] lado a lado (se cierra con la cruz o tocando fuera). Es la confirmación: no hay otra detrás. */
 function HojaSoloLoMio({ pregunta, boton, datos, onSolo, onTodos, onCerrar }: { pregunta: string; boton: string; datos: string; onSolo: () => void; onTodos: () => void; onCerrar: () => void }) {
   return (
-    <Hoja onCerrar={onCerrar} titulo={pregunta} datos={`solo-o-todos-${datos}`}>
+    <Hoja onCerrar={onCerrar} titulo={pregunta} datos={`solo-o-todos-${datos}`} z={Z_DE_CONFIRMAR}>
       <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
         Lo que quites no se puede recuperar.
       </span>
@@ -218,9 +227,9 @@ export function ConHojaDeEliminar({ que, datos = 'eliminar', onEliminar, aviso, 
 }
 
 /** (V75 D1-D2) La hoja de confirmar el borrado de una reserva: una sola para todas las tarjetas (vuelo, alojamiento, entrada, excursión, coche, ferry, tren, autobús y otra). */
-export function HojaEliminarReserva({ que, datos = 'papelera', onCancelar, onEliminar, aviso = 'Se borrará de tus reservas y no se puede deshacer.' }: { que: string; datos?: string; onCancelar: () => void; onEliminar: () => void; /** (V86) Otra frase de abajo (un gasto: «Se borrará de tus gastos…»). */ aviso?: string }) {
+export function HojaEliminarReserva({ que, datos = 'papelera', onCancelar, onEliminar, aviso = 'Se borrará de tus reservas y no se puede deshacer.', pregunta, boton = 'Sí, eliminar' }: { pregunta?: string; boton?: string; que: string; datos?: string; onCancelar: () => void; onEliminar: () => void; /** (V86) Otra frase de abajo (un gasto: «Se borrará de tus gastos…»). */ aviso?: string }) {
   return (
-    <Hoja onCerrar={onCancelar} titulo={`¿Seguro que quieres eliminar ${que}?`} datos={`eliminar-${datos}`}>
+    <Hoja onCerrar={onCancelar} titulo={pregunta ?? `¿Seguro que quieres eliminar ${que}?`} datos={`eliminar-${datos}`} z={Z_DE_CONFIRMAR}>
       <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
         {aviso}
       </span>
@@ -235,7 +244,7 @@ export function HojaEliminarReserva({ que, datos = 'papelera', onCancelar, onEli
           data-eliminar-confirmar=""
           style={{ minHeight: 52, padding: '0 12px', borderRadius: 16, width: '100%', border: 'none', background: '#B83A3A', color: '#fff', font: "700 15px 'Geist'", boxShadow: '0 10px 16px -12px rgba(120,20,20,.8)', cursor: 'pointer' }}
         >
-          Sí, eliminar
+          {boton}
         </button>
       </DosBotonesHoja>
     </Hoja>
