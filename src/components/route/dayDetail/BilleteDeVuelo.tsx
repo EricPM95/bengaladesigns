@@ -1,3 +1,4 @@
+import { TarjetaGrandeDelVuelo } from '../reservas/TarjetaGrandeDelVuelo'
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { DatosBillete } from '../../../lib/billete'
 import { ciudadDeSalida, diaEntero } from '../../../lib/billete'
@@ -6,7 +7,6 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { ModeIcon } from './ArrivalReturnBar'
 import { Icono } from '../../ui/Icono'
-import { CodigoPantallaCompleta } from '../reservas/TarjetaBillete'
 import { IconoDeDocumento } from '../reservas/BotonesDeReserva'
 import { CandadoRedondo } from '../../pase/Candado'
 import { BilleteMarmol } from '../reservas/BilleteMarmol'
@@ -192,12 +192,14 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
       {vuelos > 1 && route && <CuantasGuardadas route={route} kind={llegada ? 'arrival' : 'departure'} alContar={setGuardadas} />}
       {lista && route && <HojaTarjetasDelVuelo route={route} kind={llegada ? 'arrival' : 'departure'} destino={route.destination} dia={dia} onCerrar={() => setLista(false)} />}
       {vezAnadir > 0 && route && <AnadirDocumentoDeHoy key={vezAnadir} route={route} kind={llegada ? 'arrival' : 'departure'} mode={billete.mode} />}
-      {ampliado && guardado?.codigo && (
-        <CodigoPantallaCompleta
-          codigo={guardado.codigo}
+      {route && (
+        <TarjetaGrandeDelVuelo
+          route={route}
+          kind={llegada ? 'arrival' : 'departure'}
+          avion={billete.mode === 'avion'}
+          abierta={ampliado && Boolean(guardado?.codigo)}
           titulo={llegada ? `${fuera} → ${billete.codigoRoma}` : `${billete.codigoRoma} → ${fuera}`}
           cuando={[diaEntero(dia), salida].filter(Boolean).join(' · ')}
-          pie=""
           onClose={() => setAmpliado(false)}
         />
       )}

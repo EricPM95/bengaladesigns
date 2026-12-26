@@ -368,7 +368,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
           clave={claveDocumentoDeMedio(legDe(puerta).mode)}
           kicker="Llegada y vuelta"
           titulo={legDe(puerta).mode === 'avion' ? 'Tu vuelo' : legDe(puerta).mode === 'tren' ? 'Tu tren' : legDe(puerta).mode === 'bus' ? 'Tu autobús' : 'Tu barco'}
-          onMano={() => onMano?.(puerta)}
+          onMano={() => (onMano ? onMano(puerta) : setEscribiendo(puerta))}
           leer={(archivo) => leerReserva(puerta, archivo)}
           alIrAOtroBloque={mandarAOtroBloque}
           onClose={() => setPuerta(null)}
@@ -376,7 +376,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       )}
       {/* (V113q) UNA sola hoja: «Tu vuelo». Con lo leído del documento sale como «Revisa los datos» ([Guardar]); con [Escribir los datos], la misma hoja bajada a «Más datos». */}
       {revisando && <HojaVueloConGuardado key={`${revisando.kind}-${cola.length}`} leidoOtro={revisando.otra ? { kind: revisando.otra.kind, datos: revisando.otra.datos } : null} escalasOtro={revisando.otra?.escalas ?? null} quienes={revisando.quienes ?? null} propuesta={revisando.propuesta ?? null} route={route} ida={ida} vuelta={vuelta} ladoInicial={revisando.kind} leido={{ kind: revisando.kind, datos: revisando.datos }} escalasLeidas={revisando.escalas} paso={revisando.paso} onClose={() => setCola((c) => c.slice(1))} onCambioDeVuelo={onCambioDeVuelo} />}
-      {escribiendo && <HojaVueloConGuardado route={route} ida={ida} vuelta={vuelta} ladoInicial={escribiendo} masDatos onClose={() => setEscribiendo(null)} onCambioDeVuelo={onCambioDeVuelo} />}
+      {escribiendo && <HojaVueloConGuardado onSubirReserva={(k) => { setEscribiendo(null); setPuerta(k) }} route={route} ida={ida} vuelta={vuelta} ladoInicial={escribiendo} masDatos onClose={() => setEscribiendo(null)} onCambioDeVuelo={onCambioDeVuelo} />}
     </>
   )
   return { pedirArchivo, abrirHoja: setHoja, abrirPuerta: setPuerta, escribir: setEscribiendo, nodos }

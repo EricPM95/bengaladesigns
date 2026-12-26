@@ -4,6 +4,7 @@
  *   · §4, una tarjeta de embarque (el código BCBP se lee en el móvil, sin IA) contra SU vuelo y SU persona.
  * La app avisa: lo que no se sabe no se da por malo. Sin consultas a Supabase (los aeropuertos van dentro de la app).
  */
+import type { Persona } from '../store/useViajeCompartido'
 import { billeteVacio, fechaDeDiaJuliano, leerBCBP, type DatosBilleteLeido } from './billeteLeer'
 import { aeropuertoPorIata, iatasDeCiudad, mismaCiudad } from './aeropuertosCiudad'
 import { acertarPersona, leerApodos, nombreDeBCBP } from './billetesDelGrupo'
@@ -134,6 +135,24 @@ export async function datosDeLaTarjeta(texto: string | null | undefined, anio?: 
 }
 
 /** (§4) El nombre de la tarjeta si NO es de esa persona (ni se le parece); `null` si es la suya o no se puede saber (sin nombre en el código o en el perfil). */
+/**
+ * (V125c §3) De quién es CLARAMENTE una tarjeta, entre las personas de ESTE viaje: su nombre casa, se aprendió en este viaje, o el de pila es el mismo acortado («ALI» ↔ «Alicia») y solo una persona lo cumple.
+ * El apellido o las iniciales no bastan: una familia los comparte.
+ */
+export function duenoDeLaTarjeta<T extends Persona>(nombreDelDocumento: string | null | undefined, personas: readonly T[], recordados: Record<string, string> = {}): T | null {
+  const nombre = (nombreDelDocumento ?? '').trim()
+  if (!nombre) return null
+  const a = acertarPersona(nombre, personas, recordados)
+  if (a.persona && (a.como === 'nombre' || a.como === 'recordado')) return a.persona as T
+  const pilaDelPapel = normalizarNombre(nombre).split(' ')[0] ?? ''
+  if (pilaDelPapel.length < 3) return null
+  const parecidas = personas.filter((p) => {
+    const pila = normalizarNombre(p.nombre ?? '').split(' ')[0] ?? ''
+    return pila.length >= 3 && (pilaDelPapel.startsWith(pila) || pila.startsWith(pilaDelPapel))
+  })
+  return parecidas.length === 1 ? parecidas[0] : null
+}
+
 export function nombreAjenoEnTarjeta(texto: string | null | undefined, persona: { id: string; nombre: string | null } | null | undefined, tripId: string | null): string | null {
   const nombre = nombreDeBCBP(texto ?? null)
   // Sin nombre de verdad («Persona 2») no hay con qué comparar.

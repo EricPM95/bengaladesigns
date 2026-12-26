@@ -1,3 +1,6 @@
+import { D_QR } from './BotonesDeReserva'
+import { BOTON_CLARO } from '../../ui/botonesOro'
+import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
 import { etiquetaDeTerminal } from '../../../lib/etiquetaDeTerminal'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ICONOS } from '../../../lib/iconos'
@@ -376,7 +379,8 @@ export function TarjetaBillete({
  */
 export interface PaginaDeCodigo {
   nombre: string
-  codigo: CodigoDelBillete
+  /** Sin tarjeta todavía: `null` (solo en los billetes de transporte). */
+  codigo: CodigoDelBillete | null
   pie: string
   /** La persona de este QR (para su cara y su nombre completo). */
   personaId?: string | null
@@ -384,11 +388,12 @@ export interface PaginaDeCodigo {
   asiento?: string | null
 }
 
-export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'TÚ', rotulo, quienId = null, paraIds, asiento = null, datos, inicial = 0 }: { /** La página en la que se abre (el QR que se ha tocado). */ inicial?: number; /** (V120b) Mi asiento y la fila VUELO · EMBARQUE · TERMINAL (billetes). */ asiento?: string | null; datos?: { rotulo: string; valor: string }[]; codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
+export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'TÚ', rotulo, quienId = null, paraIds, asiento = null, datos, inicial = 0, embarque }: { /** (V125c §4) Tarjetas de embarque: quien no la tiene sale igual, con el botón de subirla. */ embarque?: { avion: boolean; puede: (pagina: number) => boolean; subir: (pagina: number) => void }; /** La página en la que se abre (el QR que se ha tocado). */ inicial?: number; /** (V120b) Mi asiento y la fila VUELO · EMBARQUE · TERMINAL (billetes). */ asiento?: string | null; datos?: { rotulo: string; valor: string }[]; codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
   const gente = useViajeCompartido((st) => st.gente)
   const fotos = useFotosDePerfil(gente.map((x) => x.foto))
   const paginas: PaginaDeCodigo[] = [{ nombre: nombreDelPrimero, codigo, pie, personaId: quienId, asiento }, ...(otros ?? [])]
   const [pagina, setPagina] = useState(inicial)
+  const [enBlanco, setEnBlanco] = useState<CodigoDelBillete | null>(null)
   const [ancho, setAncho] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const [alto, setAlto] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight))
   useEffect(() => {
@@ -458,28 +463,52 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
     )
   }
   const tarjeta = (x: PaginaDeCodigo, i: number) => (
-    <div className="flex flex-none flex-col gap-3 rounded-[28px] bg-white p-6" style={{ width: anchoTarjeta, color: INK, boxShadow: '0 18px 40px -18px rgba(0,0,0,.5)' }} data-codigo-tarjeta={i}>
+    <div className="relative flex flex-none flex-col gap-3 rounded-[28px] bg-white p-6" style={{ width: anchoTarjeta, color: INK, boxShadow: '0 18px 40px -18px rgba(0,0,0,.5)' }} data-codigo-tarjeta={i}>
       {cabecera(x, i)}
       {datos && datos.length > 0 && (
         <div className="flex justify-between gap-3" data-codigo-datos>
           {datos.map((d) => (
             <span key={d.rotulo} className="flex min-w-0 flex-col">
               <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: 'rgba(28,34,48,.5)' }}>{d.rotulo}</span>
-              <span className="truncate" style={{ font: "700 15px 'Geist'" }}>{d.valor}</span>
+              <span className="truncate" style={{ font: "700 15px 'Geist'" }}>{d.rotulo === 'VUELO' ? d.valor.toUpperCase() : d.valor}</span>
             </span>
           ))}
         </div>
       )}
       <span aria-hidden="true" style={{ borderTop: '1.5px dotted rgba(181,138,46,.6)' }} />
       <div className="flex flex-1 items-center justify-center">
-        <ImagenDelCodigo codigo={x.codigo} tam={lado} datos={i === 0 ? 'grande' : 'grande-otro'} />
+        {x.codigo ? (
+          <ImagenDelCodigo codigo={x.codigo} tam={lado} datos={i === 0 ? 'grande' : 'grande-otro'} />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-4 rounded-[18px] px-4" style={{ background: '#F6F1E6', border: '1.5px solid rgba(181,138,46,.2)', minHeight: lado }} data-codigo-sin-tarjeta={x.personaId ?? ''}>
+            <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-[16px]" style={{ background: '#EDE5D3', color: 'rgba(28,34,48,.35)' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={D_QR} /></svg>
+            </span>
+            <span className="text-center" style={{ font: "600 15px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{embarque?.avion === false ? 'Aún sin billete' : 'Aún sin tarjeta de embarque'}</span>
+            {embarque && (
+              <button type="button" data-codigo-subir disabled={!embarque.puede(i)} onClick={() => embarque.subir(i)} className="zona-toque flex min-h-[46px] items-center justify-center gap-2 rounded-[16px] px-4 text-[14px] font-bold" style={embarque.puede(i) ? BOTON_CLARO : { border: 'none', background: '#EDE7D9', color: 'rgba(28,34,48,.35)' }}>
+                <span aria-hidden="true">↥</span> {embarque.avion ? 'Subir tarjeta de embarque' : 'Subir reserva'}
+              </button>
+            )}
+            {embarque && !embarque.puede(i) && (
+              <span className="flex items-center gap-1.5 text-center" style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)' }} data-codigo-sin-permiso>
+                <span aria-hidden="true">🔒</span> {TEXTO_SIN_PERMISO}
+              </span>
+            )}
+          </div>
+        )}
       </div>
+      {x.codigo && (
+        <button type="button" data-codigo-ampliar aria-label="Ver el código más grande" onClick={() => setEnBlanco(x.codigo)} className="zona-toque absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white" style={{ border: '1.5px solid rgba(181,138,46,.6)', color: '#8E6820' }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
+        </button>
+      )}
     </div>
   )
   const piePrincipal = paginas[0].pie
   const numero = /^(Localizador|Nº de reserva) /i.exec(piePrincipal)
   const localizador = numero ? piePrincipal.slice(numero[0].length) : null
-  const textoDeAbajo = varios ? (paraTodos ? piePrincipal : paginas.map((x) => x.nombre).join(' · ')) : paraTodos ? piePrincipal : null
+  const textoDeAbajo = embarque ? null : varios ? (paraTodos ? piePrincipal : paginas.map((x) => x.nombre).join(' · ')) : paraTodos ? piePrincipal : null
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Tu código" data-billete-pantalla-completa className="fixed inset-0 flex flex-col" style={{ zIndex: 300, background: 'var(--azul-noche-degradado)', color: '#FFFDF8', paddingTop: 'max(18px, env(safe-area-inset-top))', paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
       <CruzDeHoja onCerrar={onClose} oscura datos={{ 'data-billete-cerrar': '' }} estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
@@ -515,12 +544,17 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
         <span className="mt-1 text-center" style={{ font: "500 14px 'Geist'", color: 'rgba(255,253,248,.72)' }} data-billete-grande-pie>
           {textoDeAbajo}
         </span>
-      ) : localizador ? (
+      ) : localizador && !embarque ? (
         <span className="mt-1 flex flex-col items-center gap-0.5" data-billete-grande-pie>
           <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: 'rgba(255,253,248,.55)' }}>{numero![1].toUpperCase()}</span>
           <span style={{ font: "600 20px 'Geist Mono',monospace", letterSpacing: '.08em' }}>{localizador}</span>
         </span>
       ) : null}
+      {enBlanco && (
+        <button type="button" data-codigo-en-blanco aria-label="Volver" onClick={() => setEnBlanco(null)} className="fixed inset-0 flex items-center justify-center border-none bg-white p-4" style={{ zIndex: 1 }}>
+          <ImagenDelCodigo codigo={enBlanco} tam={Math.min(ancho - 40, alto - 120, 640)} datos="en-blanco" />
+        </button>
+      )}
     </div>,
     document.body,
   )

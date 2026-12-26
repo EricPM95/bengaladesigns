@@ -7,7 +7,7 @@ import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { acertarPersona, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { leerBCBP, type CodigoBillete } from '../../../lib/billeteLeer'
 import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
-import { revisarTarjetaDelVuelo } from '../../../lib/papelDelViaje'
+import { duenoDeLaTarjeta, revisarTarjetaDelVuelo } from '../../../lib/papelDelViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { HojaValeParaTodos } from './LasEntradas'
@@ -89,6 +89,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   const [abierta, setAbierta] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [guardadaEn, setGuardadaEn] = useState<{ id: string; codigo: CodigoDelBillete | null; asiento: string } | null>(null)
   const [viendo, setViendo] = useState<string | null>(null)
   // (V124b §1) Un solo código de tren, autobús o ferry y varias personas: «¿Es la misma para todos?».
   const [deTodos, setDeTodos] = useState<{ fila: string; codigo: CodigoDelBillete } | null>(null)
@@ -170,6 +171,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     setLeyendo(fila)
     setAviso(null)
     setPendiente(null)
+    setGuardadaEn(null)
     const { leerTarjetaEnElMovil, leerCodigosEnElMovil } = await import('../../../lib/billeteLeer')
     // (V124b §1) Con varias personas, el archivo se lee entero (todas sus páginas).
     const entero = filas.length > 1 ? await leerCodigosEnElMovil(f) : null
@@ -190,9 +192,14 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
       return aceptar(fila, cambios)
     }
     const nombre = nombreDeBCBP(r.codigo.texto ?? null)
-    const dueno = nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null
-    const destino = dueno?.id ?? fila
-    await tarjeta.comprobar(r.codigo, () => aceptar(destino, cambios), () => pedir(fila), destino)
+    const destino = duenoDeLaTarjeta(nombre, gente, leerApodos(tripId))?.id ?? fila
+    // (V125c §3) La de otra persona que va en el vuelo va sola a su recuadro, con [Deshacer].
+    const previo = datosDe(destino)
+    const sola = destino !== fila && marcados.includes(destino) && puedeEditar(destino)
+    await tarjeta.comprobar(r.codigo, () => {
+      aceptar(destino, cambios)
+      if (sola) setGuardadaEn({ id: destino, codigo: previo.codigo, asiento: previo.asiento })
+    }, () => pedir(fila), destino)
   }
 
   const objeto = avion ? 'tarjeta de embarque' : 'billete'
@@ -296,13 +303,12 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
 
   const varios = filas.length > 1
   // La tarjeta en grande: las de todos los que la tienen (la mía primero), abierta en la que se ha tocado.
-  const paginas = filas.flatMap((id) => {
+  const paginas = filas.map((id) => {
     const d = datosDe(id)
-    if (!d.codigo) return []
     const asiento = (d.asiento ?? '').trim() || null
-    return [{ nombre: id === yo?.id || !nombreDe(id) ? 'TÚ' : nombreDe(id), codigo: d.codigo, pie: asiento ? `Asiento ${asiento}` : '', personaId: persona(id)?.id ?? null, asiento }]
+    return { nombre: id === yo?.id || !nombreDe(id) ? 'TÚ' : nombreDe(id), codigo: d.codigo, pie: asiento ? `Asiento ${asiento}` : '', personaId: persona(id)?.id ?? null, asiento, fila: id }
   })
-  const tocada = viendo ? filas.filter((id) => datosDe(id).codigo).indexOf(viendo) : -1
+  const tocada = viendo ? filas.indexOf(viendo) : -1
   return (
     <div className="mt-2 flex flex-col gap-2.5" data-tarjetas-de-embarque={filas.length}>
       <div className="mt-2 flex items-center gap-2.5" data-seccion="tarjetas">
@@ -314,6 +320,14 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
         <span data-tarjetas-contador style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
           {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => datosDe(id).codigo).length} de {filas.length}
         </span>
+      )}
+      {guardadaEn && (
+        <div role="status" data-tarjeta-en-su-recuadro={guardadaEn.id} className="flex items-center justify-between gap-2 rounded-[14px] px-3 py-2" style={CAJA}>
+          <span style={{ font: "600 13.5px/1.35 'Geist'", color: '#1C2230' }}>{avion ? 'Tarjeta' : 'Billete'} de {nombreDe(guardadaEn.id)} {avion ? 'guardada' : 'guardado'} en su recuadro</span>
+          <button type="button" data-tarjeta-deshacer onClick={() => { poner(guardadaEn.id, { codigo: guardadaEn.codigo, asiento: guardadaEn.asiento }); setGuardadaEn(null) }} className="zona-toque flex-none border-none bg-transparent p-0 text-[13.5px] font-bold underline underline-offset-2" style={{ color: '#8E6820' }}>
+            Deshacer
+          </button>
+        </div>
       )}
       {varios ? filas.map(fila) : filas.map((id) => <div key={id}>{unaSola(id)}</div>)}
       {pendiente && (
@@ -355,9 +369,18 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
           asiento={paginas[0].asiento}
           pie={paginas[0].pie}
           datos={grande.datos}
-          rotulo={paginas.length > 1 ? `Billetes · ${grande.vuelta ? 'Vuelta' : 'Ida'}` : paginas[0].nombre === 'TÚ' ? `Tu ${objeto}` : `${Objeto} de ${paginas[0].nombre}`}
-          titulo={paginas.length > 1 ? [grande.datos[0]?.valor, `${paginas.length} personas`].filter(Boolean).join(' · ') : grande.titulo}
+          rotulo={avion ? 'Tu tarjeta de embarque' : 'Tu billete'}
+          titulo={grande.titulo}
           cuando={grande.cuando}
+          embarque={{
+            avion,
+            puede: (i) => puedeEditar(paginas[i].fila),
+            // El selector se abre dentro del mismo toque (si no, el iPhone lo bloquea) y la tarjeta grande se cierra para ver los avisos de la hoja.
+            subir: (i) => {
+              pedir(paginas[i].fila)
+              setViendo(null)
+            },
+          }}
           onClose={() => setViendo(null)}
         />
       )}

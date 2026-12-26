@@ -1,8 +1,9 @@
+import { TarjetaGrandeDelVuelo } from '../reservas/TarjetaGrandeDelVuelo'
 import { useState } from 'react'
 import type { Route } from '../../../lib/types'
 import { ciudadDeSalida, diaEntero } from '../../../lib/billete'
 import { useBillete } from '../../../hooks/useBillete'
-import { CodigoPantallaCompleta, ImagenDelCodigo } from '../reservas/TarjetaBillete'
+import { ImagenDelCodigo } from '../reservas/TarjetaBillete'
 import type { MitadDeHoy } from './llegadaVuelta'
 
 /**
@@ -19,7 +20,6 @@ export function BilleteEnHoy({ route, kind, mitad, fechaIso }: { route: Route; k
   const numero = (kind === 'llegada' ? route.arrivalCodigo : route.departureCodigo)?.trim()
   const palabra = mitad.mode === 'avion' ? 'Vuelo' : mitad.mode === 'tren' ? 'Tren' : mitad.mode === 'bus' ? 'Autobús' : 'Barco'
   const salida = kind === 'llegada' ? route.arrivalOtraHora : mitad.hora
-  const pie = [billete.asiento ? (/^asiento/i.test(billete.asiento) ? billete.asiento : `Asiento ${billete.asiento}`) : null, numero ? `${palabra} ${numero.toUpperCase()}` : null].filter(Boolean).join(' · ')
   return (
     <>
       <button type="button" onClick={() => setAmpliado(true)} data-hoy-billete-codigo={kind} className="flex w-full items-center gap-3.5 rounded-[18px] p-2.5 text-left" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.4)' }}>
@@ -31,15 +31,16 @@ export function BilleteEnHoy({ route, kind, mitad, fechaIso }: { route: Route; k
           <span style={{ font: "600 12.5px 'Geist'", color: '#6E5018' }}>Toca para ampliar</span>
         </span>
       </button>
-      {ampliado && (
-        <CodigoPantallaCompleta
-          codigo={billete.codigo}
-          titulo={kind === 'llegada' ? `${fuera} → ${roma}` : `${roma} → ${fuera}`}
-          cuando={[diaEntero(dia), salida].filter(Boolean).join(' · ')}
-          pie={pie}
-          onClose={() => setAmpliado(false)}
-        />
-      )}
+      <TarjetaGrandeDelVuelo
+        route={route}
+        kind={kind === 'llegada' ? 'arrival' : 'departure'}
+        avion={mitad.mode === 'avion'}
+        abierta={ampliado}
+        datos={numero ? [{ rotulo: palabra.toUpperCase(), valor: numero }] : []}
+        titulo={kind === 'llegada' ? `${fuera} → ${roma}` : `${roma} → ${fuera}`}
+        cuando={[diaEntero(dia), salida].filter(Boolean).join(' · ')}
+        onClose={() => setAmpliado(false)}
+      />
     </>
   )
 }

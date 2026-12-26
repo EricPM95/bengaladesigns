@@ -280,7 +280,10 @@ export function HojaDelVuelo({
   titular = null,
   grupo,
   bajoPestanas,
+  subirReserva,
 }: {
+  /** (V125c §1) «Subir reserva» arriba, al cambiar un vuelo ya puesto: se rellena desde el papel. */
+  subirReserva?: { conCandado: boolean; pulsar: (lado: 'ida' | 'vuelta') => void }
   /** (V123g) Lo que va justo debajo de «Ida | Vuelta»: las chapitas del medio. */
   bajoPestanas?: (lado: 'ida' | 'vuelta') => ReactNode
   /** (V123f) Con varias personas: «¿Quién va?» y las tarjetas de cada una. */
@@ -859,6 +862,12 @@ export function HojaDelVuelo({
         </div>
       )}
       {bajoPestanas?.(lado)}
+      {subirReserva && l.hecho && !l.coche && (
+        <button type="button" onClick={() => subirReserva.pulsar(lado)} data-hoja-subir-reserva-enlace={subirReserva.conCandado ? 'candado' : 'libre'} className="zona-toque mt-3 flex items-center gap-1.5 self-end border-none bg-transparent p-0 text-[13.5px] font-bold underline underline-offset-2" style={{ color: '#8E6820' }}>
+          {subirReserva.conCandado && <Icono nombre="candado" size={13} />}
+          Subir reserva
+        </button>
+      )}
       {escalas && l.extras ? (c.con ? tarjetaTipo : filaDirecta) : null}
       {l.dias.length > 0 && (
         <div className="mt-5" data-mi-vuelo-dias>

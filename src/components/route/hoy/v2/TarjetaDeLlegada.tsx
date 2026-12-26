@@ -1,3 +1,4 @@
+import { TarjetaGrandeDelVuelo } from '../../reservas/TarjetaGrandeDelVuelo'
 import { etiquetaDeTerminal } from '../../../../lib/etiquetaDeTerminal'
 import { useState } from 'react'
 import type { DayPlan, Route, Stop } from '../../../../lib/types'
@@ -388,12 +389,23 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
         />
       )}
       {vezAnadir > 0 && <AnadirDocumentoDeHoy key={vezAnadir} route={route} kind="arrival" mode={modo} />}
-      {ampliado && codigoDeHoy && (
+      {actual && ampliado && codigoDeHoy && (
         <CodigoPantallaCompleta
           codigo={codigoDeHoy}
           titulo={actual ? actual.titulo : `${ciudadDeSalida(route)} → ${billete?.codigoRoma ?? ciudad}`}
           cuando={[diaTexto, actual ? actual.vuelo.salida : route.arrivalOtraHora].filter(Boolean).join(' · ')}
           pie={[(!actual || actual.vuelo.principal) && guardado?.asiento ? `Asiento ${guardado.asiento}` : null].filter(Boolean).join(' · ')}
+          onClose={() => setAmpliado(false)}
+        />
+      )}
+      {!actual && (
+        <TarjetaGrandeDelVuelo
+          route={route}
+          kind="arrival"
+          avion={modo === 'avion'}
+          abierta={ampliado && Boolean(codigoDeHoy)}
+          titulo={`${ciudadDeSalida(route)} → ${billete?.codigoRoma ?? ciudad}`}
+          cuando={[diaTexto, route.arrivalOtraHora].filter(Boolean).join(' · ')}
           onClose={() => setAmpliado(false)}
         />
       )}
