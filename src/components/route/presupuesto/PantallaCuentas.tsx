@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
 import { createPortal } from 'react-dom'
-import { formatoImporte } from '../../../lib/dinero'
+import { formatoImporte, type Importe } from '../../../lib/dinero'
+import { esMiLado, fraseDeDeuda, ladoDe, nombreDelLado, type LadosDeCuentas } from '../../../lib/frasesDeCuentas'
+import { HojaCuantoPagado } from './HojaCuantoPagado'
 import { esNino } from '../../../lib/quienVa'
 import { deCentimos } from '../../../lib/cuentasGrupo'
 import { useCuentasDelGrupo } from '../../../hooks/useCuentasDelGrupo'
@@ -28,15 +30,17 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
   const paz = c.cuentas.enPaz
   const yo = c.cuentas.personas.find((p) => p.id === gv.yoId)
   const saldo = paz ? 0 : (yo?.saldo ?? 0)
-  const mios = c.cuentas.pendientes.filter((x) => x.deudorId === gv.yoId)
-  const aMi = saldo > 0 ? c.cuentas.pendientes.filter((x) => x.acreedorId === gv.yoId) : []
-  const lineas = aMi.length > 0
-    ? aMi.map((x) => ({ clave: x.deudorId, texto: `${c.nombreDe(x.deudorId)} te debe ${c.texto(x.centimos)}`, signo: 1 }))
-    : [{ clave: 'mio', texto: paz ? 'Estáis en paz' : saldo > 0 ? `Te deben ${c.texto(saldo)}` : saldo < 0 ? `Debes ${c.texto(-saldo)}${mios.length === 1 ? ` a ${c.nombreDe(mios[0].acreedorId)}` : ''}` : 'Estás en paz', signo: Math.sign(saldo) }]
+  // (V124g §4) TODAS las deudas del viaje, también las que no son mías; las mías, primero.
+  const lados: LadosDeCuentas = { grupos: c.cuentas.grupos, yoId: gv.yoId, nombreDe: c.nombreDe }
+  const lineas = paz || c.cuentas.pendientes.length === 0
+    ? [{ clave: 'mio', texto: paz ? 'Estáis en paz' : saldo < 0 ? `Debes ${c.texto(-saldo)}` : 'Estás en paz', signo: paz ? 0 : Math.sign(saldo) }]
+    : c.cuentas.pendientes
+        .map((x) => ({ clave: `${x.deudorId}>${x.acreedorId}`, ...fraseDeDeuda(lados, x.deudorId, x.acreedorId, c.texto(x.centimos)) }))
+        .sort((a, b) => Number(a.signo === 0) - Number(b.signo === 0))
   return (
     <>
       {lineas.map((l) => {
-        const tono = l.signo < 0 ? { fondo: 'oklch(0.95 0.03 15)', color: 'oklch(0.47 0.17 15)' } : { fondo: 'oklch(0.95 0.035 150)', color: 'oklch(0.42 0.1 150)' }
+        const tono = l.signo < 0 ? { fondo: 'oklch(0.95 0.03 15)', color: 'oklch(0.47 0.17 15)' } : l.signo === 0 && !paz ? { fondo: '#EDE8DE', color: 'rgba(28,34,48,.7)' } : { fondo: 'oklch(0.95 0.035 150)', color: 'oklch(0.42 0.1 150)' }
         return (
           <button
             key={l.clave}
@@ -48,7 +52,7 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
             style={{ border: '1.5px solid rgba(181,138,46,.6)', boxShadow: '0 1px 2px rgba(28,34,48,.05)' }}
           >
             <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[19px] font-bold leading-none" style={{ background: tono.fondo, color: tono.color }}>
-              {l.signo > 0 ? '+' : l.signo < 0 ? '−' : <Icono nombre="hecho" size={17} grosor={2.6} />}
+              {l.signo > 0 ? '+' : l.signo < 0 ? '−' : <Icono nombre={paz ? 'hecho' : 'flecha'} size={17} grosor={2.6} />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-[11.5px] font-semibold text-text/50">¿Quién debe a quién?</span>
@@ -68,6 +72,8 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
 
 const dinero = (centimos: number, texto: (centimos: number) => string) => texto(centimos)
 const conSigno = (centimos: number, texto: (centimos: number) => string) => (centimos > 0 ? `+${dinero(centimos, texto)}` : centimos < 0 ? `−${dinero(-centimos, texto)}` : dinero(0, texto))
+
+const tonoDeSaldo = (saldo: number) => (saldo > 0 ? { fondo: 'oklch(0.96 0.035 150)', color: 'oklch(0.36 0.09 150)' } : saldo < 0 ? { fondo: 'oklch(0.95 0.03 25)', color: 'oklch(0.45 0.16 25)' } : { fondo: '#EDE8DE', color: 'rgba(28,34,48,.6)' })
 
 const diaDePago = (iso: string): string => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
 
@@ -89,21 +95,29 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
   const [cambiando, setCambiando] = useState<string | null>(null)
   const { cuentas, moneda } = c
   const enPaz = cuentas.enPaz && cuentas.hayGastos
+  // (V124g §2-3) Las deudas, por grupos y en segunda persona lo mío (lo mío, primero).
+  const lados: LadosDeCuentas = { grupos: cuentas.grupos, yoId: gv.yoId, nombreDe: c.nombreDe }
+  const esMia = (x: { deudorId: string; acreedorId: string }) => esMiLado(lados, x.deudorId) || esMiLado(lados, x.acreedorId)
+  const pendientes = [...cuentas.pendientes].sort((a, b) => Number(esMia(b)) - Number(esMia(a)))
+  const [pagando, setPagando] = useState<{ deudorId: string; acreedorId: string; centimos: number } | null>(null)
   const salidos = Object.values(useRouteStore((s) => s.route?.salieron) ?? {}).map((s) => s.nombre.toUpperCase())
   // (Tanda 10N3) Lo que entra solo desde RESERVAS (alojamiento y coche) y quién puede cambiar su «¿Para quién es?»: el administrador.
   const adminId = c.personas.find((x) => x.esAdmin)?.id ?? null
   const soyAdmin = Boolean(adminId) && gv.yoId === adminId
   const entranSolas = c.aportaciones.filter((a) => a.origen === 'alojamiento' || a.origen === 'coche')
   const cambiandoLinea = entranSolas.find((a) => a.clave === cambiando) ?? null
-  const puede = (deudorId: string, acreedorId: string) => c.puedeMarcarPagos && (gv.yoId === deudorId || gv.yoId === acreedorId || gv.puedeDecidir)
+  // (V124g §3) Lo marca quien cobra. Por quien no tiene la app (no puede), quien puede editar.
+  const sinCuenta = (id: string) => Boolean(gv.personas.find((p) => p.id === id)?.sinJutrip)
+  const puede = (acreedorId: string) => c.puedeMarcarPagos && (esMiLado(lados, acreedorId) || (ladoDe(lados, acreedorId).every(sinCuenta) && gv.puedeDecidir))
   const quienes = cuentas.personas.length
+  const grupos = new Set(cuentas.personas.map((p) => ladoDe(lados, p.id)[0])).size
   // (V120g §2) Con niños en el viaje, el reparto es entre adultos.
   const cadaQuien = gv.personas.some(esNino) ? 'cada adulto' : 'cada uno'
 
-  const marcar = async (deudorId: string, acreedorId: string, centimos: number) => {
+  const marcar = async (deudorId: string, acreedorId: string, importe: Importe) => {
     setEnCurso(`${deudorId}>${acreedorId}`)
     setError(null)
-    const fallo = await marcarPago({ deudorId, acreedorId, importe: deCentimos(centimos, moneda) })
+    const fallo = await marcarPago({ deudorId, acreedorId, importe })
     setEnCurso(null)
     if (fallo) setError(fallo)
   }
@@ -127,7 +141,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
           </span>
           <span style={{ ...ojo, color: '#8A6420' }}>
             {quienes} {quienes === 1 ? 'persona' : 'personas'}
-            {cuentas.aPartesIguales ? ' · a partes iguales' : ''}
+            {cuentas.grupos.length > 0 ? ` · ${grupos} grupos` : cuentas.aPartesIguales ? ' · a partes iguales' : ''}
           </span>
         </span>
       </div>
@@ -190,10 +204,34 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
             </div>
           )}
 
-          {!enPaz && cuentas.personas.filter((p) => p.saldo !== 0 || !c.personas.find((x) => x.id === p.id)?.salio).map((p) => {
+          {!enPaz && cuentas.grupos.map((g) => {
+            const suyas = cuentas.personas.filter((p) => g.includes(p.id))
+            const saldo = suyas.reduce((t, p) => t + p.saldo, 0)
+            const tono = tonoDeSaldo(saldo)
+            return (
+              <div key={g[0]} data-cuentas-grupo={g.join(' ')} className="flex flex-none items-center gap-3 rounded-[18px] bg-[#FFFDF8] px-3.5 py-3" style={{ border: '1px solid rgba(28,34,48,.07)' }}>
+                <span className="flex flex-none items-center">
+                  {suyas.map((p, i) => (
+                    <span key={p.id} style={{ marginLeft: i ? -14 : 0 }}>
+                      <CaraDePersona persona={c.personas.find((x) => x.id === p.id)!} tam={40} tono={i} borde="#FFFDF8" />
+                    </span>
+                  ))}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold leading-[1.2]">{nombreDelLado(lados, g[0])}</span>
+                  <span className="text-[11.5px] leading-[1.35] text-text/55">Han pagado {dinero(suyas.reduce((t, p) => t + p.pagado + p.enviado, 0), c.texto)}</span>
+                </span>
+                <span data-saldo={saldo} className="flex-none rounded-full px-3 py-1" style={{ background: tono.fondo, color: tono.color, font: `600 13px ${MONO}` }}>
+                  {conSigno(saldo, c.texto)}
+                </span>
+              </div>
+            )
+          })}
+
+          {!enPaz && cuentas.personas.filter((p) => !cuentas.grupos.some((g) => g.includes(p.id)) && (p.saldo !== 0 || !c.personas.find((x) => x.id === p.id)?.salio)).map((p) => {
             const persona = c.personas.find((x) => x.id === p.id)!
             const nombre = nombreVisible(p.nombre) || 'Alguien'
-            const tono = p.saldo > 0 ? { fondo: 'oklch(0.96 0.035 150)', color: 'oklch(0.36 0.09 150)' } : p.saldo < 0 ? { fondo: 'oklch(0.95 0.03 25)', color: 'oklch(0.45 0.16 25)' } : { fondo: '#EDE8DE', color: 'rgba(28,34,48,.6)' }
+            const tono = tonoDeSaldo(p.saldo)
             return (
               <div key={p.id} data-cuentas-persona={p.id} className="flex flex-none items-center gap-3 rounded-[18px] bg-[#FFFDF8] px-3.5 py-3" style={{ border: '1px solid rgba(28,34,48,.07)' }}>
                 <CaraDePersona persona={persona} tam={44} tono={0} borde="#FFFDF8" />
@@ -210,20 +248,20 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
             )
           })}
 
-          {!enPaz && cuentas.pendientes.length > 0 && (
+          {!enPaz && pendientes.length > 0 && (
             <span className="mt-2" style={{ ...ojo, color: '#8A6420' }}>
               Para quedar en paz
             </span>
           )}
 
-          {!enPaz && cuentas.pendientes.map((x) => (
+          {!enPaz && pendientes.map((x) => (
             <div key={`${x.deudorId}>${x.acreedorId}`} data-pago-linea="pendiente" className="flex flex-none items-center gap-2.5 rounded-[16px] px-3 py-2.5" style={{ background: '#FBEFD6', border: '1px solid rgba(181,138,46,.35)' }}>
               <Flecha deudor={c.nombreDe(x.deudorId)} acreedor={c.nombreDe(x.acreedorId)} />
               <span className="min-w-0 flex-1 text-[13px] font-semibold leading-[1.3]">
-                {c.nombreDe(x.deudorId)} le paga {dinero(x.centimos, c.texto)} a {c.nombreDe(x.acreedorId)}
+                {esMia(x) ? fraseDeDeuda(lados, x.deudorId, x.acreedorId, dinero(x.centimos, c.texto)).texto : `${nombreDelLado(lados, x.deudorId)} le paga ${dinero(x.centimos, c.texto)} a ${nombreDelLado(lados, x.acreedorId)}`}
               </span>
-              {puede(x.deudorId, x.acreedorId) && (
-                <button type="button" data-ya-pagado disabled={enCurso === `${x.deudorId}>${x.acreedorId}`} onClick={() => void marcar(x.deudorId, x.acreedorId, x.centimos)} className="zona-toque h-10 flex-none rounded-[12px] px-3 text-[12.5px] font-bold btn-claro" >
+              {puede(x.acreedorId) && (
+                <button type="button" data-ya-pagado disabled={enCurso === `${x.deudorId}>${x.acreedorId}`} onClick={() => setPagando(x)} className="zona-toque h-10 flex-none rounded-[12px] px-3 text-[12.5px] font-bold btn-claro" >
                   Ya está pagado
                 </button>
               )}
@@ -241,11 +279,11 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
               <Flecha deudor={c.nombreDe(pg.deudorId)} acreedor={c.nombreDe(pg.acreedorId)} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-[13px] font-semibold leading-[1.3]">
-                  {c.nombreDe(pg.deudorId)} le pagó {dinero(pg.centimos, c.texto)} a {c.nombreDe(pg.acreedorId)}
+                  {esMiLado(lados, pg.acreedorId) ? `${nombreDelLado(lados, pg.deudorId)} · ${dinero(pg.centimos, c.texto)}` : `${nombreDelLado(lados, pg.deudorId)} le pagó ${dinero(pg.centimos, c.texto)} a ${nombreDelLado(lados, pg.acreedorId)}`}
                 </span>
                 {pg.fecha && <span data-pago-fecha className="text-[11.5px] text-text/55">{diaDePago(pg.fecha)}</span>}
               </span>
-              {puede(pg.deudorId, pg.acreedorId) && (
+              {puede(pg.acreedorId) && (
                 <button type="button" data-pago-deshacer disabled={enCurso === pg.id} onClick={() => void deshacer(pg.id)} className="zona-toque flex h-8 flex-none items-center gap-1 rounded-full bg-[#F1EBDF] px-2.5 text-[11.5px] font-semibold text-text/70">
                   <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M9 7H5V3M5 7a8 8 0 1 1-1 6" />
@@ -288,6 +326,16 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
 
         </div>
       </div>
+      {pagando && (
+        <HojaCuantoPagado
+          caras={[nombreDelLado(lados, pagando.deudorId).charAt(0), nombreDelLado(lados, pagando.acreedorId).charAt(0)]}
+          titulo={esMiLado(lados, pagando.acreedorId) ? '¿Cuánto te ha pagado?' : `¿Cuánto le ha pagado a ${nombreDelLado(lados, pagando.acreedorId)}?`}
+          debia={deCentimos(pagando.centimos, moneda)}
+          frase={`${esMiLado(lados, pagando.acreedorId) ? `Te debía ${c.texto(pagando.centimos)}` : `Le debía ${c.texto(pagando.centimos)}`}. Si ${esMiLado(lados, pagando.acreedorId) ? 'te paga' : 'le paga'} menos, el resto queda pendiente.`}
+          onGuardar={(importe) => void marcar(pagando.deudorId, pagando.acreedorId, importe)}
+          onClose={() => setPagando(null)}
+        />
+      )}
       {cambiandoLinea && <HojaEntreAlojamiento linea={cambiandoLinea} onClose={() => setCambiando(null)} personas={c.personas.filter((x) => !x.salio)} yoId={gv.yoId} />}
     </div>,
     document.body,

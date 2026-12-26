@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
@@ -26,7 +26,10 @@ export function HojaPrecio({
   ayuda = 'Lo que pagaste en total, todas las personas.',
   etiqueta,
   bloqueada,
+  arriba,
 }: {
+  /** (V124g §1) Lo que va arriba del todo, bajo el título (el interruptor «Mi cuenta»). */
+  arriba?: ReactNode
   /** (V123a §4) Sin permiso: la misma ventanita, con el precio, quién va y quién lo pagó, y nada se toca. */
   bloqueada?: { quienes: string; pago: string }
   titulo: string
@@ -56,6 +59,7 @@ export function HojaPrecio({
       <h2 data-titulo-de-hoja="1" id="hoja-precio" className="mt-1.5 max-w-[calc(100%-3rem)] titulo-de-hoja text-[21px] leading-[1.05] text-text">
         {titulo}
       </h2>
+      {arriba && <div className="mt-4">{arriba}</div>}
       {bloqueada && (
         <div className="mt-4 flex flex-col gap-2" data-precio-bloqueado>
           <span style={ESTILO_PREGUNTA}>{etiqueta ?? 'Precio'}</span>

@@ -63,6 +63,10 @@ export interface Cuentas {
   porPersona: number | null
   pendientes: PagoPendiente[]
   pagados: PagoMarcado[]
+  /** (V124g §2) Los grupos de «Pago compartido» (el primero de cada uno le representa en las deudas). */
+  grupos: string[][]
+  /** Lo que se debe persona a persona, sin juntar grupos (para quien sale del viaje). */
+  pendientesSueltos: PagoPendiente[]
   /** Hay gastos contados y todos los saldos están a cero. */
   enPaz: boolean
   hayGastos: boolean
@@ -116,7 +120,7 @@ export function pagosParaQuedarEnPaz(saldos: ReadonlyMap<string, number>): PagoP
  * `personas`: las del viaje y, si se quiere, quien salió (para ponerle nombre); `todos`: los ids de quienes están AHORA en el viaje (por defecto, todas las `personas`): a ellos se reparte lo que no dice «entre quién»
  * y ellos cuentan para «a partes iguales» y el «por persona». Quien salió solo sale en las cuentas si tiene algo puesto o pendiente.
  */
-export function calcularCuentas(entrada: { aportaciones: Aportacion[]; pagos: PagoMarcado[]; personas: { id: string; nombre: string }[]; todos?: string[] }): Cuentas {
+export function calcularCuentas(entrada: { aportaciones: Aportacion[]; pagos: PagoMarcado[]; personas: { id: string; nombre: string }[]; todos?: string[]; grupos?: string[][] }): Cuentas {
   const mapa = new Map<string, PersonaCuenta>()
   const persona = (id: string): PersonaCuenta => {
     let p = mapa.get(id)
@@ -145,7 +149,13 @@ export function calcularCuentas(entrada: { aportaciones: Aportacion[]; pagos: Pa
   const personas = [...mapa.values()]
     .map((p) => ({ ...p, saldo: p.pagado - p.toca + p.enviado - p.recibido }))
     .filter((p) => todos.includes(p.id) || p.pagado !== 0 || p.toca !== 0 || p.enviado !== 0 || p.recibido !== 0)
-  const pendientes = pagosParaQuedarEnPaz(new Map(personas.map((p) => [p.id, p.saldo])))
+  const sueltos = pagosParaQuedarEnPaz(new Map(personas.map((p) => [p.id, p.saldo])))
+  // (V124g §2) Con «Pago compartido» se salda entre grupos: nunca una deuda dentro de uno.
+  const grupos = entrada.grupos ?? []
+  const lado = new Map(grupos.flatMap((g) => g.map((id) => [id, g[0]] as const)))
+  const saldos = new Map<string, number>()
+  for (const p of personas) saldos.set(lado.get(p.id) ?? p.id, (saldos.get(lado.get(p.id) ?? p.id) ?? 0) + p.saldo)
+  const pendientes = grupos.length > 0 ? pagosParaQuedarEnPaz(saldos) : sueltos
   const hayGastos = entrada.aportaciones.length > 0
   return {
     total,
@@ -153,6 +163,8 @@ export function calcularCuentas(entrada: { aportaciones: Aportacion[]; pagos: Pa
     aPartesIguales: iguales,
     porPersona: iguales && todos.length > 0 ? Math.round(total / todos.length) : null,
     pendientes,
+    grupos,
+    pendientesSueltos: sueltos,
     pagados: entrada.pagos,
     enPaz: hayGastos && pendientes.length === 0,
     hayGastos,
@@ -290,7 +302,7 @@ export function porPersonaDelPresupuesto(e: { presupuesto: Presupuesto; gastos: 
     for (const l of b.lineas) {
       if (!lineaCuenta(l)) {
         // (Solo lo personal de reservas, alojamiento, coche y vuelos: los [Para mí] de Extras, los pendientes y los rechazados siguen como antes, sin contar aquí.)
-        if (l.enMonedaViajero && l.personal) personales += aCentimos(l.enMonedaViajero)
+        if (l.enMonedaViajero && (l.personal || (l.miCuenta && l.miCuenta === e.yoId))) personales += aCentimos(l.enMonedaViajero)
         continue
       }
       if (!l.enMonedaViajero) continue

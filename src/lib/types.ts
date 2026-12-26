@@ -1099,6 +1099,13 @@ export interface Route {
   cuentasPersonas?: number
   /** (Tanda 10N10 §5a) Quiénes eran los dos de la cuenta conjunta antes de que entrara una tercera persona (no familia): lo apuntado sin «entre quién» se queda entre esos dos. */
   cuentaConjuntaCon?: string[]
+  /** (V124g §1) Lo que quien lo pagó ha pasado a «Mi cuenta» (id de línea del presupuesto → su id): no se reparte ni se debe. */
+  enMiCuenta?: Record<string, string>
+  /** (V124g §2) «Pago compartido» (viaje de amigos): grupos de personas que pagan juntas. */
+  pagoCompartido?: string[][]
+  /** (V124g §5) Quiénes han estado en las cuentas, y entre quién se quedó lo apuntado sin «entre quién» antes de que entrara alguien. */
+  genteDeLasCuentas?: string[]
+  antesDeEntrar?: Record<string, string[]>
   /** (Tanda 10N7) Cuántas personas había en el viaje cuando el administrador eligió el modo: si luego entra alguien más, se le vuelve a preguntar. */
   modoElegidoCon?: number
   /** (Tanda 10N7) El nombre de la cuenta conjunta («Nuestro viaje a Roma»); sin él, «Cuenta conjunta». Lo ve y lo cambia quien puede editar. */

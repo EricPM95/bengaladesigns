@@ -3,6 +3,7 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { esFamilia } from '../../../lib/cuentaDelViaje'
 import { miPermisoAhora } from '../../../hooks/useModoInvitado'
+import { ApuntarGente } from './ApuntarGente'
 
 /**
  * (Tanda 10N10 §5a) Ya no hay botón, hoja, confirmación ni pregunta de «¿Cómo lleváis las cuentas?»: la forma de las cuentas sale sola del número de personas (`lib/cuentaDelViaje.ts`).
@@ -21,5 +22,10 @@ export function ModoCuentasHost() {
     // Mientras son dos (y no es una familia), se apunta quiénes son; con tres o más, solo cuántos.
     useRouteStore.getState().setCuentasPersonas(gente.length, gente.length === 2 && !esFamilia(ruta) ? ids : null)
   }, [gente, hayRuta])
-  return null
+  // (V124g §5) Y quiénes están en las cuentas, para que quien entre después no cargue con lo de antes.
+  // Solo se monta cuando hay alguien que aún no está apuntado (V36: así no pide nada a Supabase el resto del tiempo).
+  const apuntados = useRouteStore((s) => s.route?.genteDeLasCuentas)
+  const hayAlguienSinApuntar = gente.some((p) => !apuntados?.includes(p.id))
+  const apunta = hayRuta && gente.length >= 2 && hayAlguienSinApuntar && miPermisoAhora() === 'admin' && gente.some((p) => p.esYo)
+  return apunta ? <ApuntarGente /> : null
 }

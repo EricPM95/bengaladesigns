@@ -56,9 +56,9 @@ for (const version of ['completa', 'gratis']) {
   const lt = aTexto(leyenda).replace(/\n/g, ' ')
   debe(/Transporte · 150 €/.test(lt), `1 ${version}`, `la leyenda no dice «Transporte · 150 €»: ${lt}`)
   debe(/Alojamiento · 280 €/.test(lt), `1 ${version}`, `la leyenda no dice «Alojamiento · 280 €»: ${lt}`)
-  debe(/Ruta · 50 €/.test(lt), `1 ${version}`, `la leyenda no dice «Ruta · 50 €»: ${lt}`)
+  debe(/Entradas · 50 €/.test(lt), `1 ${version}`, `la leyenda no dice «Entradas · 50 €»: ${lt}`)
   debe(!/Transporte · 280/.test(lt), `1 ${version}`, 'la leyenda sigue llamando Transporte al hotel')
-  debe(/data-leyenda-item="transporte"/.test(leyenda) && /data-leyenda-item="alojamiento"/.test(leyenda) && /data-leyenda-item="ruta"/.test(leyenda), `1 ${version}`, 'faltan los elementos de la leyenda')
+  debe(/data-leyenda-item="transporte"/.test(leyenda) && /data-leyenda-item="alojamiento"/.test(leyenda) && /data-leyenda-item="entradas"/.test(leyenda), `1 ${version}`, 'faltan los elementos de la leyenda')
   debe(/flex-wrap/.test(leyenda) && /whitespace-nowrap/.test(leyenda), `1 ${version}`, 'la leyenda no pasa a una segunda línea cuando no cabe (flex-wrap + elementos sin partir)')
   // la barra: un segmento por cada elemento de la leyenda, con su color
   const barra = html.match(/<div class="relative flex h-2 overflow-hidden[\s\S]*?<\/div>/)?.[0] ?? ''

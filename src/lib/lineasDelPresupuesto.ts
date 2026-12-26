@@ -5,10 +5,10 @@ import type { BloqueId, LineaPresupuesto } from './presupuesto'
 import type { Aportacion } from './cuentasGrupo'
 import type { Reservation } from './bookings'
 
-export type Categoria = BloqueId | 'alojamiento' | 'seguro'
+export type Categoria = BloqueId | 'alojamiento' | 'seguro' | 'entradas'
 
 /** El orden dentro del bloque «Ruta» (lo que viene de la ruta y de las reservas); «extras» es su propio bloque. */
-export const CATEGORIAS_DE_RUTA: readonly Categoria[] = ['transporte', 'alojamiento', 'ruta', 'seguro', 'util']
+export const CATEGORIAS_DE_RUTA: readonly Categoria[] = ['transporte', 'alojamiento', 'entradas', 'ruta', 'seguro', 'util']
 
 const TRANSPORTE = ['tren', 'bus', 'ferry']
 
@@ -31,7 +31,7 @@ export function categoriaDeLinea(l: Pick<LineaPresupuesto, 'id' | 'abrir' | 'com
       return 'util'
     case 'reserva': {
       const kind = reservas.find((r) => r.id === abrir.reservationId)?.kind
-      return kind && TRANSPORTE.includes(kind) ? 'transporte' : 'ruta'
+      return kind && TRANSPORTE.includes(kind) ? 'transporte' : kind === 'entrada' ? 'entradas' : 'ruta'
     }
     default:
       return 'ruta'

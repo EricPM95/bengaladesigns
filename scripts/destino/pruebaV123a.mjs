@@ -45,7 +45,7 @@ console.log('2. La categoría sale de la reserva')
   const cat = (id, abrir, reservas = [], compartido) => categoriaDeLinea({ id, abrir, compartido }, reservas)
   debe(cat('llegada', { tipo: 'llegada' }) === 'transporte' && cat('coche', { tipo: 'coche' }) === 'transporte' && cat('transporte-d1', { tipo: 'transporte', dayId: 'd1' }) === 'transporte', 'vuelo, coche y billetes: Transporte')
   for (const kind of ['tren', 'bus', 'ferry']) debe(cat('reserva-r', { tipo: 'reserva', reservationId: 'r' }, [{ id: 'r', kind }]) === 'transporte', `${kind}: Transporte`)
-  debe(cat('reserva-r', { tipo: 'reserva', reservationId: 'r' }, [{ id: 'r', kind: 'entrada' }]) === 'ruta' && cat('aloj-d1', { tipo: 'alojamiento', segmentDayId: 'd1' }) === 'alojamiento', 'entradas: Ruta; hotel: Alojamiento')
+  debe(cat('reserva-r', { tipo: 'reserva', reservationId: 'r' }, [{ id: 'r', kind: 'entrada' }]) === 'entradas' && cat('aloj-d1', { tipo: 'alojamiento', segmentDayId: 'd1' }) === 'alojamiento', '(V124g) entradas: Entradas; hotel: Alojamiento')
   debe(cat('seguro', { tipo: 'seguro' }) === 'seguro' && cat('seguro-doc-ali', { tipo: 'extra', id: 'seguro-doc-ali' }) === 'seguro', 'seguro (también el de quien va invitado): Seguro')
   debe(cat('extra-1', { tipo: 'extra', id: '1' }) === 'extras' && cat('gasto-9', { tipo: 'extra', id: '9' }, [], { gastoId: '9' }) === 'extras', 'solo lo apuntado a mano: Extras')
 }

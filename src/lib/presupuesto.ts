@@ -12,6 +12,7 @@ import { countryDisplayName } from './readiness'
 import { vistaDeGasto, type GastoCompartido, type VistaDeGasto } from './gastosCompartidos'
 import { tripModes } from './arrivalReturn'
 import { claveDeCoche } from './reservaEnGrupo'
+import { marcaDeMiCuenta } from './cuentaPersonal'
 import { claveDeSeguro, esYaTengo, segurosDeLaRuta, type GastoDeSeguro } from './seguros'
 import { entreDeLoDelAdmin, esSoloDe, pagadoPorOtro, reservaEsPersonalSegunModo, type LoSuyoDeCadaUno, type ModoDeLasCuentas } from './loSuyo'
 
@@ -32,6 +33,10 @@ export type AbrirLinea =
   | { tipo: 'extra'; id: string }
 
 export interface LineaPresupuesto {
+  /** (V124g §1) Quién la ha pagado (ids), en un viaje compartido. */
+  pagan?: string[]
+  /** (V124g §1) Pasada a «Mi cuenta» por quien la pagó (su id): no suma en lo común ni se debe. */
+  miCuenta?: string
   /** (V120c) La línea de un billete comprado aparte: su dinero sale de la fila de esa persona, no de la ruta. */
   aparte?: boolean
   /** (V120c) Lo que va sumado en la línea del vuelo del grupo y es el billete de otra persona. */
@@ -55,7 +60,7 @@ export interface LineaPresupuesto {
 }
 
 /** ¿Esta línea suma al total? Todo suma, salvo lo que en un viaje compartido es solo de una persona (los [Para mí], los pendientes y los rechazados): eso no cuenta para el grupo. */
-export const lineaCuenta = (linea: Pick<LineaPresupuesto, 'compartido'>): boolean => !linea.compartido || linea.compartido.vista === 'grupo'
+export const lineaCuenta = (linea: Pick<LineaPresupuesto, 'compartido' | 'miCuenta'>): boolean => !linea.miCuenta && (!linea.compartido || linea.compartido.vista === 'grupo')
 
 export type BloqueId = 'transporte' | 'ruta' | 'util' | 'extras'
 
@@ -210,12 +215,12 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       const l = linea(`vuelo-aparte-${g.leg}-${g.personaId}`, `${esDeAlojamiento(g) ? 'Alojamiento' : esDeCoche(g) ? 'Coche' : nombreDelBillete(route)} · ${vuelos!.nombreDe(g.personaId)}`, g.precio, esDeAlojamiento(g) ? { tipo: 'alojamiento', segmentDayId: dia } : esDeCoche(g) ? { tipo: 'coche' } : { tipo: g.leg === 'arrival' ? 'llegada' : 'vuelta' })
       if (!l || !rep) return l
       const entre = conjunta ? (rep.porDefecto ?? rep.todos) : g.entre
-      const conPagador = { ...l, aparte: true, entre }
+      const conPagador = { ...l, aparte: true, entre, pagan: g.pagan }
       if (rep.yoId && !entre.includes(rep.yoId) && !g.pagan.includes(rep.yoId)) {
         ocultas.push(conPagador)
         return null
       }
-      return rep.yoId && esSoloDe(entre, rep.yoId) && esSoloDe(g.pagan, rep.yoId) ? { ...mio(l, entre), aparte: true } : conPagador
+      return rep.yoId && esSoloDe(entre, rep.yoId) && esSoloDe(g.pagan, rep.yoId) ? { ...mio(l, entre), aparte: true, pagan: g.pagan } : conPagador
     })
   const suyo = rep?.loSuyo ?? null
   // (V121b §5) Un solo precio puesto y las dos mitades en el mismo medio: es «Vuelo ida y vuelta», un solo gasto.
@@ -262,6 +267,13 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       // Las del administrador: personal si es solo para él (o de antes de compartir); del grupo, entre los marcados.
       return { reserva, l: rep && l ? delAdmin(l, reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, rep.adminId) && rep.adminId && !pagadoPorOtro(reserva.paraQuien, pagadoresDe(reserva)) ? [rep.adminId] : (reserva.paraQuien ?? null), pagadoresDe(reserva)) : l }
     })
+  // (V124g §1) Quién pagó cada reserva: lo que apuntó su hoja o, sin dato, quien la puso.
+  const pagadoresDeReserva = new Map<string, string[]>()
+  if (rep) {
+    for (const c of candidatas) if (rep.adminId) pagadoresDeReserva.set(`reserva-${c.reserva.id}`, pagadoresDe(c.reserva) ?? route.pagadoPorDe?.[`reserva-${c.reserva.id}`] ?? [rep.adminId])
+    for (const r of rep.reservasPropias ?? []) if (rep.yoId) pagadoresDeReserva.set(`reserva-${r.id}`, pagadoresDe(r) ?? [rep.yoId])
+    for (const g of rep.entradasDeInvitados ?? []) for (const r of g.reservas) pagadoresDeReserva.set(`reserva-${r.id}`, pagadoresDe(r) ?? [g.userId])
+  }
   if (rep) {
     // Las que compra el invitado: las suyas (personal si es solo para él) y las de los demás invitados que le incluyen (o, para el administrador, todas las del grupo).
     for (const reserva of rep.reservasPropias ?? []) {
@@ -296,12 +308,12 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     const l = linea(`seguro-doc-${g.personaId}`, 'Seguro de viaje', g.precio, { tipo: 'extra', id: `seguro-doc-${g.personaId}` })
     if (!l || !rep) return l
     const entre = conjunta ? (rep.porDefecto ?? rep.todos) : g.entre
-    const conPagador = { ...l, aparte: true, entre }
+    const conPagador = { ...l, aparte: true, entre, pagan: g.pagan }
     if (rep.yoId && !entre.includes(rep.yoId) && !g.pagan.includes(rep.yoId)) {
       ocultas.push(conPagador)
       return null
     }
-    return rep.yoId && esSoloDe(entre, rep.yoId) && esSoloDe(g.pagan, rep.yoId) ? { ...mio(l, entre), aparte: true } : conPagador
+    return rep.yoId && esSoloDe(entre, rep.yoId) && esSoloDe(g.pagan, rep.yoId) ? { ...mio(l, entre), aparte: true, pagan: g.pagan } : conPagador
   })
   const util = sinNulos([
     ...segurosDeCadaUno,
@@ -317,6 +329,15 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
         ...entrada.compartido.gastos.map((g): LineaPresupuesto => ({ id: `gasto-${g.id}`, nombre: g.nombre, precio: g.precio, enMonedaViajero: convertir(g.precio, moneda, cambio), abrir: { tipo: 'extra', id: g.id }, compartido: { gastoId: g.id, vista: vistaDeGasto(g), autorId: g.autorId, pagadoPor: g.pagadoPor } })),
       ]
     : deLaRuta
+
+  // (V124g §1) Cada línea sabe quién la pagó y, si quien la pagó la ha pasado a «Mi cuenta», lo dice: sigue a la vista, pero no suma en lo común.
+  const conMiCuenta = (l: LineaPresupuesto): LineaPresupuesto => {
+    if (!rep || l.personal || l.compartido?.gastoId || l.id.startsWith('mi-')) return l
+    const pagan = l.pagan ?? pagadoresDeReserva.get(l.id) ?? route.pagadoPorDe?.[l.id] ?? (rep.adminId ? [rep.adminId] : [])
+    const m = marcaDeMiCuenta(route.enMiCuenta, l.id, pagan)
+    return m ? { ...l, pagan, miCuenta: m } : { ...l, pagan }
+  }
+  for (const lista of [transporte, ruta, util, ocultas]) lista.forEach((l, i) => (lista[i] = conMiCuenta(l)))
 
   // (Tanda 10N7 §1b) En una cuenta conjunta lo «solo para mí» sale de sus bloques y va aparte, en «Lo tuyo»: cada uno el suyo, y nunca suma en lo común.
   // (Tanda 10N8 §8b-d) Igual en «Cada uno lo suyo»: lo «Solo tú» va en su bloque, no dentro de «Ruta». Viajando solo (sin reparto), todo suma en su bloque como siempre.

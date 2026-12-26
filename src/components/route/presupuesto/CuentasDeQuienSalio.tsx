@@ -30,7 +30,7 @@ function Recalcular() {
     if (!route?.salieron || !tripId || !leidos) return
     for (const [id, salida] of Object.entries(route.salieron)) {
       if (gente.some((p) => p.id === id)) continue
-      const nuevas = cuentasDeQuienSalio(id, salida, c.cuentas.pendientes, pagos, (otro) => nombreVisible(c.nombreDe(otro)) || 'alguien')
+      const nuevas = cuentasDeQuienSalio(id, salida, c.cuentas.pendientesSueltos, pagos, (otro) => nombreVisible(c.nombreDe(otro)) || 'alguien')
       if (!cambianLasDeudas(salida, nuevas)) continue
       useRouteStore.setState((st) => (st.route?.salieron?.[id] ? { route: { ...st.route, salieron: { ...st.route.salieron, [id]: { ...st.route.salieron[id], ...nuevas } } } } : st))
       void supabase?.rpc('apuntar_deudas_de_quien_salio', { p_trip: tripId, p_user: id, p_cuentas: { destino: route.destination, deudas: nuevas.deudas, me_deben: nuevas.meDeben } }).then(undefined, () => undefined)

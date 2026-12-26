@@ -596,6 +596,9 @@ interface RouteStoreState {
   addGastoExtra: (extra: GastoExtra) => void
   removeGastoExtra: (id: string) => void
   /** (Tanda 10N3) «¿Entre quién?» de una línea que entra sola en las cuentas del grupo (alojamiento, coche); `null` la deja entre todos. */
+  /** (V124g §1) Pasar una línea del presupuesto a «Mi cuenta» (quien la pagó) o devolverla (null). */
+  setEnMiCuenta: (id: string, pagadorId: string | null) => void
+  setPagoCompartido: (grupos: string[][]) => void
   setCuentasEntre: (clave: string, ids: string[] | null) => void
   setPagadoPorDe: (clave: string, ids: string[] | null) => void
   /** (V120c) Apunta cuándo se marcó o desmarcó a cada persona en el vuelo de la ida o la vuelta. */
@@ -2070,13 +2073,25 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
 
   removeGastoExtra: (id) => set((state) => (state.route ? { route: { ...state.route, gastosExtras: (state.route.gastosExtras ?? []).filter((extra) => extra.id !== id) } } : state)),
 
+  setEnMiCuenta: (id, pagadorId) =>
+    set((state) => {
+      if (!state.route) return state
+      const marcas = { ...(state.route.enMiCuenta ?? {}) }
+      if (pagadorId) marcas[id] = pagadorId
+      else delete marcas[id]
+      return { route: { ...state.route, enMiCuenta: Object.keys(marcas).length > 0 ? marcas : undefined } }
+    }),
+  setPagoCompartido: (grupos) => set((state) => (state.route ? { route: { ...state.route, pagoCompartido: grupos.length > 0 ? grupos : undefined } } : state)),
   setCuentasEntre: (clave, ids) =>
     set((state) => {
       if (!state.route) return state
       const resto = { ...(state.route.cuentasEntre ?? {}) }
       if (ids && ids.length > 0) resto[clave] = ids
       else delete resto[clave]
-      return { route: { ...state.route, cuentasEntre: Object.keys(resto).length > 0 ? resto : undefined } }
+      // (V124g §5) Al decir otra vez quién va, lo que se quedó «entre los de antes» ya no cuenta.
+      const antes = { ...(state.route.antesDeEntrar ?? {}) }
+      delete antes[clave]
+      return { route: { ...state.route, cuentasEntre: Object.keys(resto).length > 0 ? resto : undefined, antesDeEntrar: Object.keys(antes).length > 0 ? antes : undefined } }
     }),
 
   setQuienVaEn: (clave, cambios) =>

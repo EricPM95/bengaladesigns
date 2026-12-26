@@ -157,7 +157,7 @@ export function unirPersona(falsoId: string, realId: string): void {
     if (!s.route) return s
     const mapa = (m: Record<string, string[]> | undefined) => (m ? Object.fromEntries(Object.entries(m).map(([k, v]) => [k, (cambiaId(v, falsoId, realId) as string[]) ?? v])) : m)
     return {
-      route: { ...s.route, personasSinJutrip: sinJutripDe(s.route).filter((p) => p.id !== falsoId), miembrosColocados: Array.from(new Set([...(s.route.miembrosColocados ?? []), realId])), cuentasEntre: mapa(s.route.cuentasEntre), pagadoPorDe: mapa(s.route.pagadoPorDe) },
+      route: { ...s.route, personasSinJutrip: sinJutripDe(s.route).filter((p) => p.id !== falsoId), miembrosColocados: Array.from(new Set([...(s.route.miembrosColocados ?? []), realId])), cuentasEntre: mapa(s.route.cuentasEntre), pagadoPorDe: mapa(s.route.pagadoPorDe), antesDeEntrar: mapa(s.route.antesDeEntrar), genteDeLasCuentas: cambiaId(s.route.genteDeLasCuentas, falsoId, realId) ?? undefined, pagoCompartido: s.route.pagoCompartido?.map((g) => cambiaId(g, falsoId, realId) as string[]), enMiCuenta: s.route.enMiCuenta ? Object.fromEntries(Object.entries(s.route.enMiCuenta).map(([k, v]) => [k, v === falsoId ? realId : v])) : undefined },
       reservations: s.reservations.map((r) => ({ ...r, paraQuien: (cambiaId(r.paraQuien, falsoId, realId) as string[] | null | undefined) ?? r.paraQuien, pagadoPor: (cambiaId(r.pagadoPor, falsoId, realId) as string[] | null | undefined) ?? r.pagadoPor })),
     }
   })

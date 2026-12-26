@@ -147,7 +147,7 @@ export function queCambioEnElViaje(p, plural = false) {
 }
 
 /** (V123c) Los avisos de reserva: dicen la ACCIÓN de quien la hizo. */
-export const CASOS_DE_RESERVA = ['anadido', 'quitado', 'cambiado', 'precio', 'quitado_reserva']
+export const CASOS_DE_RESERVA = ['anadido', 'quitado', 'cambiado', 'precio', 'quitado_reserva', 'persona_quitada']
 
 /**
  * (V123c §2 y §3) «ERIC te ha añadido a su vuelo» (él también va) · «ERIC ha añadido tu vuelo» (él no) · «ERIC ha quitado el alojamiento» · «ha cambiado el coche» · «ha cambiado el precio de la entrada del Coliseo».
@@ -155,6 +155,8 @@ export const CASOS_DE_RESERVA = ['anadido', 'quitado', 'cambiado', 'precio', 'qu
  */
 function textoDeReserva(p) {
   const quien = nombreDe(p.quien) || 'Alguien'
+  // (V124g §6) «ERIC ha quitado a PEPE del viaje» (migración 0110). Sin sonido.
+  if (p.caso === 'persona_quitada') return `${quien} ha quitado a ${nombreDe(p.nombre) || 'alguien'} del viaje`
   const cosa = String(p.cosa ?? 'reserva')
   if (p.caso === 'quitado_reserva') return `${quien} ha quitado una reserva en la que vas: ${cosa}`
   const entrada = /^entrada: (.*)$/.exec(cosa)

@@ -16,6 +16,8 @@ import { tripModes } from '../../../lib/arrivalReturn'
 import { ponerFilaDeReserva } from '../reservas/CompartidoAlojCoche'
 import { HojaPrecio } from '../reservas/HojaPrecio'
 import { legWord } from '../../../lib/reservasLegs'
+import { cuentaDelViaje, nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
+import { InterruptorMiCuenta } from './InterruptorMiCuenta'
 
 /**
  * (V123a §4) TOCAR UNA LÍNEA QUE VIENE DE UNA RESERVA abre la ventanita del precio de RESERVAS (`HojaPrecio`) y guarda en el mismo sitio que RESERVAS.
@@ -151,8 +153,23 @@ export function PrecioDeLaLinea({ linea, pagan, onClose }: { linea: LineaPresupu
   const entre = linea.entre?.length ? linea.entre : gente.map((p) => p.id)
   const puede = puedeCambiarElPrecio(mira, { puestoPor: reserva.puestoPor, soloDe: reserva.soloDe, entre })
   const quienPago = pagan?.length ? pagan : reserva.soloDe ? [reserva.soloDe] : (route.pagadoPorDe?.[linea.id] ?? (adminId ? [adminId] : []))
+  // (V124g §1) «Mi cuenta»: solo lo toca quien lo pagó (él solo) y puede guardar en el viaje. Lo que ya es solo mío sale en «Mi cuenta», sin cambio.
+  const cuenta = enGrupo ? cuentaDelViaje(gente.length, route.answers?.companion) : 'solo'
+  const pagadores = linea.pagan?.length ? linea.pagan : quienPago
+  const loPagueYo = Boolean(mira.yoId) && pagadores.length === 1 && pagadores[0] === mira.yoId
+  const soloMia = Boolean(linea.personal)
+  const interruptor = cuenta === 'solo' || linea.compartido?.gastoId || linea.id.startsWith('mi-') || linea.id.startsWith('seguro-doc-') ? null : (
+    <InterruptorMiCuenta
+      valor={soloMia || linea.miCuenta ? 'mia' : 'comun'}
+      nombreComun={nombreDeLaCuentaComun(cuenta === 'grupo' ? 'grupo' : 'conjunta')}
+      bloqueado={soloMia || !loPagueYo || !(permisos.esAdmin || permisos.puedeEditar)}
+      sinPermiso={!soloMia && puede && !(loPagueYo && (permisos.esAdmin || permisos.puedeEditar))}
+      onCambio={(v) => useRouteStore.getState().setEnMiCuenta(linea.id, v === 'mia' ? mira.yoId : null)}
+    />
+  )
   return (
     <HojaPrecio
+      arriba={interruptor}
       titulo={reserva.titulo}
       etiqueta={reserva.etiqueta}
       inicial={reserva.inicial}

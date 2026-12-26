@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { HojaAbajo } from '../reservas/HojaAbajo'
-import { InterruptorElegir } from '../../ui/Elegir'
-import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
+import { InterruptorMiCuenta } from './InterruptorMiCuenta'
 import { BloqueDinero, CajaDeDestino, lineasDeDestino, textoDelBoton, tituloAnadirGasto, type CuentaComun } from './BloqueDinero'
 import { estadoInicial, type AmbitoGasto, type GastoCompartido } from '../../../lib/gastosCompartidos'
 import type { GastosDelViaje } from '../../../hooks/useGastosDelViaje'
@@ -58,6 +57,8 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
   const [enCurso, setEnCurso] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmarQuitar, setConfirmarQuitar] = useState(false)
+  // (V124g §1) La cuenta solo la cambia quien pagó el gasto (lo «solo mío» es de quien lo apuntó).
+  const loPagueYo = !editar || editar.ambito === 'mio' || (editar.pagadoPor.length === 1 ? editar.pagadoPor[0] === gv.yoId : editar.pagadoPor.length === 0 && editar.autorId === gv.yoId)
   const precio = precioEstado.importe
   const admin = nombreVisible(gv.nombreAdmin) || 'el administrador'
   const alternar = (lista: string[], id: string) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id])
@@ -107,23 +108,17 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
         {titulo}
       </h2>
       <div className="mt-4 flex flex-col gap-5">
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="Cena el primer día" aria-label="Nombre del gasto" data-gasto-nombre className={CAMPO} />
         {editar && (
-          <div className="flex flex-col gap-2.5" data-gasto-cuenta>
-            <span style={ESTILO_PREGUNTA}>Cuenta</span>
-            <InterruptorElegir
-              valor={cuentaElegida}
-              onCambio={(id) => setCuentaElegida(id as 'mia' | 'comun')}
-              datos="gasto-cuenta"
-              etiqueta="Cuenta"
-              alto={46}
-              opciones={[
-                { id: 'mia', texto: 'Mi cuenta', atributos: { 'data-opcion': 'mia' } },
-                { id: 'comun', texto: nombreDeLaCuentaComun(cuenta === 'grupo' ? 'grupo' : 'conjunta'), atributos: { 'data-opcion': 'comun' } },
-              ]}
-            />
-          </div>
+          <InterruptorMiCuenta
+            datos="gasto-cuenta"
+            valor={cuentaElegida}
+            nombreComun={nombreDeLaCuentaComun(cuenta === 'grupo' ? 'grupo' : 'conjunta')}
+            bloqueado={!loPagueYo}
+            sinPermiso={!loPagueYo}
+            onCambio={setCuentaElegida}
+          />
         )}
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="Cena el primer día" aria-label="Nombre del gasto" data-gasto-nombre className={CAMPO} />
         <BloqueDinero
           tipo="gasto"
           solo={!comun}

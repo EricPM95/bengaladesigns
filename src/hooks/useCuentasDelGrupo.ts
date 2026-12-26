@@ -16,6 +16,7 @@ import { idsConLoSuyo } from '../lib/loSuyo'
 import { nombreVisible } from '../lib/nombrePersona'
 import { resolverModo } from '../lib/modoCuentas'
 import { cuentaDelViaje, entreSinDecir } from '../lib/cuentaDelViaje'
+import { gruposDePago } from '../lib/cuentaPersonal'
 import { entreDeLosVuelos, gastosDeVuelos } from '../lib/vuelosDelGrupo'
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { gastosDeSeguros } from '../lib/seguros'
@@ -35,6 +36,8 @@ export interface CuentasDelGrupo {
   /** (10N7) La moneda con la que mira esta persona, y si lo que enseña es aproximado («≈»). */
   monedaVista: string
   aproximado: boolean
+  /** (V124g §5) Lo apuntado sin decir entre quién (ids de línea). */
+  sinDecir: string[]
   /** (10N7) Lo que cuenta pero está en una moneda sin cambio: no entra en las cuentas en euros, sale aparte con su moneda. */
   sinCambio: SinCambio[]
   cuentas: Cuentas
@@ -117,19 +120,35 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       const c = convertir(g.precio, moneda, cambio)
       return c ? [{ id: `seguro-doc-${g.personaId}`, nombre: `Seguro de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: 'seguro' as const, centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
-    const aportaciones = conLoCongelado([...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno, ...segurosDeCadaUno], salieron, presupuesto ? precioDeAhora(precios, salieron, gastosLeidos ? new Set(todosLosGastos.map((g) => `gasto-${g.id}`)) : null) : undefined).map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
+    const todasLasAportaciones = conLoCongelado([...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno, ...segurosDeCadaUno], salieron, presupuesto ? precioDeAhora(precios, salieron, gastosLeidos ? new Set(todosLosGastos.map((g) => `gasto-${g.id}`)) : null) : undefined)
+    // (V124g §1) Lo pasado a «Mi cuenta» sale de la cuenta compartida. (V124g §5) Lo apuntado sin «entre quién» antes de que entrara alguien se queda entre quienes estaban.
+    const enSuCuenta = new Set(lineasDeHoy.filter((l) => l.miCuenta).map((l) => l.id))
+    const fijas = route?.antesDeEntrar ?? {}
+    const dicho = (a: Aportacion): boolean => {
+      if (a.origen === 'gasto') return Boolean(gv.gastos.find((g) => `gasto-${g.id}` === a.id)?.entre?.length)
+      if (a.origen === 'reserva') return Boolean(reservations.find((r) => `reserva-${r.id}` === a.id)?.paraQuien?.length)
+      return Boolean(route?.cuentasEntre?.[a.clave ?? a.id]?.length)
+    }
+    const sinDecir = todasLasAportaciones.filter((a) => !dicho(a)).map((a) => a.clave ?? a.id)
+    const aportaciones = todasLasAportaciones
+      .filter((a) => !enSuCuenta.has(a.clave ?? a.id))
+      .map((a) => (fijas[a.clave ?? a.id] && !dicho(a) ? { ...a, entre: fijas[a.clave ?? a.id] } : a))
+      .map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
     const sinCambio = aportacionesSinCambio(entradaAportaciones)
-    const cuentas = compartidoVacio(compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos })
+    // (V124g §2) «Pago compartido»: en cada grupo representa a todos quien mira; si no, quien tiene cuenta.
+    const peso = (id: string) => (id === gv.yoId ? 2 : gv.personas.find((p) => p.id === id)?.sinJutrip ? 0 : 1)
+    const grupos = gruposDePago(route, cuentaDelViaje(ids.length, route?.answers?.companion) === 'grupo', ids).map((g) => [...g].sort((a, b) => peso(b) - peso(a)))
+    const cuentas = compartidoVacio(compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos, grupos })
     // (Alguien que ya no está y no aparece en ningún gasto no sale; si sale con algo, lleva su nombre o «Alguien».)
     const personas = cuentas.personas.map((c) => {
       const viva = gv.personas.find((p) => p.id === c.id)
       return viva ? { ...viva, salio: false } : ({ id: c.id, nombre: c.nombre || null, foto: null, esAdmin: false, salio: true } as Persona & { salio: boolean })
     })
-    return { compartido, moneda, texto: (c: number) => formatearCentimosBase(c, { codigo: vista.moneda, cambio: vista.cambio }), monedaVista: vista.moneda, aproximado: vista.moneda !== MONEDA_BASE && Boolean(vista.cambio?.tasas?.[vista.moneda]), sinCambio, cuentas, personas, puedeMarcarPagos: cuentasOk, nombreDe: (id: string) => cuentas.personas.find((p) => p.id === id)?.nombre || gv.nombreDe(id), aportaciones, duplicados: posiblesDuplicados(aportaciones) }
-  }, [gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio, todosLosGastos, gastosLeidos])
+    return { compartido, moneda, texto: (c: number) => formatearCentimosBase(c, { codigo: vista.moneda, cambio: vista.cambio }), monedaVista: vista.moneda, aproximado: vista.moneda !== MONEDA_BASE && Boolean(vista.cambio?.tasas?.[vista.moneda]), sinCambio, cuentas, personas, puedeMarcarPagos: cuentasOk, nombreDe: (id: string) => cuentas.personas.find((p) => p.id === id)?.nombre || gv.nombreDe(id), aportaciones, duplicados: posiblesDuplicados(aportaciones), sinDecir }
+  }, [route?.enMiCuenta, route?.antesDeEntrar, route?.pagoCompartido, gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio, todosLosGastos, gastosLeidos])
 }
 
 /** Sin viaje compartido no se calcula nada. */
 function compartidoVacio(compartido: boolean): Cuentas | null {
-  return compartido ? null : { total: 0, personas: [], aPartesIguales: true, porPersona: null, pendientes: [], pagados: [], enPaz: false, hayGastos: false }
+  return compartido ? null : { total: 0, personas: [], aPartesIguales: true, porPersona: null, pendientes: [], grupos: [], pendientesSueltos: [], pagados: [], enPaz: false, hayGastos: false }
 }

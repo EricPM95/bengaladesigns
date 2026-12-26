@@ -40,6 +40,10 @@ const CAMPOS = [
   'pagadoPorDe',
   'personasSinJutrip',
   'salieron',
+  'enMiCuenta',
+  'pagoCompartido',
+  'genteDeLasCuentas',
+  'antesDeEntrar',
   'miembrosColocados',
   'mapaDias',
 ] as const satisfies readonly (keyof Route)[]

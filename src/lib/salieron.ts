@@ -62,7 +62,7 @@ export function conLoCongelado(aportaciones: Aportacion[], salieron: Record<stri
 /** Lo que dice la hoja de [Quitar del viaje] sobre el dinero: «PEPE aún te debe 70 €. Seguirá en las cuentas hasta que estéis en paz.» (o null si está en paz). */
 export function avisoDeDeuda(cuentas: Cuentas, id: string, yoId: string | null, nombreDe: (id: string) => string, texto: (c: number) => string): string | null {
   const quien = nombreDe(id).toUpperCase()
-  const frases = cuentas.pendientes.flatMap((p) => {
+  const frases = cuentas.pendientesSueltos.flatMap((p) => {
     if (p.deudorId === id) return [`${quien} aún ${p.acreedorId === yoId ? 'te debe' : 'debe'} ${texto(p.centimos)}${p.acreedorId === yoId ? '' : ` a ${nombreDe(p.acreedorId).toUpperCase()}`}.`]
     if (p.acreedorId === id) return [p.deudorId === yoId ? `Aún debes ${texto(p.centimos)} a ${quien}.` : `${nombreDe(p.deudorId).toUpperCase()} aún debe ${texto(p.centimos)} a ${quien}.`]
     return []
