@@ -29,6 +29,9 @@ export const LEER_ENTRADA_SISTEMA = `Lees entradas (a museos, monumentos, visita
  "hora": "HH:MM" 24 h, hora de entrada o de inicio de la visita, o null,
  "personas": número entero de personas o entradas que cubre este documento (adultos + niños), o null si no se ve,
  "localizador": código de reserva ("Localizador", "Booking reference", "Codice prenotazione", "Order number") o null,
+ "precio_total": lo que se pagó por todo el documento, como número, o null si no se ve claro,
+ "moneda": código de tres letras de ese precio ("EUR", "GBP"…) o null,
+ "es_bono": true SOLO si el documento dice que es un bono o vale que hay que canjear por la entrada en taquilla; si no, false,
  "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean al entrar: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null}
 No inventes nada. No devuelvas el nombre de ninguna persona.`
 
@@ -51,6 +54,9 @@ export const LEER_EXCURSION_SISTEMA = `Lees el billete o el bono de una excursi�
  "hora": "HH:MM" 24 h, hora de inicio o de encuentro, o null,
  "punto_encuentro": dónde hay que presentarse (nombre del sitio y dirección si la trae, en una frase corta), o null,
  "personas": número entero de personas que cubre el documento (adultos + niños), o null si no se ve,
+ "precio_total": lo que se pagó por todo el documento, como número, o null si no se ve claro,
+ "moneda": código de tres letras de ese precio ("EUR", "GBP"…) o null,
+ "es_bono": true SOLO si el documento dice que es un bono o vale que hay que canjear por la entrada en taquilla; si no, false,
  "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null}
 No inventes nada. No devuelvas el nombre de ninguna persona ni teléfonos.`
 
@@ -123,6 +129,13 @@ function limpiarTramo(t, hora, fecha) {
 }
 
 /** Limpia lo que devuelve la IA al leer una entrada: solo campos con la forma buena; el resto, null. */
+/** «precio_total» + «moneda», si tienen buena forma. */
+function precioLeido(c) {
+  const precio = Number(c?.precio_total)
+  const moneda = typeof c?.moneda === 'string' && /^[A-Za-z]{3}$/.test(c.moneda.trim()) ? c.moneda.trim().toUpperCase() : null
+  return Number.isFinite(precio) && precio > 0 && precio < 100000 && moneda ? { amount: Math.round(precio * 100) / 100, currency: moneda } : null
+}
+
 export function limpiarLecturaEntrada(crudo) {
   const c = crudo && typeof crudo === 'object' ? crudo : {}
   const base = limpiarLecturaBillete({ fecha: c.fecha, hora_salida: c.hora, localizador: c.localizador, codigo_caja: c.codigo_caja })
@@ -133,6 +146,9 @@ export function limpiarLecturaEntrada(crudo) {
     personas: n != null && n >= 1 && n <= 50 ? n : null,
     localizador: base.localizador,
     codigo_caja: base.codigo_caja,
+    // (V126b §2) El precio y si es un bono para canjear.
+    total: precioLeido(c),
+    es_bono: c.es_bono === true,
   }
 }
 
@@ -165,6 +181,8 @@ export function limpiarLecturaExcursion(crudo) {
     punto_encuentro: texto(c.punto_encuentro, 160),
     personas: e.personas,
     codigo_caja: e.codigo_caja,
+    total: e.total,
+    es_bono: e.es_bono,
   }
 }
 
