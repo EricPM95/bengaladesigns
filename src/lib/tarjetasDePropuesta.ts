@@ -1,3 +1,4 @@
+import { gruposPartidos, gruposQueVanJuntos } from './vanJuntos'
 import { addDaysToIso } from './dateRange'
 import { nombreCortoDe } from './nombresCortos'
 import { aHora, minDe, type Op, type Propuesta } from './hoyCambiarPlan'
@@ -490,6 +491,8 @@ export function cambiosDeReorganizar(cambios: DiaDespues[], route: Route): Cambi
     cabecera: varios ? nombreDelDia(route, g.dia).toUpperCase() : null,
     tarjetas: [...g.tarjetas.filter((x) => x.principal), ...g.tarjetas.filter((x) => !x.principal)].map((x) => x.t),
   }))
+  // (V125g §3) Un grupo que iba junto y no cabe entero en ningún día: se dice.
+  for (const nombre of gruposPartidos(route, cambios.map((c) => c.despues), gruposQueVanJuntos(route.destination))) frases.unshift(`${nombre}: no cabe todo el mismo día y va repartido.`)
   return { grupos, total: unicas.length, franja: franjaVerde(route, cambiados, cambios, ordenCambiado), frase: frases.length > 0 ? frases.slice(0, 2).join(' ') : null }
 }
 
@@ -525,12 +528,13 @@ const HORA = (t: string | undefined | null): string | null => {
  * El texto de arriba de la hoja, concreto. Con vuelo de llegada («Aterrizas a las 17:00 y quedas libre hacia las 19:50. Esto es lo que cambia:»), con vuelo de vuelta («Tu vuelo sale a las 10:30. …»); sin vuelo, lo que hace.
  * `libreMin` (los minutos desde las 0:00 a los que el viajero queda libre) sale del plan de la llegada del motor; si no se sabe, solo se dice la hora de llegada.
  */
-export function textoDeReorganizar(opciones: { llegada?: string | null; libreMin?: number | null; salida?: string | null; vuelo: boolean; dias: number; /** (V70) «tu sábado» (de `cualDeTusDias`) para el texto genérico de un solo día. */ cual?: string | null; /** (V69) false = no hay tarjetas que enseñar (solo cambia el orden de un día): se quita «Esto es lo que cambia:». */ conTarjetas?: boolean }): string {
+export function textoDeReorganizar(opciones: { llegada?: string | null; libreMin?: number | null; salida?: string | null; vuelo: boolean; dias: number; /** (V70) «tu sábado» (de `cualDeTusDias`) para el texto genérico de un solo día. */ cual?: string | null; /** (V69) false = no hay tarjetas que enseñar (solo cambia el orden de un día): se quita «Esto es lo que cambia:». */ conTarjetas?: boolean; /** (V125g) Voy en otro vuelo: las horas son las del grupo. */ grupo?: boolean }): string {
   const partes: string[] = []
   const lleg = HORA(opciones.llegada)
   const sal = HORA(opciones.salida)
-  if (opciones.vuelo && lleg) partes.push(`Aterrizas a las ${lleg}${opciones.libreMin != null ? ` y quedas libre hacia las ${aHora(opciones.libreMin, false)}` : ''}.`)
-  if (opciones.vuelo && sal) partes.push(`Tu vuelo de vuelta sale a las ${sal}.`)
+  const libre = opciones.libreMin != null ? aHora(opciones.libreMin, false) : null
+  if (opciones.vuelo && lleg) partes.push(opciones.grupo ? `El grupo aterriza a las ${lleg}${libre ? ` y queda libre hacia las ${libre}` : ''}.` : `Aterrizas a las ${lleg}${libre ? ` y quedas libre hacia las ${libre}` : ''}.`)
+  if (opciones.vuelo && sal) partes.push(opciones.grupo ? `El vuelo de vuelta del grupo sale a las ${sal}.` : `Tu vuelo de vuelta sale a las ${sal}.`)
   // (V70, V61-10) Sin vuelo, texto GENÉRICO que no depende de saber qué se añadió: «Has cambiado tu sábado.» (un día) o «Has cambiado tus días.» (varios).
   if (partes.length === 0) partes.push(opciones.dias > 1 ? 'Has cambiado tus días.' : opciones.cual ? `Has cambiado ${opciones.cual}.` : 'Has cambiado tu día.')
   return opciones.conTarjetas === false ? partes.join(' ') : `${partes.join(' ')} Esto es lo que cambia:`

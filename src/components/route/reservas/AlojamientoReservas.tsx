@@ -6,7 +6,7 @@ import { precioDeMiParte, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { useEffect, useState } from 'react'
 import { claveDeAlojamiento, datosDeAlojamiento, enOtroSitio, haDichoQueNoA, hotelesPropios, laVeo, quienesVan, sinNingunSitio, REF_HOTEL_PROPIO, type SitioConGente } from '../../../lib/reservaCompartida'
 import { FilaDeArchivo, LineaDeOtroSitio, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
-import { avisarVuelo, HojaLoQueTeCosto, TarjetaDePregunta } from './VuelosDelGrupo'
+import { avisarAlta, avisarVuelo, HojaLoQueTeCosto, TarjetaDePregunta } from './VuelosDelGrupo'
 import type { DocumentoGuardado, HotelPropio } from '../../../lib/entradasPorPersona'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
@@ -174,9 +174,9 @@ export function AlojamientoReservas({
   const sinHotel = soyAdmin ? sinSitio.filter((id) => id !== yoId && !lista.some((a) => dijoQueNo(id, a.clave))) : []
   const meUno = (a: AlojamientoDelViaje) => {
     if (!yoId) return
-    const deshacer = ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: true, en: new Date().toISOString() } })
+    ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: true, en: new Date().toISOString() } })
     const de = mayus(idsDe(a.clave).includes(adminId ?? '') ? adminId : (idsDe(a.clave)[0] ?? null))
-    avisarVuelo(`Ya estás en el alojamiento de ${de}`, deshacer, { texto: 'Poner lo que te costó', hacer: () => setCosto(a.clave) })
+    avisarAlta(`Ya estás en el alojamiento de ${de}`, { texto: 'Poner lo que te costó', hacer: () => setCosto(a.clave) })
   }
   const noMeAlojo = (a: AlojamientoDelViaje) => {
     if (!yoId) return
@@ -186,13 +186,9 @@ export function AlojamientoReservas({
   const seAlojaAqui = (a: AlojamientoDelViaje, id: string) => {
     const en = new Date().toISOString()
     const clave = claveDeAlojamiento(a.clave)
-    const antes = useRouteStore.getState().route?.quienVaEn?.[clave]?.[id] ?? ''
     useRouteStore.getState().setQuienVaEn(clave, { [id]: en })
-    const deshacerFila = ponerFilaDeReserva('alojamiento', a.clave, id, { respuesta: { va: true, en } })
-    avisarVuelo(`${mayus(id)} se aloja en ${a.hotel.name || 'tu alojamiento'}`, () => {
-      useRouteStore.getState().setQuienVaEn(clave, { [id]: antes })
-      deshacerFila()
-    })
+    ponerFilaDeReserva('alojamiento', a.clave, id, { respuesta: { va: true, en } })
+    avisarAlta(`${mayus(id)} se aloja en ${a.hotel.name || 'tu alojamiento'}`)
   }
   // (V122) La papelera de quien no administra ni puso el hotel solo lo quita a él: deja de alojarse ahí; el hotel sigue para los demás. Con «Puede editar», además sale de la cuenta.
   const salirDelAlojamiento = (a: AlojamientoDelViaje) => {

@@ -128,6 +128,10 @@ export interface DatosDeColocacion {
   accesos: [string, string][]
   /** Los sitios que enseña el Free Tour (vacío si el destino no lo dice). */
   cubre: string[]
+  /** (V125g §3) Grupos que van juntos (el mismo día y seguidos) cuando la app mueve paradas sola: `van_juntos` del destino. */
+  juntos?: { nombre: string; sitios: string[]; nucleo?: string[] }[]
+  /** (V125g §2) Lo que se ve de camino cuando el Free Tour pasa por un sitio («Plaza de España» → «Trinità dei Monti»). */
+  se_ve_desde_el_tour?: Record<string, string[]>
   /** (V124d) La hora de cena tardía del destino (`cena_horas`): la de siempre y la de las tardes largas. */
   cena?: { hasta: string | null; hasta_larga: string | null } | null
   coche: { puntos: { id: string; nombre: string; lat: number; lng: number; aparcar: number; zona: boolean }[]; min: number[][]; km: number[][] } | null

@@ -25,6 +25,7 @@ import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { enrichRoutePhotos } from './placePhoto'
 import { esSoloDeDia, minutosDeLaHora } from './sitiosDeDia'
 import { atardecerDelDestino, horaDelSol } from './puestaDeSolYManana'
+import { gruposQueVanJuntos, juntarGrupos, meterBloque } from './vanJuntos'
 import { FREE_TOUR_HORAS } from '../../shared/routeEngine/freeTourHoras.js'
 
 /** (V74) Lo máximo que se saca de un día para hacerle sitio a UNA parada importante: más sería rehacer el día (el cambio ya no sería el mínimo); si no cabe así, va a «Lugares pendientes». */
@@ -137,7 +138,8 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
     }
     // 2. Lo que no cabe el día de la llegada: al día posterior donde mejor quepa; si no, a pendientes.
     // (V100b) Lo que el guía del Free Tour enseña ese día no se pasa a otro: ya se ve en el tour.
-    const conElGuia = loQueEnsenaElTour([r1], await sitiosDelFreeTour(route.destination))
+    // (V125g §2) Vale el Free Tour de CUALQUIER día (el de la llegada rehecho y los demás): si ya lo enseña, no se pone aparte.
+    const conElGuia = loQueEnsenaElTour([r1, ...route.days.filter((day) => day.id !== primero.id).map((day) => trabajo.get(day.id) as DayPlan)], await sitiosDelFreeTour(route.destination), deCamino(route.destination))
     await cargaDatosDeHorario(route.destination).catch(() => undefined)
     const horarios = datosDeHorarioEnMemoria(route.destination)
     const aPendientes: Stop[] = []
@@ -148,7 +150,8 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
     // (V100b) Un imprescindible que el motor solo deja en «Si te sobra tiempo» del día 1 (la Basílica, ya cerrada cuando acaban los Museos) también se pasa a otro día: nunca desaparece.
     const puestasEnR1 = new Set(r1.stops.filter(esSitio).map((stop) => claveDeSitio(stop.name)))
     const sobra = original.stops.filter(
-      (stop) => esSitio(stop) && !stop.checkedInAt && !(conElGuia.has(claveDeSitio(stop.name)) && !esReserva(stop)) && (!enR1.has(claveDeSitio(stop.name)) || (!puestasEnR1.has(claveDeSitio(stop.name)) && !esDeCamino(stop) && grande(stop) && !stop.isFreeTour)),
+      // (V125g §2) Y lo que el motor deja en «Lugares pendientes» también se prueba en otro día antes de darlo por perdido.
+      (stop) => esSitio(stop) && !stop.checkedInAt && !(conElGuia.has(claveDeSitio(stop.name)) && !esReserva(stop)) && (!enR1.has(claveDeSitio(stop.name)) || (!puestasEnR1.has(claveDeSitio(stop.name)) && !esDeCamino(stop) && !stop.isFreeTour)),
     )
     // (V100b) El orden de siempre (por duración, con el Free Tour entre los grandes); solo si así un imprescindible con horario se queda sin día (el tour le quitaba el hueco a los Museos), el tour pasa detrás de ellos.
     const sinTocar = new Map(trabajo)
@@ -162,7 +165,9 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
       for (const stop of ordenadas) {
         if (esDeCamino(stop)) continue
         // (V100b) Un paseo de noche no se pasa a otro día como si fuera una visita (salía antes de cenar, el mismo día que el sitio): a «Lugares pendientes».
-        const sitio = esReserva(stop) || stop.isNightExperience || stop.isNightView ? null : mejorDia(route, trabajo, primero, stop, horarios, opciones.enCoche, hoy, grande(stop) ? datos : null)
+        const sePuede = !(esReserva(stop) || stop.isNightExperience || stop.isNightView)
+        // (V125g §2) Antes de mandar a «Lugares pendientes», se mira cualquier hueco de los días siguientes, no solo el final del día.
+        const sitio = sePuede ? (mejorDia(route, trabajo, primero, stop, horarios, opciones.enCoche, hoy, grande(stop) ? datos : null) ?? enUnHueco(route, trabajo, primero, stop, horarios, opciones.enCoche, hoy)) : null
         if (!sitio) {
           // (V100b) Un imprescindible nunca desaparece: si está cerrado todos los días que quedan, se queda en uno como «Cerrado este día», por fuera y sin ocupar tiempo.
           if (grande(stop) && !stop.isFreeTour && comoCerrado(route, trabajo, primero, stop, horarios, hoy)) {
@@ -214,13 +219,22 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
     const horarios = datosDeHorarioEnMemoria(route.destination)
     const colocados = new Set<string>()
     for (const stop of porCierre) {
-      const sitio = mejorDia(route, trabajo, day, stop, horarios, opciones.enCoche, hoy, null)
+      const sitio = mejorDia(route, trabajo, day, stop, horarios, opciones.enCoche, hoy, null) ?? enUnHueco(route, trabajo, day, stop, horarios, opciones.enCoche, hoy)
       if (!sitio) continue
       trabajo.set(sitio.dia.id, sitio.dia)
       anotar(sitio.dia.id, stop.id)
       colocados.add(stop.id)
     }
     if (colocados.size > 0) trabajo.set(day.id, { ...(trabajo.get(day.id) as DayPlan), spareStops: (trabajo.get(day.id) as DayPlan).spareStops?.filter((stop) => !colocados.has(stop.id)) })
+  }
+
+  // (V125g §3) Los grupos que van juntos no se quedan partidos si caben en un día.
+  const grupos = gruposQueVanJuntos(route.destination)
+  if (grupos.length > 0 && (quedan.size > 0 || movidas.size > 0)) {
+    await cargaDatosDeHorario(route.destination).catch(() => undefined)
+    const datos = await datosDeImportancia(route.destination)
+    const juntadas = juntarGrupos(route, trabajo, grupos, { horarios: datosDeHorarioEnMemoria(route.destination), enCoche: opciones.enCoche, hoy, recibe: sePuedeRecibir, coste: (stop) => costeDeSacar(stop, datos), motivo: MOTIVO_VUELO })
+    for (const [dayId, ids] of juntadas) for (const id of ids) anotar(dayId, id)
   }
 
   // (V100b, decisión 1) Si una visita movida ha dejado un día con el mismo sitio de día y de noche, sus paseos de noche se cambian por los de otro día (si así no choca ninguno de los dos).
@@ -230,7 +244,7 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
   if (sinFoto.length > 0) await enrichRoutePhotos({ ...route, days: sinFoto }).catch(() => undefined)
 
   // 3. La red de seguridad: nada desaparece y nada se repite.
-  const salida = garantizarNadaSeQuita(route, trabajo, await sitiosDelFreeTour(route.destination))
+  const salida = garantizarNadaSeQuita(route, trabajo, await sitiosDelFreeTour(route.destination), deCamino(route.destination))
   const resultado: DiaAdaptado[] = []
   for (const day of route.days) {
     const siguiente = salida.get(day.id) as DayPlan
@@ -240,6 +254,30 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
     resultado.push({ dayId: day.id, dayNumber: day.dayNumber, next: siguiente, movidas: [...new Set(idsMovidas)], ...(propuesto?.noCaben ? { noCaben: propuesto.noCaben } : {}) })
   }
   return resultado
+}
+
+/** (V125g §2) El rodeo máximo (en línea recta) para colar una parada en medio de un día: si pilla más lejos, mejor a «Lugares pendientes» que un día en zigzag. */
+const RODEO_MAXIMO_M = 1200
+/** (V125g §2) El día posterior con un hueco donde la parada cabe sin quitar nada y pilla de camino (el que menos rodeo da); null si no hay. */
+function enUnHueco(route: Route, trabajo: Map<string, DayPlan>, desde: DayPlan, stop: Stop, horarios: Map<string, Record<string, unknown>>, enCoche: boolean, hoy: string): { dia: DayPlan } | null {
+  // (El Free Tour tiene sus horas y en coche no se mueven paradas sueltas: eso lo decide `mejorDia`.)
+  if (stop.isFreeTour || enCoche || !hasRealCoordinates(stop.coordinates)) return null
+  let mejor: { dia: DayPlan; rodeo: number } | null = null
+  for (const original of route.days) {
+    if (original.dayNumber <= desde.dayNumber || diaBloqueado(route, original, hoy)) continue
+    const dia = trabajo.get(original.id) as DayPlan
+    if (!sePuedeRecibir(dia) || loEnsenaDeNoche(dia, stop)) continue
+    const hecho = meterBloque(route, dia, [stop], horarios, enCoche)
+    if (!hecho) continue
+    const lista = hecho.stops.filter((x) => esSitio(x) && !x.isNightExperience && !x.isNightView && hasRealCoordinates(x.coordinates))
+    const i = lista.findIndex((x) => x.id === stop.id)
+    const previa = lista[i - 1]
+    const siguiente = lista[i + 1]
+    const m = (p?: Stop, q?: Stop) => (p && q ? haversineMeters(p.coordinates, q.coordinates) : 0)
+    const rodeo = m(previa, stop) + m(stop, siguiente) - m(previa, siguiente)
+    if (rodeo <= RODEO_MAXIMO_M && (!mejor || rodeo < mejor.rodeo)) mejor = { dia: hecho, rodeo }
+  }
+  return mejor ? { dia: mejor.dia } : null
 }
 
 /** (V100b) El día posterior que recibe un imprescindible cerrado todos los días que quedan (junto a la parada más cercana); null si alguno abre. */
@@ -368,14 +406,19 @@ function loEnsenaDeNoche(dia: DayPlan, stop: Stop): boolean {
 }
 
 /** (V100b) Los sitios que enseña el Free Tour de estos días. */
-function loQueEnsenaElTour(dias: DayPlan[], delDestino: string[]): Set<string> {
-  return new Set(dias.flatMap((day) => day.stops.filter((stop) => stop.isFreeTour).flatMap((stop) => (stop.freeTourHighlights?.length ? stop.freeTourHighlights : delDestino).map((nombre) => claveDeSitio(nombre)))))
+function loQueEnsenaElTour(dias: DayPlan[], delDestino: string[], deCamino: Record<string, string[]> = {}): Set<string> {
+  const vistos = new Set(dias.flatMap((day) => day.stops.filter((stop) => stop.isFreeTour).flatMap((stop) => (stop.freeTourHighlights?.length ? stop.freeTourHighlights : delDestino).map((nombre) => claveDeSitio(nombre)))))
+  // (V125g §2) Lo que se ve al pasar por ahí (`se_ve_desde_el_tour` del destino).
+  for (const [por, sitios] of Object.entries(deCamino)) if (vistos.has(claveDeSitio(por))) for (const nombre of sitios) vistos.add(claveDeSitio(nombre))
+  return vistos
 }
 
 async function sitiosDelFreeTour(destino: string): Promise<string[]> {
   const catalogo = catalogoEnMemoria(destino) ?? (await fetchDestinationPlaces(destino).catch(() => null))
   return catalogo?.freeTourEntry?.covers ?? []
 }
+
+const deCamino = (destino: string): Record<string, string[]> => catalogoEnMemoria(destino)?.colocacion?.se_ve_desde_el_tour ?? {}
 
 /** (V74) Cuándo acaba la última parada de día (minutos); 0 si no hay. */
 function finDelDia(day: DayPlan): number {
@@ -603,7 +646,7 @@ export function mejorDia(route: Route, trabajo: Map<string, DayPlan>, desde: Day
  * LA RED DE SEGURIDAD: con los días como quedarían (`trabajo`), todo sitio que había en el viaje sigue en una parada o en «Lugares pendientes» (si no, va a los pendientes del día en que estaba), y un sitio que
  * la propuesta dejaría en DOS días se queda solo en el primero (o en el que lo tiene reservado). Los repetidos que ya había en el viaje no se tocan. Devuelve los días resultantes.
  */
-export function garantizarNadaSeQuita(route: Route, trabajo: Map<string, DayPlan>, delTour: string[] = []): Map<string, DayPlan> {
+export function garantizarNadaSeQuita(route: Route, trabajo: Map<string, DayPlan>, delTour: string[] = [], tambien: Record<string, string[]> = {}): Map<string, DayPlan> {
   const salida = new Map(trabajo)
   const lista = (): DayPlan[] => route.days.map((day) => salida.get(day.id) as DayPlan)
   // Repetidos nuevos.
@@ -626,7 +669,7 @@ export function garantizarNadaSeQuita(route: Route, trabajo: Map<string, DayPlan
     }
   }
   // Lo que desaparecería.
-  const presentes = new Set([...lista().flatMap((day) => [...day.stops.filter(esSitio), ...(day.spareStops ?? [])].map((stop) => claveDeSitio(stop.name))), ...loQueEnsenaElTour(lista(), delTour)])
+  const presentes = new Set([...lista().flatMap((day) => [...day.stops.filter(esSitio), ...(day.spareStops ?? [])].map((stop) => claveDeSitio(stop.name))), ...loQueEnsenaElTour(lista(), delTour, tambien)])
   for (const original of route.days) {
     // (V74) Un «de camino» no es una visita: si sale de un día, sale sin aviso y no va a pendientes.
     const perdidos = original.stops.filter((stop) => esSitio(stop) && !esDeCamino(stop) && !presentes.has(claveDeSitio(stop.name)))

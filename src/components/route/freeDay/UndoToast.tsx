@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { usePropuestaStore } from '../../../store/usePropuestaStore'
 import { AvisoSobreLaBarra, PLAZO_DESHACER_MS } from '../../ui/AvisoSobreLaBarra'
+import { AvisoArriba } from '../../ui/AvisoArriba'
 import { mensajeDePropuesta } from '../../../lib/propuesta'
 import { AVISO_DIA_ORDENADO } from '../../../lib/avisoDiaOrdenado'
 
@@ -31,6 +32,14 @@ export function UndoToast() {
   }, [toast, dismiss])
 
   if (!toast) return null
+  // (V125g §1) Lo que hace otra persona: solo texto, arriba, sin botones.
+  if (toast.arriba)
+    return createPortal(
+      <AvisoArriba datos={{ 'data-aviso-de-otro': '1' }} onIrse={dismiss}>
+        <span>{toast.message}</span>
+      </AvisoArriba>,
+      document.body,
+    )
   return createPortal(
     <AvisoSobreLaBarra z={95} linea={{ total: plazoTotal, transcurrido: toast.id > 1e12 ? Date.now() - toast.id : 0, clave: toast.id }}>
       <>

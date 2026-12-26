@@ -9,7 +9,8 @@ import { catalogoEnMemoria } from './destinationPlacesApi'
 import { esDeDia, posicionDeLaCena } from './franjaDelDia'
 import { aplicarOpADia, conMeal, minDe } from './hoyCambiarPlan'
 import { cargaDatosDeHorario, datosDeHorarioEnMemoria } from './horarioDeParada'
-import { diaBloqueado, mejorDia } from './reorganizarMinimo'
+import { claveDeSitio, diaBloqueado, mejorDia } from './reorganizarMinimo'
+import { grupoDe, gruposQueVanJuntos, meterBloque, sinParadas } from './vanJuntos'
 import { esDestinoDeCoche } from './experienceCategoryBank'
 import { displayStopName } from './format'
 
@@ -104,8 +105,35 @@ export async function acomodarAntesDeCenar(route: Route, dayIds: string[], traba
     const fuera: string[] = []
     // Si ni juntando las horas cabe, sale la última parada de día que se puede mover: al día donde quepa.
     for (let vuelta = 0; !enCoche && vuelta < 4 && deNoche && sobra(day, true); vuelta++) {
-      const i = day.stops.map((s) => esDeDia(s) && !esFija(s) && !s.isSunset).lastIndexOf(true)
-      if (i < 0) break
+      // (V125g §3) Primero sale lo que no va en ningún grupo; un grupo sale entero a otro día si cabe.
+      const grupos = gruposQueVanJuntos(route.destination)
+      const movible = (s: Stop) => esDeDia(s) && !esFija(s) && !s.isSunset
+      const acompanada = (s: Stop) => {
+        const g = grupoDe(grupos, s.name)
+        return Boolean(g && day!.stops.some((o) => o.id !== s.id && esDeDia(o) && grupoDe([g], o.name)))
+      }
+      let i = day.stops.map((s) => movible(s) && !acompanada(s)).lastIndexOf(true)
+      if (i < 0) {
+        i = day.stops.map(movible).lastIndexOf(true)
+        if (i < 0) break
+        const g = grupoDe(grupos, day.stops[i].name)
+        const bloque = g ? g.sitios.flatMap((n) => day!.stops.filter((s) => movible(s) && claveDeSitio(s.name) === claveDeSitio(n))) : []
+        if (bloque.length > 1) {
+          const ids = new Set(bloque.map((s) => s.id))
+          const origen = sinParadas(day, ids)
+          const otro = route.days.find((d) => {
+            const x = trabajo.get(d.id) as DayPlan
+            return d.dayNumber > origen.dayNumber && !diaBloqueado(route, x) && !x.isReturnLeg && x.dayType !== 'excursion' && x.dayType !== 'manual' && !x.isExcursionDay && x.interruptor?.mode !== 'excursion' && meterBloque(route, x, bloque, datosDeHorarioEnMemoria(route.destination), enCoche) != null
+          })
+          if (otro) {
+            poner(meterBloque(route, trabajo.get(otro.id) as DayPlan, bloque, datosDeHorarioEnMemoria(route.destination), enCoche) as DayPlan, [...ids])
+            day = origen
+            trabajo.set(day.id, day)
+            fuera.push(...ids)
+            continue
+          }
+        }
+      }
       const parada: Stop = day.stops[i]
       day = aplicarOpADia(day, { t: 'sacar', dia: day.id, stop: parada, indice: i, ...conMeal(day, i, false) }, 'adelante')
       trabajo.set(day.id, day)

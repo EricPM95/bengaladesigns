@@ -6,6 +6,22 @@
  "timezone": "Atlantic/Canary",
  "moneda": "EUR",
  "default_transport": "car",
+ "van_juntos": [
+  {
+   "nombre": "Jameos del Agua y Cueva de los Verdes",
+   "sitios": [
+    "Cueva de los Verdes",
+    "Jameos del Agua"
+   ]
+  },
+  {
+   "nombre": "Haría y la Casa-Museo César Manrique",
+   "sitios": [
+    "Haría",
+    "Casa-Museo César Manrique"
+   ]
+  }
+ ],
  "default_free_tour": {
   "name": "Free Tour por Teguise",
   "en_ficha": { "se_ve_en": ["Teguise (villa)"], "opiniones": 1196, "idiomas": ["español"], "url": "https://www.civitatis.com/es/teguise/free-tour-teguise/", "_fuente": "data/dias/lanzarote/_civitatis.json (free_tour_teguise). Desde la V103l (Eric) lo que enseña va también en covers: al reservarlo, esa parada sale de ese día." },

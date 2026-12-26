@@ -35,7 +35,7 @@ export function HojaPropuestaDelDueno({ rec: inicial, onCerrar }: { rec: Recomen
   const aceptados = cambios.filter((c) => decisiones[c.id] === 'aceptado').length
   const rechazados = cambios.filter((c) => decisiones[c.id] === 'rechazado').length
   const pendientes = cambios.length - aceptados - rechazados
-  const titulo = pendientes > 0 ? titularDeLaPropuesta(autor, cambios.length, route.destination) : autor ? `Propuesta de ${autor}` : 'Propuesta'
+  const titulo = pendientes > 0 ? titularDeLaPropuesta(autor, cambios.length, route.destination, rec.payload.accion) : autor ? `Propuesta de ${autor}` : 'Propuesta'
   const quien = pendientes > 0 ? `Viaje a ${route.destination}` : textoDeDecididos(aceptados, rechazados)
 
   const refrescar = () => {

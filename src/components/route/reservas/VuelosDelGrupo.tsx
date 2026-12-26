@@ -74,6 +74,16 @@ export function avisarVuelo(mensaje: string, deshacer: () => void, accion?: { te
   useAddFlowStore.setState({ toast: { message: mensaje, previous: useRouteStore.getState().route, previousReservations: useRouteStore.getState().reservations, id: Date.now(), alDeshacer: deshacer, accion, entero: true } })
 }
 
+/** (V125g §1) Se AÑADE a alguien: nunca lleva [Deshacer] (se quita desde RESERVAS). Abajo, con su segundo botón si lo hay. */
+export function avisarAlta(mensaje: string, accion?: { texto: string; hacer: () => void }): void {
+  useAddFlowStore.setState({ toast: { message: mensaje, previous: null, id: Date.now(), accion, plazoMs: 4000, entero: true } })
+}
+
+/** (V125g §1) Lo que ha hecho OTRA persona y me llega: solo texto, sin ningún botón, arriba (V45), 5 s. */
+export function avisarDeOtro(mensaje: string): void {
+  useAddFlowStore.setState({ toast: { message: mensaje, previous: null, id: Date.now(), plazoMs: 5000, arriba: true } })
+}
+
 export const Cara = ({ p, tam = 36 }: { p: Persona | undefined; tam?: number }) => <Avatar foto={p?.foto ?? null} inicial={inicialDe(p as never) || '·'} tam={tam} fondo={p?.esYo ? AZUL : '#F3E7CF'} color={p?.esYo ? '#F3D88F' : '#6E5018'} />
 export const nombre = (p: Persona | undefined): string => (nombreDe(p) || 'Alguien del viaje').toUpperCase()
 
@@ -215,7 +225,7 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
       }
       if (igual) unido = { leg, comun: leg.codigo ?? '' }
     }
-    if (unido) avisarVuelo(mia ? `Ya vas en el ${noun} ${unido.comun}` : `${nombre(persona)} va en este ${noun}`, () => deshacer.forEach((f) => f()))
+    if (unido) avisarAlta(mia ? `Ya vas en el ${noun} ${unido.comun}` : `${nombre(persona)} va en este ${noun}`)
   }
   return (
     <HojaDelVuelo
@@ -348,23 +358,23 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
   /** (V123g) [Sí] a la ida y la vuelta a la vez: un solo aviso, un solo [Deshacer]. */
   const unirseALosDos = (pares: [LegState, Opcion][]) => {
     if (!tripId || !yoId) return
-    const deshacer = pares.map(([leg, o]) => apuntarEn(leg, yoId, o.otro))
+    pares.forEach(([leg, o]) => apuntarEn(leg, yoId, o.otro))
     const [leg, o] = pares[0]
     const jefe = vanDe(leg.kind).find((p) => p.esAdmin) ?? vanDe(leg.kind)[0]
     const de = nombre(gente.find((p) => p.id === (o.otro ? o.ids[0] : jefe?.id)))
     const plural = pares[0][0].mode === pares[1][0].mode ? PLURAL_DE_MEDIO[leg.mode] : 'trayectos'
-    avisarVuelo(`Ya vas en los ${plural} de ${de}`, () => deshacer.forEach((f) => f()), o.otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
+    avisarAlta(`Ya vas en los ${plural} de ${de}`, o.otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
   }
   const unirse = (leg: LegState, id: string, otro?: OtroVuelo) => {
     if (!tripId) return
     const quien = gente.find((p) => p.id === id)
     const noun = legWord(leg.mode).noun
     const jefe = vanDe(leg.kind).find((p) => p.esAdmin) ?? vanDe(leg.kind)[0]
-    const deshacer = apuntarEn(leg, id, otro)
+    apuntarEn(leg, id, otro)
     if (id === yoId) {
       const de = nombre(gente.find((p) => p.id === (otro ? otro.ids[0] : jefe?.id)))
-      avisarVuelo(`Ya vas en el ${noun} de ${de}`, deshacer, otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
-    } else avisarVuelo(`${nombre(quien)} va en ${voy(leg.kind) ? 'tu' : 'este'} ${noun}`, deshacer)
+      avisarAlta(`Ya vas en el ${noun} de ${de}`, otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
+    } else avisarAlta(`${nombre(quien)} va en ${voy(leg.kind) ? 'tu' : 'este'} ${noun}`)
   }
   const decirNo = (leg: LegState) => {
     if (!tripId || !yoId) return
@@ -539,12 +549,7 @@ export function AvisosDeVuelosDelGrupo() {
     for (const [clave, marcas] of Object.entries(route.quienVaEn ?? {})) {
       const en = clave.startsWith('aloj-') ? marcas[yoId] : undefined
       if (!en || !reciente(en) || !vaEnLaClave(route, clave, yoId, docs.find((d) => d.tipo === 'alojamiento' && d.refId === clave.slice(5) && d.clave === yoId)?.datos) || !primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) continue
-      const ref = clave.slice(5)
-      const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)
-      avisarVuelo(`${nombre(admin)} te ha añadido a su alojamiento`, () => {
-        const previo = useDocumentosDeEntrada.getState().docs.find((d) => d.tipo === 'alojamiento' && d.refId === ref && d.clave === yoId)
-        useDocumentosDeEntrada.getState().poner(tripId, { ...(previo ?? { tipo: 'alojamiento', refId: ref, clave: yoId, subidoPor: yo?.id ?? yoId, para: [], nombre: null, localizador: null, personas: null, codigo: null }), datos: { ...(previo?.datos ?? {}), respuesta: { va: false, en: ahora() } } })
-      })
+      avisarDeOtro(`${nombre(admin)} te ha añadido a su alojamiento`)
       return
     }
     for (const kind of ['arrival', 'departure'] as const) {
@@ -556,12 +561,12 @@ export function AvisosDeVuelosDelGrupo() {
         const codigo = (kind === 'arrival' ? route.arrivalCodigo : route.departureCodigo) ?? ''
         const modo = tripModes(route)[kind]
         const noun = legWord(modo).noun
-        avisarVuelo(`${nombre(admin)} te ha añadido a su ${noun} ${codigo}`.trim(), () => void (tripId && cambiarFila(tripId, { kind, mode: modo } as LegState, yoId, { respuesta: { va: false, en: ahora() } })))
+        avisarDeOtro(`${nombre(admin)} te ha añadido a su ${noun} ${codigo}`.trim())
         return
       }
       const s = datos?.sumado
       if (s && s.por !== yoId && reciente(s.en) && primeraVez(route.id, 'vuelos', `pagado:${clave}:${s.en}`)) {
-        avisarVuelo(`${nombre(gente.find((p) => p.id === s.por) ?? admin)} ha marcado que pagó tu billete`, () => void cambiarFila(tripId, { kind, mode: tripModes(route)[kind] } as LegState, yoId, { sumado: null, pagadoPor: [yoId] }))
+        avisarDeOtro(`${nombre(gente.find((p) => p.id === s.por) ?? admin)} ha marcado que pagó tu billete`)
         return
       }
     }

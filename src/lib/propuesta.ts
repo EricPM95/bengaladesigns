@@ -653,8 +653,9 @@ export function textoDelCambio(c: Pick<CambioPropuesto, 'tipo' | 'antes' | 'desp
 }
 
 /** «Ana te propone 5 cambios en tu viaje a Roma» (sin nombre: «Te proponen 5 cambios…»). */
-export function titularDeLaPropuesta(nombre: string, n: number, destino: string): string {
+export function titularDeLaPropuesta(nombre: string, n: number, destino: string, accion?: unknown): string {
   const quien = nombre.trim() ? `${nombre.trim()} te propone` : 'Te proponen'
+  if (accion === 'reorganizar') return `${quien} reorganizar los días`
   return `${quien} ${textoDeCuantos(n)} en tu viaje${destino ? ` a ${destino}` : ''}`
 }
 

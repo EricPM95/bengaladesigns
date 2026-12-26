@@ -2365,6 +2365,27 @@
     "gancho_destino"
    ],
    "valor": "la isla de los volcanes"
+  },
+  {
+   "ruta": [
+    "van_juntos"
+   ],
+   "valor": [
+    {
+     "nombre": "Jameos del Agua y Cueva de los Verdes",
+     "sitios": [
+      "Cueva de los Verdes",
+      "Jameos del Agua"
+     ]
+    },
+    {
+     "nombre": "Haría y la Casa-Museo César Manrique",
+     "sitios": [
+      "Haría",
+      "Casa-Museo César Manrique"
+     ]
+    }
+   ]
   }
  ],
  "data/dias/lanzarote/listas.json": [

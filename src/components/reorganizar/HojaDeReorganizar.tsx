@@ -17,9 +17,11 @@ import type { CambiosDeReorganizar } from '../../lib/tarjetasDePropuesta'
  */
 const MAXIMO_VISIBLE = 4
 
-export function HojaDeReorganizar({ id, titulo, texto, cambios, botonSi, trabajando = false, onSi, onNo }: {
+export function HojaDeReorganizar({ id, titulo, gris, texto, cambios, botonSi, trabajando = false, onSi, onNo }: {
   id: 'reorganizar' | 'adaptar-vuelos' | 'adaptar-zona'
   titulo: string
+  /** (V125g) En un viaje compartido: a quién le afecta, en gris bajo el título. */
+  gris?: string
   texto: string
   cambios: CambiosDeReorganizar
   botonSi: string
@@ -44,6 +46,7 @@ export function HojaDeReorganizar({ id, titulo, texto, cambios, botonSi, trabaja
           </div>
           <CruzDeHoja enLinea onCerrar={onNo} />
         </div>
+        {gris && <span data-reorganizar-gris="1" style={{ marginTop: -6, font: "400 13.5px/1.4 'Geist',sans-serif", color: 'rgba(28,34,48,.5)' }}>{gris}</span>}
         <span data-reorganizar-texto="1" style={{ font: "400 14.5px/1.45 'Geist',sans-serif", color: 'rgba(28,34,48,.7)' }}>{texto}</span>
         {/* (V69) Si cambia el orden del mismo día, UNA frase que dice por qué (nunca una tarjeta «Después de…» por sitio). */}
         {cambios.frase && <span data-reorganizar-frase="1" style={{ font: "500 14.5px/1.45 'Geist',sans-serif", color: '#1C2230' }}>{cambios.frase}</span>}

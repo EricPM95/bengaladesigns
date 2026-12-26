@@ -11,6 +11,10 @@ import { useHuecoDePestana } from '../flotantes/flotantes'
 import { BOTON_DE_PESTANA } from '../flotantes/PestanaFlotante'
 import { useBotonReorganizarVisible } from './useBotonReorganizarVisible'
 import { usePermisosDelViaje } from '../../hooks/usePermisosDelViaje'
+import { usePuedeCambiarLaRuta } from '../../hooks/usePuedeCambiarLaRuta'
+import { useViajeCompartido } from '../../store/useViajeCompartido'
+import { proponerReorganizar } from '../../lib/proponerReorganizar'
+import { miRutaAhora } from '../../lib/miVuelo'
 import { AvisoNoCabe } from './AvisoNoCabe'
 import { IconoReorganizar } from './IconoReorganizar'
 import { HojaDeReorganizar } from './HojaDeReorganizar'
@@ -27,7 +31,7 @@ import type { PlanLlegada } from '../../lib/planLlegadaVuelta'
  *    cambiaría algo en esos días. Solo si cambia, sale el botón flotante redondo, encima del de los logros (R1). Nada se reorganiza solo.
  *  - Al tocarlo, la alerta «¿Reorganizamos tu día?» (R2): [Reorganizar] hace el cambio en los días afectados (una franja «Hemos reorganizado tu día» con [Deshacer], R3, y lo movido se ilumina);
  *    [Ahora no] (o la ✕) cierra la alerta y el botón SE QUEDA (LZ3, Eric 4-nov) hasta que reorganices o el día deje de necesitarlo (p. ej. si quitas la parada que lo hizo salir).
- *  - Solo con pase y solo para quien puede editar la ruta. Si hay dos montados (DÍAS y HOY) solo trabaja el primero.
+ *  - Solo con pase y solo para quien puede editar la ruta; (V125g) quien solo recomienda, antes del viaje, lo ve también y su botón MANDA UNA PROPUESTA (no cambia nada). Si hay dos montados (DÍAS y HOY) solo trabaja el primero.
  */
 const montados: string[] = []
 const oyentes = new Set<() => void>()
@@ -61,14 +65,16 @@ export function ReorganizarHost(): ReactNode {
   const zona = useReorganizarStore((s) => s.zona)
   const conPase = usePagoActivo()
   const hojaAbierta = useResumenVueloStore((s) => s.hoja !== null)
-  const { puedeEditar } = usePermisosDelViaje()
+  const { puedeEditar, nombreAdmin } = usePermisosDelViaje()
+  const { propone } = usePuedeCambiarLaRuta()
+  const puede = puedeEditar || propone
   const mostrar = visible && primero
   // (V97c) «Reorganizar» es el cuarto botón de la pestaña oscura (abajo del todo), solo cuando toca; nunca a la vez que el lápiz.
   const hueco = useHuecoDePestana('reorganizar', mostrar)
 
-  // La vigilancia de los cambios (solo el primero montado, solo con pase y solo si se puede editar).
+  // La vigilancia de los cambios (solo el primero montado, solo con pase y solo si se puede editar o proponer).
   useEffect(() => {
-    if (!primero || !puedeEditar) return undefined
+    if (!primero || !puede) return undefined
     let pendientes = new Set<string>()
     let reloj = 0
     const calcular = async () => {
@@ -111,7 +117,7 @@ export function ReorganizarHost(): ReactNode {
       anular()
       window.clearTimeout(reloj)
     }
-  }, [primero, puedeEditar])
+  }, [primero, puede])
 
   // Lo movido se ilumina un momento (la marca de siempre de la parada que llega: `data-parada-marcada`).
   useEffect(() => {
@@ -146,7 +152,8 @@ export function ReorganizarHost(): ReactNode {
     if (store.trabajando) return
     store.fijarTrabajando(true)
     try {
-      await reorganizarDias(store.dias)
+      if (propone) await proponerReorganizar(store.dias, nombreAdmin)
+      else await reorganizarDias(store.dias)
     } finally {
       useReorganizarStore.getState().terminar()
     }
@@ -166,7 +173,7 @@ export function ReorganizarHost(): ReactNode {
       {primero && puedeEditar && conPase && vuelos && !hojaAbierta && <AlertaAdaptarVuelos />}
       {primero && puedeEditar && conPase && zona && !vuelos && !hojaAbierta && <AlertaAdaptarZona />}
       {primero && puedeEditar && conPase && <AvisoNoCabe />}
-      {mostrar && alerta && <AlertaReorganizar trabajando={trabajando} onReorganizar={() => void reorganizar()} />}
+      {mostrar && alerta && <AlertaReorganizar trabajando={trabajando} propone={propone} onReorganizar={() => void reorganizar()} />}
     </>
   )
 }
@@ -183,10 +190,21 @@ function datosDeVuelo(route: Route, dayIds: string[], planLlegada?: PlanLlegada 
   return { llegada: conLlegada ? (route.arrivalFlightTime ?? null) : null, libreMin: conLlegada && typeof libre === 'number' ? libre : null, salida: conSalida ? (route.departureFlightTime ?? null) : null, vuelo: conLlegada || conSalida }
 }
 
+/** (V125g) ¿Hay en el viaje alguien más con Jutrip? (La ruta es una para todos.) */
+function useViajeCompartidoDeVerdad(): boolean {
+  const { esInvitado } = usePermisosDelViaje()
+  const gente = useViajeCompartido((s) => s.gente)
+  return esInvitado || gente.filter((g) => !g.sinJutrip).length > 1
+}
+
+/** (V125g) ¿Llego yo en otro vuelo que el del grupo? Entonces la hoja habla del vuelo del grupo, que es al que se adaptan los días. */
+const vaAparteEnLaLlegada = (route: Route): boolean => Boolean(miRutaAhora(route).miVuelo?.arrival)
+
 /**
  * La alerta «¿Reorganizamos tu día?» (RO1) / «¿Reorganizamos tus días?» (RO2): `HojaDeReorganizar` (V61), con una tarjeta por cada sitio que cambia de verdad y la franja verde concreta. [Dejarlo como está] deja el botón redondo.
  */
-function AlertaReorganizar({ trabajando, onReorganizar }: { trabajando: boolean; onReorganizar: () => void }): ReactNode {
+function AlertaReorganizar({ trabajando, propone, onReorganizar }: { trabajando: boolean; propone: boolean; onReorganizar: () => void }): ReactNode {
+  const compartido = useViajeCompartidoDeVerdad()
   const ahoraNo = () => useReorganizarStore.getState().ahoraNo()
   const route = useRouteStore((s) => s.route)
   const dias = useReorganizarStore((s) => s.dias)
@@ -213,8 +231,11 @@ function AlertaReorganizar({ trabajando, onReorganizar }: { trabajando: boolean;
   const resumen = useMemo(() => (route ? cambiosDeReorganizar(diasDespuesDeCambios(mias, route), route) : null), [route, mias]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!route || !resumen) return null
   const v = datosDeVuelo(route, dias)
-  const texto = textoDeReorganizar({ ...v, dias: dias.length, cual: cualDeTusDias(route, dias[0]), conTarjetas: resumen.total > 0 })
-  return <HojaDeReorganizar id="reorganizar" titulo={dias.length > 1 ? '¿Reorganizamos tus días?' : '¿Reorganizamos tu día?'} texto={texto} cambios={resumen} botonSi={dias.length > 1 ? 'Reorganizar mis días' : 'Reorganizar mi día'} trabajando={trabajando} onSi={onReorganizar} onNo={ahoraNo} />
+  const texto = textoDeReorganizar({ ...v, grupo: compartido && vaAparteEnLaLlegada(route), dias: dias.length, cual: cualDeTusDias(route, dias[0]), conTarjetas: resumen.total > 0 })
+  const titulo = compartido ? '¿Reorganizamos los días del viaje?' : dias.length > 1 ? '¿Reorganizamos tus días?' : '¿Reorganizamos tu día?'
+  const botonSi = propone ? 'Reorganizar mis días' : compartido ? 'Reorganizar los días' : dias.length > 1 ? 'Reorganizar mis días' : 'Reorganizar mi día'
+  const gris = compartido && !propone ? 'Cambia la ruta de todos.' : undefined
+  return <HojaDeReorganizar id="reorganizar" titulo={titulo} gris={gris} texto={texto} cambios={resumen} botonSi={botonSi} trabajando={trabajando} onSi={onReorganizar} onNo={ahoraNo} />
 }
 
 /**
@@ -225,6 +246,7 @@ function AlertaAdaptarZona(): ReactNode {
   const cambios = useReorganizarStore((s) => s.zona)
   const route = useRouteStore((s) => s.route)
   const [trabajando, setTrabajando] = useState(false)
+  const compartido = useViajeCompartidoDeVerdad()
   const ahoraNo = () => {
     const p = useReorganizarStore.getState().zona
     useReorganizarStore.getState().cerrarZona()
@@ -252,7 +274,7 @@ function AlertaAdaptarZona(): ReactNode {
       setTrabajando(false)
     }
   }
-  return <HojaDeReorganizar id="adaptar-zona" titulo="¿Adaptamos tus días a tu zona?" texto={texto} cambios={resumen} botonSi="Sí, adaptarlos" trabajando={trabajando} onSi={() => void alAdaptar()} onNo={ahoraNo} />
+  return <HojaDeReorganizar id="adaptar-zona" titulo="¿Adaptamos tus días a tu zona?" gris={compartido ? 'Cambia la ruta de todos.' : undefined} texto={texto} cambios={resumen} botonSi="Sí, adaptarlos" trabajando={trabajando} onSi={() => void alAdaptar()} onNo={ahoraNo} />
 }
 
 /**
@@ -260,6 +282,7 @@ function AlertaAdaptarZona(): ReactNode {
  * adaptados (franja «Hemos adaptado tus días a tus vuelos» con [Deshacer]) y no deja botón flotante; [Dejarlo como está] no cambia nada y deja el botón «Reorganizar» en esos días.
  */
 function AlertaAdaptarVuelos(): ReactNode {
+  const compartido = useViajeCompartidoDeVerdad()
   const propuesta = useReorganizarStore((s) => s.vuelos)
   const route = useRouteStore((s) => s.route)
   const ahoraNo = () => {
@@ -280,6 +303,6 @@ function AlertaAdaptarVuelos(): ReactNode {
   const resumen = useMemo(() => (route && propuesta ? cambiosDeReorganizar(propuesta.dias.map((d) => ({ dayId: d.dayId, despues: d.next })), route) : null), [route, propuesta])
   if (!route || !propuesta || !resumen) return null
   const ids = propuesta.dias.map((d) => d.dayId)
-  const texto = textoDeReorganizar({ ...datosDeVuelo(route, ids, propuesta.planes.llegada), dias: ids.length, cual: cualDeTusDias(route, ids[0]), conTarjetas: resumen.total > 0 })
-  return <HojaDeReorganizar id="adaptar-vuelos" titulo="¿Adaptamos tus días a tu vuelo?" texto={texto} cambios={resumen} botonSi={ids.length > 1 ? 'Reorganizar mis días' : 'Reorganizar mi día'} onSi={() => void adaptarLosDias()} onNo={ahoraNo} />
+  const texto = textoDeReorganizar({ ...datosDeVuelo(route, ids, propuesta.planes.llegada), grupo: compartido && vaAparteEnLaLlegada(route), dias: ids.length, cual: cualDeTusDias(route, ids[0]), conTarjetas: resumen.total > 0 })
+  return <HojaDeReorganizar id="adaptar-vuelos" titulo="¿Adaptamos tus días a tu vuelo?" gris={compartido ? 'Cambia la ruta de todos.' : undefined} texto={texto} cambios={resumen} botonSi={ids.length > 1 ? 'Reorganizar mis días' : 'Reorganizar mi día'} onSi={() => void adaptarLosDias()} onNo={ahoraNo} />
 }

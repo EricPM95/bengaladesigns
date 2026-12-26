@@ -42,7 +42,7 @@ const leer = (f) => fs.readFileSync(f, 'utf8')
   const frase = queCambioEnElViaje({ cambio: { accion: { tipo: 'reorganizar', dia_n: 4, fecha: '2026-11-26', n: 1 } } }, false)
   debe(/^ha reorganizado el jueves 26$/.test(frase), `el aviso a los demás no dice «ha reorganizado el jueves 26»: «${frase}»`)
   const varios = queCambioEnElViaje({ cambio: { accion: { tipo: 'reorganizar', dia_n: 4, fecha: '2026-11-26', n: 3 } } }, false)
-  debe(/^ha reorganizado 3 días$/.test(varios), `con varios días: «${varios}»`)
+  debe(/^ha reorganizado los días del viaje$/.test(varios), `con varios días: «${varios}»`)
 }
 
 // ── 1. En la app, con pase ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

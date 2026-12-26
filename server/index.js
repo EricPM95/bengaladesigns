@@ -4523,7 +4523,8 @@ function colocacionDelDestino(data, destinationKey) {
   }
   const horas = data.destination_config?.cena_horas
   const cena = horas ? { hasta: horas.normal?.hasta ?? null, hasta_larga: horas.D?.hasta ?? null } : null
-  return { grupos, accesos, cubre: data.default_free_tour?.covers ?? [], cena, coche }
+  // (V125g §3) Los grupos que van juntos al reorganizar y lo que se ve de camino en el Free Tour (datos de cada destino).
+  return { grupos, accesos, cubre: data.default_free_tour?.covers ?? [], cena, coche, juntos: data.van_juntos ?? [], se_ve_desde_el_tour: data.default_free_tour?.se_ve_desde_el_tour ?? {} }
 }
 
 /**

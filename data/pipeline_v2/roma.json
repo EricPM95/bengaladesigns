@@ -6,6 +6,7 @@
   "moneda": "EUR",
   "default_transport": "public",
   "default_free_tour": {
+    "se_ve_desde_el_tour": {"Plaza de España":["Trinità dei Monti"]},
     "name": "Free Tour por Roma",
     "en_ficha": { "valoracion": 8.9, "opiniones": 52607, "idiomas": ["español"], "_fuente": "civitatis.com/es/roma/free-tour-roma/ (nota y opiniones: data/dias/roma/_enlaces_civitatis.json, 2026-11-19; idioma: la web, 2026-12-14). Lo que recorre, en covers." },
     "megusta_inicial": 978,
@@ -6285,6 +6286,35 @@
       ],
       "sin_texto_ia": true,
       "_nota_ficha": "sin_texto_ia: la ficha lleva solo nuestro texto (el del usuario, 2026-10-01, en por_que_lugares), sin el que escribe la IA bajo demanda."
+    }
+  ],
+  "van_juntos": [
+    {
+      "nombre": "Vaticano y Sant'Angelo",
+      "sitios": [
+        "Museos Vaticanos y Capilla Sixtina",
+        "Basílica de San Pedro",
+        "Plaza de San Pedro",
+        "Castillo de Sant'Angelo",
+        "Puente Sant'Angelo"
+      ],
+      "nucleo": [
+        "Museos Vaticanos y Capilla Sixtina",
+        "Basílica de San Pedro",
+        "Plaza de San Pedro"
+      ]
+    },
+    {
+      "nombre": "Coliseo, Foro y Palatino",
+      "sitios": [
+        "Arco de Constantino",
+        "Coliseo",
+        "Foro Romano y Palatino"
+      ],
+      "nucleo": [
+        "Coliseo",
+        "Foro Romano y Palatino"
+      ]
     }
   ],
   "groups": {
