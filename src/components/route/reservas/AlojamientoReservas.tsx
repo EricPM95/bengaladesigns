@@ -5,7 +5,7 @@ import { CarasPequenas } from './ReservaEnGrupo'
 import { precioDeMiParte, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { useEffect, useState } from 'react'
 import { claveDeAlojamiento, datosDeAlojamiento, enOtroSitio, haDichoQueNoA, hotelesPropios, laVeo, quienesVan, sinNingunSitio, REF_HOTEL_PROPIO, type SitioConGente } from '../../../lib/reservaCompartida'
-import { CaraDe, FilaDeArchivo, LineaDeOtroSitio, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
+import { FilaDeArchivo, LineaDeOtroSitio, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
 import { avisarVuelo, HojaLoQueTeCosto, TarjetaDePregunta } from './VuelosDelGrupo'
 import type { DocumentoGuardado, HotelPropio } from '../../../lib/entradasPorPersona'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
@@ -206,7 +206,6 @@ export function AlojamientoReservas({
       <TarjetaDePregunta
         key={id}
         datos={{ 'data-sin-alojamiento': id }}
-        caras={persona(id) ? <CaraDe p={persona(id)!} /> : null}
         titulo={mayus(id)}
         linea="Aún no tiene alojamiento"
         si={{ texto: 'Se aloja aquí', hacer: () => seAlojaAqui(a, id) }}
@@ -219,7 +218,6 @@ export function AlojamientoReservas({
       <TarjetaDePregunta
         key={a.clave}
         datos={{ 'data-pregunta-alojamiento': a.clave }}
-        caras={dueno ? <CaraDe p={dueno} /> : null}
         titulo={`¿Te alojas en el mismo sitio que ${mayus(dueno?.id ?? null)}?`}
         linea={[a.hotel.name || 'Alojamiento', fechasCortas(a.entrada, a.salida)].filter(Boolean).join(' · ')}
         si={{ texto: 'Sí', hacer: () => meUno(a) }}

@@ -1,4 +1,5 @@
 import { intercambioDeExcursion, movimientoDeExcursion, rutaConElMovimiento } from '../lib/excursionMove'
+import { conMedios, type Medios } from '../lib/medioDelTramo'
 import { guardianDeSitios } from '../lib/sinSitiosRepetidos'
 import { recuperarDiaCompleto } from '../lib/recuperarDia'
 import { create } from 'zustand'
@@ -682,8 +683,8 @@ interface RouteStoreState {
   setLegOtroPunto: (kind: 'arrival' | 'departure', texto: string | null) => void
   /** Tanda 7: la casilla opcional «la otra hora» del billete (la de salida de la ida / la de llegada de la vuelta), «HH:MM»; null la quita. */
   setLegOtraHora: (kind: 'arrival' | 'departure', hora: string | null) => void
-  /** (V121b §6) «¿Cómo llegas? / ¿Cómo vuelves?»: el medio de ese trayecto (`avion`, `train`, `bus`, `ferry`, `own_vehicle`). */
-  setLegModo: (kind: 'arrival' | 'departure', opcion: 'avion' | 'train' | 'bus' | 'ferry' | 'own_vehicle') => void
+  /** (V121b §6; V123g) El medio de cada trayecto, elegido en las chapitas de la hoja: se pone al guardar. El tramo que cambia de vehículo pierde lo que era del otro. */
+  ponerMedios: (medios: Medios) => void
   /** Tanda 7: la dirección del alojamiento (opcional, de pago); vacío o null la quita. */
   setAccommodationAddress: (direccion: string | null) => void
   /** (V45) El punto del alojamiento en el mapa (con su dirección); null lo quita. */
@@ -2345,16 +2346,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     ),
   setAccommodationZone: (zone) => set((state) => (state.route ? { route: { ...state.route, accommodationZone: zone } } : state)),
   setLegOtroPunto: (kind, texto) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalOtroPunto' : 'departureOtroPunto']: texto?.trim() ? texto.trim().slice(0, 60) : null } } : state)),
-  setLegModo: (kind, opcion) =>
-    set((state) => {
-      const r = state.route
-      if (!r) return state
-      if (kind === 'departure') return { route: { ...r, returnTransportOptionId: opcion, departureFlightTime: null, departureCodigo: null, departureCompania: null } }
-      const previa = r.transportContext.transport_option
-      // La vuelta seguía a la ida: si ya está puesta, se queda con el medio que tenía.
-      const vuelta = r.returnTransportOptionId ?? (r.departureFlightTime ? (previa?.id ?? 'avion') : r.returnTransportOptionId)
-      return { route: { ...r, returnTransportOptionId: vuelta, transportContext: { ...r.transportContext, transport_option: { ...(previa ?? { icon: 'avion', title: '', description: '', subtitle: '', estimated_duration: '', estimated_price: '', recommended: false, includes_vehicle: false, vehicle_type: null, accommodation_type: 'hotel' }), id: opcion } } } }
-    }),
+  ponerMedios: (medios) => set((state) => (state.route ? { route: conMedios(state.route, medios) } : state)),
   setLegOtraHora: (kind, hora) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalOtraHora' : 'departureOtraHora']: hora && /^\d{1,2}:\d{2}$/.test(hora) ? hora : null } } : state)),
   setAccommodationAddress: (direccion) => set((state) => (state.route ? { route: { ...state.route, accommodationAddress: direccion?.trim() ? direccion.trim().slice(0, 160) : null } } : state)),
   setAccommodationPoint: (punto) => set((state) => (state.route ? { route: { ...state.route, accommodationPoint: punto && Number.isFinite(punto.lat) && Number.isFinite(punto.lng) ? { lat: punto.lat, lng: punto.lng, direccion: punto.direccion.trim().slice(0, 160) } : null } } : state)),

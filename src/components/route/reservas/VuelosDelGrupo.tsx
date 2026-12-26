@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { PLURAL_DE_MEDIO } from '../../../lib/medioDelTramo'
 import type { Route } from '../../../lib/types'
 import { puntoCorto, tripModes, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { legOf, legWord, type LegState } from '../../../lib/reservasLegs'
@@ -77,11 +78,11 @@ export const Cara = ({ p, tam = 36 }: { p: Persona | undefined; tam?: number }) 
 export const nombre = (p: Persona | undefined): string => (nombreDe(p) || 'Alguien del viaje').toUpperCase()
 
 /** La tarjeta de las dos preguntas: la misma forma y el mismo estilo. */
-export function TarjetaDePregunta({ caras, titulo, linea, si, no, datos }: { caras: ReactNode; titulo: string; linea: string; si: { texto: string; hacer: () => void }; no: { texto: string; hacer: () => void }; datos: Record<string, string> }) {
+export function TarjetaDePregunta({ titulo, linea, si, no, datos }: { titulo: string; linea: ReactNode; si: { texto: string; hacer: () => void }; no: { texto: string; hacer: () => void }; datos: Record<string, string> }) {
   return (
     <div className="mx-3.5 mb-3 px-3.5 py-3" {...datos} style={{ borderRadius: 22, background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
+      {/* (V123g) Sin caras: el nombre ya está escrito en la frase. */}
       <div className="flex items-center gap-3">
-        <span className="flex flex-none -space-x-2">{caras}</span>
         <span className="flex min-w-0 flex-col">
           <span style={{ font: "700 15px 'Geist'", color: AZUL }}>{titulo}</span>
           <span style={{ font: "600 12.5px 'Geist'", color: '#8E6820' }}>{linea}</span>
@@ -307,6 +308,8 @@ function BloqueAparte({ route, leg, uso, grupo, ciudad, onEditar }: { route: Rou
   )
 }
 
+type Opcion = { clave: string; ids: string[]; vuelo: VueloAparte; otro?: OtroVuelo }
+
 /** Todo lo de los casos raros de UNA mitad. `comun`: el billete del vuelo del grupo (o «Falta…»). `vacio`: lo que ve quien no va en él y aún no tiene el suyo. */
 export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string) {
   const tripId = useSyncStore((s) => s.activeTripId)
@@ -338,14 +341,26 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
   }
   const comunDe = (leg: LegState): VueloAparte => ({ codigo: leg.codigo, hora: leg.time, otraHora: leg.otraHora, otroPunto: leg.otroPunto, punto: leg.point ? puntoCorto(leg.point) : null })
 
+  const apuntarEn = (leg: LegState, id: string, otro?: OtroVuelo) =>
+    cambiarFila(tripId!, leg, id, otro
+      ? { respuesta: { va: false, en: ahora() }, vuelo: otro.vuelo, otroVuelo: true, ...(id === yoId ? { creadoPor: yoId } : {}), numero: otro.vuelo.codigo ?? null, hora: otro.vuelo.hora ?? null }
+      : { respuesta: { va: true, en: ahora() }, vuelo: null, otroVuelo: false })
+  /** (V123g) [Sí] a la ida y la vuelta a la vez: un solo aviso, un solo [Deshacer]. */
+  const unirseALosDos = (pares: [LegState, Opcion][]) => {
+    if (!tripId || !yoId) return
+    const deshacer = pares.map(([leg, o]) => apuntarEn(leg, yoId, o.otro))
+    const [leg, o] = pares[0]
+    const jefe = vanDe(leg.kind).find((p) => p.esAdmin) ?? vanDe(leg.kind)[0]
+    const de = nombre(gente.find((p) => p.id === (o.otro ? o.ids[0] : jefe?.id)))
+    const plural = pares[0][0].mode === pares[1][0].mode ? PLURAL_DE_MEDIO[leg.mode] : 'trayectos'
+    avisarVuelo(`Ya vas en los ${plural} de ${de}`, () => deshacer.forEach((f) => f()), o.otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
+  }
   const unirse = (leg: LegState, id: string, otro?: OtroVuelo) => {
     if (!tripId) return
     const quien = gente.find((p) => p.id === id)
     const noun = legWord(leg.mode).noun
     const jefe = vanDe(leg.kind).find((p) => p.esAdmin) ?? vanDe(leg.kind)[0]
-    const deshacer = cambiarFila(tripId, leg, id, otro
-      ? { respuesta: { va: false, en: ahora() }, vuelo: otro.vuelo, otroVuelo: true, ...(id === yoId ? { creadoPor: yoId } : {}), numero: otro.vuelo.codigo ?? null, hora: otro.vuelo.hora ?? null }
-      : { respuesta: { va: true, en: ahora() }, vuelo: null, otroVuelo: false })
+    const deshacer = apuntarEn(leg, id, otro)
     if (id === yoId) {
       const de = nombre(gente.find((p) => p.id === (otro ? otro.ids[0] : jefe?.id)))
       avisarVuelo(`Ya vas en el ${noun} de ${de}`, deshacer, otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
@@ -357,7 +372,50 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     avisarVuelo(`No vas en ese ${legWord(leg.mode).noun}`, deshacer)
   }
 
-  const vista = (leg: LegState, comun: ReactNode, vacio: ReactNode): ReactNode => {
+  /** «¿Vas en el mismo vuelo que…?»: los vuelos de otros a los que me puedo apuntar en ese tramo (a quien no tiene vuelo y otro ya sí). */
+  const opcionesDe = (leg: LegState): Opcion[] => {
+    const kind = leg.kind
+    if (leg.mode === 'coche' || !enGrupo || !tripId || voy(kind)) return []
+    const otros = otrosVuelosDe(rutaDe(kind), kind, docs, ids)
+    if (otros.some((o) => o.ids.includes(yoId!)) || haDichoQueNo(route, kind, yoId!, datosDe(kind)(yoId!))) return []
+    const comunes = vanDe(kind).map((p) => p.id)
+    const opciones: Opcion[] = []
+    if (leg.done && comunes.length > 0) opciones.push({ clave: 'comun', ids: comunes, vuelo: comunDe(leg) })
+    for (const o of otros) opciones.push({ ...o, otro: o })
+    return opciones.filter((o) => !ocultas.includes(`${kind}|${o.clave}`))
+  }
+  const quienes = (o: Opcion): string => {
+    const jefe = gente.find((p) => o.ids.includes(p.id) && p.esAdmin) ?? gente.find((p) => p.id === o.ids[0])
+    return o.ids.length > 1 ? o.ids.map((id) => nombre(gente.find((p) => p.id === id))).join(' y ') : nombre(jefe)
+  }
+  const noQuiero = (leg: LegState, o: Opcion) => (o.otro ? setOcultas((a) => [...a, `${leg.kind}|${o.clave}`]) : decirNo(leg))
+
+  /** (V123g) Los mismos van en la ida y en la vuelta: UNA sola tarjeta con las dos líneas; [Sí] apunta en los dos. `claves`: las preguntas que ya no salen sueltas. */
+  const juntas = (ida: LegState, vuelta: LegState): { nodos: ReactNode; claves: Set<string> } => {
+    const claves = new Set<string>()
+    const igualesQue = (a: Opcion) => [...a.ids].sort().join()
+    const deVuelta = opcionesDe(vuelta)
+    const nodos = opcionesDe(ida).slice(0, 2).map((a) => {
+      const b = deVuelta.find((o) => igualesQue(o) === igualesQue(a) && !claves.has(`departure|${o.clave}`))
+      if (!b) return null
+      claves.add(`arrival|${a.clave}`)
+      claves.add(`departure|${b.clave}`)
+      const plural = ida.mode === vuelta.mode ? PLURAL_DE_MEDIO[ida.mode] : 'trayectos'
+      return (
+        <TarjetaDePregunta
+          key={a.clave}
+          datos={{ 'data-mismos-vuelos': '' }}
+          titulo={`¿Vas en los mismos ${plural} que ${quienes(a)}?`}
+          linea={<><span className="block">Ida · {textoDelVuelo(ida, a.vuelo)}</span><span className="block">Vuelta · {textoDelVuelo(vuelta, b.vuelo)}</span></>}
+          si={{ texto: 'Sí', hacer: () => unirseALosDos([[ida, a], [vuelta, b]]) }}
+          no={{ texto: 'No', hacer: () => { noQuiero(ida, a); noQuiero(vuelta, b) } }}
+        />
+      )
+    })
+    return { nodos, claves }
+  }
+
+  const vista = (leg: LegState, comun: ReactNode, vacio: ReactNode, yaPreguntadas: ReadonlySet<string> = new Set()): ReactNode => {
     const kind = leg.kind
     if (leg.mode === 'coche' || !enGrupo || !tripId) return comun
     const uso = kind === 'arrival' ? usoIda : usoVuelta
@@ -375,31 +433,21 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     const sinVuelo = puedeEditar && leg.done
       ? gente.filter((p) => p.id !== yoId && !comunes.includes(p.id) && !vaAparte(route, kind, p.id, datosDe(kind)(p.id)) && !haDichoQueNo(route, kind, p.id, datosDe(kind)(p.id)))
       : []
-    // «¿Vas en el mismo vuelo que…?»: a quien no tiene vuelo y otro ya sí.
-    const opciones: { clave: string; ids: string[]; vuelo: VueloAparte; otro?: OtroVuelo }[] = []
-    if (!enComun && !mio && !haDichoQueNo(route, kind, yoId!, datosDe(kind)(yoId!))) {
-      if (leg.done && comunes.length > 0) opciones.push({ clave: 'comun', ids: comunes, vuelo: comunDe(leg) })
-      for (const o of otros) opciones.push({ ...o, otro: o })
-    }
-    const preguntas = opciones.filter((o) => !ocultas.includes(`${kind}|${o.clave}`)).slice(0, 2)
+    const preguntas = opcionesDe(leg).filter((o) => !yaPreguntadas.has(`${kind}|${o.clave}`)).slice(0, 2)
     return (
       <>
         {enComun ? comun : (
           <>
-            {preguntas.map((o) => {
-              const jefe = gente.find((p) => o.ids.includes(p.id) && p.esAdmin) ?? gente.find((p) => p.id === o.ids[0])
-              return (
-                <TarjetaDePregunta
-                  key={o.clave}
-                  datos={{ 'data-mismo-vuelo': kind }}
-                  caras={o.ids.slice(0, 3).map((id) => <Cara key={id} p={gente.find((p) => p.id === id)} />)}
-                  titulo={`¿Vas en el mismo ${noun} que ${o.ids.length > 1 ? o.ids.map((id) => nombre(gente.find((p) => p.id === id))).join(' y ') : nombre(jefe)}?`}
-                  linea={textoDelVuelo(leg, o.vuelo)}
-                  si={{ texto: 'Sí', hacer: () => unirse(leg, yoId!, o.otro) }}
-                  no={{ texto: 'No', hacer: () => (o.otro ? setOcultas((a) => [...a, `${kind}|${o.clave}`]) : decirNo(leg)) }}
-                />
-              )
-            })}
+            {preguntas.map((o) => (
+              <TarjetaDePregunta
+                key={o.clave}
+                datos={{ 'data-mismo-vuelo': kind }}
+                titulo={`¿Vas en el mismo ${noun} que ${quienes(o)}?`}
+                linea={textoDelVuelo(leg, o.vuelo)}
+                si={{ texto: 'Sí', hacer: () => unirse(leg, yoId!, o.otro) }}
+                no={{ texto: 'No', hacer: () => noQuiero(leg, o) }}
+              />
+            ))}
             {!mio && vacio}
           </>
         )}
@@ -417,7 +465,6 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
           <TarjetaDePregunta
             key={p.id}
             datos={{ 'data-sin-vuelo': kind, 'data-sin-vuelo-de': p.id }}
-            caras={<Cara p={p} />}
             titulo={nombre(p)}
             linea={`Aún no tiene ${noun} de ${sustantivo}`}
             si={{ texto: 'Va en este', hacer: () => unirse(leg, p.id) }}
@@ -456,7 +503,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     const mio = otrosVuelosDe(rutaDe(leg.kind), leg.kind, docs, ids).find((o) => o.ids.includes(yoId!))
     return mio ? <BloqueAparte route={route} leg={leg} uso={leg.kind === 'arrival' ? usoIda : usoVuelta} grupo={mio} ciudad={ciudad} onEditar={(id) => setAparte({ leg: leg.kind, personaId: id })} /> : null
   }
-  return { vista, abrirMio, tengo, voy, nodos, miBloque }
+  return { juntas, vista, abrirMio, tengo, voy, nodos, miBloque }
 }
 
 const SIN_DOCS: DocumentoGuardado[] = []

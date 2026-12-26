@@ -1128,6 +1128,8 @@ export interface Route {
   entradasYaTengo?: string[] | null
   /** El medio de la vuelta si es distinto del de la ida (mismos ids que transport_option: 'flight', 'train'…); ausente = el mismo. */
   returnTransportOptionId?: string | null
+  /** (V123g) El tramo en coche es en autocaravana (mismo medio para el motor; solo cambian su nombre y su icono). */
+  autocaravana?: { arrival?: boolean; departure?: boolean } | null
   /** El punto de llegada y el de salida elegidos en la ficha (ids de _llegada.json: 'fco', 'cia'…); ausente = el primero. */
   arrivalPointId?: string | null
   departurePointId?: string | null

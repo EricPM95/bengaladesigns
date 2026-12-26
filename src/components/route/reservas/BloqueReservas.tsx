@@ -31,7 +31,7 @@ export const ICONOS = {
   lupa: 'lupa',
 } as const satisfies Record<string, NombreIcono>
 
-export const iconoDeMedio = (mode: 'avion' | 'tren' | 'bus' | 'ferry' | 'coche'): NombreIcono => ICONOS[mode]
+export const iconoDeMedio = (mode: 'avion' | 'tren' | 'bus' | 'ferry' | 'coche' | 'autocaravana'): NombreIcono => (mode === 'autocaravana' ? 'autocaravana' : ICONOS[mode])
 
 /** (V111a) La sombra de la tarjeta de Design: la de `--tarjeta-sombra` (index.css). */
 export const SOMBRA_BLOQUE = 'var(--tarjeta-sombra)'

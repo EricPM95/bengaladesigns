@@ -50,6 +50,12 @@ export interface LadoDeHoja {
   /** Hay que elegir el punto para guardar este lado (el administrador, con varios puntos). */
   puntoObligatorio?: boolean
   llega: boolean
+  /** (V123g) Tramo en coche o autocaravana: la hoja corta, solo «Hora de salida». */
+  coche?: boolean
+  /** (V123g) El medio de este lado (las chapitas): si cambia, lo escrito en este lado empieza de cero. */
+  medio?: string
+  /** (V123g) La cabecera y el botón de ESTE lado («Tu tren», [Guardar el tren]); sin ella, los de la hoja. */
+  cabecera?: { titulo: string; boton: string; kicker: string; icono: NombreIcono }
   /** (10S5) Ya viene tocado (los datos se han leído de un billete y hay que guardarlos aunque el viajero no toque nada). */
   tocado?: boolean
   /** (10N10, 10S3) Las casillas de Design: el otro lado (casilla en blanco para escribir y su hora, opcionales), referencia y aerolínea. Solo el administrador las lleva. */
@@ -268,7 +274,10 @@ export function HojaDelVuelo({
   conVuelo = false,
   titular = null,
   grupo,
+  bajoPestanas,
 }: {
+  /** (V123g) Lo que va justo debajo de «Ida | Vuelta»: las chapitas del medio. */
+  bajoPestanas?: (lado: 'ida' | 'vuelta') => ReactNode
   /** (V123f) Con varias personas: «¿Quién va?» y las tarjetas de cada una. */
   grupo?: GrupoDeHoja
   /** (V123e §4) De quién son los datos privados de la hoja (sin decirlo, los míos). */
@@ -297,19 +306,21 @@ export function HojaDelVuelo({
   const nombreDelDestino = useNombreDelDestino() // (LZ2b1) el ejemplo en gris de la casilla no es de Roma en Lanzarote
   const primero = lados[ladoInicial].activo ? ladoInicial : ladoInicial === 'ida' ? 'vuelta' : 'ida'
   const [lado, setLado] = useState<'ida' | 'vuelta'>(primero)
-  const [borrador, setBorrador] = useState(() => {
+  const inicialDe = () => {
     // (V105a) Con escala guardada, el «sale de» y la otra hora guardados son de la escala: lo del «Directo» arranca con la ciudad de casa y sin hora.
     const conGuardada = (k: 'ida' | 'vuelta') => (escalas?.[k].length ?? 0) > 0
     // (10S9) Una hora que pone la app es un ejemplo en gris hasta que el viajero la elige: sin hora guardada, el borrador va VACÍO (`null`); el ejemplo (HORA_DE_SERIE) solo se pinta en gris.
     const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '', embarque: lados[k].extras?.privados?.embarque ?? null, puerta: lados[k].extras?.privados?.puerta ?? '', equipaje: lados[k].extras?.privados?.equipaje ?? '' })
     return { ida: parte('ida'), vuelta: parte('vuelta') }
-  })
+  }
+  const [borrador, setBorrador] = useState(inicialDe)
   const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string; embarque: string | null; puerta: string; equipaje: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
 
-  const [con, setCon] = useState<{ ida: LadoCon; vuelta: LadoCon }>(() => {
+  const conDeInicio = (): { ida: LadoCon; vuelta: LadoCon } => {
     const de = (k: 'ida' | 'vuelta') => ladoConInicial(k === 'vuelta', escalas?.[k] ?? [], escalas?.casa ?? '', lados[k].extras?.otroPunto ?? '', lados[k].extras?.otraHora ?? null)
     return { ida: de('ida'), vuelta: de('vuelta') }
-  })
+  }
+  const [con, setCon] = useState<{ ida: LadoCon; vuelta: LadoCon }>(conDeInicio)
   const tocar = (k: 'ida' | 'vuelta') => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], tocado: true } }))
   const cambiaCon = (k: 'ida' | 'vuelta', cambio: Partial<LadoCon>) => {
     setCon((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio } }))
@@ -331,6 +342,18 @@ export function HojaDelVuelo({
   const docs = useDocumentosDeEntrada((s) => s.docs)
   const titularId = titular ?? yoId ?? 'yo'
   const masRef = useRef<HTMLDivElement>(null)
+  // (V123g) Al cambiar el medio de un lado, lo escrito en él era de otro vehículo: ese lado vuelve a empezar (con lo guardado, si se vuelve al de antes).
+  const [medios, setMedios] = useState({ ida: lados.ida.medio, vuelta: lados.vuelta.medio })
+  if (medios.ida !== lados.ida.medio || medios.vuelta !== lados.vuelta.medio) {
+    const nuevos = (['ida', 'vuelta'] as const).filter((k) => medios[k] !== lados[k].medio)
+    const b0 = inicialDe()
+    const c0 = conDeInicio()
+    setMedios({ ida: lados.ida.medio, vuelta: lados.vuelta.medio })
+    setBorrador((p) => ({ ...p, ...Object.fromEntries(nuevos.map((k) => [k, b0[k]])) }))
+    setCon((p) => ({ ...p, ...Object.fromEntries(nuevos.map((k) => [k, c0[k]])) }))
+    setTarjetas((p) => ({ ...p, ...Object.fromEntries(nuevos.map((k) => [k, undefined])) }))
+    setOtros((p) => ({ ...p, ...Object.fromEntries(nuevos.map((k) => [k, {}])) }))
+  }
   useEffect(() => {
     if (!masDatos) return
     const t = window.setTimeout(() => masRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350)
@@ -474,7 +497,7 @@ export function HojaDelVuelo({
         data-guardar-vuelo={datos}
         className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40"
       >
-        {textoGuardar}
+        {l.cabecera?.boton ?? textoGuardar}
       </button>
       <AyudaDeGuardar falta={!puedeGuardar} faltan={loQueFalta} alTocar={() => setLado(ladoQueFalta)} />
       {onQuitar && (
@@ -788,7 +811,7 @@ export function HojaDelVuelo({
   )
   return (
     <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie}>
-      <CabeceraDeFormulario icono={nombre === 'vuelo' ? 'avion' : (l.extras?.icono ?? 'avion')} kicker={nombre === 'vuelo' ? 'Llegada y vuelta' : `${lado === 'ida' ? 'IDA' : 'VUELTA'} · ${nombre.toUpperCase()}`} titulo={titulo} id="hoja-mi-vuelo" tamano={28} />
+      <CabeceraDeFormulario icono={l.cabecera?.icono ?? (nombre === 'vuelo' ? 'avion' : (l.extras?.icono ?? 'avion'))} kicker={l.cabecera?.kicker ?? (nombre === 'vuelo' ? 'Llegada y vuelta' : `${lado === 'ida' ? 'IDA' : 'VUELTA'} · ${nombre.toUpperCase()}`)} titulo={l.cabecera?.titulo ?? titulo} id="hoja-mi-vuelo" tamano={28} />
       {aviso}
       {pestanas.length > 1 && (
         <div className="mt-4 grid grid-cols-2 gap-2" role="tablist">
@@ -815,6 +838,7 @@ export function HojaDelVuelo({
           })}
         </div>
       )}
+      {bajoPestanas?.(lado)}
       {escalas && l.extras ? (c.con ? tarjetaTipo : filaDirecta) : null}
       {l.dias.length > 0 && (
         <div className="mt-5" data-mi-vuelo-dias>
@@ -835,7 +859,13 @@ export function HojaDelVuelo({
           </div>
         </div>
       )}
-      {conEscala ? (
+      {l.coche ? (
+        // (V123g, Design «Casos raros» 11, T5) En coche o autocaravana solo se pone la hora de salida: sin billete ni QR.
+        <div className="mt-5" data-mi-vuelo-campo-hora data-mi-vuelo-coche={lado}>
+          <div className="mb-2">{tituloDeLado('Hora de salida', 'obligatoria')}</div>
+          <CampoDeHora valor={b.hora} onChange={(h) => h && cambia(lado, { hora: h })} titulo="Hora de salida" etiqueta="Hora de salida" ejemplo="10:00" quitable={false} datos="salida-en-coche" />
+        </div>
+      ) : conEscala ? (
         vuelosConEscala
       ) : l.extras ? (
         <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado}>
@@ -911,7 +941,7 @@ export function HojaDelVuelo({
         </div>
         </>
       )}
-      {grupo && !grupo.solo && (
+      {grupo && !grupo.solo && !l.coche && (
         <div className="mt-5" data-mi-vuelo-quien>
           <TituloDeSeccion datos="quien-va">Quién va</TituloDeSeccion>
           <div className="mt-3">{grupo.quien(lado)}</div>
@@ -938,7 +968,7 @@ export function HojaDelVuelo({
         />
       )}
       {masDatosBloque}
-      {extra && (
+      {extra && !l.coche && (
         <>
           <div className="mt-6">
             <TituloDeSeccion datos="precio">Precio</TituloDeSeccion>

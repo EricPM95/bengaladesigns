@@ -6,7 +6,9 @@ import type { Route } from '../../../lib/types'
 import type { CambioDeVuelo, EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
-import { ModoDeLeg } from './ModoDeLeg'
+import { ChipsDeMedio } from './ModoDeLeg'
+import { conMedios, medioDelTramo, mediosDe, NOMBRE_DE_MEDIO, type Medio, type Medios } from '../../../lib/medioDelTramo'
+import { buildCarRentalLink } from '../../../lib/vehicleRentalLinks'
 import { legLine, legOf, legWord, legsTag, type LegKind, type LegState } from '../../../lib/reservasLegs'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { BloqueShell, CabeceraBloque, iconoDeMedio, INK } from './BloqueReservas'
@@ -56,8 +58,6 @@ import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { TarjetaDeReservaExtra } from './OtrasReservas'
 import { guardarQuienVa, HojaLoPagasteTu, pagarSuBillete, useCasosDeVuelo } from './VuelosDelGrupo'
 import { conOtroVuelo, gastosDeVuelos, marcadasEnLaHoja, precioSuyo } from '../../../lib/vuelosDelGrupo'
-import { ZonaGris } from './ZonaGris'
-import type { ReactNode } from 'react'
 import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { textoDeImporte } from '../../../lib/dinero'
@@ -73,8 +73,8 @@ const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.sli
  */
 export function HojaVueloDelAdmin({
   route,
-  ida,
-  vuelta,
+  ida: idaGuardada,
+  vuelta: vueltaGuardada,
   ladoInicial,
   onClose,
   onGuardar,
@@ -122,9 +122,25 @@ export function HojaVueloDelAdmin({
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
   const ponerBillete = useBilleteStore((s) => s.poner)
   const quitarBillete = useBilleteStore((s) => s.quitar)
-  const bIda = useBillete('arrival', ida.time).billete
-  const bVuelta = useBillete('departure', vuelta.time).billete
-  const billeteDeLa = (leg: LegState) => (leg.kind === 'arrival' ? bIda : bVuelta)
+  const bIda = useBillete('arrival', idaGuardada.time).billete
+  const bVuelta = useBillete('departure', vueltaGuardada.time).billete
+  // (V123g) Las chapitas: el medio se prueba en la hoja y solo se guarda al pulsar [Guardar]. La vuelta sigue a la ida mientras no sea otra cosa.
+  const ponerMedios = useRouteStore((s) => s.ponerMedios)
+  const info = useArrivalInfo(route.destination, route.days[0]?.city ?? route.destination, route.origin)
+  const [mediosDeAntes] = useState<Medios>(() => mediosDe(route))
+  const [medios, setMedios] = useState<Medios>(mediosDeAntes)
+  const [vueltaElegida, setVueltaElegida] = useState(() => Boolean(route.returnTransportOptionId) || Boolean(route.departureFlightTime))
+  const elegirMedio = (kind: LegKind, m: Medio) => {
+    if (kind === 'departure') {
+      setVueltaElegida(true)
+      setMedios((p) => ({ ...p, departure: m }))
+    } else setMedios((p) => ({ arrival: m, departure: vueltaElegida ? p.departure : m }))
+  }
+  const conLosMedios = conMedios(route, medios)
+  const ida = conLosMedios === route ? idaGuardada : legOf(conLosMedios, info, 'arrival')
+  const vuelta = conLosMedios === route ? vueltaGuardada : legOf(conLosMedios, info, 'departure')
+  const cambiado = (kind: LegKind) => medios[kind] !== mediosDeAntes[kind]
+  const billeteDeLa = (leg: LegState) => (cambiado(leg.kind) ? null : leg.kind === 'arrival' ? bIda : bVuelta)
   const ciudadFuera = ciudadDeSalida(route)
   const principal = ida.mode !== 'coche' ? ida : vuelta
   const noun = legWord(principal.mode).noun
@@ -133,7 +149,7 @@ export function HojaVueloDelAdmin({
   const docs = useDocumentosDeEntrada((s) => s.docs)
   const ids = gente.map((p) => p.id)
   const datosDe = (kind: LegKind) => (id: string) => docs.find((d) => d.refId === kind && d.clave === id)?.datos
-  const legBase: LegKind = ladoInicial === 'arrival' ? (ida.done || !vuelta.done ? 'arrival' : 'departure') : vuelta.done ? 'departure' : 'arrival'
+  const legBase: LegKind = ladoInicial === 'arrival' ? (idaGuardada.done || !vueltaGuardada.done ? 'arrival' : 'departure') : vueltaGuardada.done ? 'departure' : 'arrival'
   const [antes] = useState(() => marcadasEnLaHoja(route, legBase, ids, datosDe(legBase)))
   // (V123d §2) Quien tiene su propio vuelo de ese tramo sale en gris y no entra en este.
   const ocupadas = (kind: LegKind) => {
@@ -172,15 +188,26 @@ export function HojaVueloDelAdmin({
     const l = leidoAqui ? ladoDesdeBillete(leg, leidoAqui.datos, ciudadFuera) : null
     const b = billeteDeLa(leg)
     const distinta = Boolean(l && leidoAqui && fechaDeDocumento(leg, leidoAqui.datos) && leg.dateIso && fechaDeDocumento(leg, leidoAqui.datos) !== leg.dateIso)
+    const medio = medios[leg.kind]
+    const enCoche = leg.mode === 'coche'
+    const nombreDelMedio = NOMBRE_DE_MEDIO[medio]
     const otroPuntoEjemplo = leg.mode === 'avion' ? ejemploDeCiudadConAeropuerto(ciudadFuera) : leg.mode === 'tren' ? ejemploDeCiudadConEstacionEjemplo(ciudadFuera) : ''
     return {
-    activo: leg.mode !== 'coche',
+    activo: true,
+    coche: enCoche,
+    medio,
+    cabecera: {
+      titulo: leido ? 'Revisa los datos' : `Tu ${nombreDelMedio}`,
+      boton: leido || enCoche ? 'Guardar' : `Guardar el ${nombreDelMedio}`,
+      kicker: medio === 'avion' ? 'Llegada y vuelta' : `${leg.kind === 'arrival' ? 'IDA' : 'VUELTA'} · ${nombreDelMedio.toUpperCase()}`,
+      icono: iconoDeMedio(medio),
+    },
     tocado: Boolean(l),
     hora: (distinta ? null : l?.hora) ?? leg.time,
     punto: l?.punto ?? (leg.point ? puntoCorto(leg.point) : null),
     fecha: leg.dateIso,
-    hecho: leg.done && leg.mode !== 'coche',
-    dias: leg.dateIso ? [{ iso: leg.dateIso, texto: fechaLarga(leg.dateIso) }] : [],
+    hecho: enCoche ? Boolean(leg.time) : leg.done,
+    dias: leg.dateIso && !enCoche ? [{ iso: leg.dateIso, texto: fechaLarga(leg.dateIso) }] : [],
     diasFijos: true,
     puntos: leg.points.map(puntoCorto),
     etiquetaPunto: ETIQUETA_PUNTO[leg.mode] ?? 'Punto',
@@ -205,6 +232,11 @@ export function HojaVueloDelAdmin({
     },
   }
   }
+  /** (V123g) Las chapitas de ese lado; con un documento recién leído no salen (el medio lo dice el documento). */
+  const chips = (l: 'ida' | 'vuelta') => {
+    const kind: LegKind = l === 'ida' ? 'arrival' : 'departure'
+    return leido ? null : <ChipsDeMedio key={kind} kind={kind} medio={medios[kind]} onElegir={(m) => elegirMedio(kind, m)} />
+  }
   const leidoAlgo = leido ? Boolean(leido.datos.numero || leido.datos.horaSalida || leido.datos.horaLlegada || leido.datos.localizador || leido.datos.asiento || leido.datos.fuentes.length > 0) : false
   return (
     <>
@@ -215,6 +247,7 @@ export function HojaVueloDelAdmin({
       masDatos={masDatos}
       datos="admin"
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
+      bajoPestanas={chips}
       aviso={
         leido && leidoOtro ? (
           <p className="mt-3 rounded-[14px] px-3.5 py-2.5 text-[13.5px] font-bold" style={{ background: '#E4F1E6', color: '#1F6B38' }} data-ida-y-vuelta>
@@ -242,8 +275,21 @@ export function HojaVueloDelAdmin({
       onGuardar={(gIda, gVuelta) => {
         const cambios: Parameters<typeof onGuardar>[0] = { medio: noun }
         const avisos: CambioDeVuelo[] = []
+        // (V123g) El medio se guarda en el tramo que se guarda y en el que aún no tenía nada; uno ya puesto que no se ha rellenado de nuevo se queda como estaba.
+        const persiste = (kind: LegKind, puestoAhora: boolean): boolean => cambiado(kind) && (puestoAhora || !(kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime))
+        const finales: Medios = { arrival: persiste('arrival', gIda.puesto) ? medios.arrival : mediosDeAntes.arrival, departure: persiste('departure', gVuelta.puesto) ? medios.departure : mediosDeAntes.departure }
+        ponerMedios(finales)
+        for (const kind of ['arrival', 'departure'] as const) if (finales[kind] !== mediosDeAntes[kind]) quitarBillete(tripId, kind)
+        const primero = !(ida.mode === 'coche') && gIda.puesto ? ida : gVuelta.puesto ? vuelta : ida
+        cambios.medio = legWord(primero.mode).noun
         for (const [leg, g] of [[ida, gIda], [vuelta, gVuelta]] as const) {
-          if (leg.mode === 'coche' || !g.puesto) continue
+          if (!g.puesto) continue
+          if (leg.mode === 'coche') {
+            if (leg.kind === 'arrival') cambios.arrival = { time: g.hora }
+            else cambios.departure = { time: g.hora }
+            if (leg.time !== g.hora) avisos.push({ que: 'hora', mitad: leg.kind })
+            continue
+          }
           const punto = leg.points.length === 1 ? leg.points[0] : (leg.points.find((p) => puntoCorto(p) === g.punto) ?? null)
           const entrada = { time: g.hora, ...(punto ? { pointId: punto.id } : {}) }
           if (leg.kind === 'arrival') cambios.arrival = entrada
@@ -316,10 +362,12 @@ export function HojaVueloDelAdmin({
         // Lo que ya está sumado de quien compró aparte no se cuenta dos veces.
         const nuevas = pagadas.filter((id) => dinero.paraIds.includes(id)).reduce((s, id) => s + (precioDe(id)?.currency === puesto?.currency ? (precioDe(id)?.amount ?? 0) : 0), 0)
         const total = sinLoSumado(puesto, loSumado(gastosDeVuelos(docs), puesto?.currency) + nuevas)
-        setLegPrecio(principal.kind, total)
-        const otra = principal.kind === 'arrival' ? 'departure' : 'arrival'
-        if (ida.mode !== 'coche' && vuelta.mode !== 'coche') setLegPrecio(otra, null)
-        if (!dinero.solo) {
+        const hayBillete = ida.mode !== 'coche' || vuelta.mode !== 'coche'
+        if (hayBillete) {
+          setLegPrecio(principal.kind, total)
+          setLegPrecio(principal.kind === 'arrival' ? 'departure' : 'arrival', null)
+        }
+        if (!dinero.solo && hayBillete) {
           // (V120b §3) También cuando va una sola persona que no soy yo («Pagado por ALI»).
           const paga = puesto && (dinero.paraIds.length > 1 || dinero.pagadoIds.some((id) => id !== yoId)) ? dinero.pagadoIds : null
           const legs = ([[ida, gIda], [vuelta, gVuelta]] as const).filter(([leg, g]) => leg.mode !== 'coche' && (g.puesto || leg.done))
@@ -447,6 +495,12 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
   const ciudad = route.days[0]?.city ?? route.destination
   // (V121a §3) Quien va en otro vuelo ve AQUÍ el suyo (o «Falta añadir…»), no el del viaje.
   const casos = useCasosDeVuelo(route, info, ciudad)
+  // (V123g) La hora del coche es del viaje: con «Recomendar» tampoco se pone desde DÍAS.
+  const { soloRecomienda } = usePermisosDelViaje()
+  const escribirSiPuedo = () => {
+    if (soloRecomienda && leg.mode === 'coche') useAddFlowStore.setState({ toast: { message: TEXTO_SIN_PERMISO, previous: null, id: Date.now() } })
+    else flujo.escribir(leg.kind)
+  }
   const rutaMia = useRutaConMiVuelo(route) as Route
   const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
   // Los gestos que solo salen dentro de la tarjeta de un viaje en grupo llevan a las mismas hojas que en RESERVAS.
@@ -462,7 +516,7 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
           {!casos.voy(kind) ? (
             (casos.miBloque(leg) ?? <MitadGuardada route={rutaMia} leg={legOf(rutaMia, info, kind)} ciudad={ciudad} onCambiar={() => void casos.abrirMio(kind)} onQuitar={quitar} onAnadirTarjeta={() => void casos.abrirMio(kind)} onEscribir={() => void casos.abrirMio(kind)} />)
           ) : escalas.length === 0 ? (
-            <MitadGuardada route={route} leg={leg} ciudad={ciudad} onCambiar={() => flujo.escribir(leg.kind)} onQuitar={quitar} onAnadirTarjeta={flujo.pedirArchivo} onEscribir={flujo.escribir} />
+            <MitadGuardada route={route} leg={leg} ciudad={ciudad} onCambiar={escribirSiPuedo} onQuitar={quitar} onAnadirTarjeta={flujo.pedirArchivo} onEscribir={flujo.escribir} />
           ) : (
             <TarjetaVueloConEscalas key={`${leg.kind}-${leg.time}-${JSON.stringify(escalas)}`} route={route} leg={leg} ciudad={ciudad} onCambiar={() => flujo.escribir(leg.kind)} onQuitar={quitar} onAnadirTarjeta={() => flujo.pedirArchivo(leg.kind)} onEscribir={() => flujo.escribir(leg.kind)} />
           )}
@@ -472,12 +526,6 @@ export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: Leg
       {casos.nodos}
     </>
   )
-}
-
-/** (V123d §4) El medio de cada tramo es del viaje: con «Recomendar», en gris con su línea. */
-function CambiarElMedio({ children }: { children: ReactNode }) {
-  const { soloRecomienda } = usePermisosDelViaje()
-  return <ZonaGris activo={soloRecomienda}>{children}</ZonaGris>
 }
 
 /** Una mitad en la tarjeta guardada: con billete (avión, tren, autobús, barco), o la línea de coche, o «Falta la ida». */
@@ -490,12 +538,19 @@ export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadi
     <div data-mitad={leg.kind} data-mitad-hecha={leg.done ? '1' : '0'} className="mx-3.5 mb-3">
       {/* (V111b, Design A) El billete en blanco: el talón con el día y «+ Falta añadir la vuelta» (nunca prohíbe: abre la hoja del vuelo). */}
       <BilleteMarmol iso={leg.dateIso} dayNumber={leg.dayNumber} datos={`vuelo-${leg.kind}-falta`} estilo={{ background: '#FFFFFF' }}>
-        <RotuloDeBillete datos="vuelo" icono={<span style={{ color: '#3A6FB0', display: 'inline-flex' }}><Icono nombre={iconoDeMedio(leg.mode)} size={14} /></span>}>
+        <RotuloDeBillete datos="vuelo" icono={<span style={{ color: '#3A6FB0', display: 'inline-flex' }}><Icono nombre={iconoDeMedio(medioDelTramo(route, leg.kind))} size={14} /></span>}>
           {esIda ? 'IDA' : 'VUELTA'}
         </RotuloDeBillete>
         <span className="sr-only">{fecha}</span>
-        {coche ? (
-          <span className="mt-2 block text-[14px] text-text/70">{legLine(leg)}</span>
+        {coche && leg.time ? (
+          <span className="mt-2 flex items-center justify-between gap-2" data-hora-del-coche={leg.kind}>
+            <span className="min-w-0">
+              <span className="block text-[13px] text-text/70">{medioDelTramo(route, leg.kind) === 'autocaravana' ? legLine(leg).replace('en coche', 'en autocaravana') : legLine(leg)}</span>
+              <span className="block" style={{ font: "400 28px/1.1 'Instrument Serif',serif", color: INK }}>{leg.time}</span>
+              <span className="block text-[12px] text-text/60">Hora de salida</span>
+            </span>
+            <LapizDeReserva onClick={onCambiar} etiqueta="Cambiar la hora de salida" datos={`coche-${leg.kind}`} />
+          </span>
         ) : (
           // (V45 §2) El vuelo sin poner: una línea con «+» y el enlace «Falta añadir la vuelta», que abre la hoja del vuelo en «Vuelta». Sin QR.
           // (V64 §4) «+ Falta añadir la vuelta» (el + dorado y el texto en cursiva), todo es el botón.
@@ -507,7 +562,6 @@ export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadi
           </button>
         )}
       </BilleteMarmol>
-      <CambiarElMedio><ModoDeLeg route={route} leg={leg} /></CambiarElMedio>
     </div>
   )
 }
@@ -568,7 +622,9 @@ export function LlegadaYVuelta({
   }
   /** (V123d §4) El vuelo del grupo ya puesto no lo cambia quien solo recomienda. */
   const sinPermisoPara = (kind: LegKind): boolean => {
-    if (!soloRecomienda || !(kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime) || !casos.voy(kind)) return false
+    // (V123g) La hora del coche es del viaje: con «Recomendar» no se pone ni se cambia.
+    const enCoche = (kind === 'arrival' ? ida : vuelta).mode === 'coche'
+    if (!soloRecomienda || (!enCoche && (!(kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime) || !casos.voy(kind)))) return false
     useAddFlowStore.setState({ toast: { message: TEXTO_SIN_PERMISO, previous: null, id: Date.now() } })
     return true
   }
@@ -589,10 +645,6 @@ export function LlegadaYVuelta({
   const tengoVuelta = casos.tengo(vuelta)
   const hecho = tengoIda && tengoVuelta
   const algoHecho = ida.done || vuelta.done || tengoIda || tengoVuelta
-  // (6-nov) [Buscar vuelos]: mientras falte una mitad que se hace en avión, el botón del buscador (origen, destino y fechas del viaje).
-  const faltaAvion = [ida, vuelta].some((l) => !l.done && l.mode === 'avion')
-  // (V121b §6) UN solo dorado: si falta un tramo en tren, bus o barco, su [Buscar…] es el dorado y [Buscar vuelos] va claro.
-  const buscaOtroMedio = [ida, vuelta].some((l) => !l.done && ['tren', 'bus', 'ferry'].includes(l.mode))
   // (V119b §4) Con los vuelos puestos, [Buscar vuelos] sigue debajo (para las demás personas del viaje).
   const vaEnAvion = [ida, vuelta].some((l) => l.mode === 'avion')
   // (10S4 §2) Listo = plegado (se abre al tocar la cabecera); mientras falta algo, abierto. Al quedar listo se vuelve a plegar solo.
@@ -639,20 +691,55 @@ export function LlegadaYVuelta({
     abrirHoja(primeraLibre)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puertaPedida])
-  const primeraLibre: LegKind = !ida.done && ida.mode !== 'coche' ? 'arrival' : !vuelta.done && vuelta.mode !== 'coche' ? 'departure' : ida.mode !== 'coche' ? 'arrival' : 'departure'
+  const puesta = (l: LegState): boolean => (l.mode === 'coche' ? Boolean(l.time) : l.done)
+  const primeraLibre: LegKind = !puesta(ida) ? 'arrival' : !puesta(vuelta) ? 'departure' : 'arrival'
+  /** (V123g) El medio del viaje (el elegido al crearlo) manda en el botón de fuera. */
+  const medioDelViaje = medioDelTramo(route, 'arrival')
+  // Un viaje en coche sin ninguna hora puesta: su bloque vacío, el de coche.
+  const cocheSinNada = ida.mode === 'coche' && vuelta.mode === 'coche' && !ida.time && !vuelta.time
 
   // (V105a) Con escalas, UNA tarjeta para todo el vuelo (cerrada; al tocarla, cada vuelo con su tarjeta de embarque). Sin escalas, la tarjeta de siempre.
-  // (V120c) Lo que ve quien no va en el vuelo del grupo y aún no tiene el suyo.
-  const vacioDe = (leg: LegState) => (
-    <div className="mx-4 mb-3 flex flex-col gap-2.5" data-sin-mi-vuelo={leg.kind}>
-      <span className="text-[14px] font-medium">{leg.kind === 'arrival' ? 'Ida' : 'Vuelta'} · {leg.mode === 'avion' ? '¿Ya tienes vuelo?' : '¿Ya tienes tu billete?'}</span>
-      <button type="button" onClick={() => flujo.abrirPuerta(leg.kind)} data-anadir-mi-vuelo-aparte={leg.kind} className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] btn-claro">
-        <Icono nombre={iconoDeMedio(leg.mode)} size={15} />
-        {leg.mode === 'avion' ? 'Añadir mi vuelo' : 'Añadir mi billete'}
-      </button>
-    </div>
-  )
-  const mitad = (leg: LegState) => casos.vista(leg, mitadConEscalas(leg), vacioDe(leg))
+  /**
+   * (V123g) EL BLOQUE VACÍO, el mismo para todos: «¿Ya tienes vuelo? [Añadir mi vuelo]» y, solo donde hay enlace nuestro, «¿Aún no?» (avión: [Buscar vuelos]; coche: [Buscar coche]). La ida o la vuelta se eligen dentro de la hoja.
+   * `mio`: el de quien no va en el vuelo del grupo y aún no tiene el suyo.
+   */
+  const bloqueVacio = (mio: boolean) => {
+    const nombreDelMedio = NOMBRE_DE_MEDIO[medioDelViaje]
+    return (
+      <div className="flex flex-col gap-2.5 px-4 pb-4" {...(mio ? { 'data-sin-mi-vuelo': 'arrival' } : { 'data-llegada-vacia-abierta': '' })}>
+        <span className="text-[14px] font-medium">¿Ya tienes {nombreDelMedio}?</span>
+        <button
+          type="button"
+          onClick={() => (mio ? flujo.abrirPuerta('arrival') : abrirHoja(primeraLibre))}
+          data-anadir-mi-vuelo
+          {...(mio ? { 'data-anadir-mi-vuelo-aparte': 'arrival' } : {})}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] btn-claro"
+        >
+          <Icono nombre={iconoDeMedio(medioDelViaje)} size={15} />
+          Añadir mi {nombreDelMedio}
+        </button>
+        {(medioDelViaje === 'avion' || medioDelViaje === 'coche') && (
+          <>
+            <span className="mt-1 text-[14px] font-medium">¿Aún no?</span>
+            {medioDelViaje === 'avion' ? (
+              <BuscarVuelos route={route} />
+            ) : (
+              <a href={buildCarRentalLink().url} target="_blank" rel="noopener noreferrer" data-buscar-coche className="flex h-12 items-center justify-center gap-2 rounded-full btn-champan text-[14.5px] font-semibold no-underline">
+                <Icono nombre="lupa" size={15} />
+                Buscar coche
+              </a>
+            )}
+          </>
+        )}
+      </div>
+    )
+  }
+  // (V123g) Quien no tiene ninguno de los dos (el vuelo del grupo es de otros): UNA pregunta que vale por los dos y UN solo bloque vacío.
+  const sinElMio = (l: LegState): boolean => l.mode !== 'coche' && !casos.voy(l.kind) && !casos.tengo(l)
+  const sinNinguno = sinElMio(ida) && sinElMio(vuelta)
+  const juntas = casos.juntas(ida, vuelta)
+  const faltaElMio = (leg: LegState) => (sinNinguno ? null : <MitadGuardada route={route} leg={{ ...leg, done: false, time: null }} ciudad={ciudad} onCambiar={() => flujo.abrirPuerta(leg.kind)} onQuitar={() => undefined} onAnadirTarjeta={() => undefined} onEscribir={() => undefined} />)
+  const mitad = (leg: LegState) => casos.vista(leg, mitadConEscalas(leg), sinElMio(leg) ? faltaElMio(leg) : null, juntas.claves)
   const mitadConEscalas = (leg: LegState) => {
     const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
     if (escalas.length === 0) return <MitadGuardada precio={leg.kind === kindDelPrecio ? filaDelPrecio : null} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onEscribir={abrirEscribir} />
@@ -681,45 +768,27 @@ export function LlegadaYVuelta({
         {!algoHecho ? (
           <>
             {/* (V50) Sin vuelos, como «Alojamiento»: plegado, solo la cabecera; abierto, «¿Ya tienes vuelo?» con [Añadir mi vuelo] (la hoja «Tu vuelo» de siempre) y «¿Aún no?» con [Buscar vuelos]. */}
-            <CabeceraBloque icono={iconoDeMedio(ida.mode)} titulo="Llegada y vuelta" estado={etiqueta} hecho={false} abierto={desplegado} onClick={() => setDesplegadoUsuario(!desplegado)} atributos={{ 'data-llegada-vacia': '' }} className="px-4 py-4" />
-            {desplegado && (
-              <div data-llegada-vacia-abierta className="flex flex-col gap-2.5 px-4 pb-4">
-                <span className="text-[14px] font-medium">{ida.mode === 'avion' ? '¿Ya tienes vuelo?' : '¿Ya tienes tu billete?'}</span>
-                <button
-                  type="button"
-                  onClick={() => abrirHoja(primeraLibre)}
-                  data-anadir-mi-vuelo
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] btn-claro"
-                >
-                  <Icono nombre={iconoDeMedio(ida.mode)} size={15} />
-                  {ida.mode === 'avion' ? 'Añadir mi vuelo' : 'Añadir mi billete'}
-                </button>
-                <CambiarElMedio><ModoDeLeg route={route} leg={ida} /></CambiarElMedio>
-                <CambiarElMedio><ModoDeLeg route={route} leg={vuelta} claro={!ida.done && ['tren', 'bus', 'ferry'].includes(ida.mode)} /></CambiarElMedio>
-                {faltaAvion && (
-                  <>
-                    <span className="mt-1 text-[14px] font-medium">¿Aún no?</span>
-                    <BuscarVuelos route={route} claro={buscaOtroMedio} />
-                  </>
-                )}
-              </div>
-            )}
+            <CabeceraBloque icono={iconoDeMedio(medioDelViaje)} titulo="Llegada y vuelta" estado={etiqueta} hecho={false} abierto={desplegado} onClick={() => setDesplegadoUsuario(!desplegado)} atributos={{ 'data-llegada-vacia': '' }} className="px-4 py-4" />
+            {desplegado && bloqueVacio(false)}
           </>
         ) : (
           <>
             {/* (10S9 §1) La cabecera compartida, y SIEMPRE se puede cerrar, falte lo que falte (antes, con un vuelo sin poner no se cerraba). */}
-            <CabeceraBloque icono={iconoDeMedio(ida.mode)} titulo="Llegada y vuelta" estado={hecho ? 'Listo' : etiqueta} hecho={hecho} abierto={desplegado} onClick={() => setDesplegadoUsuario(!desplegado)} atributos={{ 'data-llegada-cabecera': '' }} className="px-4 pb-3 pt-4" />
-            {desplegado && (
+            <CabeceraBloque icono={iconoDeMedio(medioDelViaje)} titulo="Llegada y vuelta" estado={hecho ? 'Listo' : etiqueta} hecho={hecho} abierto={desplegado} onClick={() => setDesplegadoUsuario(!desplegado)} atributos={{ 'data-llegada-cabecera': '' }} className="px-4 pb-3 pt-4" />
+            {desplegado && cocheSinNada && bloqueVacio(false)}
+            {desplegado && !cocheSinNada && (
               <>
+            {juntas.nodos}
             {mitad(ida)}
             <LineaActualizadoConPapel clave="vuelo:arrival" />
             {unidasA(reservasDeMiViaje, 'arrival').map((r) => unida(r, 'arrival'))}
             {mitad(vuelta)}
             <LineaActualizadoConPapel clave="vuelo:departure" />
             {unidasA(reservasDeMiViaje, 'departure').map((r) => unida(r, 'departure'))}
+            {sinNinguno && bloqueVacio(true)}
             {/* (V64 §4; V119b §4) El orden: los vuelos, el precio (solo si no cabe en un billete), [Buscar vuelos] SIEMPRE (en un viaje en avión) y el aviso del pase. Sin «En este vuelo»: quién va se elige en la hoja del vuelo. */}
             {hayVuelo && kindDelPrecio === null && <FilaPrecio texto={precioTotal ? precioEnVista(precioTotal) : 'Sin poner'} onCambiar={() => setPrecioAbierto(true)} />}
-            {vaEnAvion && <BuscarVuelos route={route} claro={buscaOtroMedio} className="mx-4 mb-4 w-[calc(100%-2rem)]" />}
+            {vaEnAvion && !sinNinguno && <BuscarVuelos route={route} className="mx-4 mb-4 w-[calc(100%-2rem)]" />}
             {/* (V113p) Sin pase, el aviso del pase va AQUÍ, lo último del bloque (ya no dentro de la hoja «Tu vuelo»). */}
             {hayVuelo && <AvisoDelPaseEnBloque />}
               </>

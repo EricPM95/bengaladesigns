@@ -36,7 +36,7 @@ if (process.argv[2] === 'app') {
     const reservas = async () => {
       await ev(`(() => { [...document.querySelectorAll('nav[aria-label="Barra del viaje"] button')].find((x) => /Reservas/i.test(x.textContent))?.click(); return true })()`)
       await a.esp(1500)
-      if (!(await hay('[data-blk="llegada"] [data-mitad], [data-blk="llegada"] [data-mismo-vuelo], [data-blk="llegada"] [data-sin-mi-vuelo]'))) { await clic('[data-llegada-cabecera], [data-llegada-vacia]'); await a.esp(1200) }
+      if (!(await hay('[data-blk="llegada"] [data-mitad], [data-blk="llegada"] [data-mismo-vuelo], [data-blk="llegada"] [data-mismos-vuelos], [data-blk="llegada"] [data-sin-mi-vuelo]'))) { await clic('[data-llegada-cabecera], [data-llegada-vacia]'); await a.esp(1200) }
     }
     const escribir = (sel, valor) => ev(`(() => { const i = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); if (!i) return false; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(valor)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
     const soy = async (quien) => {
@@ -103,23 +103,24 @@ if (process.argv[2] === 'app') {
         await cerrarTodo()
         await a.esp(900)
 
+        // (V123g) Con la ida y la vuelta puestas, la pregunta es UNA tarjeta.
         console.log(' 2 y 6. ALI: «¿Vas en el mismo vuelo que ERIC?»')
         await soy('ali')
         const t2 = await bloque()
-        debe(/¿Vas en el mismo vuelo que ERIC\?/.test(t2) && /VY400/.test(t2) && /08:30/.test(t2) && /Añadir mi vuelo/.test(t2) && !/Aún no tiene vuelo/.test(t2), `lo que ve ALI: ${t2}`)
+        debe(/¿Vas en los mismos vuelos que ERIC\?/.test(t2) && /VY400/.test(t2) && /08:30/.test(t2) && /Añadir mi vuelo/.test(t2) && !/Aún no tiene vuelo/.test(t2), `lo que ve ALI: ${t2}`)
         if (!aMano) await foto('2_mismo_vuelo')
-        await clic('[data-mismo-vuelo="arrival"] [data-pregunta-no]')
+        await clic('[data-mismos-vuelos] [data-pregunta-no]')
         await a.esp(900)
-        debe(!(await hay('[data-mismo-vuelo="arrival"]')) && (await hay('[data-sin-mi-vuelo="arrival"]')), '[No]: queda el bloque vacío')
+        debe(!(await hay('[data-mismos-vuelos]')) && (await hay('[data-sin-mi-vuelo="arrival"]')), '[No]: queda el bloque vacío')
         await soy('yo')
         debe(!(await hay('[data-sin-vuelo="arrival"]')), '[No]: a ERIC se le quita «Aún no tiene vuelo»')
         await soy('ali')
         await ev(`(async () => { (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.setState({ docs: [] }); return true })()`)
         await a.esp(900)
-        await clic('[data-mismo-vuelo="arrival"] [data-pregunta-si]')
+        await clic('[data-mismos-vuelos] [data-pregunta-si]')
         await a.esp(900)
         const av = await aviso()
-        debe(/Ya vas en el vuelo de ERIC/.test(av) && /Poner lo que te costó/.test(av) && /Deshacer/.test(av), `[Sí]: ${av}`)
+        debe(/Ya vas en los vuelos de ERIC/.test(av) && /Poner lo que te costó/.test(av) && /Deshacer/.test(av), `[Sí]: ${av}`)
         if (!aMano) await foto('6_aviso')
         await clic('[data-aviso-accion]')
         await a.esp(1000)

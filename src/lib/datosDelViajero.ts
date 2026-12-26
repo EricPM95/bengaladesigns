@@ -11,6 +11,7 @@ const CAMPOS = [
   'arrivalPointId',
   'departurePointId',
   'returnTransportOptionId',
+  'autocaravana',
   'arrivalPrecio',
   'departurePrecio',
   'arrivalCodigo',
