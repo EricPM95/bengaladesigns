@@ -9,6 +9,7 @@ import { ImagenDelCodigo } from './TarjetaBillete'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { inicialDe } from '../../../store/useViajeCompartido'
+import { LINEA_UN_SOLO_ARCHIVO } from '../../../lib/reservaDelVuelo'
 
 /** (V120e; Design «Entradas compartidas») Leer las entradas subidas: los QR se sacan en el móvil, GRATIS (con pase, además, los nombres que lleva cada uno para repartirlos). Sin consultas a Supabase. */
 export interface EntradaSubida {
@@ -144,6 +145,11 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
         ids.map(fila)
       ) : (
         <BloqueSubirPapel titulo="Tu entrada" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = solo; return true }} onArchivo={(f) => void leer(f)} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
+      )}
+      {varios && (
+        <span data-un-solo-archivo style={{ font: "500 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>
+          {LINEA_UN_SOLO_ARCHIVO}
+        </span>
       )}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {grande &&

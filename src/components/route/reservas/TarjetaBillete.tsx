@@ -23,6 +23,8 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { CaraDePersona } from '../../compartir/CarasDelViaje'
 import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
 import { nombreDe, useViajeCompartido } from '../../../store/useViajeCompartido'
+import { ReservaDelTramo } from './EsLaReserva'
+import { LINEA_CHECKIN, tocaLineaDelCheckin } from '../../../lib/reservaDelVuelo'
 
 /**
  * LA MITAD DEL VUELO (O DEL TREN…) EN RESERVAS, con su billete (Tanda 10S5 §4; 10S8 §3, `Piezas/Billete Reservas` B1b a B3). Todo lo del billete es de esta persona (se guarda en su móvil y se ve sin internet). Por bloques:
@@ -258,6 +260,11 @@ export function TarjetaBillete({
   const der = derLargo == null ? undefined : ladoCortoDeBillete(derLargo)
   // (V111k, Design A, A2 e I) El billete se ve CERRADO (el día, el rótulo, las horas, las ciudades) y debajo una fila fina «Datos del vuelo» con su flecha: al tocarla se abre y esa fila pasa a ser el título.
   const [abierto, setAbierto] = useState(false)
+  // (V126b §1) El desplegable de las tarjetas: cerrado cada vez que se abre la tarjeta del vuelo; abierto, el botón de abajo no sale.
+  const [tarjetasAbiertas, setTarjetasAbiertas] = useState(false)
+  const hoy = new Date()
+  const hoyIso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
+  const notaCheckin = leg.mode === 'avion' && enGrupo?.billetes && tocaLineaDelCheckin(leg.dateIso, hoyIso, enGrupo.billetes.puestos, enGrupo.billetes.total) ? LINEA_CHECKIN : null
   const palabraDatos = leg.mode === 'avion' ? 'vuelo' : leg.mode === 'tren' ? 'tren' : leg.mode === 'bus' ? 'autobús' : 'ferry'
   return (
     <div data-mitad={clave ?? leg.kind} {...(rotulo ? { 'data-tramo': rotulo } : {})} data-mitad-hecha="1" data-billete-privado={conCodigo ? 'con-codigo' : 'sin-codigo'} className="mx-3.5 mb-3">
@@ -270,7 +277,7 @@ export function TarjetaBillete({
           <>
             <FilaQueDespliega
               abierta={abierto}
-              onToggle={() => setAbierto((a) => !a)}
+              onToggle={() => { setAbierto((a) => !a); setTarjetasAbiertas(false) }}
               datos="datos-vuelo"
               atributos={{ 'data-vuelo-abrir': '1', 'data-billete-datos-fila': '1' }}
             >
@@ -307,10 +314,11 @@ export function TarjetaBillete({
                   </div>
                 )}
                 {enGrupo?.lista && (enGrupo.billetes ? (
-                  <PlegableDeTarjetas titulo={leg.mode === 'avion' ? 'Tarjetas de embarque' : 'Billetes'} puestos={enGrupo.billetes.puestos} total={enGrupo.billetes.total}>{enGrupo.lista}</PlegableDeTarjetas>
+                  <PlegableDeTarjetas titulo={leg.mode === 'avion' ? 'Tarjetas de embarque' : 'Billetes'} puestos={enGrupo.billetes.puestos} total={enGrupo.billetes.total} abierto={tarjetasAbiertas} onAbrir={setTarjetasAbiertas} nota={notaCheckin}>{enGrupo.lista}</PlegableDeTarjetas>
                 ) : enGrupo.lista)}
                 </div>
-                {!conCodigo && <BotonAnadirDocumento estilo="fila" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />}
+                {leg.mode === 'avion' && !clave?.startsWith('aparte') && <ReservaDelTramo kind={leg.kind} />}
+                {!conCodigo && !(tarjetasAbiertas && enGrupo?.billetes) && <BotonAnadirDocumento estilo="fila" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />}
               </div>
             )}
           </>

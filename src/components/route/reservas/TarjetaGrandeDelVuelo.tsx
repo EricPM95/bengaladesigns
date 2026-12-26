@@ -13,6 +13,7 @@ import { nombreVisible } from '../../../lib/nombrePersona'
 import type { Route } from '../../../lib/types'
 import { guardarLoDePersona, useComprobarTarjeta } from './ComprobarTarjeta'
 import { CodigoPantallaCompleta, type PaginaDeCodigo } from './TarjetaBillete'
+import { useEsLaReserva } from './EsLaReserva'
 
 /**
  * (V125c §4) LA TARJETA GRANDE DE UN VUELO (tren, bus, ferry) ya guardado: una por cada persona que va, la mía primero; quien no la tiene puede subirla desde ahí. La usan RESERVAS, DÍAS y HOY.
@@ -55,6 +56,7 @@ export function TarjetaGrandeDelVuelo({ route, kind, avion, abierta, onClose, ti
       guardarEn(id, { codigo, ...(asiento ? { asiento } : {}) })
     },
   )
+  const reserva = useEsLaReserva(kind)
   const leer = async (f: File) => {
     const pedido = desde.current
     setLeyendo(true)
@@ -62,6 +64,8 @@ export function TarjetaGrandeDelVuelo({ route, kind, avion, abierta, onClose, ti
     const r = await leerTarjetaEnElMovil(f)
     setLeyendo(false)
     if (!r) return avisar('No hemos podido abrir ese archivo. Prueba con una captura.')
+    // (V126b §1) La reserva no es una tarjeta de embarque.
+    if (avion && reserva.parar(f, r.conCodigo ? r.codigo.texto : null)) return
     const cambios = { codigo: r.codigo, ...(r.asiento ? { asiento: r.asiento } : {}) }
     if (!avion || !r.conCodigo || !leerBCBP(r.codigo.texto)) return guardarEn(pedido, cambios)
     const gente = useViajeCompartido.getState().gente
@@ -96,6 +100,7 @@ export function TarjetaGrandeDelVuelo({ route, kind, avion, abierta, onClose, ti
         </div>
       )}
       {tarjeta.nodos}
+      {reserva.nodos}
       {abierta && (
         <CodigoPantallaCompleta
           codigo={paginas[0].codigo}

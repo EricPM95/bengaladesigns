@@ -21,6 +21,9 @@ import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
+import { useEsLaReserva } from './EsLaReserva'
+import { LeyendoTuReserva } from './PuertaSubirReserva'
+import { LINEA_UN_SOLO_ARCHIVO } from '../../../lib/reservaDelVuelo'
 
 export const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
 
@@ -66,6 +69,8 @@ interface Props {
   marcar?: (id: string) => void
   /** Quien ya tiene su propio vuelo de ese tramo. */
   ocupadas?: readonly string[]
+  /** (V126b §1) Han subido la reserva en una fila de tarjeta: rellenar el vuelo con ella (solo con pase). */
+  alUsarReserva?: (archivo: File) => Promise<string | null>
 }
 
 const ORO_SUAVE = 'rgba(181,138,46,.55)'
@@ -84,7 +89,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande }: Props) {
+export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, alUsarReserva }: Props) {
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -100,6 +105,11 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   const [pendiente, setPendiente] = useState<{ id: string; cambios: Partial<DatosDeTarjeta> } | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef(titularId)
+  const [usandoReserva, setUsandoReserva] = useState(false)
+  const reserva = useEsLaReserva(contexto.kind, alUsarReserva ? ((f) => {
+    setUsandoReserva(true)
+    void alUsarReserva(f).then(setAviso).catch(() => setAviso('No hemos podido leer ese archivo. Prueba con una captura.')).finally(() => setUsandoReserva(false))
+  }) : null)
 
   const persona = (id: string) => gente.find((p) => p.id === id) ?? null
   const nombreDe = (id: string) => nombreVisible(nombreDePila(persona(id))) || (id === titularId && !persona(id) ? '' : 'Alguien')
@@ -191,7 +201,10 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     // (V124b §1) Con varias personas, el archivo se lee entero (todas sus páginas).
     const entero = filas.length > 1 ? await leerCodigosEnElMovil(f) : null
     if (entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos))) return setLeyendo(null)
-    const [r, todo] = await Promise.all([leerTarjetaEnElMovil(f), leerEntera(f)])
+    const r = await leerTarjetaEnElMovil(f)
+    // (V126b §1) Sin código de tarjeta de embarque es la reserva: no se guarda como tarjeta (ni se gasta una lectura).
+    if (avion && r && reserva.parar(f, r.conCodigo ? r.codigo.texto : null)) return setLeyendo(null)
+    const todo = r ? await leerEntera(f) : null
     setLeyendo(null)
     // Lo del vuelo va a «Más datos»; el asiento y el equipaje, a la persona. Lo que el papel no trae, no se toca.
     const conLoDelPapel = (id: string, cambios: Partial<DatosDeTarjeta>): Partial<DatosDeTarjeta> => {
@@ -207,10 +220,6 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
       aceptar(fila, cambios)
       if (r.codigo.texto && filas.includes(fila) && filas.some((id) => id !== fila && puedeEditar(id)) && filas.every((id) => id === fila || !datosDe(id).codigo)) setDeTodos({ fila, codigo: r.codigo })
       return
-    }
-    if (!r.conCodigo || !leerBCBP(r.codigo.texto)) {
-      setAviso('No hemos podido leer el código. Revisa que sea la de este vuelo.')
-      return aceptar(fila, conLoDelPapel(fila, cambios))
     }
     const nombre = nombreDeBCBP(r.codigo.texto ?? null)
     const destino = duenoDeLaTarjeta(nombre, gente, leerApodos(tripId))?.id ?? fila
@@ -366,7 +375,9 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
           </div>
         </div>
       )}
-      {varios && <span style={GRIS}>Cada uno puede subir {avion ? 'la suya' : 'el suyo'} desde su móvil.</span>}
+      {varios && <span style={GRIS} data-un-solo-archivo>{LINEA_UN_SOLO_ARCHIVO}</span>}
+      {reserva.nodos}
+      {usandoReserva && <LeyendoTuReserva />}
       {deTodos && (
         <HojaValeParaTodos
           soloDe={deTodos.fila === yo?.id ? null : nombreDe(deTodos.fila)}

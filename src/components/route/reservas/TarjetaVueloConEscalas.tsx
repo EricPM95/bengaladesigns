@@ -24,6 +24,7 @@ import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, LineaNaranjaDeDocumento, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
 import { cajasDelBillete, CodigoPantallaCompleta } from './TarjetaBillete'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
+import { ReservaDelTramo, useEsLaReserva } from './EsLaReserva'
 
 /**
  * (V105a, Design «Vuelo con escala» E) EL VUELO CON ESCALA YA GUARDADO, en «Llegada y vuelta»: una tarjeta blanca con el borde de la del Precio, «IDA · 1 ESCALA», las horas de principio a fin (con «+1» si se llega al día
@@ -72,6 +73,7 @@ export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar
                 {vuelo.vuelos.map((v, i) => (
                   <CajaDelVuelo key={v.clave} route={route} leg={leg} v={v} ultimo={i === vuelo.vuelos.length - 1} onAnadirTarjeta={onAnadirTarjeta} onEscribir={onEscribir} />
                 ))}
+                {leg.mode === 'avion' && <ReservaDelTramo kind={leg.kind} />}
               </div>
             )}
           </>
@@ -152,10 +154,21 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
     : excursionConCodigo(suyo) ? suyo.codigo : null
   const palabra = legWord(leg.mode).noun
   const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
+  const reserva = useEsLaReserva(leg.kind)
   const alElegir = async (fichero: File | undefined) => {
     if (!fichero || !clave) return
     setLeyendo(true)
     setError(null)
+    // (V126b §1) La reserva no es la tarjeta de este vuelo.
+    if (leg.mode === 'avion') {
+      const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
+      const r = await leerTarjetaEnElMovil(fichero)
+      if (r && reserva.parar(fichero, r.conCodigo ? r.codigo.texto : null)) {
+        setLeyendo(false)
+        if (archivo.current) archivo.current.value = ''
+        return
+      }
+    }
     setError(await subirTarjetaDeEscala(fichero, clave, { anio: año, tripId: excursiones.tripId, yoId: suyo?.dueno ?? excursiones.yoId }))
     setLeyendo(false)
     if (archivo.current) archivo.current.value = ''
@@ -209,6 +222,7 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
           {error}
         </span>
       )}
+      {reserva.nodos}
       {ampliado && codigo && <CodigoPantallaCompleta codigo={codigo} titulo={titulo || 'Tu tramo'} cuando={[diaEntero(leg.dateIso), esIda ? v.salida : v.salida].filter(Boolean).join(' · ')} pie={[v.compania, v.codigo].filter(Boolean).join(' · ')} onClose={() => setAmpliado(false)} />}
     </div>
   )

@@ -66,6 +66,9 @@ import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { textoDeImporte } from '../../../lib/dinero'
 import { conSumado, loSumado, sinLoSumado, sumadoDe } from '../../../lib/precioSumado'
+import { useAvisoDeLaReserva } from '../../../lib/avisoDeLaReserva'
+import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
+import { leerBCBP } from '../../../lib/billeteLeer'
 
 const ETIQUETA_PUNTO: Record<string, string> = { avion: 'Aeropuerto', tren: 'Estación', bus: 'Estación', ferry: 'Puerto', coche: 'Punto' }
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
@@ -909,6 +912,9 @@ export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose,
       onGuardar={(cambios, cambiosDeVuelo) => {
         guardarVueloDelAdmin(cambios)
         onClose()
+        // (V126b §1) Lo leído de la reserva (no de una tarjeta de embarque), con pase: el aviso de arriba.
+        const d = leido?.datos
+        if (d && (leido.kind === 'arrival' ? ida : vuelta).mode === 'avion' && estadoDelPaseParaDocumentos() === 'con' && (!d.parece || d.parece === 'vuelo') && !leerBCBP(d.codigo?.texto ?? null) && (d.numero || d.horaSalida || d.horaLlegada || d.localizador)) useAvisoDeLaReserva.getState().mostrar()
         for (const cambio of cambiosDeVuelo) onCambioDeVuelo?.(cambio)
       }}
     />

@@ -76,11 +76,10 @@ export function MasDatosPlegable({ resumen, children }: { resumen: string; child
 }
 
 /** (V125e §1, Design «Tarjetas de embarque en la tarjeta del vuelo») El desplegable de las tarjetas (en tren, autobús y ferry, de los billetes): como «Más datos», cerrado cada vez que se abre la tarjeta del vuelo. */
-export function PlegableDeTarjetas({ titulo, puestos, total, children }: { titulo: string; puestos: number; total: number; children: ReactNode }) {
-  const [abierto, setAbierto] = useState(false)
+export function PlegableDeTarjetas({ titulo, puestos, total, children, abierto, onAbrir, nota }: { titulo: string; puestos: number; total: number; children: ReactNode; abierto: boolean; onAbrir: (abierto: boolean) => void; /** (V126b §1) La línea gris de lo primero. */ nota?: string | null }) {
   return (
     <div data-tarjetas-grupo={abierto ? 'abierto' : 'cerrado'}>
-      <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} className="flex w-full items-center gap-2.5 border-none bg-transparent py-3 text-left" data-tarjetas-grupo-fila>
+      <button type="button" onClick={() => onAbrir(!abierto)} aria-expanded={abierto} className="flex w-full items-center gap-2.5 border-none bg-transparent py-3 text-left" data-tarjetas-grupo-fila>
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="flex-none">
           <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM7 10h6M7 14h4M17 9v6" />
         </svg>
@@ -92,7 +91,16 @@ export function PlegableDeTarjetas({ titulo, puestos, total, children }: { titul
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      {abierto && <div style={{ borderTop: '1px dotted rgba(181,138,46,.35)' }}>{children}</div>}
+      {abierto && (
+        <div style={{ borderTop: '1px dotted rgba(181,138,46,.35)' }}>
+          {nota && (
+            <p data-tarjetas-checkin className="m-0 pt-2.5 text-[12.5px] leading-[1.4] text-text/55">
+              {nota}
+            </p>
+          )}
+          {children}
+        </div>
+      )}
     </div>
   )
 }
@@ -217,6 +225,7 @@ export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar
       )}
       <div className="mt-3">
         <BloqueTuBillete
+          onUsadaReserva={onClose}
           medio={legWord(mode as never).noun}
           contexto={contexto}
           sinAsiento={Boolean(v.enBrazos)}

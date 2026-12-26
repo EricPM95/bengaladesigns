@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { Route } from '../../../lib/types'
 import type { LegState } from '../../../lib/reservasLegs'
-import { leerBillete, type DatosBilleteLeido } from '../../../lib/billeteLeer'
+import { leerBillete, leerTarjetaEnElMovil, type DatosBilleteLeido } from '../../../lib/billeteLeer'
 import { acertarPersona, esOtroVuelo, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import type { DatosDeUnBillete } from '../../../lib/entradasPorPersona'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
@@ -18,6 +18,7 @@ import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { leerBCBP } from '../../../lib/billeteLeer'
+import { useEsLaReserva } from './EsLaReserva'
 
 /**
  * (V113t) SUBIR O ESCRIBIR EL BILLETE DE OTRA PERSONA del viaje («+ Añadir el de Marta»): cualquiera puede subir el de cualquiera. Subir el documento es del pase; escribir los datos, gratis.
@@ -65,6 +66,8 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
   const tarjeta = useComprobarTarjeta({ kind: leg.kind, fecha: null, numeros: [], conEscalas: true, personaId: aQuien })
   const tarjetaRef = useRef(tarjeta)
   tarjetaRef.current = tarjeta
+  // (V126b §1) La reserva subida en la fila de una persona no es su tarjeta.
+  const reserva = useEsLaReserva(leg.kind)
   const persona = (id: string | null) => uso.gente.find((p) => p.id === id) ?? null
   const pila = (id: string | null) => nombreDePila(persona(id)) || 'esa persona'
   const soyYo = (id: string | null) => Boolean(id) && id === uso.yoId
@@ -92,6 +95,10 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
     if (!p) return
     setLeyendo(true)
     try {
+      if (leg.mode === 'avion') {
+        const r = await leerTarjetaEnElMovil(archivo)
+        if (r && reserva.parar(archivo, r.conCodigo ? r.codigo.texto : null)) return
+      }
       const leido = await leerBillete(archivo, { modo: leg.mode === 'coche' ? undefined : leg.mode })
       const rango = route.answers.dateRange
       const fallo = revisarBilleteDelViaje(leido, { kind: leg.kind, destino: { ciudad: route.destination }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
@@ -127,6 +134,7 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
         </div>
       )}
       {tarjeta.nodos}
+      {reserva.nodos}
       {noDelViaje && (
         <HojaPapelNoCuadra
           datos="viaje"

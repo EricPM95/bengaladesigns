@@ -30,7 +30,7 @@ export function useDocsDelViaje(): DocumentoGuardado[] {
   return docs
 }
 
-export const filaDeReserva = (tipo: TipoDeReservaComun, ref: string, clave: string): DocumentoGuardado | null => {
+export const filaDeReserva = (tipo: TipoDeReservaComun | 'vuelo', ref: string, clave: string): DocumentoGuardado | null => {
   const tripId = useSyncStore.getState().activeTripId
   const s = useDocumentosDeEntrada.getState()
   if (s.tripId !== tripId) s.cargar(tripId)
@@ -38,7 +38,7 @@ export const filaDeReserva = (tipo: TipoDeReservaComun, ref: string, clave: stri
 }
 
 /** Cambia una fila de alojamiento o coche y devuelve cómo dejarla como estaba. */
-export function ponerFilaDeReserva(tipo: TipoDeReservaComun, ref: string, clave: string, datos: DocumentoGuardado['datos']): () => void {
+export function ponerFilaDeReserva(tipo: TipoDeReservaComun | 'vuelo', ref: string, clave: string, datos: DocumentoGuardado['datos']): () => void {
   const tripId = useSyncStore.getState().activeTripId
   const previo = filaDeReserva(tipo, ref, clave)
   const yoId = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id ?? clave
@@ -103,7 +103,7 @@ export function verArchivo(url: string) {
 }
 
 /** La caja «La reserva · Reserva-Hotel-Nerva.pdf [Ver]» del desplegable. Sin archivo, no sale. */
-export function FilaDeArchivo({ docs, tipo, refId }: { docs: readonly DocumentoGuardado[]; tipo: TipoDeReservaComun; refId: string }) {
+export function FilaDeArchivo({ docs, tipo, refId }: { docs: readonly DocumentoGuardado[]; tipo: TipoDeReservaComun | 'vuelo'; refId: string }) {
   const archivo = docs.find((d) => d.tipo === tipo && d.refId === refId && d.clave === 'comun')?.datos?.archivo
   if (!archivo) return null
   return (

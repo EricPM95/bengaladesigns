@@ -12,6 +12,7 @@ import { getTodayTripContext } from '../../../lib/todayMode'
 import { useCuenta } from '../../cuenta/useCuenta'
 import { ExpHost } from './ExpHost'
 import { AvisoDeFalloAlGuardar } from '../../ui/AvisoDeFalloAlGuardar'
+import { AvisoDeLaReserva } from '../../ui/AvisoDeLaReserva'
 import type { PantallaDeMomentos } from './fila'
 import { abrirElResumenDeUnDia, alAbrirElResumenSolo, claveDelResumen, diaCompleto, diaPendienteDeResumen } from './resumenDelDia'
 import { CLAVE_DEL_CIERRE, sinVerDelDia } from '../../../lib/cierreDelDia'
@@ -335,6 +336,7 @@ function Encendido() {
       {tocaLibro && libro && <VentanaDelLibro viaje={libro.viaje} onCerrar={() => ui.getState().cerrarLibro()} />}
       <ExpHost />
       <AvisoDeFalloAlGuardar />
+      <AvisoDeLaReserva />
     </Suspense>,
     document.body,
   )

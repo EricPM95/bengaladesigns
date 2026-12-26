@@ -30,6 +30,11 @@ import { diaEntero } from '../../../lib/billete'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
+import { useEsLaReserva, usePedirUsarReserva } from './EsLaReserva'
+import { useAvisoDeLaReserva } from '../../../lib/avisoDeLaReserva'
+import { nombreDeBCBP, leerApodos } from '../../../lib/billetesDelGrupo'
+import { tramoDelCodigo } from '../../../lib/nombresDelBillete'
+import { duenoDeLaTarjeta, nombreAjenoEnTarjeta } from '../../../lib/papelDelViaje'
 
 /**
  * LA HOJA DEL VUELO (Tanda 10N9; `Piezas/Reservas Cada Uno` 02 y 02b), la misma para quien pone el suyo (invitado) y para el administrador: las pestañas «Ida» y «Vuelta» (siempre así, sin día ni hora, con un ✓ si ese lado está puesto),
@@ -178,7 +183,7 @@ export interface GrupoDeHoja {
 /**
  * (V120b §4) LA TARJETA O EL BILLETE DE UNA PERSONA en su hoja suelta (la de «+ Añadir el de ALI»): asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS. Asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS.
  */
-export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia, medio = 'viaje', contexto = null }: { /** (V123e) «tren», «autobús», «ferry»: el título del bloque de subir su billete. */ medio?: string; /** (V123e §4) El vuelo y la persona con los que se compara la tarjeta. */ contexto?: ContextoDeTarjeta | null; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
+export function BloqueTuBillete({ onUsadaReserva, avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia, medio = 'viaje', contexto = null }: { /** (V126b §1) Tras [Usarla para rellenar el vuelo], esta hoja se cierra. */ onUsadaReserva?: () => void; /** (V123e) «tren», «autobús», «ferry»: el título del bloque de subir su billete. */ medio?: string; /** (V123e §4) El vuelo y la persona con los que se compara la tarjeta. */ contexto?: ContextoDeTarjeta | null; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState(false)
@@ -186,10 +191,12 @@ export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, a
   const rotulo = avion ? 'Tarjeta de embarque' : 'Billete'
   const foto = codigo?.tarjeta ?? codigo?.imagen ?? codigo?.dibujo ?? null
   const tarjeta = useComprobarTarjeta(avion ? contexto : null)
+  const hayFlujo = usePedirUsarReserva((s) => s.oyentes > 0)
+  const reserva = useEsLaReserva(contexto?.kind ?? 'arrival', contexto && hayFlujo ? ((f) => { usePedirUsarReserva.getState().pedir(contexto.kind, f); onUsadaReserva?.() }) : null)
   const leer = async (f: File) => {
     setLeyendo(true)
     setAviso(null)
-    const { leerTarjetaEnElMovil, leerBCBP } = await import('../../../lib/billeteLeer')
+    const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
     const r = await leerTarjetaEnElMovil(f)
     setLeyendo(false)
     if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
@@ -199,10 +206,8 @@ export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, a
       if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el billete entero.')
       return poner()
     }
-    if (!r.conCodigo || !leerBCBP(r.codigo.texto)) {
-      setAviso('No hemos podido leer el código. Revisa que sea la de este vuelo.')
-      return poner()
-    }
+    // (V126b §1) Sin código de tarjeta de embarque es la reserva: no se guarda como tarjeta.
+    if (reserva.parar(f, r.conCodigo ? r.codigo.texto : null)) return
     await tarjeta.comprobar(r.codigo, poner, () => archivo.current?.click())
   }
   const pequeno = { font: "600 12.5px 'Geist'", color: '#1C2230', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' } as const
@@ -253,6 +258,7 @@ export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, a
       )}
       </>}
       {tarjeta.nodos}
+      {reserva.nodos}
       {foto && (
         <button type="button" onClick={() => onCambia({ codigo: null })} data-billete-quitar-codigo className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
           Quitar
@@ -871,20 +877,45 @@ export function HojaDelVuelo({
       </div>
     </div>
   )
-  return (
-    <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie} junto={leerReserva && <SubirEnHoja clave={claveDocumentoDeMedio(lados[lado].extras?.nombre === 'tren' ? 'tren' : lados[lado].extras?.nombre === 'autobús' ? 'bus' : lados[lado].extras?.nombre === 'ferry' ? 'ferry' : 'avion')} leer={async (f) => {
-      const r = await leerReserva(f)
-      if (r.aviso) return r.aviso
-      for (const k of ['ida', 'vuelta'] as const) {
-        const parte = r[k]
-        if (!parte || !lados[k].activo) continue
-        // (V123f) El localizador que ya hay no se sobrescribe.
-        const { localizador, ...resto } = parte
-        cambia(k, { ...resto, ...(localizador && !borrador[k].localizador.trim() ? { localizador } : {}) })
-        tocar(k)
+  /** (V126a §2, V126b §1) Con pase: el papel rellena la hoja. Si trae tarjetas de embarque, cada una va a la fila de su persona; si es la reserva, sale el aviso de arriba. */
+  const rellenarConReserva = async (f: File): Promise<string | null> => {
+    if (!leerReserva) return null
+    const { leerCodigosEnElMovil } = await import('../../../lib/billeteLeer')
+    const codigos = (await leerCodigosEnElMovil(f).catch(() => null))?.codigos.filter((x) => leerBCBP(x.texto)) ?? []
+    const gente = useViajeCompartido.getState().gente
+    const tripId = useSyncStore.getState().activeTripId
+    const yo = gente.find((p) => p.esYo)
+    // (V124b §2) Viajando solo, una tarjeta con el nombre de otra persona no se guarda.
+    if (gente.length <= 1 && codigos.length > 0) {
+      const ajenos = codigos.map((x) => nombreAjenoEnTarjeta(x.texto, yo, tripId))
+      if (yo && ajenos.every(Boolean)) return `Esta tarjeta es de ${ajenos[0]}, no de ${(yo.nombre ?? '').trim().toLocaleUpperCase('es-ES') || 'ti'}.`
+    }
+    const r = await leerReserva(f)
+    if (r.aviso) return r.aviso
+    const activos = (['ida', 'vuelta'] as const).filter((k) => r[k] && lados[k].activo)
+    for (const k of activos) {
+      const { localizador, asiento, ...resto } = r[k]!
+      // (V123f) El localizador que ya hay no se sobrescribe. Con tarjetas, el asiento es el de cada persona.
+      cambia(k, { ...resto, ...(asiento && codigos.length === 0 ? { asiento } : {}), ...(localizador && !borrador[k].localizador.trim() ? { localizador } : {}) })
+      tocar(k)
+    }
+    let aviso: string | null = null
+    for (const codigo of codigos) {
+      const k = activos.length === 1 ? activos[0] : tramoDelCodigo(codigo.texto, lados.ida.fecha, lados.vuelta.fecha, tramoDe(lado)) === 'arrival' ? 'ida' : 'vuelta'
+      const nombre = nombreDeBCBP(codigo.texto)
+      const id = gente.length <= 1 ? titularId : duenoDeLaTarjeta(nombre, gente, leerApodos(tripId))?.id
+      if (!id || !marcadosEn(k).includes(id)) {
+        aviso = `No hemos sabido de quién es la tarjeta${nombre ? ` de ${nombre}` : ''}. Súbela en su fila.`
+        continue
       }
-      return null
-    }} />}>
+      const asiento = leerBCBP(codigo.texto)?.asiento
+      ponerDe(k, id, { codigo, ...(asiento ? { asiento } : {}) })
+    }
+    if (codigos.length === 0 && activos.length > 0) useAvisoDeLaReserva.getState().mostrar()
+    return aviso
+  }
+  return (
+    <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie} junto={leerReserva && <SubirEnHoja clave={claveDocumentoDeMedio(lados[lado].extras?.nombre === 'tren' ? 'tren' : lados[lado].extras?.nombre === 'autobús' ? 'bus' : lados[lado].extras?.nombre === 'ferry' ? 'ferry' : 'avion')} leer={rellenarConReserva} />}>
       <CabeceraDeFormulario icono={l.cabecera?.icono ?? (nombre === 'vuelo' ? 'avion' : (l.extras?.icono ?? 'avion'))} kicker={l.cabecera?.kicker ?? (nombre === 'vuelo' ? 'Llegada y vuelta' : `${lado === 'ida' ? 'IDA' : 'VUELTA'} · ${nombre.toUpperCase()}`)} titulo={l.cabecera?.titulo ?? titulo} id="hoja-mi-vuelo" tamano={28} />
       {aviso}
       {pestanas.length > 1 && (
@@ -1024,6 +1055,7 @@ export function HojaDelVuelo({
       {l.extras && (
         <TarjetasDeEmbarque
           key={lado}
+          alUsarReserva={leerReserva ? rellenarConReserva : undefined}
           avion={esVuelo}
           medio={nombre}
           conCoche={conCocheMas}

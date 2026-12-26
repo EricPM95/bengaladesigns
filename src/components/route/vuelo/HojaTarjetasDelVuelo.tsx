@@ -11,6 +11,7 @@ import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpcione
 import { CodigoPantallaCompleta } from '../reservas/TarjetaBillete'
 import { AnadirDocumentoDeHoy } from '../reservas/FlujoDelBillete'
 import { claveDocumentoDeMedio } from '../reservas/BotonesDeReserva'
+import { useEsLaReserva } from '../reservas/EsLaReserva'
 
 const QR = D_QR
 
@@ -27,6 +28,7 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
   const [vezAnadir, setVezAnadir] = useState(0)
   const [leyendo, setLeyendo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const reserva = useEsLaReserva(kind)
   const anadir = (clave: string | null) => {
     if (!clave) return setVezAnadir((v) => v + 1)
     if (estadoDelPaseParaDocumentos() === 'sin') return abrirAvisoPase(claveDocumentoDeMedio('avion'), { destino: route.destination })
@@ -38,6 +40,14 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
     if (!fichero || !clave) return
     setLeyendo(clave)
     setError(null)
+    // (V126b §1) La reserva no es la tarjeta de este vuelo.
+    const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
+    const r = await leerTarjetaEnElMovil(fichero)
+    if (r && reserva.parar(fichero, r.conCodigo ? r.codigo.texto : null)) {
+      setLeyendo(null)
+      if (archivo.current) archivo.current.value = ''
+      return
+    }
     const rango = route.answers.dateRange
     setError(await subirTarjetaDeEscala(fichero, clave, { anio: rango ? Number(rango.start.slice(0, 4)) : undefined, tripId: excursiones.tripId, yoId: excursiones.yoId }))
     setLeyendo(null)
@@ -46,6 +56,7 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
   const abierta = ampliada == null ? null : tarjetas[ampliada]
   return (
     <>
+      {reserva.nodos}
       <HojaOpciones etiqueta={kind === 'arrival' ? 'Ida' : 'Vuelta'} titulo="Tus tarjetas de embarque" onCerrar={onCerrar} datos="tarjetas-del-vuelo" z={94}>
         <input ref={archivo} type="file" accept="application/pdf,image/*" hidden data-tarjetas-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
         {tarjetas.map((t, i) => {

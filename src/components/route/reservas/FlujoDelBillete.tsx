@@ -35,6 +35,7 @@ import { nombreAjenoEnTarjeta } from '../../../lib/papelDelViaje'
 import { HojaValeParaTodos } from './LasEntradas'
 import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
+import { usePedirUsarReserva } from './EsLaReserva'
 
 /**
  * (V64 §1) EL FLUJO DE AÑADIR EL DOCUMENTO DE UN VUELO, TREN, BARCO O AUTOBÚS, una sola vez para RESERVAS (la tarjeta de la ida y de la vuelta) y HOY (el QR gris del billete):
@@ -287,6 +288,20 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     }
     return { parece: datos.parece, aplicar: () => seguir() }
   }
+  // (V126b §1) [Usarla para rellenar el vuelo] desde una fila de tarjeta: lo mismo que [Subir reserva]. Lo recoge una sola de las copias del flujo.
+  const pedido = usePedirUsarReserva((s) => s.pedido)
+  useEffect(() => {
+    usePedirUsarReserva.setState((s) => ({ oyentes: s.oyentes + 1 }))
+    return () => usePedirUsarReserva.setState((s) => ({ oyentes: s.oyentes - 1 }))
+  }, [])
+  useEffect(() => {
+    const p = usePedirUsarReserva.getState().pedido
+    if (!p) return
+    usePedirUsarReserva.setState({ pedido: null })
+    setLeyendo(p.kind)
+    void leerReserva(p.kind, p.archivo).then((l) => l.aplicar()).finally(() => setLeyendo(null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido])
   const bloqueDe = (kind: LegKind): BloqueDeSubida => (legDe(kind).mode === 'avion' ? 'vuelo' : legDe(kind).mode === 'tren' ? 'tren' : legDe(kind).mode === 'bus' ? 'bus' : 'ferry')
   const palabra = (kind: LegKind) => (legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete')
   const nodos = (
