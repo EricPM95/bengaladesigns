@@ -587,6 +587,9 @@ export async function leerCodigosEnElMovil(archivo: File): Promise<{ codigos: Co
 
 /** Lo que sale de leer una entrada (Coliseo, Museos, Free Tour…): el día, la hora, cuántas personas, el localizador y el código. Lo que no se sepa, `null`. */
 export interface DatosEntradaLeida {
+  /** (V126b §2) Lo que costó (todo el documento) y si es un bono que se canjea en taquilla. */
+  total?: { amount: number; currency: string } | null
+  bono?: boolean
   /** (V124b §1) El archivo, cuando lleva varios códigos: la hoja los reparte. */
   archivoConVarios?: File | null
   /** `YYYY-MM-DD`. */
@@ -608,6 +611,8 @@ export function entradaVacia(): DatosEntradaLeida {
 }
 
 interface LecturaServidorEntrada {
+  total?: { amount: number; currency: string } | null
+  es_bono?: boolean
   fecha: string | null
   hora: string | null
   personas: number | null
@@ -648,6 +653,8 @@ export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete =
       datos.personas = Number.isInteger(servidor.personas) && (servidor.personas as number) > 0 ? servidor.personas : null
       datos.localizador = servidor.localizador ?? null
       datos.parece = servidor.parece ?? null
+      datos.total = servidor.total ?? null
+      datos.bono = servidor.es_bono === true
     }
     if (elegido) datos.fuentes.push('codigo')
     let recorte: string | null = null
@@ -673,6 +680,9 @@ export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete =
 
 /** Lo que sale de leer el billete de una excursión: nombre, día, hora, punto de encuentro, personas, localizador y código. Lo que no se sepa, `null`. */
 export interface DatosExcursionLeida {
+  /** (V126b §2) Lo que costó (todo el documento) y si es un bono que se canjea en taquilla. */
+  total?: { amount: number; currency: string } | null
+  bono?: boolean
   /** (V124b §1) El archivo, cuando lleva varios códigos: la hoja los reparte. */
   archivoConVarios?: File | null
   nombre: string | null
@@ -695,6 +705,8 @@ export function excursionVacia(): DatosExcursionLeida {
 }
 
 interface LecturaServidorExcursion {
+  total?: { amount: number; currency: string } | null
+  es_bono?: boolean
   nombre: string | null
   localizador: string | null
   fecha: string | null
@@ -730,6 +742,8 @@ export async function leerExcursion(archivo: File, opciones: OpcionesLeerBillete
       datos.personas = Number.isInteger(servidor.personas) && (servidor.personas as number) > 0 ? servidor.personas : null
       datos.localizador = servidor.localizador ?? null
       datos.parece = servidor.parece ?? null
+      datos.total = servidor.total ?? null
+      datos.bono = servidor.es_bono === true
     }
     if (elegido) datos.fuentes.push('codigo')
     let recorte: string | null = null

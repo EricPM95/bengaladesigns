@@ -835,6 +835,14 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     } else setPorNombres({ subidas: s, filas, recordados, total })
     return r.aviso
   }
+  /** (V126b §2) El precio del papel y el aviso de que es un bono. */
+  const [esBono, setEsBono] = useState(false)
+  const ponerLoPagado = (l: DatosEntradaLeida | DatosExcursionLeida) => {
+    if (l.bono) setEsBono(true)
+    if (!l.total) return
+    precio.setMoneda(l.total.currency)
+    precio.setTexto(textoDeImporte(l.total))
+  }
   /** (V126a §2) La compra subida desde el botón de junto a la X: día, hora, personas, localizador y los códigos, sin cerrar la hoja. */
   const leerEnLaHoja = async (archivo: File) => {
     const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
@@ -849,6 +857,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     setBilleteTocado(true)
     if (isExcursion) setMasExAbierto(true)
     else setMasAbierta(true)
+    ponerLoPagado(l)
     if (l.archivoConVarios) return await alSubirEntradas(yoDeEntradas, l.archivoConVarios)
     const codigo = conCodigo((l.codigo ?? null) as CodigoDelBillete | null)
     if (codigo) preguntarSiEsDeTodos(yoDeEntradas, { nombre: null, codigo })
@@ -856,6 +865,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }
   const lasEntradas = (
     <>
+    {esBono && <p data-es-un-bono className="m-0 text-[12.5px] leading-[1.35] text-text/55">Este bono se canjea por la entrada en taquilla.</p>}
     {notaDePrecio && <p data-nota-precio-partido className="m-0 text-[12.5px] leading-[1.35] text-text/55">{notaDePrecio}</p>}
     {porNombres && createPortal(
       <HojaNombresDelBillete
@@ -893,6 +903,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     loLeidoMirado.current = true
     const leida = isExcursion ? lecturaEx : lectura
     if (!leida) return
+    ponerLoPagado(leida)
     if (leida.archivoConVarios) return void alSubirEntradas(yoDeEntradas, leida.archivoConVarios)
     const codigo = conCodigo((leida.codigo ?? null) as CodigoDelBillete | null)
     if (!codigo) return

@@ -92,7 +92,7 @@ if (process.argv[2] === 'app') {
         debe(/El billete de ALI/i.test(hojaAli) && /Asiento/i.test(hojaAli) && /Equipaje/i.test(hojaAli) && /Tarjeta de embarque/i.test(hojaAli) && !/Gratis/i.test(hojaAli) && !/Localizador/i.test(hojaAli), `lo único de cada persona: ${hojaAli}`)
         // La tarjeta: un QR de verdad hecho en la página; se saca en el móvil, sin servidor.
         const { writeBarcode } = await import('zxing-wasm/writer')
-        const qr = await writeBarcode('BILLETE-DE-ALI-V120B', { format: 'QRCode', withQuietZones: true, scale: 8 })
+        const qr = await writeBarcode(`M1RUIZ/ALI            EABC123 MAD${NOM === 'Lanzarote' ? 'ACE' : 'FCO'}VY 6100 ${NOM === 'Lanzarote' ? '312' : '290'}Y012A0001 100`, { format: 'QRCode', withQuietZones: true, scale: 8 })
         await ev(`(async () => {
           const img = new Image(); img.src = 'data:image/svg+xml;base64,' + btoa(${JSON.stringify(qr.svg)}); await img.decode()
           const c = document.createElement('canvas'); c.width = 600; c.height = 900
@@ -102,7 +102,7 @@ if (process.argv[2] === 'app') {
           const input = [...document.querySelectorAll('[data-tarjeta-archivo]')].pop(); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }))
           return true })()`)
         for (let i = 0; i < 30 && !(await hay('[data-tarjeta-puesta]')); i++) await a.esp(500)
-        debe((await hay('[data-tarjeta-ver]')) && (await hay('[data-tarjeta-cambiar]')), 'la tarjeta puesta: [Ver la tarjeta] y [Cambiar]')
+        debe((await hay('[data-tarjeta-ver]')) && (await hay('[data-tarjeta-cambiar]')), 'la tarjeta puesta: [Ver la tarjeta] y [Cambiar] ' + (await ev(`[...document.querySelectorAll('[role=dialog]')].map((d) => d.innerText).join(' | ').replace(/\s+/g, ' ').slice(-600)`)))
         await ev(`(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); const i = d.querySelector('[data-mas-datos-campo="asiento"] input, input[data-mas-datos-campo="asiento"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '14D'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
         await a.esp(300)
         if (!aMano) await foto('billete_de_ali')
@@ -112,7 +112,7 @@ if (process.argv[2] === 'app') {
         debe(/14D/.test(trasAli), `la fila de ALI: ${trasAli.replace(/\s+/g, ' ')}`)
         debe(/· 1 de 4/.test(await texto('[data-blk="llegada"] [data-tarjetas-grupo]')), 'cuenta billetes puestos')
         const guardado = await ev(`(async () => { const d = (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs.find((x) => x.clave === 'ali'); return d ? { texto: d.codigo?.texto ?? null, asiento: d.datos?.asiento ?? null } : null })()`)
-        debe(guardado?.texto === 'BILLETE-DE-ALI-V120B' && guardado.asiento === '14D', `el QR, sacado gratis: ${JSON.stringify(guardado)}`)
+        debe(guardado?.texto?.startsWith('M1RUIZ/ALI') && guardado.asiento === '14D', `el QR, sacado gratis: ${JSON.stringify(guardado)}`)
         // Yo aún no tengo el mío: su QR lo veo igual.
         await clic('[data-blk="llegada"] [data-billete-marmol] [data-documento-icono], [data-blk="llegada"] [data-billete-marmol] [data-icono-documento]')
         await a.esp(1200)
@@ -130,7 +130,7 @@ if (process.argv[2] === 'app') {
         await a.esp(600)
         const vuelo = await ev(`(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); return { mas: d.querySelector('[data-mas-datos]')?.innerText ?? '', billete: d.querySelector('[data-tarjetas-de-embarque]')?.innerText ?? '' } })()`)
         debe(!/Asiento|Equipaje/i.test(vuelo.mas) && /Terminal/i.test(vuelo.mas) && /Localizador/i.test(vuelo.mas), `«Más datos», solo lo común: ${vuelo.mas.replace(/\s+/g, ' ')}`)
-        debe(/Tarjetas de embarque · \d de \d/i.test(vuelo.billete) && /Cada uno puede subir la suya desde su móvil/.test(vuelo.billete), `(V123f) las tarjetas, por persona: ${vuelo.billete.replace(/\s+/g, ' ')}`)
+        debe(/Tarjetas de embarque · \d de \d/i.test(vuelo.billete) && /súbelas todas en un archivo y las repartimos/.test(vuelo.billete), `(V123f) las tarjetas, por persona: ${vuelo.billete.replace(/\s+/g, ' ')}`)
         if (!aMano) {
           await ev(`(() => { [...document.querySelectorAll('[data-tarjetas-de-embarque]')].pop()?.scrollIntoView({ block: 'center' }); return true })()`)
           await a.esp(500)

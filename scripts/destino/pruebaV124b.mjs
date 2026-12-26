@@ -286,7 +286,7 @@ if (process.env.APP_URL) {
         await montar(aMano, false, TREN)
         const puerta = await abrirBilletes()
         if (puerta) {
-          await subir('[data-billetes-archivo]', CUATRO)
+          await subir('[data-billetes-archivo="varios"]', CUATRO)
           await a.esp(1500)
           const d4 = await delTren()
           debe(d4.split(',').filter(Boolean).length === 4 && !/De quién es/.test(await todo()), `4 billetes para 4, cada uno a su persona, sin preguntar: ${d4}`)
@@ -294,7 +294,7 @@ if (process.env.APP_URL) {
           await quitarPieza()
           await montar(aMano, false, TREN)
           await abrirBilletes()
-          await subir('[data-billetes-archivo]', UNO)
+          await subir('[data-billetes-archivo="varios"]', UNO)
           await a.esp(1500)
           debe(/¿Es la misma para todos\?/.test(await todo()), `un solo QR: se pregunta: ${(await todo()).slice(0, 200)}`)
           await clic('[data-vale-si]')

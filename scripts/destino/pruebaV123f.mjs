@@ -112,7 +112,7 @@ if (process.argv[2] === 'app') {
         const o = await ordenEnPantalla()
         debe(o.every((y, i) => y !== null && (i === 0 || y > o[i - 1])), `§1: el orden en pantalla ${o.map((y) => y && Math.round(y))}`)
         let t = await texto('[data-tarjetas-de-embarque]')
-        debe(/Tarjetas de embarque · 0 de 2/.test(t) && /Aún sin tarjeta/.test(t) && /Cada uno puede subir la suya desde su móvil\./.test(t), `§1 varias: ${t}`)
+        debe(/Tarjetas de embarque · 0 de 2/.test(t) && /Aún sin tarjeta/.test(t) && /súbelas todas en un archivo y las repartimos/.test(t), `§1 varias: ${t}`)
         debe((await ev(`${D}.querySelectorAll('[data-tarjeta-fila]').length`)) === 2, '§1: una fila por persona marcada')
         debe(!(await hay('[data-linea-destino]')), '§2: sin precio no sale el resumen')
         await ver('[data-tarjetas-de-embarque]')
