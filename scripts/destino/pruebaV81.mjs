@@ -284,10 +284,9 @@ async function parteNavegador(lanza) {
       await a.esp(600)
       await clic('[data-hoja-de-hora-guardar]')
       await a.esp(400)
-      await clic('[data-siguiente-paso]')
-      await a.esp(800)
-      for (const cuenta of ['mia', 'comun']) {
-        await clic(`[data-cuenta-opcion="${cuenta}"]`)
+      // (V124a) Una sola página: ya no hay [Siguiente] ni «¿A qué cuenta lo sumamos?».
+      for (const cuenta of ['comun']) {
+        await ev(`(() => { const i = document.querySelector('[data-hoja-reserva-extra] input[aria-label="Precio"]'); if (!i) return false; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '40'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
         await a.esp(500)
         const c = await ev(`(() => {
           const h = document.querySelector('[data-hoja-reserva-extra]')

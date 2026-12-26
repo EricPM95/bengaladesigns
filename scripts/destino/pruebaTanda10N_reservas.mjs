@@ -153,7 +153,7 @@ try {
     if (!hoja) return null
     const g = hoja.querySelector('[data-guardar-reserva]')
     const est = g ? getComputedStyle(g) : null
-    return { paraQuien: Boolean(hoja.querySelector('[data-para-quien], [data-siguiente-paso]')), pagaste: /Lo que pagaste en total/.test(hoja.textContent || ''), precio: /Precio/.test(hoja.textContent || ''), fondo: est?.backgroundImage ?? '', color: est?.color ?? '' }
+    return { paraQuien: Boolean(hoja.querySelector('[data-para-quien]')), pagaste: /Lo que pagaste en total/.test(hoja.textContent || ''), precio: /Precio/.test(hoja.textContent || ''), fondo: est?.backgroundImage ?? '', color: est?.color ?? '' }
   })()`)
   debe(sinCompartir && sinCompartir.paraQuien === false, 'sin_compartir', 'en un viaje sin compartir NO sale «¿Para quién es?»')
   debe(sinCompartir && sinCompartir.pagaste === false && sinCompartir.precio === true, 'sin_compartir', 'sin «Lo que pagaste en total, todas las personas.» pero con «Precio»')
@@ -189,17 +189,10 @@ try {
     })()`)
   // (V45 §4) En grupo la hoja va en DOS pasos: la «¿Para quién es?» de cuatro pastillas ya no está en la hoja de la entrada: el paso 2 («Casi lista») pregunta «¿A qué cuenta lo sumamos?» ([Mi cuenta] / [Cuenta conjunta]).
   // antes → ahora → decisión de Eric (V45 §4): cuatro pastillas con «1 de 4» → [Mi cuenta] / [Cuenta conjunta]; «¿Quién la ha pagado?» solo con la cuenta conjunta.
-  await a.evaluar(`(async () => { const hoja = document.querySelector('#add-reservation-heading').closest('[role="dialog"]'); const fichas = Array.from(hoja.querySelectorAll('[role="group"] button')).filter((b) => !b.disabled); ;(fichas[1] ?? fichas[0]).click(); await new Promise((r) => setTimeout(r, 1500)); const c = hoja.querySelector('[data-campo-de-hora="anadir"]'); if (c && c.getAttribute('data-vacia') === '1') { c.click(); await new Promise((r) => setTimeout(r, 600)); /* (V49) el ✓ no inventa la hora: se elige una en la rueda */ (() => { const os = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')); (os.find((x) => /^10/.test(x.textContent.trim())) ?? os.at(-1))?.click() })(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('[data-hoja-de-hora-guardar]')?.click(); await new Promise((r) => setTimeout(r, 500)) } for (let i = 0; i < 30 && hoja.querySelector('[data-siguiente-paso]')?.disabled; i++) await new Promise((r) => setTimeout(r, 300)); return Boolean(hoja.querySelector('[data-siguiente-paso]')) })()`)
-  const paso1 = await a.evaluar(`(() => { const h = document.querySelector('#add-reservation-heading').closest('[role="dialog"]'); return { siguiente: Boolean(h.querySelector('[data-siguiente-paso]')), guardar: Boolean(h.querySelector('[data-guardar-reserva]')), cuenta: Boolean(h.querySelector('[data-a-que-cuenta]')) } })()`)
-  debe(paso1.siguiente && !paso1.guardar && !paso1.cuenta, 'para_quien', `en grupo el paso 1 tiene [Siguiente] y no [Guardar] (${JSON.stringify(paso1)})`)
-  await a.evaluar(`document.querySelector('[data-siguiente-paso]').click(); true`)
-  await a.esp(900)
-  const paso2 = await a.evaluar(`(() => { const h = document.querySelector('#add-reservation-heading').closest('[role="dialog"]'); const opc = Array.from(h.querySelectorAll('[data-cuenta-opcion]')).map((b) => (b.textContent || '').trim()); return { casi: /Casi lista/.test(h.textContent || ''), opc, guardar: Boolean(h.querySelector('[data-guardar-reserva]')), pagado: /Quién la ha pagado/.test(h.textContent || ''), pastillas: h.querySelectorAll('[data-persona-cuadrada]').length } })()`)
-  debe(paso2.casi && paso2.opc.join('|') === 'Mi cuenta|Cuenta del grupo' && paso2.guardar, 'para_quien', `el paso 2: «Casi lista», [Mi cuenta] / [Cuenta del grupo] y [Guardar] (${JSON.stringify(paso2)})`)
-  debe(paso2.pagado === true, 'para_quien', '(V120b) con varios marcados, «¿Quién la ha pagado?» se pregunta también con «Mi cuenta»')
-  await a.evaluar(`document.querySelector('[data-cuenta-opcion="comun"]').click(); true`)
-  await a.esp(500)
-  debe(await a.evaluar(`/Quién la ha pagado/.test(document.querySelector('#add-reservation-heading').closest('[role="dialog"]').textContent || '')`), 'para_quien', 'con la cuenta del grupo SÍ sale «¿Quién la ha pagado?»')
+  await a.evaluar(`(async () => { const hoja = document.querySelector('#add-reservation-heading').closest('[role="dialog"]'); const fichas = Array.from(hoja.querySelectorAll('[role="group"] button')).filter((b) => !b.disabled); ;(fichas[1] ?? fichas[0]).click(); await new Promise((r) => setTimeout(r, 1500)); const c = hoja.querySelector('[data-campo-de-hora="anadir"]'); if (c && c.getAttribute('data-vacia') === '1') { c.click(); await new Promise((r) => setTimeout(r, 600)); /* (V49) el ✓ no inventa la hora: se elige una en la rueda */ (() => { const os = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')); (os.find((x) => /^10/.test(x.textContent.trim())) ?? os.at(-1))?.click() })(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('[data-hoja-de-hora-guardar]')?.click(); await new Promise((r) => setTimeout(r, 500)) } return true })()`)
+  // (V124a) La hoja va en UNA sola página: sin [Siguiente], sin «Casi lista» y sin «¿A qué cuenta lo sumamos?» (la cuenta sale sola de quién va).
+  const una = await a.evaluar(`(() => { const h = document.querySelector('#add-reservation-heading').closest('[role="dialog"]'); return { guardar: Boolean(h.querySelector('[data-guardar-reserva]')), cuenta: /A qué cuenta|Casi lista/.test(h.textContent || ''), pastillas: h.querySelectorAll('[data-para-quien] [data-persona-cuadrada]').length } })()`)
+  debe(una.guardar && !una.cuenta && una.pastillas === 4, 'para_quien', `en grupo, una página con «¿Quién va?» y [Guardar] (${JSON.stringify(una)})`)
   await a.captura(path.join(SALIDA, '10n_reservas_dueno_para_quien.jpg'))
   // El día y la hora de la entrada (el primer día del viaje que no esté cerrado y las 08:00 o la primera hora de la rueda).
   const guardada = await a.evaluar(`(async () => {

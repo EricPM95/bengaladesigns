@@ -148,7 +148,6 @@ function ejemploDeLugarDe(destino: string): string {
   return esDestinoDeCoche(destino) && destino ? `Aeropuerto de ${destino.split(',')[0].trim()}` : 'El aeropuerto'
 }
 
-const ROTULO_DE_TRAMO = { font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820', textTransform: 'uppercase' as const }
 const ETIQUETA_DE_CAMPO = { font: "600 13px 'Geist'", color: 'rgba(28,34,48,.75)' } as const
 
 function Pin() {
@@ -378,7 +377,7 @@ export function HojaReservaCoche({
   )
   const tramo = (clave: 'fechaRecogida' | 'fechaDevolucion', rotulo: string, titulo: string, h: ReactNode, l: ReactNode) => (
     <div className="flex flex-col gap-2.5" data-reserva-coche-tramo={clave}>
-      <span style={ROTULO_DE_TRAMO}>{rotulo}</span>
+      <TituloDeSeccionDeHoja datos={clave}>{rotulo}</TituloDeSeccionDeHoja>
       <DiasParaElegir
         clave={clave}
         valor={c[clave]}
@@ -461,7 +460,13 @@ export function HojaReservaCoche({
             <>
               {tramo('fechaRecogida', 'Recogida', 'Día de recogida', hora('horaRecogida', '10:00', 'Hora de recogida'), lugar('lugarRecogida'))}
               {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
-              {/* (V114d, «Más datos · opcional») Compañía, coche, nº de reserva y seguro; el precio, lo último. Las horas y los lugares de recogida y devolución ya van arriba. */}
+              {/* (V124a §3) El orden de todas las hojas: los datos, quién va, el papel, «Más datos» y el precio. */}
+              {hayParaQuien && (
+                <div className="flex flex-col gap-3" data-coche-fila="para-quien">
+                  <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
+                  {dinero.bloque('coche', undefined, undefined, undefined, 'quien')}
+                </div>
+              )}
               <LaReservaEnHoja tipo="coche" refId={refReserva} leer={(f) => leerReservaCoche(f, { anioPorDefecto: fechasDelViaje.start ? Number(fechasDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />
               <MasDatosDeHoja abierto={masDatos} onToggle={() => setMasDatos((a) => !a)} resumen="Compañía, coche, nº de reserva, seguro…" datos="coche">
                 <div className="flex gap-2.5">
@@ -474,7 +479,7 @@ export function HojaReservaCoche({
               <div className="flex flex-col gap-3" data-reserva-coche-precio>
                 <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
                 {hayParaQuien ? (
-                  <div data-coche-fila="para-quien">{dinero.bloque('coche')}</div>
+                  <div>{dinero.bloque('coche', undefined, undefined, undefined, 'dinero')}</div>
                 ) : (
                   <CampoPrecio estado={precio} />
                 )}

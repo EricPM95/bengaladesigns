@@ -11,7 +11,6 @@ import { BloqueDinero, textoDelBoton } from '../presupuesto/BloqueDinero'
 import { useDineroDeReserva } from './DineroDeReserva'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { HojaAbajo } from './HojaAbajo'
-import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { cuentaDelViaje } from '../../../lib/cuentaDelViaje'
 import { dateOfDay } from '../../../lib/bookings'
 import { borradorDeLoLeido, type LeidoExtra } from '../../../lib/borradorDeLoLeido'
@@ -28,7 +27,10 @@ import { segunGrupo } from '../../../lib/viajaEnGrupo'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { queEliminarReservaExtra, trayectoDeLaReservaExtra } from '../../../lib/reservasExtra'
 import { Asterisco } from '../../ui/MarcaDeCampo'
-import { CasillaDeDatos, MasDatosDeHoja } from './MasDatosDeHoja'
+import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
+import { PapelDeLaReserva } from './PapelDeLaReserva'
+import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
+import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
@@ -52,8 +54,7 @@ import {
  * (V75; Design «Añadir una reserva» R3, R3b, R3c, R4, R3g y R3h) LA HOJA DE UN FERRY, UN TREN, UN AUTOBÚS O «OTRA» (carga perezosa: solo cuando se abre).
  *   · Ferry: naviera y de qué puerto a qué puerto. Tren y autobús: compañía y estación de salida y de llegada; en el tren, coche y asiento (opcionales). Otra: nombre, lugar (opcional).
  *   · En todas: el día (todos los del viaje, deslizando, con los botones de día de siempre), la hora (con la rueda de siempre, `CampoDeHora`), localizador y precio opcionales.
- *   · En un viaje con más gente, dos pasos como en las entradas y excursiones: 1) lo de la reserva [Siguiente]; 2) «Casi lista» (¿A qué cuenta lo sumamos?, ¿Para quién es?, ¿Quién la ha pagado?) y el precio.
- *   · Primero se guarda, después se sube: la hoja no pide el billete (la tarjeta guardada lleva «+ Sube tu billete»).
+ *   · (V124a) UNA sola hoja, en el mismo orden que todas: los datos, «¿Quién va?», el papel (gratis; también se puede subir luego desde la tarjeta), «Más datos», el precio y quién lo ha pagado. La cuenta sale sola de quién va.
  * Se guarda con `addReservation` (o, quien mira el viaje de otra persona, en sus reservas: `useMisReservas`), igual que las entradas; no toca la ruta.
  */
 
@@ -101,7 +102,9 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const addReservation = useRouteStore((state) => state.addReservation)
   const existente = useMemo(() => [...reservations, ...misReservas].find((r) => r.id === editar && r.kind === tipo) as ReservaExtra | undefined, [reservations, misReservas, editar, tipo])
   const [b, setB] = useState<BorradorExtra>(() => (existente ? borradorDeLaReserva(existente) : { ...borradorVacio(tipo), ...(leido && route ? borradorDeLoLeido(tipo, leido, route) : {}), ...(unirA ? { dateIso: unirA.dateIso, dayNumber: String(unirA.dayNumber ?? ''), origen: unirA.origen ?? '', destino: unirA.destino ?? '' } : {}) }))
-  const [paso, setPaso] = useState<1 | 2>(1)
+  // (V124a §3) El billete o la reserva puesto en la hoja (`undefined`: no se ha tocado; `null`: quitado).
+  const billetesEx = useBilletesDeExcursiones()
+  const [papel, setPapel] = useState<CodigoDelBillete | null | undefined>(undefined)
   // (V114d) «Más datos · opcional»: plegado salvo que ya haya algo escrito (coche, asiento, nº de reserva o notas).
   const [masAbierto, setMasAbierto] = useState(() => Boolean(existente && (existente.numero || existente.coche || existente.asiento || existente.locator || existente.notas)))
   // (V76) Antes de guardar: «¿Es para tu excursión a La Graciosa?» (R5) y, si no se une y choca con una parada, «Revisa las horas» (R10, hoja A1 de la V69).
@@ -118,15 +121,15 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const falta = loQueFalta(b)
   const listo = falta.length === 0
   const enGrupo = !dinero.solo
-  const dosPasos = enGrupo
   const diaElegido = dias.find((day) => (conFechas ? dateOfDay(route, day) === b.dateIso : String(day.dayNumber) === b.dayNumber)) ?? null
   const esTransporte = tipo !== 'otra'
 
   const compania = tipo === 'ferry' ? 'Naviera' : 'Compañía'
-  const alternar = (lista: string[], id: string, minimo = 0) => (lista.includes(id) ? (lista.length > minimo ? lista.filter((x) => x !== id) : lista) : [...lista, id])
-  const cuenta = cuentaDelViaje(dinero.gente.length, route?.answers?.companion) === 'grupo' ? 'grupo' : 'conjunta'
   const marcados = dinero.paraIds
-  const nombreDeLaCuentaComun = cuenta === 'grupo' ? 'Cuenta del grupo' : 'Cuenta conjunta'
+  const cuenta = cuentaDelViaje(dinero.gente.length, route?.answers?.companion) === 'grupo' ? 'grupo' : 'conjunta'
+  const codigoLeido = ((leido && 'billete' in leido ? leido.billete.codigo : leido && 'excursion' in leido ? leido.excursion.codigo : null) ?? null) as CodigoDelBillete | null
+  const codigoDeAntes = existente ? (billetesEx.de(existente.id)?.codigo ?? null) : codigoLeido
+  const codigoEnLaHoja = papel !== undefined ? papel : codigoDeAntes
 
   // (V119a §5) Una «Otra reserva» que es un free tour: sin precio.
   const sinPrecio = tipo === 'otra' && esTourGratis({ name: b.nombre })
@@ -178,6 +181,12 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       const tid = useSyncStore.getState().activeTripId ?? null
       useBilleteStore.getState().ponerExcursion(tid, reserva.id, { personas: leido.excursion.personas, localizador: leido.excursion.localizador, codigo: leido.excursion.codigo ? { texto: leido.excursion.codigo.texto, formato: leido.excursion.codigo.formato, imagen: leido.excursion.codigo.imagen, dibujo: leido.excursion.codigo.dibujo ?? null } : null, dueno: useViajeCompartido.getState().gente.find((x) => x.esYo)?.id ?? null })
     }
+    // (V124a §3) El papel puesto o quitado en la hoja: en mi billete de esta reserva.
+    if (papel !== undefined) {
+      const tid = useSyncStore.getState().activeTripId ?? null
+      const antes = useBilleteStore.getState().datos.excursiones?.[reserva.id] ?? null
+      useBilleteStore.getState().ponerExcursion(tid, reserva.id, { personas: antes?.personas ?? null, localizador: antes?.localizador ?? (reserva.locator ?? null), codigo: papel, dueno: antes?.dueno ?? useViajeCompartido.getState().gente.find((x) => x.esYo)?.id ?? null })
+    }
     onGuardada?.(reserva)
     useAnadirReservaStore.getState().guardada(reserva.id)
     useAnadirReservaStore.getState().cerrar()
@@ -191,45 +200,30 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   }
 
   const botonTexto = textoDelBoton({ normal: textoDeGuardarExtra(tipo), solo: dinero.solo, marcados, yoId: dinero.yoId, permiso: dinero.permiso, nombreAdmin: dinero.nombreAdmin })
-  const pie =
-    dosPasos && paso === 1 ? (
-      <button type="button" disabled={!listo} data-siguiente-paso onClick={() => setPaso(2)} className="h-[54px] w-full rounded-2xl text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40" style={{ ...BOTON_ORO, border: 'none' }}>
-        Siguiente
-      </button>
-    ) : (
-      <button type="button" disabled={!listo} data-guardar-extra={tipo} onClick={guardar} className="h-[54px] w-full rounded-2xl text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40" style={{ ...BOTON_ORO, border: 'none' }}>
-        {botonTexto}
-      </button>
-    )
   // (V111c, Design R) Debajo del botón dorado, mientras falte algo: «Rellena lo marcado con * para guardar».
   const pieConAyuda = (
     <>
-      {pie}
-      <AyudaDeGuardar falta={!listo && (!dosPasos || paso === 1)} faltan={() => falta.map((f) => (f === 'dia' ? '[data-extra-dias]' : f === 'hora' ? '[data-extra-hora]' : `[data-extra-campo="${f}"]`))} />
+      <button type="button" disabled={!listo} data-guardar-extra={tipo} onClick={guardar} className="h-[54px] w-full rounded-2xl text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40" style={{ ...BOTON_ORO, border: 'none' }}>
+        {botonTexto}
+      </button>
+      <AyudaDeGuardar falta={!listo} faltan={() => falta.map((f) => (f === 'dia' ? '[data-extra-dias]' : f === 'hora' ? '[data-extra-hora]' : `[data-extra-campo="${f}"]`))} />
     </>
   )
 
   return (
     <>
     <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda}>
-      <div data-hoja-reserva-extra={tipo} data-paso={dosPasos ? paso : 1} className="flex flex-col gap-5">
+      <div data-hoja-reserva-extra={tipo} className="flex flex-col gap-5">
         {/* (V111c, Design R) La cabecera de todo formulario: círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
         <CabeceraDeFormulario
           icono={tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'bus' : tipo === 'ferry' ? 'barco' : 'reservas'}
-          kicker={dosPasos && paso === 2 ? `${tituloDeLaHojaExtra(tipo)} · paso 2 de 2` : existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
-          titulo={dosPasos && paso === 2 ? 'Casi lista' : leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
+          kicker={existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
+          titulo={leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
           id="hoja-reserva-extra"
           datos={{ 'data-extra-titulo': '' }}
-        >
-          {dosPasos && paso === 2 && diaElegido && (
-            <span data-casi-lista-cuando className="text-[15px] font-semibold text-text/70">
-              {fichaDeDia(route, diaElegido).semana} {fichaDeDia(route, diaElegido).numero} · {b.hora}
-            </span>
-          )}
-        </CabeceraDeFormulario>
+        />
 
-        {(!dosPasos || paso === 1) && (
-          <>
+            <TituloDeSeccionDeHoja datos="la-reserva">{tipo === 'tren' ? 'El tren' : tipo === 'bus' ? 'El autobús' : tipo === 'ferry' ? 'El ferry' : 'La reserva'}</TituloDeSeccionDeHoja>
             {tipo === 'otra' ? (
               <CampoTexto etiqueta="Nombre" obligatorio valor={b.nombre} onChange={(v) => set({ nombre: v })} ejemplo="Tour en kayak" datos="nombre" />
             ) : (
@@ -242,6 +236,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
               </>
             )}
 
+            <TituloDeSeccionDeHoja datos="dia-y-hora">Día y hora</TituloDeSeccionDeHoja>
             <div className="flex flex-col gap-2" data-extra-dias>
               <Etiqueta obligatorio>Día</Etiqueta>
               <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Día de tu reserva" style={{ scrollSnapType: 'x proximity' }}>
@@ -289,7 +284,16 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
             </div>
 
             {tipo === 'otra' && <CampoTexto etiqueta="Lugar" valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />}
-            {/* (V114d) «Más datos · opcional»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después (paso 2 en grupo o abajo). */}
+            {enGrupo && (
+              <div className="flex flex-col gap-3" data-para-quien>
+                <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
+                {dinero.bloque('excursion', tipo, undefined, undefined, 'quien')}
+              </div>
+            )}
+            <div className="flex flex-col gap-3">
+              <PapelDeLaReserva titulo={tipo === 'tren' ? 'Tu billete de tren' : tipo === 'bus' ? 'Tu billete de autobús' : tipo === 'ferry' ? 'Tu billete de ferry' : 'La reserva'} codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} />
+            </div>
+            {/* (V114d) «Más datos»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después. */}
             <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={tipo === 'tren' ? 'Coche, tren, asiento…' : tipo === 'bus' ? 'Coche, autobús, asiento…' : tipo === 'ferry' ? 'Barco, asiento, nº de reserva…' : 'Notas, nº de reserva…'} datos={tipo}>
               {(tipo === 'tren' || tipo === 'bus') && (
                 <CasillaDeDatos rotulo={tipo === 'tren' ? 'Nº de tren' : 'Nº de autobús'} valor={b.numero} onChange={(v) => set({ numero: v })} ejemplo="03180" max={20} dato="numero" atributos={{ 'data-extra-campo': 'numero' }} mayusculas ancha />
@@ -307,49 +311,22 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
               <CasillaDeDatos rotulo="Nº de reserva" valor={b.localizador} onChange={(v) => set({ localizador: v })} ejemplo="K7M2QX" max={30} dato="localizador" atributos={{ 'data-extra-campo': 'localizador' }} mayusculas ancha />
               {tipo === 'otra' && <CasillaDeDatos rotulo="Notas" valor={b.notas} onChange={(v) => set({ notas: v })} ejemplo="Lleva calzado cómodo; punto de encuentro en la puerta" max={300} dato="notas" atributos={{ 'data-extra-campo': 'notas' }} grande ancha />}
             </MasDatosDeHoja>
-          </>
-        )}
-
-        {/* (V45 §4 y R3h) Paso 2 en grupo: «Casi lista», con «¿A qué cuenta lo sumamos?» y lo de siempre (para quién, quién la ha pagado). Viajando solo, solo el precio. */}
-        {dosPasos && paso === 2 && (
-          <div className="flex flex-col gap-2.5" data-a-que-cuenta>
-            <span style={ESTILO_PREGUNTA}>¿A qué cuenta lo sumamos?</span>
-            <div className="flex gap-2">
-              {([
-                { id: 'mia', etiqueta: 'Mi cuenta', activa: marcados.length <= 1 },
-                { id: 'comun', etiqueta: nombreDeLaCuentaComun, activa: marcados.length > 1 },
-              ] as const).map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  aria-pressed={o.activa}
-                  data-cuenta-opcion={o.id}
-                  onClick={() => dinero.setPara(o.id === 'mia' ? (dinero.yoId ? [dinero.yoId] : []) : dinero.personas.map((p) => p.id))}
-                  className="flex h-[52px] min-w-0 flex-1 items-center justify-center rounded-2xl px-3 text-[14.5px] font-bold"
-                  style={o.activa ? { background: '#1C2230', color: '#F3D88F', border: '1px solid #1C2230' } : { background: '#FFFDF8', color: '#1C2230', border: '1px solid rgba(28,34,48,.14)' }}
-                >
-                  {o.etiqueta}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {(!dosPasos || paso === 2) && (
-          <div data-para-quien={dosPasos ? '' : undefined} data-extra-dinero>
+        {!sinPrecio && (
+          <div className="flex flex-col gap-3" data-extra-dinero>
+            <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
             <BloqueDinero
-              sinLineas
-              sinPrecio={sinPrecio}
-              quienSinPrecio={dosPasos}
+              parte="dinero"
+              quienSinPrecio={enGrupo}
               tipo="excursion"
               cosa={tipo}
               solo={dinero.solo}
               personas={dinero.personas}
               yoId={dinero.yoId}
               paraQuien={marcados}
-              onParaQuien={(id) => dinero.setPara(alternar(marcados, id, 1))}
+              onParaQuien={() => undefined}
               precio={dinero.precio}
               pagadoPor={dinero.pagadoIds}
-              onPagadoPor={(id) => dinero.setPagado(alternar(dinero.pagadoIds, id))}
+              onPagadoPor={(id) => dinero.setPagado(dinero.pagadoIds.includes(id) ? dinero.pagadoIds.filter((x) => x !== id) : [...dinero.pagadoIds, id])}
               cuenta={cuenta}
               permiso={dinero.permiso}
               nombreAdmin={dinero.nombreAdmin}

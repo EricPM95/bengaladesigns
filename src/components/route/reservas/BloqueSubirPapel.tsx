@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { DORADO } from '../../ui/botonesOro'
 import { CandadoRedondo } from '../../pase/Candado'
 import { D_QR } from './BotonesDeReserva'
+import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 
 /**
  * (V123e §1, Design «Las entradas») EL BLOQUE PARA SUBIR UN PAPEL, uno solo: «Las entradas», «Tu billete de tren» (bus, ferry), «La póliza» y «La reserva» (hotel y coche). Solo cambia el título.
@@ -24,6 +25,7 @@ function Marco({ children }: { children: ReactNode }) {
 
 export function BloqueSubirPapel({
   titulo,
+  seccion = false,
   datos,
   accept = 'image/*,application/pdf',
   leyendo = false,
@@ -37,6 +39,8 @@ export function BloqueSubirPapel({
   children,
 }: {
   titulo: string
+  /** (V124a §3) En una hoja, el título va como los de sección: en dorado con su línea fina. */
+  seccion?: boolean
   /** Para `data-bloque-papel`. */
   datos: string
   accept?: string
@@ -63,7 +67,7 @@ export function BloqueSubirPapel({
   const caja = { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' } as const
   return (
     <div className="flex flex-col gap-2.5" data-bloque-papel={datos}>
-      <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{titulo}</span>
+      {seccion ? <TituloDeSeccionDeHoja datos={`papel-${datos}`}>{titulo}</TituloDeSeccionDeHoja> : <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{titulo}</span>}
       <input ref={archivo} type="file" accept={accept} className="hidden" {...atributosArchivo} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onArchivo(f) }} />
       {lleno ? (
         <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-papel-puesto style={caja}>

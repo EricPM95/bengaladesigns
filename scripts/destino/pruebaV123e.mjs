@@ -112,7 +112,7 @@ if (process.argv[2] === 'app') {
         await ev(`(async () => { (await import('/src/store/useAlojamientoUi.ts')).useAlojamientoUi.getState().abrirTuAlojamiento(${R}.getState().route.days[0].id); return true })()`)
         await a.esp(1500)
         const bloque = await texto('[data-bloque-papel="reserva-alojamiento"]')
-        debe(/La reserva/.test(bloque) && /Foto o archivo/.test(bloque) && /La tendrás también sin conexión/.test(bloque) && !/Gratis/.test(bloque), `§1: ${bloque}`)
+        debe(/la reserva/i.test(bloque) && /Foto o archivo/.test(bloque) && /La tendrás también sin conexión/.test(bloque) && !/Gratis/.test(bloque), `§1: ${bloque}`)
         if (!aMano) { await ev(`(() => { document.querySelector('[data-bloque-papel]')?.scrollIntoView({ block: 'center' }); return true })()`); await a.esp(500); await foto('1_la_reserva') }
         await cerrarTodo()
       }

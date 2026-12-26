@@ -96,7 +96,20 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
     </div>
   )
   return (
-    <HojaAbajo titleId="hoja-seguro" onClose={onClose} capa={100}>
+    <HojaAbajo
+      titleId="hoja-seguro"
+      onClose={onClose}
+      capa={100}
+      pie={
+        // (V124a §3) [Guardar], fijo abajo.
+        <>
+          <button type="button" onClick={guardar} disabled={falta} data-seguro-guardar className="h-[54px] w-full border-none text-[16px] font-bold disabled:opacity-45" style={{ ...BOTON_ORO, borderRadius: 999 }}>
+            Guardar el seguro
+          </button>
+          <AyudaDeGuardar falta={falta} faltan={() => [!compania.trim() ? '[data-seguro-dato="compania"]' : '', !desde ? '[data-seguro-campo="desde"]' : '', !hasta ? '[data-seguro-campo="hasta"]' : ''].filter(Boolean)} />
+        </>
+      }
+    >
       <div data-hoja-seguro className="flex flex-col gap-4">
         <CabeceraDeFormulario icono="seguro" kicker="Seguro de viaje" titulo="Tu seguro" id="hoja-seguro" />
         <TituloDeSeccionDeHoja datos="el-seguro">El seguro</TituloDeSeccionDeHoja>
@@ -115,12 +128,17 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
           <span style={ROTULO_DE_CASILLA}>Urgencias 24 h</span>
           <input value={urgencias} onChange={(e) => setUrgencias(e.target.value)} maxLength={30} inputMode="tel" placeholder="Ej.: +34 91 000 00 00" autoComplete="off" data-seguro-dato="urgencias" className="w-full min-w-0 bg-transparent text-[15.5px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text/35" />
         </label>
-        <MasDatosDeHoja abierto={mas} onToggle={() => setMas(!mas)} resumen="Nº de póliza" datos="seguro">
-          <CasillaDeDatos rotulo="Nº de póliza" valor={poliza} onChange={setPoliza} ejemplo="ABC123" dato="poliza" mayusculas ancha />
-        </MasDatosDeHoja>
+        {/* (V124a §3) El orden de todas las hojas: los datos, a quién cubre, la póliza, «Más datos» y el precio. */}
+        {!dinero.solo && (
+          <>
+            <TituloDeSeccionDeHoja datos="quien-va">A quién cubre</TituloDeSeccionDeHoja>
+            {dinero.bloque('coche', 'seguro', undefined, undefined, 'quien')}
+          </>
+        )}
         <div data-la-poliza>
           <BloqueSubirPapel
             titulo="La póliza"
+            seccion
             datos="poliza"
             onArchivo={(f) => void subir(f)}
             atributosArchivo={{ 'data-la-poliza-archivo': '' }}
@@ -138,18 +156,16 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
             {aviso && <p role="status" className="m-0 text-[12.5px] text-text/65">{aviso}</p>}
           </BloqueSubirPapel>
         </div>
-        {dinero.bloque('coche', 'seguro')}
-        <div className="flex flex-col gap-2">
-          <button type="button" onClick={guardar} disabled={falta} data-seguro-guardar className="h-[54px] w-full border-none text-[16px] font-bold disabled:opacity-45" style={{ ...BOTON_ORO, borderRadius: 999 }}>
-            Guardar el seguro
-          </button>
-          <AyudaDeGuardar falta={falta} faltan={() => [!compania.trim() ? '[data-seguro-dato="compania"]' : '', !desde ? '[data-seguro-campo="desde"]' : '', !hasta ? '[data-seguro-campo="hasta"]' : ''].filter(Boolean)} />
-          {inicial && (
+        <MasDatosDeHoja abierto={mas} onToggle={() => setMas(!mas)} resumen="Nº de póliza" datos="seguro">
+          <CasillaDeDatos rotulo="Nº de póliza" valor={poliza} onChange={setPoliza} ejemplo="ABC123" dato="poliza" mayusculas ancha />
+        </MasDatosDeHoja>
+        <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
+        {dinero.bloque('coche', 'seguro', undefined, undefined, 'dinero')}
+        {inicial && (
             <button type="button" onClick={quitar} data-seguro-quitar className="zona-toque min-h-[40px] text-[13px] font-semibold underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
               Quitar el seguro
             </button>
-          )}
-        </div>
+        )}
       </div>
     </HojaAbajo>
   )

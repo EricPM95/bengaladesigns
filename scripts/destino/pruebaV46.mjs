@@ -32,7 +32,7 @@ console.log('0. Lo escrito (sin navegador)')
 {
   const hoja = sinComentarios(leer('src/components/route/reservas/AddReservationSheet.tsx'))
   debe(/previous\.length > 1 \? previous\.filter/.test(hoja), 'para_quien', 'se puede desmarcar a quien la añade, pero siempre queda al menos una persona marcada')
-  debe(!/sinParaQuien=\{/.test(hoja) && /quienSinPrecio=\{enDosPasos\}/.test(hoja), 'para_quien', '«Casi lista» ya no esconde «¿Para quién es?»')
+  debe(!/sinParaQuien=\{/.test(hoja) && /quienSinPrecio=\{paraQuienVisible/.test(hoja), 'para_quien', '(V124a) la hoja no esconde «¿Quién va?»')
   // vuelo, alojamiento y coche siguen con su «¿Para quién es…?» (el bloque del dinero de todas las hojas, sin esconder nada)
   const dinero = sinComentarios(leer('src/components/route/reservas/DineroDeReserva.tsx'))
   debe(/<BloqueDinero/.test(dinero) && !/sinParaQuien/.test(dinero), 'para_quien', 'vuelo, alojamiento y coche (DineroDeReserva) siguen con «¿Para quién es…?», sin esconderlo')
@@ -126,14 +126,12 @@ console.log('1. «¿Para quién es?» en un viaje de cuatro')
       await a.esp(1200)
       // paso 1
       const p1 = await hojaTxt()
-      debe(/Siguiente/i.test(p1) && !/Casi lista/i.test(p1), 'para_quien', 'en grupo, paso 1: los días y la hora con [Siguiente]')
+      debe(!/Siguiente|Casi lista/i.test(p1) && /¿Quién va\?/i.test(p1), 'para_quien', '(V124a) todo en una página: día, hora y «¿Quién va?»')
       // un día (la entrada es del primero que se pueda) y [Siguiente]
-      await ev(`(async () => { const hoja = document.querySelector('[role="dialog"]'); const fichas = Array.from(hoja.querySelectorAll('[role="group"] button')).filter((b) => !b.disabled); (fichas[1] ?? fichas[0])?.click(); await new Promise((r) => setTimeout(r, 1500)); const c = hoja.querySelector('[data-campo-de-hora="anadir"]'); if (c && c.getAttribute('data-vacia') === '1') { c.click(); await new Promise((r) => setTimeout(r, 600)); /* (V49) el ✓ no inventa la hora: se elige una en la rueda */ (() => { const os = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')); (os.find((x) => /^10/.test(x.textContent.trim())) ?? os.at(-1))?.click() })(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('[data-hoja-de-hora-guardar]')?.click(); await new Promise((r) => setTimeout(r, 500)) } for (let i = 0; i < 30 && hoja.querySelector('[data-siguiente-paso]')?.disabled; i++) await new Promise((r) => setTimeout(r, 300)); return true })()`)
-      debe(await ev("(() => { const b = document.querySelector('[data-siguiente-paso]'); if (!b || b.disabled) return false; b.click(); return true })()"), 'para_quien', '[Siguiente] se puede pulsar')
-      await a.esp(900)
-      // paso 2: ¿Para quién es? junto a ¿A qué cuenta? y ¿Quién la ha pagado?
+      await ev(`(async () => { const hoja = document.querySelector('[role="dialog"]'); const fichas = Array.from(hoja.querySelectorAll('[role="group"] button')).filter((b) => !b.disabled); (fichas[1] ?? fichas[0])?.click(); await new Promise((r) => setTimeout(r, 1500)); const c = hoja.querySelector('[data-campo-de-hora="anadir"]'); if (c && c.getAttribute('data-vacia') === '1') { c.click(); await new Promise((r) => setTimeout(r, 600)); /* (V49) el ✓ no inventa la hora: se elige una en la rueda */ (() => { const os = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')); (os.find((x) => /^10/.test(x.textContent.trim())) ?? os.at(-1))?.click() })(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('[data-hoja-de-hora-guardar]')?.click(); await new Promise((r) => setTimeout(r, 500)) } return true })()`)
+      // (V124a) La hoja va en UNA sola página: sin [Siguiente], sin «Casi lista» y sin «¿A qué cuenta lo sumamos?» (la cuenta sale sola de quién va).
       const p2 = await hojaTxt()
-      debe(/Casi lista/i.test(p2) && /¿A qué cuenta lo sumamos\?/i.test(p2) && /¿Quién va\?/i.test(p2), 'para_quien', `«Casi lista» trae «¿A qué cuenta?» y «¿Para quién es?» (${p2.slice(0, 220)})`)
+      debe(!/A qué cuenta/i.test(p2) && /¿Quién va\?/i.test(p2), 'para_quien', `«¿Quién va?» sin preguntar la cuenta (${p2.slice(0, 220)})`)
       let ps = await pastillas()
       debe(ps.length === 4, 'para_quien', `cuatro pastillas, una por viajero (${JSON.stringify(ps)})`)
       debe(ps.filter((p) => p.on).length === 4, 'para_quien', '(V120b) al abrir salen marcados todos los del viaje')
@@ -161,10 +159,6 @@ console.log('1. «¿Para quién es?» en un viaje de cuatro')
       debe(/¿Quién la ha pagado\?/i.test(t2), 'para_quien', '«¿Quién la ha pagado?» sale con la cuenta conjunta (más de una persona)')
       const pagan = await ev(`Array.from(document.querySelectorAll('[role="dialog"] [data-quien-lo-ha-pagado] button')).map((b) => (b.textContent || '').replace(/[^A-Za-zÁ-ú]/g, '')).map((s) => ['ERIC','ANA','LUIS','MARTA'].find((n) => s.endsWith(n)) ?? s)`)
       debe(pagan.length === 2 && pagan.includes('ERIC') && pagan.includes('ANA'), 'para_quien', `«¿Quién la ha pagado?» enseña solo a los marcados (${JSON.stringify(pagan)})`)
-      // Mi cuenta: queda uno y desaparece «quién»
-      await clic('[data-cuenta-opcion="mia"]')
-      await a.esp(400)
-      debe(!/¿Quién la ha pagado\?/i.test(await hojaTxt()), 'para_quien', 'con [Mi cuenta] no sale «¿Quién la ha pagado?»')
       // otra vez Eric + Ana, precio y guardar
       await tocar('Ana')
       await a.esp(300)

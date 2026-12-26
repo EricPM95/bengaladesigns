@@ -264,12 +264,10 @@ async function parteDestino(lanza, aMano) {
       const en = await ev("(() => ({ titulo: document.querySelector('[data-titulo-de-hoja]')?.innerText, leida: document.querySelector('[data-reserva-leida]')?.getAttribute('data-reserva-leida'), texto: document.querySelector('[role=dialog]')?.innerText.replace(/\\s+/g, ' ').slice(0, 1500) }))()")
       debe(en.titulo === 'Revisa los datos' && en.leida === 'si', `${NOM}·entrada-revisa`, JSON.stringify(en))
       await foto('entrada_revisa')
-      // Con dos personas en el viaje, la entrada sigue en sus dos pasos: «Revisa los datos» y «Casi lista» (¿A qué cuenta lo sumamos? / ¿Para quién son las entradas?), como antes de la puerta.
+      // (V124a) La hoja va en UNA sola página: sin [Siguiente], sin «Casi lista» y sin «¿A qué cuenta lo sumamos?» (la cuenta sale sola de quién va).
       const vals = await ev("[...document.querySelectorAll('[role=dialog] input')].map((i) => i.value).join('|')")
-      await ev("document.querySelector('[data-siguiente-paso]')?.click(); true")
-      await a.esp(900)
       const paso2 = await ev("(document.querySelector('[role=dialog]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/TMF4K7QX/.test(vals) && /Casi lista/.test(paso2) && /A qué cuenta lo sumamos/.test(paso2) && /¿Quién va\?/.test(paso2), `${NOM}·entrada-dos-personas`, 'localizador puesto y termina en «Casi lista» con las dos personas: ' + vals)
+      debe(/TMF4K7QX/.test(vals) && !/Casi lista|A qué cuenta/.test(paso2) && /¿Quién va\?/.test(paso2), `${NOM}·entrada-dos-personas`, 'localizador puesto y «¿Quién va?» en la misma página: ' + vals)
       
     }
     await cerrarHojas()

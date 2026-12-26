@@ -38,6 +38,7 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
     <div className="mt-4" data-la-reserva={tipo}>
       <BloqueSubirPapel
         titulo="La reserva"
+        seccion
         datos={`reserva-${tipo}`}
         accept="application/pdf,image/*"
         leyendo={leyendo}

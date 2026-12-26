@@ -3,17 +3,18 @@ import { nombreVisible } from '../../lib/nombrePersona'
 import { inicialDe } from '../../store/useViajeCompartido'
 
 /**
- * ELEGIR PERSONAS EN CUADRADOS (Tanda 10N10 §4; `Piezas/Vuelo Reservas` 05). Para ELEGIR a alguien («¿Para quién…?», «¿Quién lo ha pagado?», «Solo para algunos»): un cuadrado por persona con la inicial y el nombre;
- * azul oscuro con ✓ dorado si está marcada y blanco si no. Para ENSEÑAR quién es (sin elegir) se usa el redondo (`InicialDePersona`).
+ * ELEGIR PERSONAS (Tanda 10N10 §4; (V124a §4, Design «Las caras · estilo nuevo») tres estados). Para ELEGIR a alguien («¿Quién va?», «¿Quién lo ha pagado?», «¿A quién cubre?», «Solo para algunos»):
+ * una tarjeta por persona con su inicial y su nombre, SIEMPRE de dos en dos. Marcada: blanca, borde dorado y ✓ dorado. Sin marcar: blanca, borde fino y círculo vacío. Bloqueada: gris, no se puede elegir.
+ * Para ENSEÑAR quién es (sin elegir) se usa el redondo (`InicialDePersona`).
  *
- *   <PersonasCuadradas personas={[{id,nombre}]} marcados={ids} onAlternar={(id)=>…} grande datos="pagado" />
- *   `enLinea` (V116b, Design «Presupuesto» A): botones bajos con la inicial en un círculo y el nombre al lado.
- *   `grande`: cuadrados más altos (para «¿Quién lo ha pagado?»). `unica`: elegir uno solo (al tocar uno, se marca solo ese). `minimo`: cuántos tienen que quedar marcados (por defecto 1; 0 permite vaciar).
+ *   <PersonasCuadradas personas={[{id,nombre}]} marcados={ids} onAlternar={(id)=>…} datos="pagado" />
+ *   `grande`: tarjetas algo más altas. `unica`: elegir uno solo. `minimo`: cuántos tienen que quedar marcados (por defecto 1; 0 permite vaciar).
+ *   (`enLinea` ya no cambia nada: todas van en línea; se deja para no tocar a quien la usa.)
  */
 
 const AZUL = '#1C2230'
-const CLARO = '#FBF3E2'
-const ORO = '#F3D88F'
+const BORDE_ORO = '#B58A2E'
+const GRIS = 'rgba(28,34,48,.45)'
 
 /** La letra de las preguntas de las hojas: tinta azul de Design. */
 export const ESTILO_PREGUNTA: CSSProperties = { font: "600 15px/1.25 'Geist'", color: AZUL }
@@ -34,7 +35,6 @@ export function PersonasCuadradas({
   marcados,
   onAlternar,
   grande = false,
-  enLinea = false,
   unica = false,
   minimo = 1,
   datos = 'personas',
@@ -50,7 +50,6 @@ export function PersonasCuadradas({
   datos?: string
   etiqueta?: string
 }) {
-  const alto = enLinea ? 56 : grande ? 76 : 62
   const alternar = (id: string) => {
     if (unica) return onAlternar(id)
     // No se deja vacío más allá del mínimo.
@@ -58,10 +57,12 @@ export function PersonasCuadradas({
     onAlternar(id)
   }
   return (
-    <div role="group" aria-label={etiqueta} data-personas-cuadradas={datos} style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(Math.max(personas.length, 1), enLinea ? 2 : 3)}, minmax(0,1fr))`, gap: 8 }}>
+    <div role="group" aria-label={etiqueta} data-personas-cuadradas={datos} style={{ display: 'grid', gridTemplateColumns: `repeat(${personas.length > 1 ? 2 : 1}, minmax(0,1fr))`, gap: 8 }}>
       {personas.map((p) => {
+        const bloqueada = Boolean(p.desactivada || p.nota)
         const marcada = marcados.includes(p.id)
         const nombre = nombreVisible(p.nombre ?? '') || 'Alguien'
+        const conOro = marcada && !bloqueada
         return (
           <button
             key={p.id}
@@ -69,46 +70,50 @@ export function PersonasCuadradas({
             aria-pressed={marcada}
             data-persona-cuadrada={p.id}
             data-elegida={marcada ? '1' : '0'}
-            disabled={p.desactivada || Boolean(p.nota)}
+            disabled={bloqueada}
+            data-bloqueada={bloqueada ? '1' : undefined}
             data-con-nota={p.nota ? '1' : undefined}
             data-nino={p.nino ? '1' : undefined}
             onClick={() => alternar(p.id)}
             style={{
-              opacity: p.desactivada || p.nota ? 0.45 : 1,
               position: 'relative',
-              height: alto,
+              minHeight: grande ? 64 : 58,
               minWidth: 0,
               borderRadius: 16,
               display: 'flex',
-              flexDirection: enLinea ? 'row' : 'column',
               alignItems: 'center',
-              justifyContent: enLinea ? 'flex-start' : 'center',
-              gap: enLinea ? 8 : 4,
-              padding: enLinea ? '0 10px' : undefined,
-              background: marcada ? AZUL : '#FFFDF8',
-              color: marcada ? CLARO : AZUL,
-              border: `1px solid ${marcada ? AZUL : 'rgba(28,34,48,.14)'}`,
-              cursor: p.desactivada || p.nota ? 'default' : 'pointer',
-              transition: 'background .15s,color .15s',
+              gap: 8,
+              // El hueco de la derecha es el de la marca redonda de arriba: el nombre nunca queda debajo.
+              padding: bloqueada ? '7px 10px' : '7px 22px 7px 10px',
+              textAlign: 'left',
+              background: bloqueada ? '#ECE9E2' : '#FFFDF8',
+              color: bloqueada ? GRIS : AZUL,
+              border: conOro ? `1.5px solid ${BORDE_ORO}` : '1px solid rgba(28,34,48,.14)',
+              cursor: bloqueada ? 'default' : 'pointer',
+              transition: 'border-color .15s',
             }}
           >
-            {marcada && (
-              <svg aria-hidden="true" data-persona-marca width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={ORO} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ position: 'absolute', top: 7, right: 8 }}>
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
+            {!bloqueada && (
+              <span aria-hidden="true" data-persona-marca={marcada ? '' : undefined} data-persona-circulo={marcada ? undefined : ''} style={{ position: 'absolute', top: 6, right: 6, width: 16, height: 16, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', background: marcada ? 'linear-gradient(145deg,#E9C77A,#B58A2E)' : 'transparent', border: marcada ? 'none' : '1.5px solid rgba(28,34,48,.25)' }}>
+                {marcada && (
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFDF8" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                )}
+              </span>
             )}
-            <span aria-hidden="true" style={{ font: `400 ${enLinea ? 16 : grande ? 26 : 22}px/1 'Instrument Serif',serif`, color: marcada ? ORO : 'rgba(28,34,48,.7)', ...(enLinea ? { flex: 'none', width: 34, height: 34, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', border: marcada ? `1.5px solid ${CLARO}` : 'none', background: marcada ? 'transparent' : '#F1E8D6' } : null) }}>
+            <span aria-hidden="true" style={{ flex: 'none', width: 32, height: 32, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 16px/1 'Instrument Serif',serif", border: conOro ? `1.5px solid ${BORDE_ORO}` : '1.5px solid transparent', background: bloqueada ? '#DEDAD1' : conOro ? '#FBF1DC' : '#F1EEE7', color: bloqueada ? GRIS : conOro ? '#6E5018' : 'rgba(28,34,48,.55)' }}>
               {inicialDe({ nombre, inicial: null })}
             </span>
-            <span style={{ display: 'flex', flexDirection: 'column', alignItems: enLinea ? 'flex-start' : 'center', gap: 2, minWidth: 0, maxWidth: '100%' }}>
-              <span style={{ font: "600 13px/1.1 'Geist'", maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: enLinea ? 0 : '0 6px' }}>{nombre}</span>
+            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>
+              <span style={{ font: "600 13px/1.15 'Geist'", overflowWrap: 'anywhere' }}>{nombre}</span>
               {p.nota && (
-                <span data-nota-persona style={{ font: "600 9.5px/1.15 'Geist'", color: AZUL, textAlign: enLinea ? 'left' : 'center' }}>
+                <span data-nota-persona style={{ font: "600 9.5px/1.15 'Geist'" }}>
                   {p.nota}
                 </span>
               )}
               {p.nino && (
-                <span data-etiqueta-nino style={{ font: "600 9.5px/1 'Geist'", color: marcada ? ORO : '#8A6420' }}>
+                <span data-etiqueta-nino style={{ font: "600 9.5px/1 'Geist'", color: bloqueada ? GRIS : '#8A6420' }}>
                   Niño
                 </span>
               )}

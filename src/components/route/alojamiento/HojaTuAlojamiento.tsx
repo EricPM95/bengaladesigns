@@ -334,7 +334,10 @@ export function HojaTuAlojamiento({
           {leida.leida ? 'Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta' : (leida.aviso ?? 'No hemos podido leer la reserva. Puedes escribir los datos a mano.')}
         </p>
       )}
-      <label className="mt-5 flex flex-col gap-1.5 rounded-[16px] campo-marmol px-3.5 py-2.5">
+      <div className="mt-4">
+        <TituloDeSeccionDeHoja datos="el-alojamiento">El alojamiento</TituloDeSeccionDeHoja>
+      </div>
+      <label className="mt-3 flex flex-col gap-1.5 rounded-[16px] campo-marmol px-3.5 py-2.5">
         <span style={ETIQUETA}>
           Nombre del hotel
           <Asterisco />
@@ -494,9 +497,16 @@ export function HojaTuAlojamiento({
         {sinPase && <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-hoja" texto={TEXTO_TARJETA_PASE_ALOJAMIENTO} />}
       </div>
 
-      {/* (V114d) «Más datos · opcional»: lo que Design pone en el billete del hotel. Escribir es gratis. */}
+      {/* (V124a §3) El orden de todas las hojas: los datos, quién se aloja, el papel, «Más datos» y el precio. */}
+      {!soloMio && !dinero.solo && (
+        <div className="mt-6 flex flex-col gap-3" data-alojamiento-quien>
+          <TituloDeSeccionDeHoja datos="quien-va">Quién se aloja</TituloDeSeccionDeHoja>
+          {dinero.bloque('alojamiento', undefined, undefined, undefined, 'quien')}
+        </div>
+      )}
       {refReserva && <LaReservaEnHoja tipo="alojamiento" refId={refReserva} leer={(f) => leerReservaAlojamiento(f, { anioPorDefecto: rangoDelViaje?.start ? Number(rangoDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />}
 
+      <div className="mt-4">
       <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((a) => !a)} resumen="Entrada, salida, teléfono, nº de reserva…" datos="alojamiento" bajarAqui={abrirMasDatos}>
         <div className="flex gap-2.5">
           <div className="min-w-0 flex-1" data-mas-datos-campo="hora-entrada">
@@ -511,10 +521,11 @@ export function HojaTuAlojamiento({
           <CasillaDeDatos rotulo="Nº de reserva" valor={numeroDeReserva} onChange={setNumeroDeReserva} ejemplo="HX48K2" max={30} dato="localizador" mayusculas />
         </div>
       </MasDatosDeHoja>
+      </div>
 
       <div className="mt-6 flex flex-col gap-5" data-alojamiento-dinero>
         <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
-        {soloMio ? <CampoPrecio estado={dinero.precio} /> : dinero.bloque('alojamiento')}
+        {soloMio ? <CampoPrecio estado={dinero.precio} /> : dinero.bloque('alojamiento', undefined, undefined, undefined, 'dinero')}
       </div>
     </HojaAbajo>
   )

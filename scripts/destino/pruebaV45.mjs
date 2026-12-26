@@ -49,7 +49,7 @@ console.log('1. El servidor y lo escrito (sin navegador)')
   debe(/data-carrusel-actividades-reservas/.test(ex) && /actividades\.length > 0 && \(/.test(ex), 'carrusel', 'el carrusel se queda siempre (también con excursión en la ruta)')
   const hoja = sinComentarios(leer('src/components/route/reservas/AddReservationSheet.tsx'))
   debe(!/Rellenar desde el email o el PDF/.test(hoja) && !/BotonAnadirEntrada/.test(hoja), 'hoja', 'la hoja ya no lleva [Añadir tu entrada] ni «Rellenar desde el email o el PDF»')
-  debe(/sinLineas/.test(hoja) && /Casi lista/.test(hoja) && /¿A qué cuenta lo sumamos\?/.test(hoja) && /Siguiente/.test(hoja), 'hoja', 'la hoja en grupo va en dos pasos («Siguiente», «Casi lista», «¿A qué cuenta lo sumamos?»)')
+  debe(!/Casi lista'|>Casi lista|data-a-que-cuenta|data-siguiente-paso/.test(hoja) && /datos="dia-y-hora"/.test(hoja) && /datos="quien-va"/.test(hoja), 'hoja', '(V124a) la hoja va en una sola página (sin «Siguiente», «Casi lista» ni «¿A qué cuenta lo sumamos?»)')
   const botones = sinComentarios(leer('src/components/route/reservas/BotonesDeReserva.tsx'))
   debe(/IconoDeDocumento/.test(botones) && /estilo === 'borde'/.test(botones), 'patron', 'el icono del documento y el botón de borde existen')
   const entrada = leer('src/components/route/reservas/EntradaConBillete.tsx')
@@ -251,7 +251,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
         await ev("(() => { document.querySelector('[role=\"dialog\"] [aria-label=\"Cerrar\"]')?.click(); return true })()")
         await a.esp(600)
       } else debe(false, 'hoja_solo', 'no hay entrada pendiente con «Añádela» para abrir la hoja')
-      // En pareja: dos pasos
+      // (V124a) La hoja va en UNA sola página: sin [Siguiente], sin «Casi lista» y sin «¿A qué cuenta lo sumamos?» (la cuenta sale sola de quién va).
       await ponerGente(GENTE2)
       await a.esp(800)
       await abrirBloque('entradas')
@@ -259,28 +259,13 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await a.esp(1200)
       if (ok2) {
         const p1 = (await ev("document.querySelector('[role=\"dialog\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")) ?? ''
-        debe(/Siguiente/i.test(p1) && !/A qué cuenta/i.test(p1) && !/Casi lista/i.test(p1) && /Hora de entrada/i.test(p1), 'hoja_grupo', `en pareja, paso 1: los días y la hora con [Siguiente] (${p1.slice(0, 140)})`)
+        debe(/¿Quién va\?/i.test(p1) && /Precio/i.test(p1) && !/Siguiente|A qué cuenta|Casi lista/i.test(p1) && /Hora de entrada/i.test(p1), 'hoja_grupo', `en pareja, todo en una página: día y hora, quién va, las entradas y el precio (${p1.slice(0, 140)})`)
         await a.captura(png('v45_hoja_grupo_paso1'))
-        const puede = await ev("(() => { const b = document.querySelector('[data-siguiente-paso]'); return Boolean(b && !b.disabled) })()")
-        if (puede) {
-          await clic('[data-siguiente-paso]')
-          await a.esp(800)
-          const p2 = (await ev("document.querySelector('[role=\"dialog\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")) ?? ''
-          debe(/Casi lista/i.test(p2) && /¿A qué cuenta lo sumamos\?/i.test(p2) && /Mi cuenta/i.test(p2) && /Cuenta (conjunta|del grupo)/i.test(p2), 'hoja_grupo', `paso 2: «Casi lista» y «¿A qué cuenta lo sumamos?» con [Mi cuenta] / [Cuenta conjunta] (${p2.slice(0, 200)})`)
-          debe(!/Solo lo ves tú|Entra directo/.test(p2), 'hoja_grupo', 'sin los textos en gris')
-          await clic('[data-cuenta-opcion="mia"]')
-          await a.esp(400)
-          const mia = (await ev("document.querySelector('[role=\"dialog\"]')?.innerText ?? ''")) ?? ''
-          debe(!/quién lo ha pagado|quién la ha pagado/i.test(mia), 'hoja_grupo', '«¿Quién la ha pagado?» NO sale con Mi cuenta')
-          await clic('[data-cuenta-opcion="comun"]')
-          await a.esp(400)
-          // el precio: sin precio no sale; con precio sí
-          await ev("(() => { const i = document.querySelector('[role=\"dialog\"] input[inputmode=\"decimal\"], [role=\"dialog\"] input[data-precio]'); if (!i) return false; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '40'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
-          await a.esp(500)
-          const comun = (await ev("document.querySelector('[role=\"dialog\"]')?.innerText ?? ''")) ?? ''
-          debe(/quién (lo|la) ha pagado/i.test(comun), 'hoja_grupo', '«¿Quién la ha pagado?» sale solo con la cuenta conjunta (y precio)')
-          await a.captura(png('v45_hoja_grupo_paso2'))
-        } else debe(true, 'hoja_grupo', '(el paso 1 no estaba listo para pasar: se mira con el código)')
+        await ev("(() => { const i = document.querySelector('[role=\"dialog\"] input[aria-label=\"Precio\"]'); if (!i) return false; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '40'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
+        await a.esp(500)
+        const con = (await ev("document.querySelector('[role=\"dialog\"]')?.innerText ?? ''")) ?? ''
+        debe(/quién (lo|la) ha pagado/i.test(con), 'hoja_grupo', '«¿Quién la ha pagado?» sale con precio')
+        await a.captura(png('v45_hoja_grupo_paso2'))
       } else debe(false, 'hoja_grupo', 'no hay entrada pendiente con «Añádela» para abrir la hoja')
     })
   } finally {
