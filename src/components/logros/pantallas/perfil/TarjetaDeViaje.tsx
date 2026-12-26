@@ -88,7 +88,7 @@ function MasDorado(): ReactNode {
  * (V113l; V118a §2) El álbum del viaje, a la derecha de la fila de cifras: sin fotos, el icono de la galería en un círculo champán con un «+» dorado; con fotos, la última en redondo con el mismo «+».
  * Sin la palabra «galería». Mientras se cuenta (cuenta null) solo ocupa su hueco. La foto es la copia ligera (`_min`, ~40 KB).
  */
-export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, conMas = true }: { id: string; destino: string; cuenta: number | null; urls: string[]; onAbrir: () => void; editando: boolean; /** (V116a) El «+» dorado: desde el primer día del viaje (antes aún no hay fotos que añadir). */ conMas?: boolean }): ReactNode {
+export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, conMas = true }: { id: string; destino: string; cuenta: number | null; urls: string[]; onAbrir: () => void; editando: boolean; /** (V116a; V124f) Si ya se pueden añadir fotos. Sin ninguna foto y antes de empezar no hay círculo; SIEMPRE que hay círculo, lleva su «+». */ conMas?: boolean }): ReactNode {
   const base = { flex: 'none' as const, border: 'none', padding: 0, cursor: 'pointer', opacity: editando ? 0.45 : 1 }
   // (V121a §1) Antes de empezar el viaje no hay fotos que añadir: sin círculo (solo se queda si ya tiene alguna).
   if (!conMas && !cuenta) return null
@@ -101,7 +101,7 @@ export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, co
           <circle cx="8.5" cy="10" r="1.8" />
           <path d="m21 16-5-5-9 9" />
         </svg>
-        {conMas && <MasDorado />}
+        <MasDorado />
       </button>
     )
   }
@@ -111,7 +111,7 @@ export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, co
       <span data-album-foto style={{ display: 'block', width: 36, height: 36, borderRadius: '50%', overflow: 'hidden', background: '#EADFC8', boxShadow: CONTORNO_DE_FOTO }}>
         {urls[0] && <img src={urls[0]} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
       </span>
-      {conMas && <MasDorado />}
+      <MasDorado />
     </button>
   )
 }

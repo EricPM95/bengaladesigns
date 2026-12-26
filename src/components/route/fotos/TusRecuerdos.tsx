@@ -8,6 +8,8 @@ import { displayStopName } from '../../../lib/format'
 import { usePagoActivo } from '../../../lib/pago'
 import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
+import { todayIso } from '../../../lib/dateRange'
+import { puedeAnadirFotos } from '../../../lib/viajesPerfil'
 import { HojaOpciones } from '../../ui/HojaOpciones'
 import { AZUL_PASE, CandadoRedondo, SOMBRA_PASE } from '../../pase/Candado'
 import { FotoEnGrande } from './FotoEnGrande'
@@ -20,7 +22,7 @@ import { DORADO } from '../../ui/botonesOro'
  * (V103i, Design «Ficha de parada» › «TUS RECUERDOS») LA HOJA SOLO GUARDA FOTOS: «Tus fotos», las fotos en cuadritos y un cuadrito con «+» que abre el menú propio del móvil (Fototeca, Hacer foto, Seleccionar archivo: un selector de
  * imagen sin forzar la cámara). Se puede subir cualquier foto: no se mira ni el sitio ni la fecha, y NO da gemas ni emblemas (se ganan en HOY, con la cámara de viaje y con «Reclamar con tus fotos»).
  * Sin pase, una foto por sitio («Tus fotos · 0/1» y, con 1/1, un cuadrito con candado en lugar del «+»). En grande, papelera y cruz: borrar la quita también del álbum (son la misma foto, `trip_photos`).
- * Sale siempre (también antes del viaje).
+ * Sale siempre; (V124f) antes de que empiece el viaje, con [+ Añadir] apagado (las fotos que ya hubiera se ven, no se borran).
  */
 
 const ORO = DORADO
@@ -45,8 +47,16 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
   // (V99) Lo que se borra desaparece en el toque; se borra por detrás y, si no se puede, vuelve.
   const [borradas, setBorradas] = useState<string[]>([])
   const selector = useRef<HTMLInputElement>(null)
+  const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
+  // (V124f §1) Antes de que empiece el viaje, al tocar el [+ Añadir] apagado sale desde cuándo se puede.
+  const [avisoDeFecha, setAvisoDeFecha] = useState(false)
 
   if (!route) return null
+  const inicio = route.answers?.dateRange?.start ?? null
+  const sePuede = puedeAnadirFotos(inicio, simulada ?? todayIso())
+  const desde = inicio && !sePuede ? `Podrás añadirlas desde el ${new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${inicio}T12:00:00Z`))}` : ''
+  /** Apagado (gris): todavía no hay nada que abrir. */
+  const apagado = !sePuede
   // El día de las fotos: el de la ficha; si la ficha se abre fuera de un día (EXPLORAR), el día de la ruta donde ya está este sitio, o el primero.
   const dia =
     (dayNumber !== null ? route.days.find((d) => d.dayNumber === dayNumber) : undefined) ??
@@ -64,7 +74,7 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
   async function alElegir(event: React.ChangeEvent<HTMLInputElement>) {
     const elegidas = Array.from(event.target.files ?? [])
     event.target.value = ''
-    if (elegidas.length === 0 || !route || !dia) return
+    if (elegidas.length === 0 || !route || !dia || !sePuede) return
     // Sin pase, una sola por sitio (el selector ya no deja varias; por si el móvil las da igual, se guarda la primera).
     const archivos = sinPase ? elegidas.slice(0, 1) : elegidas
     setSubiendo(true)
@@ -122,19 +132,25 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
         <span className="flex min-w-0 flex-1 flex-col gap-px">
           <span style={{ font: "600 14.5px 'Geist'", color: '#1C2230' }}>Tus recuerdos</span>
           <span data-recuerdos-linea style={{ font: "400 12.5px/1.3 'Geist'", color: 'rgba(28,34,48,.6)' }}>
-            {lineaDeRecuerdos(n)}
+            {n === 0 && apagado ? 'Guarda tus fotos desde el primer día del viaje. Las verás también en tu álbum.' : lineaDeRecuerdos(n)}
           </span>
+          {avisoDeFecha && n === 0 && apagado && (
+            <span role="status" data-recuerdos-desde style={{ font: "600 12px/1.3 'Geist'", color: '#9A7228' }}>
+              {desde}
+            </span>
+          )}
         </span>
         <button
           type="button"
-          onClick={() => setAbierta(true)}
+          onClick={() => (n === 0 && apagado ? setAvisoDeFecha(true) : setAbierta(true))}
+          aria-disabled={n === 0 && apagado ? true : undefined}
           data-recuerdos-abrir
           className="zona-toque flex h-[38px] flex-none items-center gap-[5px] rounded-full px-3.5 active:scale-[.98]"
-          style={{ background: ORO, color: '#4A3510', font: "700 13.5px 'Geist'", boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55)' }}
+          style={n === 0 && apagado ? { background: '#E9E6DF', color: '#8B867C', font: "700 13.5px 'Geist'" } : { background: ORO, color: '#4A3510', font: "700 13.5px 'Geist'", boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55)' }}
         >
           {n === 0 ? (
             <>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
               Añadir
@@ -174,13 +190,18 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
                 </span>
               </button>
             ) : (
-              <button type="button" onClick={() => selector.current?.click()} data-recuerdos-mas aria-label="Añadir una foto" disabled={subiendo} className="flex flex-none items-center justify-center disabled:opacity-60" style={CUADRITO_DE_RAYAS}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <button type="button" onClick={() => (apagado ? setAvisoDeFecha(true) : selector.current?.click())} data-recuerdos-mas aria-label="Añadir una foto" aria-disabled={apagado ? true : undefined} disabled={subiendo} className="flex flex-none items-center justify-center disabled:opacity-60" style={apagado ? { ...CUADRITO, border: '1.5px dashed rgba(28,34,48,.25)', background: '#EFEDE8' } : CUADRITO_DE_RAYAS}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={apagado ? '#8B867C' : '#B58A2E'} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </button>
             )}
           </div>
+          {avisoDeFecha && apagado && (
+            <p role="status" data-recuerdos-desde className="px-1 text-[12.5px] font-semibold" style={{ color: '#9A7228' }}>
+              {desde}
+            </p>
+          )}
           {subiendo && (
             <p data-recuerdos-subiendo className="px-1 text-[13px] text-text-soft">
               Subiendo…

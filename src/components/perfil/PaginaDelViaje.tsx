@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { usePortadaDeViaje } from '../../hooks/usePortadaDeViaje'
 import { abrirDiaDelViaje, abrirViajeEnRuta } from '../../lib/abrirViaje'
 import { diasDelViaje, textoDeDias } from '../../lib/duracionViaje'
-import { urlParaMostrar, type FotoViaje } from '../../lib/fotosViaje'
+import { fotosConocidas, urlParaMostrar, type FotoViaje } from '../../lib/fotosViaje'
 import { diasDelMapa, totalesDelMapa } from '../../lib/mapaDelViaje'
 import { usePagoActivo } from '../../lib/pago'
 import { tituloSinHorasSiYaNoEsVerdad } from '../../lib/tituloDelDia'
@@ -66,7 +66,7 @@ export function PaginaDelViaje({ viaje, onVolver, onAlbum }: { viaje: ResumenVia
             Ver el resumen del viaje
           </button>
         ) : (
-          <button type="button" data-abrir-el-viaje onClick={abrirElViaje} className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={{ background: 'var(--azul-noche)', color: '#F3D59A', boxShadow: '0 12px 22px -12px rgba(28,34,48,.7)' }}>
+          <button type="button" data-abrir-el-viaje onClick={abrirElViaje} className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={{ background: 'var(--azul-noche)', color: '#F3D59A', border: BOTON_CLARO.border, boxShadow: '0 12px 22px -12px rgba(28,34,48,.7)' }}>
             Abrir el viaje
           </button>
         )}
@@ -106,11 +106,14 @@ export function PaginaDelViaje({ viaje, onVolver, onAlbum }: { viaje: ResumenVia
 /** «Álbum» y «En el mapa»: cada uno SOLO si tiene algo (una foto del viaje; una parada hecha de un día acabado). Con los dos, uno al lado del otro y del mismo alto; con uno, a todo el ancho. */
 function AlbumYMapa({ viaje, momento, onAlbum }: { viaje: ResumenViaje; momento: MomentoDelViaje; onAlbum: () => void }): ReactNode {
   const { fotos, cargadas } = useFotosViaje(viaje.id)
+  // (V124f §2) Lo que ya está en el móvil sale con la página: cuántas fotos se le conocen al viaje; antes de empezar, sin ninguna conocida, no hay nada que esperar.
+  const conocidas = fotosConocidas(viaje.id) ?? (momento === 'antes' ? 0 : undefined)
   const conPase = usePagoActivo()
   const simulada = useRouteStore((s) => s.dev_simulated_today_iso)
-  // Hasta saber qué fotos hay no se pinta nada: así no aparece y desaparece la tarjeta de «Aquí irán…».
-  if (!cargadas) return null
-  const hayFotos = fotos.length > 0
+  // Hasta saber qué fotos hay no se pinta un bloque que luego cambie por otro: con fotos conocidas, el álbum con sus huecos; si no se sabe nada, se espera.
+  if (!cargadas && conocidas === undefined) return null
+  const cuantas = cargadas ? fotos.length : (conocidas ?? 0)
+  const hayFotos = cuantas > 0
   const hayMapa = totalesDelMapa(diasDelMapa(viaje.route, fotos, conPase, simulada ?? undefined)).paradas > 0
   const juntos = hayFotos && hayMapa
   return (
@@ -119,7 +122,7 @@ function AlbumYMapa({ viaje, momento, onAlbum }: { viaje: ResumenViaje; momento:
       {!hayFotos && <AquiIranLasFotos inicioIso={viaje.inicioIso} hoy={simulada ?? todayIso()} hayMapa={hayMapa} acabado={momento === 'despues'} onAnadir={onAlbum} />}
       {(hayFotos || hayMapa) && (
         <div data-bloques-del-viaje className={juntos ? 'grid grid-cols-2 items-stretch gap-3' : 'grid grid-cols-1'}>
-          {hayFotos && <BloqueAlbum viaje={viaje} fotos={fotos} medio={juntos} onAlbum={onAlbum} />}
+          {hayFotos && <BloqueAlbum viaje={viaje} fotos={fotos} total={cuantas} medio={juntos} onAlbum={onAlbum} />}
           {hayMapa && (
             <div className="flex min-w-0 flex-col">
               <BloqueMapa route={viaje.route} fotos={fotos} enPagina={juntos ? 'media' : 'entera'} encima />
@@ -177,23 +180,27 @@ function AquiIranLasFotos({ inicioIso, hoy, hayMapa, acabado, onAnadir }: { inic
 }
 
 /** El álbum: 1 foto grande; 2 iguales; 3 o más, tres en fila a todo el ancho, o cuatro cuadritos junto al mapa (las que haya). */
-function BloqueAlbum({ viaje, fotos, medio, onAlbum }: { viaje: ResumenViaje; fotos: FotoViaje[]; medio: boolean; onAlbum: () => void }): ReactNode {
+function BloqueAlbum({ viaje, fotos, total, medio, onAlbum }: { viaje: ResumenViaje; fotos: FotoViaje[]; /** Las fotos que tiene (mientras llegan, sus huecos). */ total: number; medio: boolean; onAlbum: () => void }): ReactNode {
   const hoy = useRouteStore((s) => s.dev_simulated_today_iso) ?? todayIso()
   const dia = diaParaFotoSuelta(viaje.route, fotos, true)
-  const cuantas = `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}`
-  const n = Math.min(fotos.length, medio ? 4 : 3)
-  const vistas = fotos.slice(0, n)
+  const cuantas = `${total} ${total === 1 ? 'foto' : 'fotos'}`
+  const n = Math.min(total, medio ? 4 : 3)
+  const vistas = Array.from({ length: n }, (_, i) => fotos[i] as FotoViaje | undefined)
   // La caja de las fotos: junto al mapa, cuadrada (como la miniatura del mapa, así los dos miden lo mismo); sola, apaisada.
   const forma = medio ? '1 / 1' : n === 1 ? '2 / 1.05' : n === 2 ? '2 / 0.8' : '3 / 0.9'
+  // (V124f §4) `minmax(0,1fr)` y la foto puesta por encima de su casilla: así una foto alta nunca estira la casilla ni se sale del bloque.
+  const UNA = 'minmax(0,1fr)'
   const rejilla: CSSProperties = medio
-    ? { gridTemplateColumns: n === 1 ? '1fr' : '1fr 1fr', gridTemplateRows: n > 2 ? '1fr 1fr' : '1fr' }
-    : { gridTemplateColumns: `repeat(${n}, 1fr)`, gridTemplateRows: '1fr' }
+    ? { gridTemplateColumns: n === 1 ? UNA : `${UNA} ${UNA}`, gridTemplateRows: n > 2 ? `${UNA} ${UNA}` : UNA }
+    : { gridTemplateColumns: `repeat(${n}, ${UNA})`, gridTemplateRows: UNA }
   return (
-    <div className="relative min-w-0">
-      <button type="button" data-bloque-album onClick={onAlbum} className="flex h-full w-full min-w-0 flex-col gap-2 rounded-[22px] p-2 text-left" style={ESTILO_TARJETA}>
-        <span data-fotos-del-bloque={n} className="grid w-full gap-1" style={{ ...rejilla, aspectRatio: forma }}>
+    <div className="relative flex min-w-0 flex-col">
+      <button type="button" data-bloque-album onClick={onAlbum} className="flex w-full flex-1 min-w-0 flex-col gap-2 rounded-[22px] p-2 text-left" style={ESTILO_TARJETA}>
+        <span data-fotos-del-bloque={n} className="grid w-full flex-none gap-1 overflow-hidden" style={{ ...rejilla, aspectRatio: forma }}>
           {vistas.map((f, i) => (
-            <img key={f.id} src={urlParaMostrar(f)} alt="" loading="lazy" className="h-full min-h-0 w-full min-w-0 rounded-xl object-cover" style={medio && n === 3 && i === 0 ? { gridRow: 'span 2' } : undefined} />
+            <span key={f?.id ?? i} data-casilla-del-album className="relative min-h-0 min-w-0 overflow-hidden rounded-xl" style={{ background: '#EADFC8', ...(medio && n === 3 && i === 0 ? { gridRow: 'span 2' } : null) }}>
+              {f && <img src={urlParaMostrar(f)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+            </span>
           ))}
         </span>
         <span className="flex w-full items-center gap-1 px-1">

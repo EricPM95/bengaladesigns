@@ -7,19 +7,15 @@ import { esInvitadoAhora } from '../hooks/useModoInvitado'
 import { useRouteStore } from '../store/useRouteStore'
 import { cerrarDiasDelMapa } from './mapaDelViaje'
 import { todayIso } from './dateRange'
-import type { Route } from './types'
 
 export function iniciarCierreDeDias(): void {
-  let anterior: Route | null = null
   let pendiente = false
   const mirar = () => {
     pendiente = false
     const { route, dev_simulated_today_iso } = useRouteStore.getState()
-    const antes = anterior
-    anterior = null
     // Quien está invitado no cambia el viaje: su mapa se calcula al momento.
     if (!route || esInvitadoAhora()) return
-    const nueva = cerrarDiasDelMapa(route, antes, dev_simulated_today_iso ?? todayIso())
+    const nueva = cerrarDiasDelMapa(route, dev_simulated_today_iso ?? todayIso())
     if (nueva !== route) useRouteStore.setState({ route: nueva })
   }
   const pedir = () => {
@@ -29,7 +25,6 @@ export function iniciarCierreDeDias(): void {
   }
   useRouteStore.subscribe((s, prev) => {
     if (s.route === prev.route && s.dev_simulated_today_iso === prev.dev_simulated_today_iso) return
-    if (!pendiente) anterior = prev.route
     pedir()
   })
   const alVerse = () => {

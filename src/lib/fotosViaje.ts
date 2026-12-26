@@ -381,6 +381,24 @@ export async function datosDeFotosDelAlbum(ids: string[]): Promise<Map<string, {
   return salida
 }
 
+/** (V124f §2) Las fotos que se le conocen a un viaje, guardadas en el móvil: la página del viaje pinta su bloque al momento, sin esperar a la red. `undefined`: aún no se sabe. */
+const CUENTA_CONOCIDA = (tripId: string) => `trazo:fotos:cuenta:${tripId}`
+export function fotosConocidas(tripId: string): number | undefined {
+  try {
+    const v = window.localStorage.getItem(CUENTA_CONOCIDA(tripId))
+    return v === null ? undefined : Number(v) || 0
+  } catch {
+    return undefined
+  }
+}
+function apuntarCuenta(tripId: string, n: number): void {
+  try {
+    window.localStorage.setItem(CUENTA_CONOCIDA(tripId), String(n))
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 /** Cuántas fotos tiene cada viaje (para «155 fotos» de «Mis viajes»): una sola consulta ligera, sin firmar URLs. Sin Supabase o sin la migración: todo a 0. */
 export async function contarFotos(tripIds: string[]): Promise<Map<string, number>> {
   const cuentas = new Map<string, number>(tripIds.map((id) => [id, 0]))
@@ -400,6 +418,7 @@ export async function contarFotos(tripIds: string[]): Promise<Map<string, number
       const id = alias.get(fila.trip_id) ?? fila.trip_id
       cuentas.set(id, (cuentas.get(id) ?? 0) + 1)
     }
+    cuentas.forEach((n, id) => apuntarCuenta(id, n))
     return cuentas
   } catch {
     return cuentas
@@ -626,6 +645,7 @@ async function listarFotosDeLaNube(tripId: string): Promise<FotoViaje[]> {
       return []
     }
     const filas = data as Fila[]
+    apuntarCuenta(tripId, filas.length) // (V124f §2) la próxima vez se sabe antes de que contesten
     if (filas.length === 0) return []
     // Las grandes y las pequeñas, de una vez; una foto anterior a la 6z6 no tiene pequeña y su entrada sale sin URL.
     // (V26) Las que ya se tenían firmadas se reutilizan (la misma dirección = el móvil no baja la foto otra vez); solo se firma lo que falta.

@@ -1025,12 +1025,12 @@ export interface GastoExtra {
   precio: Importe
 }
 
-/** (V120a) Un día cerrado para el mapa. `definitivo`: su fecha ya pasó (lleva las paradas como quedaron); si no, se cerró antes de medianoche con «He terminado» (solo los ids de entonces). */
+/** (V120a; V124f) Un día cerrado para el mapa. `definitivo`: se cerró por la hora (22:00 o el final del viaje); si no, antes de hora con las paradas marcadas (`ids` las de entonces, `marcados` las que lo cerraron). Las paradas del mapa salen siempre de la ruta. */
 export interface DiaDelMapaGuardado {
   fecha: string
   definitivo: boolean
   ids: string[]
-  paradas?: Stop[]
+  marcados?: string[]
 }
 
 // ── Route (top level) ─────────────────────────────────────

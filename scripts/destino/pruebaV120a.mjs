@@ -34,31 +34,37 @@ for (const manual of [false, true]) {
   const conSaltadaVista = viaje(manual, [[parada('a1', { saltada: true, checkedInAt: 'x' })]])
   debe(nombres(M.diasDelMapa(conSaltadaVista, [], true, '2027-03-11'), 1) === 'a1', 'una marcada «Visto» sale siempre')
 
-  // El día se acaba a medianoche; con pase, antes, al marcar la última.
-  const hoy = viaje(manual, [[parada('a1'), parada('a2', { checkedInAt: 'x' })]])
-  debe(nombres(M.diasDelMapa(hoy, [], true, '2027-03-10'), 1) === 'a1 a2', 'con pase, «He terminado» en la última cierra el día en el momento')
-  debe(nombres(M.diasDelMapa(hoy, [], false, '2027-03-10'), 1) === '', 'sin pase, no se cierra antes de medianoche')
-  debe(nombres(M.diasDelMapa(viaje(manual, [[parada('a1', { checkedInAt: 'x' }), parada('a2')]]), [], true, '2027-03-10'), 1) === '', 'con la última sin marcar, sigue abierto')
-  const cerrado = M.cerrarDiasDelMapa(hoy, null, '2027-03-10')
-  debe(cerrado.mapaDias.d1.definitivo === false && cerrado.mapaDias.d1.ids.join() === 'a1,a2', 'se apunta lo que había al cerrarlo')
-  const otra = { ...cerrado, days: [{ ...cerrado.days[0], stops: [parada('a1'), parada('a3'), parada('a2', { checkedInAt: 'x' })] }] }
-  debe(nombres(M.diasDelMapa(otra, [], true, '2027-03-10'), 1) === '', 'si después se añade otra parada, el día se vuelve a abrir (también en medio)')
-  const final = { ...cerrado, days: [{ ...cerrado.days[0], stops: [parada('a1'), parada('a2', { checkedInAt: 'x' }), parada('a3')] }] }
-  debe(nombres(M.diasDelMapa(final, [], true, '2027-03-10'), 1) === '', 'si se añade al final, también')
-  debe(nombres(M.diasDelMapa(otra, [], true, '2027-03-11'), 1) === 'a1 a3 a2', 'a las 00:00 sale con la ruta que quedó')
-
-  // La foto del día al acabar: lo que se haga después (la hoja de la mañana) no la cambia.
-  const antes = base()
-  const manana = { ...antes, days: antes.days.map((x, i) => (i === 0 ? { ...x, stops: [x.stops[0], { ...x.stops[2], saltada: true }] } : x)) }
-  const guardada = M.cerrarDiasDelMapa(manana, antes, '2027-03-11')
-  debe(nombres(M.diasDelMapa(guardada, [], true, '2027-03-11'), 1) === 'a1 a3', `mandada a Pendientes o quitada DESPUÉS de acabar el día: se queda en el mapa (${nombres(M.diasDelMapa(guardada, [], true, '2027-03-11'), 1)})`)
-  debe(M.cerrarDiasDelMapa(guardada, null, '2027-03-11') === guardada, 'ya apuntado, no se vuelve a escribir')
-  debe(!M.cerrarDiasDelMapa(guardada, null, '2027-03-10').mapaDias?.d1?.definitivo, 'si la fecha vuelve atrás, el día se vuelve a abrir')
-  debe(M.cerrarDiasDelMapa(base(), null, '2027-03-09').mapaDias === undefined, 'antes del viaje no se apunta nada')
-  // El último día: con la hora de llegada de la vuelta.
-  const vuelta = viaje(manual, [[parada('a1')], [parada('b1')], [parada('c1')]], { departureFlightTime: '00:01', departureOtraHora: '00:02' })
-  debe(nombres(M.diasDelMapa(vuelta, [], false, '2027-03-12'), 3) === 'c1' || new Date().getHours() === 0, 'el último día se acaba a la hora de llegada de la vuelta')
-  debe(nombres(M.diasDelMapa(base(), [], false, '2027-03-12'), 3) === '', 'sin vuelta, el último día se acaba a las 00:00')
+  // (V124f) El día se acaba a las 22:00, con y sin pase; con pase, antes, al marcar la última o todas.
+  const A = 12 * 60, N = 22 * 60
+  const hoy = viaje(manual, [[parada('a1'), parada('a2', { checkedInAt: 'x' })]].concat([[parada('b1')], [parada('c1')]]))
+  debe(nombres(M.diasDelMapa(hoy, [], true, '2027-03-10', A), 1) === 'a1 a2', 'con pase, la última marcada cierra el día en el momento')
+  debe(nombres(M.diasDelMapa(hoy, [], false, '2027-03-10', N - 1), 1) === '', 'sin pase, a las 21:59 sigue abierto')
+  debe(nombres(M.diasDelMapa(hoy, [], false, '2027-03-10', N), 1) === 'a1 a2', 'sin pase, a las 22:00 se cierra')
+  const sinUltima = viaje(manual, [[parada('a1', { checkedInAt: 'x' }), parada('a2')], [parada('b1')], [parada('c1')]])
+  debe(nombres(M.diasDelMapa(sinUltima, [], true, '2027-03-10', A), 1) === '', 'con la última sin marcar, sigue abierto')
+  debe(nombres(M.diasDelMapa(sinUltima, [], true, '2027-03-10', N), 1) === 'a1 a2', 'a las 22:00 se cierra, con todas las de la ruta (también las de después)')
+  const cerrado = M.cerrarDiasDelMapa(hoy, '2027-03-10', A)
+  debe(cerrado.mapaDias.d1.definitivo === false && cerrado.mapaDias.d1.marcados.join() === 'a2', 'se apunta que se cerró antes de hora')
+  const dia1 = (r, stops) => ({ ...r, days: r.days.map((d, i) => (i === 0 ? { ...d, stops } : d)) })
+  const mas = dia1(cerrado, [parada('a1'), parada('a2', { checkedInAt: 'x' }), parada('a3')])
+  debe(nombres(M.diasDelMapa(mas, [], true, '2027-03-10', A), 1) === 'a1 a2 a3', 'si después se añade otra, sigue cerrado y se rehace con ella')
+  const menos = dia1(cerrado, [parada('a2', { checkedInAt: 'x' })])
+  debe(nombres(M.diasDelMapa(menos, [], true, '2027-03-10', A), 1) === 'a2', 'si se quita una, se rehace sin ella')
+  const desmarcado = dia1(cerrado, [parada('a1'), parada('a2')])
+  debe(nombres(M.diasDelMapa(desmarcado, [], true, '2027-03-10', A), 1) === '', 'al desmarcarla («Deshacer») se vuelve a abrir')
+  debe(!M.cerrarDiasDelMapa(desmarcado, '2027-03-10', A).mapaDias?.d1, 'y se olvida el apunte')
+  const porHora = M.cerrarDiasDelMapa(sinUltima, '2027-03-10', N)
+  debe(porHora.mapaDias.d1.definitivo === true && M.cerrarDiasDelMapa(porHora, '2027-03-10', N) === porHora, 'a las 22:00 se apunta una sola vez')
+  const quitada = dia1(porHora, [parada('a1')])
+  debe(nombres(M.diasDelMapa(quitada, [], false, '2027-03-11', A), 1) === 'a1', 'quitada después de cerrarse: el mapa de ese día se rehace')
+  debe(!M.cerrarDiasDelMapa(porHora, '2027-03-10', A).mapaDias?.d1, 'si el reloj vuelve atrás, se vuelve a abrir')
+  debe(M.cerrarDiasDelMapa(base(), '2027-03-09', N).mapaDias === undefined, 'antes del viaje no se apunta nada')
+  // El último día: con la regla del final del viaje; sin vuelta, a las 22:00.
+  const vuelta = viaje(manual, [[parada('a1')], [parada('b1')], [parada('c1')]], { departureFlightTime: '20:00', departureOtraHora: '23:30' })
+  debe(nombres(M.diasDelMapa(vuelta, [], false, '2027-03-12', N), 3) === '' && nombres(M.diasDelMapa(vuelta, [], false, '2027-03-12', 23 * 60 + 30), 3) === 'c1', 'el último día se acaba a la hora de llegada de la vuelta')
+  const salida = viaje(manual, [[parada('a1')], [parada('b1')], [parada('c1')]], { departureFlightTime: '10:00' })
+  debe(nombres(M.diasDelMapa(salida, [], false, '2027-03-12', 12 * 60), 3) === 'c1', 'sin llegada, a la salida + 2 h')
+  debe(nombres(M.diasDelMapa(base(), [], false, '2027-03-12', N - 1), 3) === '' && nombres(M.diasDelMapa(base(), [], false, '2027-03-12', N), 3) === 'c1', 'sin vuelta, el último día se acaba a las 22:00')
 }
 
 console.log(' etiquetas y orden')

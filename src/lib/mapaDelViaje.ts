@@ -1,9 +1,8 @@
 /**
- * (V115b §4; V120a) «TU VIAJE EN EL MAPA»: cada día ya acabado, con TODAS las paradas de la ruta que la persona tenía ese día al acabarlo (con o sin ubicación, con o sin fotos). Sin preguntas.
+ * (V115b §4; V120a) «TU VIAJE EN EL MAPA»: cada día ya acabado, con TODAS las paradas de la ruta de ese día (con o sin ubicación, con o sin fotos). Sin preguntas.
  *  · SIN PASE: todas las de la ruta de ese día (las eliminadas ya no están en ella).
  *  · CON PASE: igual, menos las que acabaron en «Pendientes» (`saltada`) sin marcar; las mandadas a otro día ya no están en ese día. Las marcadas «He terminado» o «Visto» salen siempre.
- * Un día se acaba a las 00:00 del día siguiente (el último, con la regla del final del viaje); con pase, además, al marcar «He terminado» en su última parada (si luego se añade otra, se vuelve a abrir).
- * La foto de la ruta de cada día acabado se guarda en la propia ruta (`route.mapaDias`, `cerrarDiasDelMapa`), para que lo que se cambie después (la hoja de la mañana) no borre nada del mapa.
+ * (V124f §5) Un día se acaba a las 22:00 (el último, con la regla del final del viaje; sin vuelta, a las 22:00); con pase, antes, al marcar su última parada o todas. Si después se quita o se añade una parada, el mapa de ese día se rehace.
  * Cuentas puras. SOLO para el mapa y los recuerdos: las recompensas siguen pidiendo estar allí de verdad.
  */
 import { dayColor, dayColorIndex } from './dayColors'
@@ -13,8 +12,10 @@ import { kmAPie } from './kmAPie'
 import { getPoolPhoto } from './placePhoto'
 import { numberedStopsOf } from './stopKind'
 import { todayIso } from './dateRange'
-import { yaLlegoACasa } from './finDelViaje'
-import type { DayPlan, DiaDelMapaGuardado, Route, Stop } from './types'
+import { llegadaDeLaVuelta, ultimoDiaDelViaje, yaLlegoDeLaVuelta } from '../../shared/viaje/finDelViaje.js'
+import { ahoraDelMovil } from './finDelViaje'
+import { miRutaAhora } from './miVuelo'
+import type { DayPlan, DiaDelMapaGuardado, Route } from './types'
 import type { FotoViaje } from './fotosViaje'
 
 export interface ParadaDelMapa {
@@ -49,52 +50,60 @@ export function fechaDelDia(route: Route, dia: number): string | null {
   return new Date(Date.parse(`${inicio}T12:00:00Z`) + (dia - 1) * 86_400_000).toISOString().slice(0, 10)
 }
 
-/** ¿Se da hoy por acabado antes de medianoche? La última parada del día está marcada y, desde que se cerró, no se ha añadido ninguna sin marcar. */
-export function cerradoAntesDeMedianoche(plan: DayPlan, guardado: DiaDelMapaGuardado | undefined): boolean {
-  const van = numberedStopsOf(plan).filter((s) => !s.saltada)
-  if (!van.length || !van[van.length - 1].checkedInAt) return false
-  return !guardado || guardado.definitivo || van.every((s) => Boolean(s.checkedInAt) || guardado.ids.includes(s.id))
-}
-
-/** Lo que se guarda de una parada: lo justo para pintarla y contar los km y las horas. */
-const resumida = (s: Stop): Stop =>
-  ({ id: s.id, name: s.name, coordinates: s.coordinates, durationMinutes: s.durationMinutes, photoUrl: s.photoUrl, checkedInAt: s.checkedInAt ?? null, saltada: Boolean(s.saltada), trayectoCoche: s.trayectoCoche }) as Stop
+/** (V124f §5) La hora a la que se acaba un día en el mapa. */
+export const MINUTO_DE_CIERRE_DEL_DIA = 22 * 60
 
 /**
- * Apunta en la ruta los días que ya están acabados (`route.mapaDias`). `antes` es la ruta de justo antes del último cambio: si el día se acabó y lo primero que pasa después es un cambio
- * (la hoja de la mañana lo manda a otro día o a Pendientes), la foto se saca de como estaba. Devuelve la misma ruta si no hay nada que apuntar.
+ * (V124f §5) ¿Se ha acabado ya ese día por la hora? A las 22:00 (con y sin pase). El último día, con la regla del final del viaje (llegada de la vuelta, o salida + 2 h); sin ninguna hora de vuelta, a las 22:00.
  */
-export function cerrarDiasDelMapa(route: Route, antes: Route | null, hoy: string = todayIso()): Route {
+export function diaCerradoPorHora(route: Route, fecha: string, hoy: string, ahoraMin: number): boolean {
+  const mia = miRutaAhora(route)
+  if (fecha < hoy || yaLlegoDeLaVuelta(mia, hoy, ahoraMin)) return true
+  if (fecha > hoy) return false
+  if (fecha === ultimoDiaDelViaje(mia) && llegadaDeLaVuelta(mia)) return false
+  return ahoraMin >= MINUTO_DE_CIERRE_DEL_DIA
+}
+
+/**
+ * ¿Se da el día por acabado antes de las 22:00 (solo con pase)? Con la última parada marcada («He terminado» o «Visto») o con todas marcadas en cualquier orden.
+ * Si después de cerrarse se quita o se añade una parada, sigue cerrado y el mapa se rehace con las que quedan; si se desmarca una de las que lo cerraron («Deshacer»), se vuelve a abrir.
+ */
+export function cerradoAntesDeHora(plan: DayPlan, guardado: DiaDelMapaGuardado | undefined): boolean {
+  const van = numberedStopsOf(plan).filter((s) => !s.saltada)
+  if (van.length && (van[van.length - 1].checkedInAt || van.every((s) => s.checkedInAt))) return true
+  if (!guardado || guardado.definitivo || !guardado.marcados?.length) return false
+  const hoyDelDia = numberedStopsOf(plan)
+  return guardado.marcados.every((id) => {
+    const s = hoyDelDia.find((x) => x.id === id)
+    return !s || Boolean(s.checkedInAt)
+  })
+}
+
+/**
+ * Apunta en la ruta los días que ya están acabados (`route.mapaDias`): así la pantalla se entera a las 22:00 y un día cerrado antes de hora sigue cerrado aunque cambien sus paradas.
+ * El mapa de un día sale SIEMPRE de la ruta de ahora (V124f: quitar o añadir una parada lo rehace). Devuelve la misma ruta si no hay nada que apuntar.
+ */
+export function cerrarDiasDelMapa(route: Route, hoy: string = todayIso(), ahoraMin: number = ahoraDelMovil().min): Route {
   if (!route.answers?.dateRange?.start || route.ligero) return route
-  const previa = antes && antes.id === route.id && !antes.ligero ? antes : null
-  const llegado = yaLlegoACasa(route, hoy)
   const guardados: Record<string, DiaDelMapaGuardado> = { ...(route.mapaDias ?? {}) }
   let cambia = false
   for (const plan of route.days) {
     const fecha = fechaDelDia(route, plan.dayNumber)
     if (!fecha) continue
-    let g: DiaDelMapaGuardado | undefined = guardados[plan.id]
-    // Con otras fechas, lo apuntado ya no vale.
-    if (g && g.fecha !== fecha) {
+    const g = guardados[plan.id]
+    const previo = g && g.fecha === fecha ? g : undefined
+    if (diaCerradoPorHora(route, fecha, hoy, ahoraMin)) {
+      if (previo?.definitivo) continue
+      guardados[plan.id] = { fecha, definitivo: true, ids: [] }
+      cambia = true
+    } else if (fecha === hoy && cerradoAntesDeHora(plan, previo)) {
+      if (previo && !previo.definitivo) continue
+      const van = numberedStopsOf(plan)
+      guardados[plan.id] = { fecha, definitivo: false, ids: van.map((s) => s.id), marcados: van.filter((s) => s.checkedInAt).map((s) => s.id) }
+      cambia = true
+    } else if (g) {
+      // Se ha vuelto a abrir (se ha desmarcado, o las fechas han cambiado).
       delete guardados[plan.id]
-      g = undefined
-      cambia = true
-    }
-    if (fecha < hoy || llegado) {
-      if (g?.definitivo) continue
-      const deAntes = previa?.mapaDias?.[plan.id]
-      if (deAntes?.definitivo && deAntes.fecha === fecha) guardados[plan.id] = deAntes
-      else {
-        const paradas = numberedStopsOf(previa?.days.find((d) => d.id === plan.id) ?? plan).map(resumida)
-        guardados[plan.id] = { fecha, definitivo: true, ids: paradas.map((s) => s.id), paradas }
-      }
-      cambia = true
-    } else if (g?.definitivo) {
-      // La fecha ha vuelto atrás (modo de pruebas): el día vuelve a estar abierto.
-      delete guardados[plan.id]
-      cambia = true
-    } else if (fecha === hoy && !g && cerradoAntesDeMedianoche(plan, undefined)) {
-      guardados[plan.id] = { fecha, definitivo: false, ids: numberedStopsOf(plan).map((s) => s.id) }
       cambia = true
     }
   }
@@ -113,20 +122,15 @@ export function diasDeTodoElViaje(route: Route): DayPlan[] {
   return salida.sort((a, b) => a.dayNumber - b.dayNumber)
 }
 
-export function diasDelMapa(route: Route, fotos: readonly FotoViaje[], conPase: boolean, hoy: string = todayIso()): DiaDelMapa[] {
-  const llegado = yaLlegoACasa(route, hoy) // (V117b §2) con el viaje terminado, también el último día
+export function diasDelMapa(route: Route, fotos: readonly FotoViaje[], conPase: boolean, hoy: string = todayIso(), ahoraMin: number = ahoraDelMovil().min): DiaDelMapa[] {
   return diasDeTodoElViaje(route)
     .map((plan, i) => {
       const fecha = fechaDelDia(route, plan.dayNumber)
       const guardado = route.mapaDias?.[plan.id]
       const valido = guardado && guardado.fecha === fecha ? guardado : undefined
-      const pasado = Boolean(fecha && fecha < hoy) || llegado
-      const acabado = pasado || (conPase && fecha === hoy && cerradoAntesDeMedianoche(plan, valido))
-      const deLaRuta = numberedStopsOf(plan)
-      const delDia = pasado && valido?.definitivo && valido.paradas ? valido.paradas : deLaRuta
-      // Un «Visto» o «He terminado» puesto después de cerrar el día también cuenta.
-      const hecha = (s: Stop) => Boolean(s.checkedInAt) || deLaRuta.some((x) => x.id === s.id && x.checkedInAt)
-      const lista = !acabado ? [] : delDia.filter((s) => hasRealCoordinates(s.coordinates) && (!conPase || !s.saltada || hecha(s)))
+      const acabado = Boolean(fecha && (diaCerradoPorHora(route, fecha, hoy, ahoraMin) || (conPase && fecha === hoy && cerradoAntesDeHora(plan, valido))))
+      // (V124f) Todas las de la ruta de ahora, también las de la noche aunque sean después de las 22:00.
+      const lista = !acabado ? [] : numberedStopsOf(plan).filter((s) => hasRealCoordinates(s.coordinates) && (!conPase || !s.saltada || Boolean(s.checkedInAt)))
       const paradas = lista.map((s) => {
         const suyas = fotos.filter((f) => f.dayNumber === plan.dayNumber && f.stopName === s.name).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         return { id: s.id, nombre: s.name, lat: s.coordinates.lat, lng: s.coordinates.lng, dia: plan.dayNumber, dayId: plan.id, foto: suyas[0] ? suyas[0].urlMin || suyas[0].url : null, fotoDelSitio: s.photoUrl || getPoolPhoto(route.destination, s.name), fotos: suyas }
