@@ -23,6 +23,8 @@ import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
+import { LineaDelMapa, useChinchetaSola } from './ChinchetaSola'
+import { MapaDelAlojamiento, MapaPequenoDelAlojamiento, type PuntoAlojamiento } from './MapaDelAlojamiento'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { dateOfDay } from '../../../lib/bookings'
 import { fichaDeDia } from '../../../lib/reservasExtra'
@@ -268,6 +270,12 @@ export function HojaReservaCoche({
     seguro: reserva?.seguro ?? '',
   }))
   const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
+  // (V126b §4) El lugar de recogida se pone solo en el mapa. El punto solo vale mientras el texto sea el mismo.
+  const [puntoPuesto, setPuntoPuesto] = useState<PuntoAlojamiento | null>(reserva?.puntoRecogida ?? null)
+  const [asentada, setAsentada] = useState(c.lugarRecogida)
+  const [mapaAbierto, setMapaAbierto] = useState(false)
+  const puntoRecogida = puntoPuesto && puntoPuesto.direccion === c.lugarRecogida.trim() ? puntoPuesto : null
+  const chincheta = useChinchetaSola({ asentada, hayPunto: Boolean(puntoRecogida), activa: !propio, onPuesto: (p, direccion) => setPuntoPuesto({ ...p, direccion }) })
   const refReserva = reserva?.id ?? (reserva ? 'coche' : claveDePara.startsWith('coche:') ? claveDePara.slice(6) : idNuevo)
   // (V120d §4) «¿Quién va en este coche?»: todos marcados; en un coche NUEVO, solo quien aún no va en ninguno esas fechas.
   const [marcadasDePartida] = useState<string[] | null>(() => {
@@ -289,6 +297,7 @@ export function HojaReservaCoche({
     const leido: Partial<Campos> = {}
     for (const [campo, valor] of Object.entries({ compania: d.compania, coche: d.coche, lugarRecogida: d.lugarRecogida, fechaRecogida: d.fechaRecogida, horaRecogida: d.horaRecogida, lugarDevolucion: d.lugarDevolucion, fechaDevolucion: d.fechaDevolucion, horaDevolucion: d.horaDevolucion, codigo: d.codigo })) if (valor) leido[campo as keyof Campos] = valor
     pon(leido)
+    if (d.lugarRecogida) setAsentada(d.lugarRecogida)
     if (d.precio != null) {
       precio.setMoneda(d.moneda ?? precio.moneda)
       precio.setTexto(String(d.precio))
@@ -307,7 +316,7 @@ export function HojaReservaCoche({
       setCuentasEntre(claveDePara, dinero.paraIds)
       setPagadoPorDe(claveDePara, dinero.paraIds.length > 1 && precio.importe ? dinero.pagadoIds : null)
     }
-    const nuevo: GeneralBooking = { ...reservaDeCocheDeCampos(c, precio.importe), ...(id ? { id } : {}), puestoPor: reserva ? reserva.puestoPor : yoId }
+    const nuevo: GeneralBooking = { ...reservaDeCocheDeCampos(c, precio.importe), puntoRecogida, ...(id ? { id } : {}), puestoPor: reserva ? reserva.puestoPor : yoId }
     const archivo = archivoNuevo.current ?? base?.archivo
     if (archivo) void guardarArchivoDeReserva('coche', id ?? 'coche', archivo)
     // (V123e §5) Sobre un coche que ya estaba: «Actualizado con el papel: …».
@@ -361,6 +370,7 @@ export function HojaReservaCoche({
           type="text"
           value={c[clave]}
           onChange={(e) => pon({ [clave]: e.target.value } as Partial<Campos>)}
+          onBlur={clave === 'lugarRecogida' ? () => setAsentada(c.lugarRecogida) : undefined}
           maxLength={120}
           placeholder={ejemploDeLugar}
           autoComplete="off"
@@ -469,6 +479,10 @@ export function HojaReservaCoche({
           ) : (
             <>
               {tramo('fechaRecogida', 'Recogida', 'Día de recogida', hora('horaRecogida', '10:00', 'Hora de recogida'), lugar('lugarRecogida'))}
+              <div className="flex flex-col gap-2" data-reserva-coche-mapa>
+                {puntoRecogida && <MapaPequenoDelAlojamiento punto={puntoRecogida} puedeCambiar={false} />}
+                <LineaDelMapa estado={puntoRecogida ? 'puesto' : chincheta.buscando ? 'buscando' : chincheta.noEncontrada !== null && chincheta.noEncontrada === c.lugarRecogida.trim() ? 'no' : null} onMapa={() => setMapaAbierto(true)} />
+              </div>
               {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
               {/* (V124a §3) El orden de todas las hojas: los datos, quién va, el papel, «Más datos» y el precio. */}
               {hayParaQuien && (
@@ -508,6 +522,21 @@ export function HojaReservaCoche({
           )}
         </div>
       </HojaAbajo>
+      {mapaAbierto && (
+        <MapaDelAlojamiento
+          inicial={puntoRecogida}
+          titulo="¿Dónde lo recoges?"
+          boton="Lo recojo aquí"
+          onVolver={() => setMapaAbierto(false)}
+          onElegido={(p) => {
+            // Se queda el lugar escrito (el nombre de la oficina); sin nada escrito, la dirección del mapa.
+            const lugarEscrito = c.lugarRecogida.trim() || p.direccion.slice(0, 120)
+            pon({ lugarRecogida: lugarEscrito })
+            setPuntoPuesto({ lat: p.lat, lng: p.lng, direccion: lugarEscrito })
+            setMapaAbierto(false)
+          }}
+        />
+      )}
       {revision && (
         <HojaRevisaLasHoras
           z={130}

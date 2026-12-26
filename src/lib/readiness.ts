@@ -27,6 +27,8 @@ export interface GeneralBooking {
   /** (6-nov, el coche de alquiler; todo opcional) El coche (modelo o grupo), dónde y a qué hora se recoge y se devuelve, y el código de la reserva. */
   coche?: string | null
   lugarRecogida?: string | null
+  /** (V126b §4) El punto del mapa de la recogida; solo vale mientras `direccion` sea el `lugarRecogida` de ahora. */
+  puntoRecogida?: { lat: number; lng: number; direccion: string } | null
   /** `HH:MM`. */
   horaRecogida?: string | null
   lugarDevolucion?: string | null

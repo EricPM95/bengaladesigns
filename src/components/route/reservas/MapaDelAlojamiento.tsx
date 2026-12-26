@@ -102,7 +102,7 @@ export function ListaDeSugerencias({ resultados, buscando, sinResultados, ciudad
   )
 }
 
-export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: PuntoAlojamiento | null; onVolver: () => void; onElegido: (p: PuntoAlojamiento) => void }): ReactNode {
+export function MapaDelAlojamiento({ inicial, onVolver, onElegido, titulo = '¿Dónde te alojas?', boton = 'Mi alojamiento está aquí' }: { inicial: PuntoAlojamiento | null; onVolver: () => void; onElegido: (p: PuntoAlojamiento) => void; /** (V126b) El mismo mapa para la recogida del coche. */ titulo?: string; boton?: string }): ReactNode {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapaRef = useRef<MapaGl | null>(null)
   const route = useRouteStore((s) => s.route)
@@ -217,13 +217,13 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
   }
 
   const [calle, resto] = partirDireccion(direccion ?? '')
-  const linea1 = direccion ? calle : 'Mueve el mapa hasta tu alojamiento'
+  const linea1 = direccion ? calle : (titulo === '¿Dónde te alojas?' ? 'Mueve el mapa hasta tu alojamiento' : 'Mueve el mapa hasta el sitio')
   const linea2 = direccion ? resto : ''
   const ancho = { position: 'absolute', left: 14, right: 14 } as const
   const sombra = '0 8px 16px -8px rgba(28,34,48,.5)'
 
   return createPortal(
-    <div data-mapa-alojamiento role="dialog" aria-modal="true" aria-label="¿Dónde te alojas?" className="fixed inset-0 z-[130]" style={{ width: '100%', height: '100%', overflow: 'hidden', background: '#F3EBD8', fontFamily: "'Geist',sans-serif", color: '#1C2230' }}>
+    <div data-mapa-alojamiento role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-[130]" style={{ width: '100%', height: '100%', overflow: 'hidden', background: '#F3EBD8', fontFamily: "'Geist',sans-serif", color: '#1C2230' }}>
       <div ref={contenedor} data-mapa-lienzo style={{ position: 'absolute', inset: 0 }} />
       <span data-pin-fijo style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -22, marginTop: -52, pointerEvents: 'none', display: 'flex' }}>
         {PIN}
@@ -235,7 +235,7 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
               <path d="M19 12H5M11 6l-6 6 6 6" />
             </svg>
           </button>
-          <h2 data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28), margin: 0, textShadow: '0 1px 6px rgba(255,253,248,.9)' }}>¿Dónde te alojas?</h2>
+          <h2 data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28), margin: 0, textShadow: '0 1px 6px rgba(255,253,248,.9)' }}>{titulo}</h2>
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, borderRadius: 999, background: '#FFFDF8', boxShadow: sombra, border: '1px solid rgba(181,138,46,.45)', padding: '0 16px' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7A5A1E" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -260,7 +260,7 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
           </span>
         </div>
         <button type="button" data-alojamiento-aqui onClick={alPulsarGuardar} disabled={guardando} aria-busy={buscandoDir} data-buscando-direccion={buscandoDir ? '1' : undefined} className="h-[54px] w-full rounded-full text-[16px] font-bold transition-transform active:scale-[.98]" style={BOTON_ORO}>
-          {buscandoDir && !vencida ? 'Buscando la dirección…' : 'Mi alojamiento está aquí'}
+          {buscandoDir && !vencida ? 'Buscando la dirección…' : boton}
         </button>
       </div>
     </div>,

@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useRouteStore } from '../store/useRouteStore'
-import { direccionDelPunto, direccionPorMejorar } from '../lib/buscarLugarPhoton'
+import { direccionDelPunto, direccionPorMejorar, referenciasDelViaje } from '../lib/buscarLugarPhoton'
+import { puntoDeLaDireccion } from '../lib/ponerEnElMapa'
+import { lugarDelHotel } from '../lib/alojamientosDelViaje'
+import { usePermisosDelViaje } from './usePermisosDelViaje'
 
 /**
  * (V113n) LAS DIRECCIONES DEL ALOJAMIENTO SE ARREGLAN SOLAS. Un alojamiento puesto en el mapa antes de que saliera la calle quedó como «Punto elegido en el mapa» (o, desde la V113n, como «Cerca de …» mientras la buscaba por detrás).
@@ -11,7 +14,52 @@ import { direccionDelPunto, direccionPorMejorar } from '../lib/buscarLugarPhoton
 const ESPERAS_MS = [1500, 20000, 60000]
 const intentos = new Map<string, number>()
 
+/**
+ * (V126b §4) Un hotel guardado con dirección y sin punto (guardado antes, o antes de que acabara la búsqueda) recibe su chincheta solo. Solo quien puede cambiar el viaje y con la pantalla visible.
+ * CADA CUÁNTO: una vez por dirección y sesión (`puntoDeLaDireccion` lo recuerda). CUÁNTO BAJA: ~2-4 KB de photon.komoot.io (2 peticiones como mucho). Ninguna llamada a Supabase.
+ */
+function useChinchetasQueFaltan() {
+  const route = useRouteStore((s) => s.route)
+  const seleccion = useRouteStore((s) => s.accommodationSelections)
+  const { puedeEditar } = usePermisosDelViaje()
+  const faltan: [string, string][] = []
+  const principal = lugarDelHotel(route, 'principal', null)
+  if (route && principal.direccion && !principal.punto) faltan.push(['', principal.direccion])
+  for (const [k, h] of Object.entries(seleccion ?? {})) {
+    if (!k.startsWith('extra:') || !h) continue
+    const l = lugarDelHotel(route, k, h)
+    if (l.direccion && !l.punto) faltan.push([k, l.direccion])
+  }
+  const huella = puedeEditar && faltan.length ? JSON.stringify([route?.id ?? '', faltan]) : ''
+  useEffect(() => {
+    if (!huella || document.visibilityState !== 'visible') return undefined
+    let vivo = true
+    const [viaje, lista] = JSON.parse(huella) as [string, [string, string][]]
+    void (async () => {
+      for (const [clave, direccion] of lista) {
+        const antes = useRouteStore.getState().route
+        const p = await puntoDeLaDireccion(direccion, antes?.destination ?? '', referenciasDelViaje(antes))
+        if (!vivo) return
+        if (!p) continue
+        const ahora = useRouteStore.getState()
+        if ((ahora.route?.id ?? '') !== viaje) return
+        const h = clave ? ahora.accommodationSelections[clave] : null
+        if (clave && !h) continue
+        const l = lugarDelHotel(ahora.route, clave || 'principal', h)
+        if (l.punto || l.direccion !== direccion) continue
+        const punto = { ...p, direccion: direccion.slice(0, 160) }
+        if (clave && h) ahora.setAccommodationHotel(clave, { ...h, lugar: punto })
+        else ahora.setAccommodationPoint(punto)
+      }
+    })()
+    return () => {
+      vivo = false
+    }
+  }, [huella])
+}
+
 export function useArreglarDireccionesDelAlojamiento() {
+  useChinchetasQueFaltan()
   const route = useRouteStore((s) => s.route)
   const seleccion = useRouteStore((s) => s.accommodationSelections)
   const viaje = route?.id ?? ''

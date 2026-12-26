@@ -30,6 +30,7 @@ import { nochesSinHotelConEste, primerTramoSeguido, textoNochesSinHotel, type Ra
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { CandadoRedondo } from '../../pase/Candado'
 import { BotonComoLlegarAlojamiento } from './BotonComoLlegarAlojamiento'
+import { LineaDelMapa, useChinchetaSola } from '../reservas/ChinchetaSola'
 import { MapaDelAlojamiento, MapaPequenoDelAlojamiento, ListaDeSugerencias, useBusquedaDeLugares, type PuntoAlojamiento } from '../reservas/MapaDelAlojamiento'
 
 export interface ZonaParaElegir {
@@ -178,8 +179,24 @@ export function HojaTuAlojamiento({
     setDireccion(cual === 'reserva' ? (leidos?.direccion ?? '') : (direccionActual ?? ''))
     setPunto(cual === 'reserva' ? null : puntoActual)
     setPuntoTocado(cual === 'reserva')
+    setPuestoSolo(false)
+    setAsentada(cual === 'reserva' ? (leidos?.direccion ?? '') : (direccionActual ?? ''))
   }
   const [mapaAbierto, setMapaAbierto] = useState(false)
+  // (V126b §4) La dirección ya terminada (leída, guardada o al salir de la casilla) se pone sola en el mapa. `puestoSolo`: la casilla sigue a la vista para poder corregirla.
+  const [asentada, setAsentada] = useState(direccion)
+  const [puestoSolo, setPuestoSolo] = useState(false)
+  const conChincheta = !sinDireccion && !soloMio // (V120d) «lo mío» no guarda punto
+  const chincheta = useChinchetaSola({
+    asentada,
+    hayPunto: Boolean(punto),
+    activa: conChincheta,
+    onPuesto: (p, texto) => {
+      setPunto({ ...p, direccion: texto.slice(0, 160) })
+      setPuntoTocado(true)
+      setPuestoSolo(true)
+    },
+  })
   // (V50) Lo que el viajero ESCRIBE en «O escribe la dirección» (no la dirección guardada de antes): solo eso busca. Photon, al dejar de escribir (≥ 700 ms, ≥ 3 letras), ~1-3 KB por búsqueda; ninguna llamada a Supabase.
   const [consultaDir, setConsultaDir] = useState('')
   const route = useRouteStore((st) => st.route)
@@ -188,6 +205,7 @@ export function HojaTuAlojamiento({
   const elegirSugerencia = (l: LugarPhoton) => {
     setPunto({ lat: l.lat, lng: l.lng, direccion: l.direccion })
     setPuntoTocado(true)
+    setPuestoSolo(false)
     setDireccion(l.direccion)
     setConsultaDir('')
     busquedaDir.limpiar()
@@ -222,6 +240,12 @@ export function HojaTuAlojamiento({
     if (d.nombre) setNombre(d.nombre)
     if (d.direccion) {
       setDireccion(d.direccion)
+      setAsentada(d.direccion)
+      // Una chincheta puesta sola para otra dirección ya no vale.
+      if (puestoSolo && direccionesDistintas(d.direccion, direccion)) {
+        setPunto(null)
+        setPuestoSolo(false)
+      }
       if (direccionesDistintas(d.direccion, direccionActual)) {
         setPunto(null)
         setPuntoTocado(Boolean(direccionActual))
@@ -461,7 +485,7 @@ export function HojaTuAlojamiento({
               {!sinDireccion && (
                 <div data-alojamiento-punto-bloque>
                   {punto ? (
-                    <MapaPequenoDelAlojamiento punto={punto} onCambiar={() => setMapaAbierto(true)} />
+                    <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={!puestoSolo} onCambiar={() => setMapaAbierto(true)} />
                   ) : (
                     <button type="button" onClick={() => setMapaAbierto(true)} data-alojamiento-poner-en-mapa className="flex w-full items-center gap-3 rounded-[18px] bg-white p-2.5 text-left transition-transform active:scale-[.98]" style={{ border: '1px solid rgba(181,138,46,.5)' }}>
                       <MapaEnPequeno />
@@ -474,7 +498,8 @@ export function HojaTuAlojamiento({
                   )}
                 </div>
               )}
-              {!sinDireccion && !punto && (
+              {conChincheta && <LineaDelMapa estado={puestoSolo && punto ? 'puesto' : punto ? null : chincheta.buscando ? 'buscando' : chincheta.noEncontrada !== null && chincheta.noEncontrada === direccionLimpia ? 'no' : null} onMapa={() => setMapaAbierto(true)} />}
+              {!sinDireccion && (!punto || puestoSolo) && (
                 <>
                   <span className="flex items-center gap-2.5" aria-hidden="true">
                     <span className="h-px flex-1" style={{ background: 'rgba(181,138,46,.3)' }} />
@@ -485,6 +510,12 @@ export function HojaTuAlojamiento({
                     <input value={direccion} aria-label="O escribe la dirección" onChange={(event) => {
                         setDireccion(event.target.value)
                         setConsultaDir(event.target.value)
+                        if (puestoSolo) {
+                          setPunto(null)
+                          setPuestoSolo(false)
+                        }
+                      }} onBlur={() => setAsentada(direccionLimpia)} onKeyDown={(event) => {
+                        if (event.key === 'Enter') event.currentTarget.blur()
                       }} maxLength={160} placeholder="Calle, número, ciudad" autoComplete="street-address" data-alojamiento-direccion className="w-full bg-transparent text-[15px] text-text outline-none placeholder:text-text/35" />
                   </label>
                   <ListaDeSugerencias resultados={busquedaDir.resultados} buscando={busquedaDir.buscando} sinResultados={busquedaDir.sinResultados} ciudad={route?.destination ?? ''} onElegir={elegirSugerencia} />
@@ -533,9 +564,12 @@ export function HojaTuAlojamiento({
             inicial={punto}
             onVolver={() => setMapaAbierto(false)}
             onElegido={(p) => {
-              setPunto(p)
+              // (V126b) Si el mapa no sabe la calle («Cerca de …»), se queda la dirección que ya había escrita.
+              const texto = direccionLimpia && /^Cerca de /.test(p.direccion) ? direccionLimpia : p.direccion
+              setPunto({ ...p, direccion: texto })
               setPuntoTocado(true)
-              setDireccion(p.direccion)
+              setPuestoSolo(false)
+              setDireccion(texto)
               setMapaAbierto(false)
             }}
           />
