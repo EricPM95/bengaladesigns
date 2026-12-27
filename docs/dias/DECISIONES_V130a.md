@@ -18,3 +18,6 @@
 
 ## Al añadir textos nuevos
 En una zona ya pasada (hoy, el Perfil) todo texto va a `es.js`; `pruebaV130a` avisa si no. Una línea que no se traduce lleva `// sin-traducir`.
+
+## El español, repartido por apartados
+Con todos los textos en un archivo, se cargaban todos al abrir la app (lo cazó `pruebaCuentas3`, y con la app entera se pasaría del tope). Ahora cada apartado es un archivo en `shared/textos/idiomas/es/` y viaja con la pantalla que lo usa. `idiomas/es.js` los junta para el comparador y las pruebas. Tras añadir textos: `node scripts/idiomas/repartir.mjs` (pone solos los `import`; `pruebaV130a` avisa si falta).
