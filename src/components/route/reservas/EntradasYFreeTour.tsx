@@ -1,4 +1,4 @@
-import { quitarFilasDeLaReserva } from '../../../store/useDocumentosDeEntrada'
+import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useEffect, useState } from 'react'
 import { comoTitulo, nombreCortoDe } from '../../../lib/nombresCortos'
@@ -15,7 +15,6 @@ import { marcarSoloPorFuera, volverAVerPorDentro } from '../../../lib/marcarPorF
 import { BloqueClaro } from './PiezasDesignReservas'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { useMisReservas } from '../../../store/useMisReservas'
-import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 import { FueraDeRutaFila } from './FueraDeRutaFila'
 import { FichaEntrada } from './FichaEntrada'
@@ -241,8 +240,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     const quitar = () => {
       if (grupo.esInvitado) useMisReservas.getState().quitar(reserva.id)
       else {
-        removeReservationWithUndo(reserva.id)
-        quitarFilasDeLaReserva(billetes.tripId, 'entrada', reserva.refId)
+        quitarParaTodos(reserva, 'entrada', billetes.tripId)
+        
       }
       if (reserva.kind === 'entrada' && billete) useBilleteStore.getState().quitarEntrada(billetes.tripId, reserva.refId)
     }
@@ -271,6 +270,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           onLapizDatos={() => setTarget({ ...targetOf(item), existing: reserva, masDatos: true })}
           onLeida={(lectura) => preguntarDia(reserva, { fecha: lectura.fecha, hora: lectura.hora }, 'entrada', null, (existing, usar) => setTarget({ ...targetOf(item), existing, lectura: usar ? lectura : { ...lectura, fecha: null, hora: null } }))}
           onQuitar={quitar}
+          onSalir={grupo.esInvitado ? undefined : () => { const yo = grupo.gente.find((p) => p.esYo)?.id; if (yo) salirDeLaVisita(reserva, 'entrada', billetes.tripId, yo, idsIncluidos(reserva, grupo.gente)) }}
           claveDeAviso={reserva.id}
           onSubirVarias={esParaVarios(reserva) ? () => setCadaUno(reserva) : undefined}
           parada={paradaDe(item)}

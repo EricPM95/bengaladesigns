@@ -1,4 +1,4 @@
-import { quitarFilasDeLaReserva } from '../../../store/useDocumentosDeEntrada'
+import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useMonedaViajero } from '../../../lib/moneda'
 import { TARJETA_VERDE } from './PiezasDesignReservas'
@@ -28,7 +28,6 @@ import { esParaVarios } from '../../../lib/entradasPorPersona'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
-import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { leerImporte } from '../../../lib/dinero'
 import { precioEnVista } from '../../../lib/moneda'
 import { esTourGratis } from '../../../lib/tourGratis'
@@ -242,8 +241,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           const quitar = () => {
             if (grupo.esInvitado) useMisReservas.getState().quitar(reserva.id)
             else {
-              removeReservationWithUndo(reserva.id)
-              quitarFilasDeLaReserva(billetes.tripId, 'excursion', reserva.refId)
+              quitarParaTodos(reserva, 'excursion', billetes.tripId)
+              
             }
             if (billete) useBilleteStore.getState().quitarExcursion(billetes.tripId, reserva.refId)
           }
@@ -270,6 +269,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 onLapizDatos={() => setTarget({ kind: 'excursion', refId: reserva.refId, name: reserva.name, placeNames: [], excursion, currentDayId: dayOfReservation(route, reserva)?.id ?? null, existing: reserva, masDatos: true })} /* (V114d) UNA hoja y UN lápiz: «Escribir los datos» abre la misma hoja con «Más datos» abierto */
                 onLeida={(leida) => preguntarDia(reserva, { fecha: leida.fecha, hora: leida.hora }, 'reserva', excursionDe(reserva), (existing, usar) => setTarget({ kind: 'excursion', refId: existing.refId, name: existing.name, placeNames: [], excursion: excursionDe(existing), currentDayId: dayOfReservation(route, existing)?.id ?? null, existing, lecturaExcursion: usar ? leida : { ...leida, fecha: null, hora: null } }))}
                 onQuitar={quitar}
+          onSalir={grupo.esInvitado ? undefined : () => { const yo = grupo.gente.find((p) => p.esYo)?.id; if (yo) salirDeLaVisita(reserva, 'excursion', billetes.tripId, yo, idsIncluidos(reserva, grupo.gente)) }}
                 claveDeAviso={reserva.id}
                 onSubirVarias={esParaVarios(reserva) ? () => setCadaUno(reserva) : undefined}
                 reserva={reserva}

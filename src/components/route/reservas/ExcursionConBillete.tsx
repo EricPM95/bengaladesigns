@@ -1,3 +1,4 @@
+import { quitarMiPapel } from '../../../lib/quitarVisita'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { preguntaQuitarMiExcursion } from '../../../lib/queEliminar'
 import { LineaFueraDeRuta } from './FueraDeRutaFila'
@@ -75,6 +76,7 @@ export function TarjetaExcursionDesign({
   nota,
   onLapizArriba,
   onLapizDatos,
+  onSalir,
   onQuitar,
   onLeida,
   año,
@@ -106,6 +108,8 @@ export function TarjetaExcursionDesign({
   nota?: string
   onLapizArriba?: () => void
   onLapizDatos?: () => void
+  /** (V127c §4) «Solo la mía»: salgo de la visita. */
+  onSalir?: () => void
   onQuitar?: () => void
   onLeida: (datos: DatosExcursionLeida) => void
   año?: number
@@ -162,12 +166,18 @@ export function TarjetaExcursionDesign({
   const miDoc = uso.lista.find((x) => x.esMio) ?? null
   const tengoLaMia = textos.enGrupo && textos.porPersona && Boolean(miDoc && docConCodigo(miDoc.doc))
   const { soloRecomienda } = usePermisosDelViaje()
-  const quitarLaMia = () => { if (uso.yoId) uso.quitar(uso.yoId) }
+  const quitarLaMia = () => {
+    const yo = uso.yoId
+    if (yo && reserva) quitarMiPapel(reserva.refId, 'excursion', () => uso.quitar(yo))
+  }
+  // (V127c §4) Como los vuelos: con 2 o más y yendo yo, «Solo la mía / Para todos»; se quita al momento, con [Deshacer].
+  const voy = textos.enGrupo && gente.some((p) => p.id === uso.yoId)
+  const salir = onSalir && voy ? onSalir : quitarLaMia
   const papelera =
     onQuitar && !deOtro && !soloRecomienda ? (
-      <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" soloLoMio={tengoLaMia && gente.length >= 2 ? { pregunta: preguntaQuitarExcursion(), boton: 'Solo la mía', onSolo: quitarLaMia } : undefined} />
+      <PapeleraRoja onClick={onQuitar} sinHoja={!(voy && gente.length >= 2)} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" soloLoMio={voy && gente.length >= 2 ? { pregunta: preguntaQuitarExcursion(), boton: 'Solo la mía', onSolo: salir, conDeshacer: true } : undefined} />
     ) : tengoLaMia ? (
-      <PapeleraRoja onClick={quitarLaMia} etiqueta="Quitar mi reserva" pregunta={preguntaQuitarMiExcursion(nombre)} que="tu reserva" datos="excursion" />
+      <PapeleraRoja sinHoja onClick={quitarLaMia} etiqueta="Quitar mi reserva" pregunta={preguntaQuitarMiExcursion(nombre)} que="tu reserva" datos="excursion" />
     ) : null
   const personas = textos.enGrupo ? null : personasEscritas
   const incluyeVisto = Array.isArray(reserva?.incluye) ? reserva.incluye.join(', ') : (reserva?.incluye ?? null)

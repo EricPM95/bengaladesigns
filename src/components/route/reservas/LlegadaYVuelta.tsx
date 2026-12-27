@@ -892,7 +892,7 @@ export function LlegadaYVuelta({
         ) : (
           <>
             {/* (10S9 §1) La cabecera compartida, y SIEMPRE se puede cerrar, falte lo que falte (antes, con un vuelo sin poner no se cerraba). */}
-            <CabeceraBloque icono={iconoDeMedio(medioDelViaje)} titulo="Llegada y vuelta" estado={hecho ? 'Listo' : etiqueta} hecho={hecho} abierto={desplegado} onClick={() => setDesplegadoUsuario(!desplegado)} atributos={{ 'data-llegada-cabecera': '' }} className="px-4 pb-3 pt-4" />
+            <CabeceraBloque icono={iconoDeMedio(medioDelViaje)} titulo="Llegada y vuelta" estado={hecho ? 'Listo' : etiqueta} hecho={hecho} naranja={!hecho /* (V127c §3) a medias: ámbar, no rojo */} abierto={desplegado} onClick={() => setDesplegadoUsuario(!desplegado)} atributos={{ 'data-llegada-cabecera': '' }} className="px-4 pb-3 pt-4" />
             {desplegado && cocheSinNada && bloqueVacio(false)}
             {desplegado && !cocheSinNada && (
               <>

@@ -11,7 +11,7 @@ import { leerFranjaDeUnion } from '../../lib/franjaDeUnion'
 import { proponerJuntarSiHaceFalta } from '../../lib/juntarViaje'
 import { usePerfilUi } from '../../store/usePerfilUi'
 import { olvidarViajeAAbrir, viajeAAbrir } from '../../lib/invitaciones'
-import { esEcoRemoto } from '../../lib/viajeEnDirecto'
+import { esEcoRemoto, nadieHaTocadoDesdeQueLlego } from '../../lib/viajeEnDirecto'
 import { cuentasActivas, esFalloDeServidor, hayRespaldoDeSesion } from '../../lib/cuentas'
 import { limpiarPropuestasHuerfanas } from '../../lib/propuestasHuerfanas'
 import { sinCopiaOriginal } from '../../lib/copiaOriginal'
@@ -52,6 +52,10 @@ async function attemptSave(travelerId: string) {
   if (!payload) return
   // (Tanda 10N §10) Lo que acaba de llegar en directo de otra persona del viaje no se vuelve a guardar como si fuera nuestro.
   if (esEcoRemoto(payload.route)) return
+  // (V127c §1) Ni nada que la app haya cambiado sola después: este móvil solo ha recibido.
+  if (nadieHaTocadoDesdeQueLlego()) return
+  // (V127c §1) Un cambio de fechas se guarda ENTERO, cuando la ruta ya está rehecha (antes salían dos guardados y el primero, a medias).
+  if (useRouteStore.getState().rehaciendoRuta) return
   useSyncStore.getState().setStatus('saving')
   try {
     const tripId = useSyncStore.getState().activeTripId
@@ -182,6 +186,16 @@ export function TripSync() {
         const trips = await loadAllTrips(id)
         if (cancelled) return
         useSyncStore.getState().setSavedTrips(trips)
+        // (V127c §2) Tenía viajes y ya no (se borró con la app cerrada): al Perfil, no a crear uno.
+        try {
+          if (trips.length > 0) localStorage.setItem('jutrip:tenia-viajes', '1')
+          else if (localStorage.getItem('jutrip:tenia-viajes')) {
+            localStorage.removeItem('jutrip:tenia-viajes')
+            usePerfilUi.getState().abrir()
+          }
+        } catch {
+          /* sin almacenamiento */
+        }
         // (V1b) La lista (ligera) se guarda en el móvil para verla sin red.
         void import('../../lib/sinConexion').then((m) => m.guardarListaDeViajes(trips)).catch(() => undefined)
         // (Tanda 10N3 §2.3) La propuesta sin enviar de un viaje que ya no se ve (te quitaron, o saliste) se borra de este móvil.

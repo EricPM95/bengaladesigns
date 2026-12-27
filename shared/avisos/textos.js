@@ -107,6 +107,11 @@ export function queCambioEnElViaje(p, plural = false) {
       return `${v('ha guardado', 'han guardado')} el ${a.medio || 'vuelo'}${lados.length ? ` (${lados.join(' y ')})` : ''}`
     }
   }
+  // (V127c §1) Si han cambiado las fechas de salida, el aviso dice solo eso (lo que se mueve al rehacer la ruta no se cuenta).
+  if (c?.fechas && c.fechas.antes?.inicio !== c.fechas.despues?.inicio) {
+    const rango = c.fechas.despues ? rangoDelViaje(c.fechas.despues.inicio, c.fechas.despues.fin) : ''
+    return `${v('ha cambiado', 'han cambiado')} las fechas del viaje${rango ? ` (${rango})` : ''}`
+  }
   // (10N8 §4) Cambiar el orden de los días: «ha cambiado el orden de los días».
   if (c?.orden_dias) return `${v('ha cambiado', 'han cambiado')} el orden de los días`
   const base = c ?? p

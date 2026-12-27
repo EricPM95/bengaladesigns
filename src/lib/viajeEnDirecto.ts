@@ -71,6 +71,18 @@ export const useViajeEnDirecto = create<EnDirectoState>((set) => ({
 let ecoRemoto: string | null = null
 export const esEcoRemoto = (route: Route | null | undefined): boolean => ecoRemoto !== null && route != null && JSON.stringify(sinCopiaOriginal(route)) === ecoRemoto
 
+/**
+ * (V127c §1) Un móvil que solo RECIBE un cambio nunca guarda la ruta: después de poner lo de otra persona no se guarda nada hasta que la persona de ESTE móvil vuelve a tocar algo.
+ */
+let llegadoEn = 0
+let tocadoEn = 0
+if (typeof window !== 'undefined') {
+  const tocado = () => { tocadoEn = performance.now() }
+  window.addEventListener('pointerdown', tocado, true)
+  window.addEventListener('keydown', tocado, true)
+}
+export const nadieHaTocadoDesdeQueLlego = (): boolean => llegadoEn > 0 && tocadoEn <= llegadoEn
+
 export type ResultadoRefresco = 'cambiado' | 'igual' | 'fuera' | 'sin_datos'
 
 export const EVENTO_VIAJE_CAMBIADO = 'trazo:viaje-cambiado-en-directo'
@@ -106,6 +118,7 @@ export function refrescarViajeActivo(opciones: { sondeo?: boolean } = {}): Promi
     const antes = propuesta.activa && propuesta.base ? propuesta.base : ruta.route
     // La pestaña y el día abierto se quedan donde estaban (si ese día ya no existe, sin día abierto).
     const diaAbierto = ruta.activeDayId && r.viaje.route.days.some((d) => d.id === ruta.activeDayId) ? ruta.activeDayId : null
+    llegadoEn = performance.now()
     ruta.hydrateTrip({ ...r.viaje, uiState: { ...r.viaje.uiState, mode: ruta.mode, activeDayId: diaAbierto } })
     rutaVista.set(tripId, r.canonica)
     ecoRemoto = JSON.stringify(sinCopiaOriginal(useRouteStore.getState().route)) // (V37) sin la copia original: lo que se guardaría es lo mismo

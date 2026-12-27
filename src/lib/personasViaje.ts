@@ -1,3 +1,4 @@
+import { usePerfilUi } from '../store/usePerfilUi'
 import { supabase, usuarioLocal } from './supabaseClient'
 import { olvidarPropuestaDe } from './propuestasHuerfanas'
 import { useRouteStore } from '../store/useRouteStore'
@@ -79,10 +80,12 @@ export function dejarDeVerElViaje(tripId: string): void {
   if (siguiente) {
     sync.setActiveTripId(siguiente.id)
     useRouteStore.getState().hydrateTrip(siguiente)
+    usePerfilUi.getState().abrir() // (V127c §2) «a Mis viajes»
     return
   }
   sync.setActiveTripId(null)
   useRouteStore.setState({ route: null })
   useRouteStore.getState().resetQuestionnaire()
   useRouteStore.getState().setScreen('destination')
+  usePerfilUi.getState().abrir() // (V127c §2) sin viajes: al Perfil, no a «origen / destino»
 }
