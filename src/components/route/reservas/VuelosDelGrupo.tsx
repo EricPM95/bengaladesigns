@@ -1,4 +1,5 @@
 import { localizadorDeLaTarjeta } from '../../../lib/localizador'
+import { leerReservaParaLaHoja } from './LlegadaYVuelta'
 import { textoDelAviso } from '../../../../shared/avisos/textos.js'
 import { faltanDelTramo } from '../../../lib/billetesDelGrupo'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -237,6 +238,8 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
       datos="aparte"
       titular={aparte.personaId}
       conVuelo
+      // (V129j §2) El botón junto a la X, también en el vuelo de una persona.
+      leerReserva={async (archivo) => (await leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }, archivo)).res}
       ladoInicial={aparte.leg === 'arrival' ? 'ida' : 'vuelta'}
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
       grupo={{

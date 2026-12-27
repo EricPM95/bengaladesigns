@@ -84,6 +84,39 @@ import { leerBCBP } from '../../../lib/billeteLeer'
 const ETIQUETA_PUNTO: Record<string, string> = { avion: 'Aeropuerto', tren: 'Estación', bus: 'Estación', ferry: 'Puerto', coche: 'Punto' }
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
+/** (V126a §2, V129j §2) Lee la reserva subida dentro de una hoja de vuelo y devuelve lo de cada lado. Lo usan «Tu vuelo» y el vuelo aparte de una persona. */
+export async function leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }: { route: Route; ida: LegState; vuelta: LegState; ciudadFuera: string }, archivo: File) {
+  const [{ leerBillete }, { repartirTramos }, { revisarBilleteDelViaje }] = await Promise.all([import('../../../lib/billeteLeer'), import('../../../lib/subirReserva'), import('../../../lib/papelDelViaje')])
+  const modo = ida.mode === 'coche' ? undefined : ida.mode
+  const d = await leerBillete(archivo, { modo, todo: true })
+  if (!d.fuentes.length && !d.numero && !d.horaSalida && !d.horaLlegada && !d.localizador) return { res: { aviso: d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.' } }
+  // (V127a §4) Una tarjeta donde va la reserva: aviso y nada más.
+  if ((await import('../../../lib/billeteLeer')).leerBCBP(d.codigo?.texto ?? null)) return { res: { hoja: { titulo: TITULO_ES_UNA_TARJETA, gris: GRIS_ES_UNA_TARJETA } as HojaDelPapel } }
+  const rango = route.answers.dateRange
+  let partes: { leg: LegState; datos: typeof d }[]
+  const escalasDelPapel: { ida?: TramoDeEscala[]; vuelta?: TramoDeEscala[] } = {}
+  if (d.tramos.length >= 2) {
+    const r = repartirTramos(d.tramos, { inicio: rango?.start ?? null, fin: rango?.end ?? null, destino: route.destination })
+    const de = (t: (typeof d.tramos)[number]) => ({ ...d, numero: t.numero, compania: t.compania ?? d.compania, fecha: t.fecha, fechaLlegada: t.fechaLlegada, horaSalida: t.horaSalida, horaLlegada: t.horaLlegada, origen: t.origen, destino: t.destino, asiento: t.asiento, codigo: null })
+    if (r.ida.length > 1) escalasDelPapel.ida = r.ida.slice(0, -1).map(escalaDe)
+    if (r.vuelta.length > 1) escalasDelPapel.vuelta = r.vuelta.slice(1).map(escalaDe)
+    partes = [...(r.ida.length ? [{ leg: ida, datos: de(r.ida[r.ida.length - 1]) }] : []), ...(r.vuelta.length ? [{ leg: vuelta, datos: de(r.vuelta[0]) }] : [])]
+  } else {
+    const lejos = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b))
+    const esVuelta = Boolean(d.fecha && rango && lejos(d.fecha, rango.end) < lejos(d.fecha, rango.start))
+    partes = [{ leg: esVuelta ? vuelta : ida, datos: d }]
+  }
+  const res: { aviso?: string; hoja?: HojaDelPapel; ida?: Record<string, string>; vuelta?: Record<string, string> } = {}
+  for (const { leg, datos } of partes) {
+    const fallo = revisarBilleteDelViaje(datos, { kind: leg.kind, destino: { ciudad: route.destination, puntos: leg.points.map((x) => ({ nombre: puntoCorto(x), codigo: x.codigo ?? null })) }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
+    if (fallo) return { res: { hoja: { titulo: TITULO_NO_ES_DE_TU_VIAJE, lineas: fallo.lineas } as HojaDelPapel } }
+    const l = ladoDesdeBillete(leg, datos, ciudadFuera)
+    const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipajeReserva: datos.equipaje ?? null }
+    res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
+  }
+  return { res: { ...res, escalas: escalasDelPapel }, d }
+}
+
 /**
  * LA HOJA DEL VUELO DEL ADMINISTRADOR (Tanda 10N10 §7b; `Piezas/Vuelo Reservas` 02-05b): las pestañas Ida | Vuelta con sus datos (día fijo, los dos lados —Sales de / Llegas a, con su hora— con el medio en medio, referencia y aerolínea)
  * y, debajo, para TODO el vuelo, el bloque del dinero (¿para quién?, ¿cuánto ha costado en total?, ¿quién lo ha pagado?, la línea de a dónde va). La rueda de la hora no tiene [Guardar]: un solo botón «Guardar el vuelo» y un solo aviso
@@ -303,39 +336,14 @@ export function HojaVueloDelAdmin({
       onNoViaja={() => { localStorage.setItem(claveSinBebe, '1'); setBebe(null) }}
     />
   )
-  /** (V126a §2) La reserva subida desde el botón de junto a la X: lo leído de cada lado, sin cerrar la hoja. (Las escalas del papel no se añaden solas aquí.) */
+  /** (V126a §2) La reserva subida desde el botón de junto a la X: lo leído de cada lado, sin cerrar la hoja. */
   const leerReservaEnHoja = async (archivo: File) => {
-    const [{ leerBillete }, { repartirTramos }, { revisarBilleteDelViaje }] = await Promise.all([import('../../../lib/billeteLeer'), import('../../../lib/subirReserva'), import('../../../lib/papelDelViaje')])
-    const modo = ida.mode === 'coche' ? undefined : ida.mode
-    const d = await leerBillete(archivo, { modo, todo: true })
-    if (!d.fuentes.length && !d.numero && !d.horaSalida && !d.horaLlegada && !d.localizador) return { aviso: d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.' }
-    // (V127a §4) Una tarjeta donde va la reserva: aviso y nada más.
-    if ((await import('../../../lib/billeteLeer')).leerBCBP(d.codigo?.texto ?? null)) return { hoja: { titulo: TITULO_ES_UNA_TARJETA, gris: GRIS_ES_UNA_TARJETA } }
-    const rango = route.answers.dateRange
-    let partes: { leg: LegState; datos: typeof d }[]
-    const escalasDelPapel: { ida?: TramoDeEscala[]; vuelta?: TramoDeEscala[] } = {}
-    if (d.tramos.length >= 2) {
-      const r = repartirTramos(d.tramos, { inicio: rango?.start ?? null, fin: rango?.end ?? null, destino: route.destination })
-      const de = (t: (typeof d.tramos)[number]) => ({ ...d, numero: t.numero, compania: t.compania ?? d.compania, fecha: t.fecha, fechaLlegada: t.fechaLlegada, horaSalida: t.horaSalida, horaLlegada: t.horaLlegada, origen: t.origen, destino: t.destino, asiento: t.asiento, codigo: null })
-      if (r.ida.length > 1) escalasDelPapel.ida = r.ida.slice(0, -1).map(escalaDe)
-      if (r.vuelta.length > 1) escalasDelPapel.vuelta = r.vuelta.slice(1).map(escalaDe)
-      partes = [...(r.ida.length ? [{ leg: ida, datos: de(r.ida[r.ida.length - 1]) }] : []), ...(r.vuelta.length ? [{ leg: vuelta, datos: de(r.vuelta[0]) }] : [])]
-    } else {
-      const lejos = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b))
-      const esVuelta = Boolean(d.fecha && rango && lejos(d.fecha, rango.end) < lejos(d.fecha, rango.start))
-      partes = [{ leg: esVuelta ? vuelta : ida, datos: d }]
+    const r = await leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }, archivo)
+    if (r.d) {
+      aplicarPasajeros(r.d.pasajeros)
+      ponerElPrecio(r.d.total)
     }
-    const res: { aviso?: string; hoja?: HojaDelPapel; ida?: Record<string, string>; vuelta?: Record<string, string> } = {}
-    for (const { leg, datos } of partes) {
-      const fallo = revisarBilleteDelViaje(datos, { kind: leg.kind, destino: { ciudad: route.destination, puntos: leg.points.map((x) => ({ nombre: puntoCorto(x), codigo: x.codigo ?? null })) }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
-      if (fallo) return { hoja: { titulo: TITULO_NO_ES_DE_TU_VIAJE, lineas: fallo.lineas } }
-      const l = ladoDesdeBillete(leg, datos, ciudadFuera)
-      const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipajeReserva: datos.equipaje ?? null }
-      res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
-    }
-    aplicarPasajeros(d.pasajeros)
-    ponerElPrecio(d.total)
-    return { ...res, escalas: escalasDelPapel }
+    return r.res
   }
   const leidoAlgo = leido ? Boolean(leido.datos.numero || leido.datos.horaSalida || leido.datos.horaLlegada || leido.datos.localizador || leido.datos.asiento || leido.datos.fuentes.length > 0) : false
   return (

@@ -50,7 +50,8 @@ export const avisosAnunciados = (): number => anunciadosEnTotal
 /** Pura: de la lista nueva, los avisos que no estaban en la anterior, sin leer y recientes. */
 export function avisosNuevos(antes: AvisoDeCuenta[], despues: AvisoDeCuenta[], ahora: number = Date.now()): AvisoDeCuenta[] {
   const conocidos = new Set(antes.map((a) => a.id))
-  return despues.filter((a) => !conocidos.has(a.id) && !a.leido && !a.etiqueta && ahora - Date.parse(a.creado_en) <= MAX_EDAD_MS)
+  // (V129j §5) «Tu entrada no cuadra» no sale arriba: se dice dentro de su tarjeta (y queda en la campana).
+  return despues.filter((a) => !conocidos.has(a.id) && !a.leido && !a.etiqueta && !(a.tipo === 'reserva_grupo' && (a.payload as { caso?: string }).caso === 'no_cuadra') && ahora - Date.parse(a.creado_en) <= MAX_EDAD_MS)
 }
 
 /** Los avisos que la propia app también dice con una línea (ver CompartidoHost) llevan la misma clave, para que no salgan dos veces. */

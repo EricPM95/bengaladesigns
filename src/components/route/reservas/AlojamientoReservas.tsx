@@ -100,6 +100,7 @@ export function AlojamientoReservas({
   // (V107b) La puerta «Subir reserva» del alojamiento: se abre con [Añadir mi alojamiento] o con «+ Añadir otra reserva › Alojamiento» (cuando aún no hay ninguno). [Añadir a mano] abre la hoja «Tu alojamiento» de siempre.
   // (V109b) Con un alojamiento ya puesto, «+ Añadir otra reserva › Alojamiento» abre una ficha VACÍA de otro alojamiento (con las noches que faltan).
   const [puertaAloj, setPuertaAloj] = useState(false)
+  const [claveDePuerta, setClaveDePuerta] = useState<string | null>(null)
   const puertaPedida = useSubirReservaStore((state) => state.puertaPedida)
   const estancia = estanciasDelViaje(route)[0] ?? null
   const segmentDayId = estancia?.segmentDayId ?? route.days[0]?.id ?? ''
@@ -145,7 +146,10 @@ export function AlojamientoReservas({
     if (puertaPedida?.bloque !== 'alojamiento') return
     useSubirReservaStore.getState().limpiarPuerta()
     setDesplegadoUsuario(true)
-    if (lista.length > 0) {
+    // (V129j §3) Un papel que llega de otro bloque se lee SIEMPRE: con un hotel ya puesto, su lectura rellena una ficha nueva (antes se abría vacía).
+    if (useSubirReservaStore.getState().pendiente?.bloque === 'alojamiento' && lista.length > 0) {
+      setClaveDePuerta(nuevaClaveExtra())
+    } else if (lista.length > 0) {
       // (V109b) Ya hay un alojamiento: «Añadir otra reserva › Alojamiento» abre uno NUEVO, vacío, con las noches que faltan (o todo el viaje).
       abrirTuAlojamiento(nuevaClaveExtra(), fechasParaUnoNuevo(route, lista))
     } else setPuertaAloj(true)
@@ -339,6 +343,7 @@ export function AlojamientoReservas({
           </>
         )}
       </BloqueClaro>
+      {claveDePuerta && <ReservaDelAlojamiento puerta={{ onTerminado: () => setClaveDePuerta(null), onMano: () => abrirTuAlojamiento(claveDePuerta) }} hotel={{ name: '', precio: null }} segmentDayId={claveDePuerta} nombreMostrado={null} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>{() => null}</ReservaDelAlojamiento>}
     </>
   )
 }

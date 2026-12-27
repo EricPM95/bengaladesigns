@@ -1,6 +1,8 @@
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { esTourGratis } from '../../../lib/tourGratis'
 import { acomodarElDiaALaActividad } from '../../../lib/acomodarActividad'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -212,9 +214,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
     </>
   )
 
-  return (
-    <>
-    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda} junto={<SubirEnHoja clave={tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren'} leer={async (f) => {
+  const leerDelPapel = async (f: File) => {
       const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
       const { leerBillete, leerExcursion } = await import('../../../lib/billeteLeer')
       let leido: LeidoExtra
@@ -230,7 +230,17 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       set(parche)
       setMasAbierto(true)
       return null
-    }} />}>
+  }
+  // (V129j §3) El papel subido en otro sitio y mandado aquí se lee solo, sin volver a pedirlo.
+  useEffect(() => {
+    const llegado = useSubirReservaStore.getState().recoger(tipo as never)
+    if (llegado) void leerDelPapel(llegado).then((r) => r && avisarFallo(typeof r === 'string' ? r : r.titulo))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <>
+    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda} junto={<SubirEnHoja clave={tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren'} leer={leerDelPapel} />}>
       <div data-hoja-reserva-extra={tipo} className="flex flex-col gap-5">
         {/* (V111c, Design R) La cabecera de todo formulario: círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
         <CabeceraDeFormulario

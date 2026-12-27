@@ -455,11 +455,12 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
     if ([401, 403, 413, 429].includes(r.status)) {
       const cuerpo = (await r.json().catch(() => null)) as { error?: string; codigo?: string } | null
       // (V126a §3) Tope del viaje: se dice arriba y se sigue como sin lectura (el archivo se guarda igual, con su QR).
-      if (cuerpo?.codigo === 'limite_viaje') {
-        void import('./avisoDeFallo').then((m) => m.avisarFallo(cuerpo.error))
+      // (V129j §1) Los dos topes (día y viaje) se dicen SIEMPRE arriba, sea cual sea la puerta.
+      if (cuerpo?.codigo === 'limite_viaje' || r.status === 429) {
+        void import('./avisoDeFallo').then((m) => m.avisarFallo(cuerpo?.error ?? AVISO_LIMITE_DE_LECTURAS))
         return { datos: null, aviso: null }
       }
-      const texto = r.status === 413 ? AVISO_ARCHIVO_GRANDE : r.status === 429 ? AVISO_LIMITE_DE_LECTURAS : r.status === 401 ? AVISO_SIN_SESION : cuerpo?.error
+      const texto = r.status === 413 ? AVISO_ARCHIVO_GRANDE : r.status === 401 ? AVISO_SIN_SESION : cuerpo?.error
       // (LZ1) El servidor no sabe de qué destino es el viaje: su texto dice «Pase Roma» y aquí se pone el nombre del pase del destino del viaje abierto (sin él, el texto tal cual).
       const destino = r.status === 403 && texto ? await import('../store/useRouteStore').then((m) => m.useRouteStore.getState().route?.destination ?? null).catch(() => null) : null
       return { datos: null, aviso: texto && destino ? texto.replace(/Pase Roma/g, `Pase ${destino}`) : (texto ?? null) }
