@@ -257,7 +257,8 @@ export function TarjetaBillete({
   ]
   const conLaReserva = leg.mode === 'avion' && !clave?.startsWith('aparte')
   const tipoDoc: TipoDeDocumento = leg.mode === 'avion' ? 'vuelo' : leg.mode === 'tren' ? 'tren' : leg.mode === 'bus' ? 'bus' : 'ferry'
-  const botonTexto = textoAnadir(tipoDoc)
+  // (V129k §1) Con el avión el botón elige el archivo directamente: dice «Sube».
+  const botonTexto = leg.mode === 'avion' && !clave?.startsWith('aparte') ? 'Sube tu tarjeta de embarque' : textoAnadir(tipoDoc)
   // (V127a §2; V129a §1) Lo que dice el botón de abajo: cuántas faltan (en solitario, la mía).
   const botonTarjetas: { texto: string; nota?: string } | null = enGrupo?.billetes?.faltan
     ? textoBotonTarjetas(enGrupo.billetes.total, enGrupo.billetes.faltan, leg.mode === 'avion' ? 'tarjeta' : 'billete')

@@ -496,6 +496,22 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
   const abrirMio = (kind: Leg, leido: DatosBilleteLeido | null = null): boolean => {
     // (V123d §3) Con «Recomendar» y sin vuelo del grupo, el que pone es el suyo.
     if (!enGrupo || (voy(kind) && !(soloRecomienda && !comunPuesto(kind)))) return false
+    // (V129k §3) Volver a subir la reserva de un vuelo que ya está (mismo número y día): se entra en ESE vuelo, nunca hay dos.
+    const sinEspacios = (v: string | null | undefined) => (v ?? '').replace(/\s/g, '').toUpperCase()
+    const leg = legOf(route, info, kind)
+    const numeroDelGrupo = kind === 'arrival' ? route.arrivalCodigo : route.departureCodigo
+    if (leido?.numero && comunPuesto(kind) && sinEspacios(leido.numero) === sinEspacios(numeroDelGrupo) && (!leido.fecha || !leg.dateIso || leido.fecha === leg.dateIso)) {
+      unirse(leg, yoId!)
+      // Otro localizador y sin más nombres en el papel: comprado aparte, con su precio en la cuenta de cada uno.
+      const jefe = vanDe(kind).find((p) => p.esAdmin) ?? vanDe(kind)[0]
+      const suyo = jefe && tripId ? (filaDe(tripId, kind, jefe.id)?.localizador ?? '') : ''
+      if (tripId && leido.total && (leido.pasajeros?.length ?? 0) <= 1 && suyo && leido.localizador && sinEspacios(suyo) !== sinEspacios(leido.localizador)) {
+        const importe = leido.total
+        cambiarFila(tripId, leg, yoId!, { precio: importe, pagadoPor: [yoId!] }, { localizador: leido.localizador })
+        avisarAlta(`Ya vas en el ${legWord(leg.mode).noun} de ${nombre(jefe)} · Tu billete, comprado aparte: ${precioEnVista(importe)}`)
+      }
+      return true
+    }
     setAparte({ leg: kind, personaId: yoId!, leido })
     return true
   }
