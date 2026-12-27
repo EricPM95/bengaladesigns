@@ -34,7 +34,7 @@ import { PapelDeLaReserva } from './PapelDeLaReserva'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
-import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
+import { diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { iconoDeMedio } from './BloqueReservas'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
@@ -168,9 +168,9 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
     // (Quien mira el viaje de otra persona: la reserva es SUYA, va a su lista y no toca el viaje del dueño. Igual que las entradas.)
     if (grupo.esInvitado) useMisReservas.getState().anadir(reserva)
     else {
-      // (V106c, punto 3) Una reserva NUEVA suelta (no unida a una excursión ni a la llegada o la vuelta) lleva a DÍAS: baja hasta su bloque, lo marca y deja «Tren colocado a las 8:30 · Deshacer». Cambiar una guardada (el lápiz) no mueve al viajero.
+      // (V106c, punto 3) Una reserva NUEVA suelta (no unida a una excursión ni a la llegada o la vuelta) puesta desde DÍAS baja hasta su bloque y lo marca; desde RESERVAS se queda en RESERVAS (V129e §5). Sin aviso.
       const dia = !existente && !unirA && !reserva.unidaA && !reserva.unidaALlegada && route ? diaDeLaColocada(route, reserva) : null
-      if (dia) guardarYLlevarAlDia({ mensaje: avisoDeColocada(reserva.kind, reserva.time), dayId: dia.id, focoId: reserva.id, guardar: () => addReservation(reserva, null, null) })
+      if (dia) guardarYLlevarAlDia({ dayId: dia.id, focoId: reserva.id, guardar: () => addReservation(reserva, null, null) })
       else addReservation(reserva, null, null)
       // (V87, 4) Una actividad con la cena o la comida incluida acomoda el día: lo que ya no cabe pasa al mejor día donde quepa, con [Deshacer].
       if (reserva.kind === 'otra') void acomodarElDiaALaActividad(reserva.id)

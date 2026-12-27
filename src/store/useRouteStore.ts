@@ -1137,10 +1137,6 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         guardar(placeReservedEntrance(withManualFreeTour(unpinned, reservation, freeTour ?? null), reservation))
         // (La foto real del punto de encuentro del Free Tour, Tanda 6y3: solo si la parada acaba de crearse y no tiene foto.)
         if (reservation.refId === FREE_TOUR_REF) void pedirFotoDelFreeTour()
-        // (V103l) Sin pase, el aviso de abajo también en una ruta a mano.
-        if (!sinMoverla && sinPaseParaColocar() && rutaAntesDeGuardar && get().route?.days.some((day) => day.stops.some((stop) => stop.reservedId === reservation.id))) {
-          void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservation))
-        }
         return
       }
       // (V103j, Eric) SIN pase: la reserva va a su día y a su hueco por hora, y nada más. Ni el motor rehace días ni una reserva grande mueve el día entero.
@@ -1241,11 +1237,6 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         }
       } else get().placeExcursion(excursion, { dayId: day.id })
     }
-    // (V103l) Sin pase, la excursión puesta en su día lleva su aviso con [Deshacer] (si moverla ya ha dejado el suyo, se queda ese).
-    const conExcursion = get().route
-    if (reservation.kind === 'excursion' && rutaAntesDeGuardar && conExcursion && conExcursion !== rutaAntesDeGuardar && sinPaseParaColocar() && !sinMoverla) {
-      void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservation))
-    }
   },
   removeReservation: (id) => {
     const removed = get().reservations.find((reservation) => reservation.id === id)
@@ -1296,7 +1287,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     if ('newDay' in target && !sePuedeAnadirUnDia(route, simulada)) return null
     const placed = placeExcursionIn(route, excursion, target, diasIntocables(route, simulada))
     if (!placed) return null
-    set({ route: placed.route, activeDayId: placed.dayId, mode: 'days' })
+    // (V129e §5) Puesta desde RESERVAS, se queda en RESERVAS.
+    set({ route: placed.route, activeDayId: placed.dayId, mode: get().mode === 'bookings' ? 'bookings' : 'days' })
     return placed.dayId
   },
 

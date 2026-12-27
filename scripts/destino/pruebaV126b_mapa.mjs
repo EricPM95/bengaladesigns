@@ -66,7 +66,7 @@ debe(/useChinchetaSola/.test(hotel) && /<LineaDelMapa/.test(hotel) && /setAsenta
 debe(/useChinchetaSola/.test(coche) && /puntoRecogida/.test(coche) && /setAsentada\(d\.lugarRecogida\)/.test(coche), 'coche: la recogida también')
 debe(!/pagoActivo|usePaseParaLaZona|abrirAvisoPase/.test(lee('src/components/route/reservas/ChinchetaSola.tsx')), 'gratis: no mira el pase')
 const linea = lee('src/components/route/reservas/ChinchetaSola.tsx')
-debe(/Puesto en el mapa ·/.test(linea) && /'Mover'/.test(linea) && /No la encontramos en el mapa ·/.test(linea) && /Ponla tú/.test(linea), 'los textos de la línea')
+debe(/Puesto en el mapa ·/.test(linea) && /'Mover'/.test(linea) && /No lo encontramos ·/.test(linea) && /Buscar en el mapa/.test(linea), 'los textos de la línea')
 debe(/CADA CUÁNTO/.test(lee('src/lib/ponerEnElMapa.ts')) && /CUÁNTO BAJA/.test(lee('src/lib/ponerEnElMapa.ts')), 'la petición dice cada cuánto y cuánto baja')
 
 console.log(`\n${n - fallos}/${n}`)

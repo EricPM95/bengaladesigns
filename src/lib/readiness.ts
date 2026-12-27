@@ -29,6 +29,8 @@ export interface GeneralBooking {
   lugarRecogida?: string | null
   /** (V126b §4) El punto del mapa de la recogida; solo vale mientras `direccion` sea el `lugarRecogida` de ahora. */
   puntoRecogida?: { lat: number; lng: number; direccion: string } | null
+  /** (V129e §1) El punto de la devolución en el mapa. */
+  puntoDevolucion?: { lat: number; lng: number; direccion: string } | null
   /** `HH:MM`. */
   horaRecogida?: string | null
   lugarDevolucion?: string | null

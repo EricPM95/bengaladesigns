@@ -35,6 +35,7 @@ const PUNTOS = [
   ['D2', 'Un solo QR para varios: «¿Es la misma para todos?»', [['V124b', 'con \\[Sí, para todos\\]'], ['V124b', 'el papel en los 4 recuadros'], ['V124b', 'solo mi fila']]],
   ['D3', 'Menos QR que personas: quedan «Aún sin entrada»', [['V124b', '3 QR para 4']]],
   ['E1', '/admin cuenta las lecturas; tope por viaje; la que falla no cuenta', [['V126a', 'el tope es 30'], ['V126a', '30 leídas entre cinco'], ['V129c', 'la que falla no cuenta'], ['V129c', 'Poner a 0']]],
+  ['V129e', 'Coche y hotel: mapa en las dos, «Buscar en el mapa», «cómo llegar», y desde RESERVAS no se salta a DÍAS', [['V129e', 'recogida en el mapa'], ['V129e', 'en gris'], ['V129e', 'se queda en RESERVAS'], ['V129e', 'las dos con «cómo llegar»'], ['V129e', 'la dirección con «cómo llegar»']]],
   ['Pase', 'Sin pase, sin candados al subir; botón redondo y [Subir reserva] solo con pase', [['V126a', 'el botón junto a la X, solo con pase \\(true\\)'], ['V126a', 'sin pase, un botón'], ['V125f', 'se guarda sin candado']]],
   ['Permisos', '«Puede editar» manda en las reservas; «Recomendar», solo en lo suyo', [['V125d', 'como el administrador'], ['V123d', 'lo suyo lo cambia con «Recomendar»']]],
 ]

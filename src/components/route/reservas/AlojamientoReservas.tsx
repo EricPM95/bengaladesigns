@@ -33,11 +33,9 @@ import { idsConLoSuyo } from '../../../lib/loSuyo'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { TimeListWheel } from '../../ui/TimeListWheel'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
-import { BotonComoLlegarAlojamiento } from '../alojamiento/BotonComoLlegarAlojamiento'
 import { ReservaDelAlojamiento } from './ReservaDelAlojamiento'
-import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
+import { FilaConComoLlegar } from './FilaConComoLlegar'
 import { AvisoDeDocumentoDeReserva } from './BotonesDeReserva'
-import { MapaDelAlojamiento, MapaPequenoDelAlojamiento } from './MapaDelAlojamiento'
 import { reservaConDatos } from '../../../lib/reservaAlojamiento'
 import { ajustesDeNoches, alojamientosDelViaje, avisosDeAlojamiento, cuentaDeNoches, fechasCortas, fechasDelHotel, fechasParaUnoNuevo, lugarDelHotel, nochesDeFechas, nuevaClaveExtra, type AlojamientoDelViaje } from '../../../lib/alojamientosDelViaje'
 import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
@@ -353,10 +351,6 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
   const esExtra = a.esExtra
   const hotelGuardado = useRouteStore((state) => state.accommodationSelections[clave]) ?? null
   const hotel = hotelGuardado
-  const setPunto = useRouteStore((state) => state.setAccommodationPoint)
-  const setDireccionRuta = useRouteStore((state) => state.setAccommodationAddress)
-  const setHotel = useRouteStore((state) => state.setAccommodationHotel)
-  const [cambiandoPunto, setCambiandoPunto] = useState(false)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
   const g = useEntradasDelGrupo()
   const puedoBorrar = usePuedoBorrarLaReserva()
@@ -420,14 +414,23 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
               <div className="bloques-del-billete">
               {(() => {
                 const filas: (FilaFina | null)[] = [
-                  dirTexto ? { clave: 'direccion', rotulo: 'Dirección', valor: dirTexto, d: D_FILAS.estacion } : null,
-                  localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
+                                    localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
                   reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
                   zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
                   precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
                 ]
-                if (!filas.some(Boolean)) return null
-                return <div data-rejilla-datos="aloj"><ListaFinaDeDatos datos="aloj" filas={filas} /></div>
+                if (!filas.some(Boolean) && !dirTexto) return null
+                return (
+                  <div data-rejilla-datos="aloj">
+                    {/* (V129e §4) La dirección con su «cómo llegar». El mapa y cambiarla, dentro de la hoja (el lápiz). */}
+                    {dirTexto && <FilaConComoLlegar clave="direccion" rotulo="Dirección" lugar={dirTexto} punto={esExtra || punto?.direccion === dirTexto ? punto : undefined} sinRaya />}
+                    {filas.some(Boolean) && (
+                      <div style={{ borderTop: dirTexto ? '1px dotted rgba(181,138,46,.35)' : undefined }}>
+                        <ListaFinaDeDatos datos="aloj" filas={filas} />
+                      </div>
+                    )}
+                  </div>
+                )
               })()}
               <FilaDeArchivo docs={docs} tipo="alojamiento" refId={clave} />
               </div>
@@ -437,37 +440,14 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
                   {mio.precio ? `Lo que te costó · ${precioEnVista(mio.precio)}` : 'Poner lo que te costó'}
                 </button>
               )}
-              {/* (V109b §1) El mapa pequeño y la dirección, gratis: con o sin pase. */}
-              {punto && (
-                <div data-alojamiento-mapa-tarjeta>
-                  <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={puedeCambiar} onCambiar={() => setCambiandoPunto(true)} />
-                </div>
-              )}
               {/* (V105a) Con pase y sin dirección ni zona no se sabe desde dónde se sale. */}
               {pago && hotel && !esExtra && !direccionDelViaje && !punto && !zonaHecha && !reserva?.direccion && (
                 <button type="button" onClick={() => abrirTuAlojamiento(clave)} data-alojamiento-falta-direccion className="zona-toque border-none bg-transparent p-0 text-left text-[13px] leading-snug text-text/65">
                   Añade la dirección y te diremos a qué hora salir cada día
                 </button>
               )}
-              {(esExtra ? lugar.direccion : direccionDelViaje) && <BotonComoLlegarAlojamiento direccion={esExtra ? lugar.direccion : direccionDelViaje} punto={esExtra ? punto : undefined} variante="design" />}
               {hotel && botonAnadir}
             </div>
-            {cambiandoPunto && (
-              <MapaDelAlojamiento
-                inicial={punto}
-                onVolver={() => setCambiandoPunto(false)}
-                onElegido={(p) => {
-                  if (esExtra) setHotel(clave, hotel ? { ...hotel, lugar: { lat: p.lat, lng: p.lng, direccion: p.direccion } } : null)
-                  else {
-                    setPunto(p)
-                    setDireccionRuta(p.direccion)
-                    // (V64 §6) ¿Cae en otra zona que la elegida?
-                    void revisarLaZonaDelAlojamiento({ direccion: p.direccion, punto: p })
-                  }
-                  setCambiandoPunto(false)
-                }}
-              />
-            )}
           </ReservaPlegable>
           <LineaActualizadoConPapel clave={`alojamiento:${clave}`} />
           </>

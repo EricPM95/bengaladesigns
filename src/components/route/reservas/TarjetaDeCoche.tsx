@@ -8,6 +8,7 @@ import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } fro
 import { CarasPequenas } from './ReservaEnGrupo'
 import { claveDeCoche, precioDeMiParte, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { laVeo } from '../../../lib/reservaCompartida'
+import { FilaConComoLlegar } from './FilaConComoLlegar'
 import { FilaDeArchivo, useDocsDelViaje } from './CompartidoAlojCoche'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
@@ -145,14 +146,27 @@ export function TarjetaDeCoche({
           <div className="bloques-del-billete">
           {(() => {
             const filas: (FilaFina | null)[] = [
-              coche.lugarRecogida ? { clave: 'lugar', rotulo: 'Recogida', valor: coche.lugarRecogida, d: D_FILAS.estacion } : null,
-              coche.lugarDevolucion ? { clave: 'lugar-devolucion', rotulo: 'Devolución', valor: coche.lugarDevolucion, d: D_FILAS.estacion } : null,
               coche.codigo ? { clave: 'localizador', rotulo: 'Localizador', valor: coche.codigo.toUpperCase(), d: D_LOCALIZADOR } : null,
               coche.seguro ? { clave: 'seguro', rotulo: 'Seguro', valor: coche.seguro, d: D_FILAS.llave } : null,
               precioMostrado ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado as Importe), eur: true } : null,
             ]
-            if (!filas.some(Boolean)) return null
-            return <div data-coche-tu-reserva data-rejilla-datos="coche"><ListaFinaDeDatos datos="coche" filas={filas} /></div>
+            const sitios = [
+              { clave: 'lugar', palabra: 'Recogida', lugar: coche.lugarRecogida, iso: inicio, hora: coche.horaRecogida, punto: coche.puntoRecogida, modo: 'transit' as const },
+              { clave: 'lugar-devolucion', palabra: 'Devolución', lugar: coche.lugarDevolucion, iso: fin, hora: coche.horaDevolucion, punto: coche.puntoDevolucion, modo: 'driving' as const },
+            ].filter((x) => x.lugar?.trim())
+            if (!filas.some(Boolean) && sitios.length === 0) return null
+            return (
+              <div data-coche-tu-reserva data-rejilla-datos="coche">
+                {sitios.map((x, i) => (
+                  <FilaConComoLlegar key={x.clave} clave={x.clave} rotulo={[x.palabra, x.iso && /^\d{4}-\d{2}-\d{2}$/.test(x.iso) ? `${fechaCorta(x.iso).slice(0, 3).toLowerCase()} ${Number(x.iso.slice(8, 10))}` : null, x.hora].filter(Boolean).join(' · ')} lugar={x.lugar as string} punto={x.punto} modo={x.modo} sinRaya={i === 0} />
+                ))}
+                {filas.some(Boolean) && (
+                  <div style={{ borderTop: sitios.length ? '1px dotted rgba(181,138,46,.35)' : undefined }}>
+                    <ListaFinaDeDatos datos="coche" filas={filas} />
+                  </div>
+                )}
+              </div>
+            )
           })()}
           <FilaDeArchivo docs={docs} tipo="coche" refId={coche.id ?? 'coche'} />
           </div>
