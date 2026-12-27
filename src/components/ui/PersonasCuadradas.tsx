@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { nombreVisible } from '../../lib/nombrePersona'
-import { inicialDe } from '../../store/useViajeCompartido'
+import { inicialDe, useViajeCompartido } from '../../store/useViajeCompartido'
+import { tonoDeNino } from '../../lib/ninos'
 
 /**
  * ELEGIR PERSONAS (Tanda 10N10 §4; (V124a §4, Design «Las caras · estilo nuevo») tres estados). Para ELEGIR a alguien («¿Quién va?», «¿Quién lo ha pagado?», «¿A quién cubre?», «Solo para algunos»):
@@ -50,6 +51,7 @@ export function PersonasCuadradas({
   datos?: string
   etiqueta?: string
 }) {
+  const gente = useViajeCompartido((s) => s.gente)
   const alternar = (id: string) => {
     if (unica) return onAlternar(id)
     // No se deja vacío más allá del mínimo.
@@ -63,6 +65,8 @@ export function PersonasCuadradas({
         const marcada = marcados.includes(p.id)
         const nombre = nombreVisible(p.nombre ?? '') || 'Alguien'
         const conOro = marcada && !bloqueada
+        // (V130b) El círculo de un niño es azul y el de una niña rosa, también aquí.
+        const deNino = tonoDeNino(gente.find((g) => g.id === p.id) ?? { nombre })
         return (
           <button
             key={p.id}
@@ -102,7 +106,7 @@ export function PersonasCuadradas({
                 )}
               </span>
             )}
-            <span aria-hidden="true" style={{ flex: 'none', width: 32, height: 32, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 16px/1 'Instrument Serif',serif", border: conOro ? `1.5px solid ${BORDE_ORO}` : '1.5px solid transparent', background: bloqueada ? '#DEDAD1' : conOro ? '#FBF1DC' : '#F1EEE7', color: bloqueada ? GRIS : conOro ? '#6E5018' : 'rgba(28,34,48,.55)' }}>
+            <span aria-hidden="true" style={{ flex: 'none', width: 32, height: 32, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 16px/1 'Instrument Serif',serif", border: conOro ? `1.5px solid ${BORDE_ORO}` : '1.5px solid transparent', background: bloqueada ? '#DEDAD1' : deNino ? deNino.fondo : conOro ? '#FBF1DC' : '#F1EEE7', color: bloqueada ? GRIS : deNino ? deNino.texto : conOro ? '#6E5018' : 'rgba(28,34,48,.55)' }}>
               {inicialDe({ nombre, inicial: null })}
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>

@@ -10,7 +10,7 @@ import { usePedirNombre } from '../../store/usePedirNombre'
 import { tocanPreguntasTrasInvitacion } from '../../lib/arranquePrimeraVez'
 import { sinJutripDe } from '../../lib/personasSinJutrip'
 import { nombreVisible } from '../../../shared/nombres/nombreVisible.js'
-import { esInvitable, NINGUNO, seUneSola, tieneAlgoSuyo } from '../../lib/quienOcupa'
+import { esInvitable, NINGUNO, seUneSola } from '../../lib/quienOcupa'
 import { lugarCon } from '../../lib/articulos'
 import { formatHeaderDateRangeShortEs } from '../../lib/dateRange'
 import { avisarFallo } from '../../lib/avisoDeFallo'
@@ -63,9 +63,7 @@ export function QuienEres() {
       .then(() => setListoDocs(tripId))
   }, [hayLibres, tripId])
 
-  const reservas = useRouteStore((s) => s.reservations)
-  const cosas = { route, reservas, docs, todos: [...gentePura.map((p) => p.id), ...sinJutripDe(route).map((p) => p.id)] }
-  const sola = hayLibres && listoDocs === tripId ? seUneSola(libres, (id) => tieneAlgoSuyo(id, cosas)) : null
+  const sola = hayLibres && listoDocs === tripId ? seUneSola(libres) : null
 
   const responder = async (persona: string) => {
     if (!tripId || !supabase) return

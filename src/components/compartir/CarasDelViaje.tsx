@@ -1,18 +1,12 @@
 import { useFotosDePerfil } from '../../hooks/useFotosDePerfil'
 import { FotoEncuadrada } from '../ui/FotoEncuadrada'
 import { inicialDe, type Persona } from '../../store/useViajeCompartido'
-
-const TONOS: { fondo: string; texto: string }[] = [
-  { fondo: '#1C2230', texto: '#F3D59A' },
-  { fondo: '#F3D59A', texto: '#1C2230' },
-  { fondo: '#C9D6EA', texto: '#1C2230' },
-  { fondo: '#E9D2DD', texto: '#1C2230' },
-  { fondo: '#CFE3D4', texto: '#1C2230' },
-]
+import { tonoDePersona } from '../../lib/ninos'
 
 /** El círculo de una persona: su foto, o su inicial (Tanda 10N §4a: «E A L M»). */
-export function CaraDePersona({ persona, tam = 28, tono = 0, foto = null, borde = '#FFFDF8' }: { persona: Persona; tam?: number; tono?: number; foto?: string | null; borde?: string }) {
-  const t = TONOS[tono % TONOS.length]
+// (V130b) El color sale de la persona (niño azul, niña rosa, adultos fijo), no de `tono` (su posición en la lista), que ya no se usa.
+export function CaraDePersona({ persona, tam = 28, foto = null, borde = '#FFFDF8' }: { persona: Persona; tam?: number; tono?: number; foto?: string | null; borde?: string }) {
+  const t = tonoDePersona(persona)
   return (
     <span
       data-cara-persona={persona.id}

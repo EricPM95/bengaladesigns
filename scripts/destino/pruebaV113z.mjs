@@ -45,7 +45,7 @@ try {
   // El código a la vista: nada de «Sin Jutrip» ni de textos grises.
   const ui = readFileSync('src/components/compartir/PersonasDelViaje.tsx', 'utf8') + readFileSync('src/components/compartir/PersonasSinJutrip.tsx', 'utf8')
   debe(!/Sin Jutrip<|FilaSinJutrip|No ven el viaje|De «¿Con quién viajas\?»|sus billetes dejan/.test(ui.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'Personas del viaje: solo DOS partes y sin textos grises')
-  debe(/Cambia el nombre que llevan sus reservas/.test(ui), '«Cambia el nombre que llevan sus reservas»')
+  debe(ui.includes('Cómo lo llamáis') && !ui.includes('titulo="Renombrar"'), '(V130b) «Renombrar» y «Nombre y apellidos» son UNA opción')
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

@@ -139,16 +139,16 @@ if (process.argv[2] === 'app') {
         await cerrarTodo()
         await a.esp(800)
 
-        // «Personas del viaje»: CON JUTRIP · SIN JUTRIP y «Va sin la app».
+        // «Personas del viaje»: CON JUTRIP · POR COMPLETAR y «Va sin la app».
         await ev(`(async () => { (await import('/src/store/usePersonasStore.ts')).usePersonasStore.setState({ abierta: true }); return true })()`)
         await a.esp(1200)
         const personas = await dialogo()
-        debe(/CON JUTRIP/i.test(personas) && /SIN JUTRIP/i.test(personas) && /Va sin la app/.test(personas) && /Niño · 6 años/.test(personas) && /Sus billetes los lleváis vosotros/.test(personas), `personas: ${personas}`)
+        debe(/CON JUTRIP/i.test(personas) && /POR COMPLETAR/i.test(personas) && !/SIN JUTRIP/i.test(personas) && /Va sin la app/.test(personas) && /Niño · 6 años/.test(personas) && /Sus billetes los lleváis vosotros/.test(personas), `personas: ${personas}`)
         if (!aMano) await foto('personas')
         await clic('[data-abrir-persona="p3"]')
         await a.esp(900)
         const hojaP = await dialogo()
-        debe(/Invitar/.test(hojaP) && /Va sin la app/.test(hojaP) && /Renombrar/.test(hojaP) && /Quitar del viaje/.test(hojaP), `la hoja de un adulto: ${hojaP}`)
+        debe(/Invitar a la app/.test(hojaP) && /Nombre y apellidos/.test(hojaP) && !/Renombrar/.test(hojaP) && /Quitar del viaje/.test(hojaP), `la hoja de un adulto: ${hojaP}`)
         await cerrarTodo()
         await ev(`(async () => { (await import('/src/store/usePersonasStore.ts')).usePersonasStore.setState({ abierta: false }); return true })()`)
         await a.esp(800)

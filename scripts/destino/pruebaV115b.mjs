@@ -13,18 +13,18 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false }, 
 const { unionesDe, seUneSola } = await vite.ssrLoadModule('/src/lib/quienOcupa.ts')
 const gen = { id: 'p2', nombre: 'Persona 2', porCompletar: true, generica: true }
 const nada = () => false
-debe(unionesDe([{ id: 'alicia', personaId: null }], [gen], [], nada)[0]?.persona === 'p2', 'código general, una genérica sin nada: Alicia ocupa «Persona 2»')
-debe(unionesDe([{ id: 'alicia' }], [gen], [], nada)[0]?.persona === 'p2', 'sin la migración: lo mismo')
-debe(unionesDe([{ id: 'alicia', personaId: null }], [gen], ['alicia'], nada).length === 0, 'ya colocada: no se vuelve a unir')
-debe(unionesDe([{ id: 'alicia', personaId: null }], [gen], [], () => true).length === 0, 'si la genérica tiene algo suyo, se pregunta')
-debe(seUneSola([{ ...gen, generica: false, nombre: 'Marta' }], nada) === null, 'con nombre, se pregunta')
-debe(unionesDe([{ id: 'a', personaId: 'm' }], [gen, { id: 'm', nombre: 'Marta', porCompletar: true }], [], nada)[0]?.persona === 'm', 'manda el sitio de su invitación')
-debe(unionesDe([{ id: 'a', personaId: 'ninguno' }], [gen], [], nada).length === 0, '«Ninguno de estos»: persona nueva')
-debe(unionesDe([{ id: 'a', personaId: null }], [{ id: 's', nombre: 'Persona 6', generica: true }], [], nada).length === 0, '«Añadir solo su nombre» no se puede ocupar')
+debe(unionesDe([{ id: 'alicia', personaId: null }], [gen], [])[0]?.persona === 'p2', 'código general, una genérica sin nada: Alicia ocupa «Persona 2»')
+debe(unionesDe([{ id: 'alicia' }], [gen], [])[0]?.persona === 'p2', 'sin la migración: lo mismo')
+debe(unionesDe([{ id: 'alicia', personaId: null }], [gen], ['alicia']).length === 0, 'ya colocada: no se vuelve a unir')
+debe(unionesDe([{ id: 'alicia', personaId: null }], [gen, { ...gen, id: 'p3', nombre: 'Persona 3' }], []).length === 0, '(V130b) con dos adultos libres, se pregunta')
+debe(seUneSola([{ ...gen, generica: false, nombre: 'Marta' }])?.id === 'p2', '(V130b) un solo adulto libre, aunque tenga nombre: ese, sin preguntar')
+debe(unionesDe([{ id: 'a', personaId: 'm' }], [gen, { id: 'm', nombre: 'Marta', porCompletar: true }], [])[0]?.persona === 'm', 'manda el sitio de su invitación')
+debe(unionesDe([{ id: 'a', personaId: 'ninguno' }], [gen], []).length === 0, '«Ninguno de estos»: persona nueva')
+debe(unionesDe([{ id: 'a', personaId: null }], [{ id: 's', nombre: 'Persona 6', generica: true }], []).length === 0, '«Añadir solo su nombre» no se puede ocupar')
 await vite.close()
 
 console.log('B. La base de datos con la 0100: el dueño y Alicia')
-const bd = await crearBaseDePrueba({ migraciones: /^(0001|0002|0003|0012|0018|0020|0021|0023|0024|0025|0026|0027|0028|0030|0031|0034|0036|0044|0047|0088|0100)_/, alFallar: (m) => debe(false, `migración ${m}`) })
+const bd = await crearBaseDePrueba({ migraciones: /^\d{4}_/, alFallar: (m) => (/0100|0108|0116/.test(m) ? debe(false, m) : console.log('  (no se aplica en PGlite)', m.slice(0, 100))) })
 const { q, como, nuevoUsuario } = bd
 const eric = await nuevoUsuario('eric@prueba.test', false, 'Eric')
 const alicia = await nuevoUsuario('alicia@prueba.test', false, 'Alicia')
