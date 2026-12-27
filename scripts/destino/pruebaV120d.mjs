@@ -96,13 +96,18 @@ if (process.argv[2] === 'app') {
         const abierto = await aloj()
         debe(/Via Nazionale 7/.test(abierto) && /HX48K2/.test(abierto) && /Localizador/i.test(abierto) && /Reserva-Hotel-Nerva\.pdf/.test(abierto) && (await hay('[data-blk="aloj"] [data-ver-reserva]')), `un desplegable con todo: ${abierto}`)
         debe(!/Más datos|EN ESTE ALOJAMIENTO|Habitación|Entrada · salida/i.test(abierto), 'sin «Más datos», sin «En este alojamiento»')
-        debe(/PEPE Aún no tiene alojamiento/.test(abierto) && /Se aloja aquí/.test(abierto) && /\+ Su alojamiento/.test(abierto), 'la tarjeta de PEPE')
+        debe(/PEPE Aún no tiene alojamiento/.test(abierto) && /Se aloja aquí/.test(abierto) && /Su alojamiento/.test(abierto) && !/\+ Su alojamiento/.test(abierto), 'la tarjeta de PEPE')
         if (!aMano) { await ev(`(() => { document.querySelector('[data-sin-alojamiento]')?.scrollIntoView({ block: 'center' }); return true })()`); await a.esp(400); await foto('1_bloque') }
+        // (V129g §3) [Su alojamiento] abre la hoja solo para quien no usa la app.
+        await ev(`(async () => { const v = (await import('/src/store/useViajeCompartido.ts')).useViajeCompartido; v.setState({ gente: v.getState().gente.map((p) => (p.id === 'pepe' ? { ...p, sinJutrip: true } : p)) }); return true })()`)
+        await a.esp(400)
         await clic('[data-sin-alojamiento] [data-pregunta-no]')
         await a.esp(1600)
         debe(JSON.stringify(await marcados()).match(/pepe/i) && (await marcados()).length === 1, `[+ Su alojamiento]: solo PEPE ${JSON.stringify(await marcados())}`)
         await cerrarTodo()
         await a.esp(900)
+
+        await ev(`(async () => { const v = (await import('/src/store/useViajeCompartido.ts')).useViajeCompartido; v.setState({ gente: v.getState().gente.map((p) => (p.id === 'pepe' ? { ...p, sinJutrip: false } : p)) }); return true })()`)
 
         console.log(' 2. PEPE')
         await soy('pepe')

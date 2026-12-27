@@ -170,7 +170,7 @@ export function AlojamientoReservas({
   // (§2) «¿Te alojas en el mismo sitio que ERIC?»: quien no está en ninguno, como mucho 2 hoteles.
   const preguntas = yoId && sinSitio.includes(yoId) ? lista.filter((a) => idsDe(a.clave).length > 0 && !dijoQueNo(yoId, a.clave)).slice(0, 2) : []
   // (§2) «PEPE · Aún no tiene alojamiento», solo para quien administra; tras su [No], nada.
-  const sinHotel = soyAdmin ? sinSitio.filter((id) => id !== yoId && !lista.some((a) => dijoQueNo(id, a.clave))) : []
+  const sinHotel = soyAdmin ? sinSitio.filter((id) => id !== yoId && !lista.some((a) => dijoQueNo(id, a.clave) || route.preguntasQuitadas?.includes(`${claveDeAlojamiento(a.clave)}:${id}`))) : []
   const meUno = (a: AlojamientoDelViaje) => {
     if (!yoId) return
     ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: true, en: new Date().toISOString() } })
@@ -212,7 +212,8 @@ export function AlojamientoReservas({
         titulo={mayus(id)}
         linea="Aún no tiene alojamiento"
         si={{ texto: 'Se aloja aquí', hacer: () => seAlojaAqui(a, id) }}
-        no={{ texto: '+ Su alojamiento', hacer: () => abrirTuAlojamiento(nuevaClaveExtra(), { entrada: a.entrada, salida: a.salida }, false, null, [id]) }}
+        // (V129g §3) Con la app, lo pondrá ella: la tarjeta se va. Sin la app, se abre la hoja.
+        no={{ texto: 'Su alojamiento', hacer: () => (persona(id)?.sinJutrip ? abrirTuAlojamiento(nuevaClaveExtra(), { entrada: a.entrada, salida: a.salida }, false, null, [id]) : useRouteStore.getState().quitarPregunta(claveDeAlojamiento(a.clave), id)) }}
       />
     ))
   const tarjetasDeLaPregunta = preguntas.map((a) => {

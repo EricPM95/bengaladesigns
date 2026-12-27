@@ -600,6 +600,8 @@ interface RouteStoreState {
   setEnMiCuenta: (id: string, pagadorId: string | null) => void
   setPagoCompartido: (grupos: string[][]) => void
   setCuentasEntre: (clave: string, ids: string[] | null) => void
+  /** (V129g §3) Quita la tarjeta «Aún no tiene…» de una persona en ese tramo o alojamiento. */
+  quitarPregunta: (clave: string, id: string) => void
   setPagadoPorDe: (clave: string, ids: string[] | null) => void
   /** (V120c) Apunta cuándo se marcó o desmarcó a cada persona en el vuelo de la ida o la vuelta. */
   setQuienVaEn: (clave: string, cambios: Record<string, string>) => void
@@ -2076,12 +2078,18 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       return { route: { ...state.route, enMiCuenta: Object.keys(marcas).length > 0 ? marcas : undefined } }
     }),
   setPagoCompartido: (grupos) => set((state) => (state.route ? { route: { ...state.route, pagoCompartido: grupos.length > 0 ? grupos : undefined } } : state)),
+  quitarPregunta: (clave, id) =>
+    set((state) => (state.route ? { route: { ...state.route, preguntasQuitadas: [...new Set([...(state.route.preguntasQuitadas ?? []), `${clave}:${id}`])] } } : state)),
+
   setCuentasEntre: (clave, ids) =>
     set((state) => {
       if (!state.route) return state
       const resto = { ...(state.route.cuentasEntre ?? {}) }
       if (ids && ids.length > 0) resto[clave] = ids
       else delete resto[clave]
+      // (V129g §3) Quien vuelve a estar marcado recupera su tarjeta si luego se le desmarca.
+      const quitadas = state.route.preguntasQuitadas?.filter((x) => !(ids ?? []).some((id) => x === `${clave}:${id}`))
+      if (quitadas && quitadas.length !== state.route.preguntasQuitadas?.length) state = { ...state, route: { ...state.route, preguntasQuitadas: quitadas } }
       // (V124g §5) Al decir otra vez quién va, lo que se quedó «entre los de antes» ya no cuenta.
       const antes = { ...(state.route.antesDeEntrar ?? {}) }
       delete antes[clave]

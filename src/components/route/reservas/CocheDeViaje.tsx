@@ -9,7 +9,12 @@ import { buildCarRentalLink } from '../../../lib/vehicleRentalLinks'
 import { useMonedaViajero } from '../../../lib/moneda'
 import { HojaReservaCoche } from './ReservaDelCoche'
 import { TarjetaDeCoche } from './TarjetaDeCoche'
-import { CochesMios, useCochesMios } from './CocheMio'
+import { CochesMios } from './CocheMio'
+import { useMiCocheDelViaje, type CocheAjeno } from '../../../hooks/useMiCocheDelViaje'
+import { avisarVuelo, TarjetaDePregunta } from './VuelosDelGrupo'
+import { ponerFilaDeReserva } from './CompartidoAlojCoche'
+import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
+import { nombreVisible } from '../../../lib/nombrePersona'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { claveDeCoche } from '../../../lib/reservaEnGrupo'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
@@ -54,14 +59,14 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
   const cocheEnHoja = indiceEnHoja === 0 ? rentalBooking : (otrosCoches[indiceEnHoja - 1] ?? null)
   // (V124b §2) Quien solo «recomienda» tiene además sus propios coches.
   const { soloRecomienda } = usePermisosDelViaje()
-  const mios = useCochesMios()
-  const hayCoche = propio || Boolean(rentalBooking) || mios.length > 0
+  // (V129g §1) «Tengo coche» = voy en alguno o lo puse; el de otra persona no cuenta.
+  const { tengo: hayCoche, preguntar, sinCoche } = useMiCocheDelViaje()
   const { url } = buildCarRentalLink()
 
   return (
     <div data-bloque-coche={propio ? 'propio' : 'alquiler'} className="relative">
       {/* (6-nov, RETOQUES 5c) «SÚPER RECOMENDADO»: sin coche. Cuelga del borde de arriba a la derecha: no tapa ni el estado ni la flecha. */}
-      {!hayCoche && (
+      {!hayCoche && !sinCoche && (
         <span
           data-coche-super-recomendado
           className="absolute right-4 top-[-9px] z-[1] rounded-full px-2.5 py-[3px]"
@@ -77,10 +82,11 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
             titulo="Coche"
             datos="coche"
             onClick={() => setDesplegadoUsuario(!desplegado)}
-            estado={`${route?.destination ?? ''} · ${hayCoche ? 'Listo' : 'Falta'}`}
-            hecho={hayCoche}
+            estado={sinCoche ? 'Sin coche' : `${route?.destination ?? ''} · ${hayCoche ? 'Listo' : 'Falta'}`}
+            hecho={hayCoche || sinCoche}
+            ninguna={sinCoche}
             abierto={desplegado}
-            atributos={{ 'data-coche-estado': hayCoche ? 'listo' : 'falta' }}
+            atributos={{ 'data-coche-estado': hayCoche ? 'listo' : sinCoche ? 'sin-coche' : 'falta' }}
             className="px-0.5"
           />
         </span>
@@ -123,6 +129,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
               </div>
             ) : (
               <div className="flex flex-col gap-2.5" data-coche-vacio>
+                {preguntar && <PreguntaDelCoche ajeno={preguntar} />}
                 <span className="text-[14px] font-medium" data-coche-ya-tienes>¿Ya tienes coche?</span>
                 <button
                   type="button"
@@ -154,6 +161,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
               </button>
             )}
 
+            {/* (V129g §2, Design «¿No vas a conducir?» B) Una pastilla crema que se toca entera. */}
             <button
               type="button"
               data-no-conduces
@@ -161,14 +169,13 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                 pedir({ categoria: 'excursiones', origen: null })
                 setMode('explore')
               }}
-              style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: hayCoche ? '2px 2px' : '12px 2px 2px', textAlign: 'left', borderTop: hayCoche ? 'none' : '1px solid rgba(181,138,46,.45)' }}
+              className="flex w-full flex-none items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-left active:scale-[.99]"
+              style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.35)', marginTop: 10 }}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
-                <path d="M5 5h14v12H5zM5 11h14M8 20l-1 1.5M16 20l1 1.5" />
-              </svg>
-              <span style={{ font: "400 13.5px/1.35 'Geist'", color: 'rgba(28,34,48,.7)' }}>
-                ¿No vas a conducir? <span style={{ color: '#8E6820', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>Mira las excursiones con recogida en tu hotel</span>
+              <span style={{ font: "400 13.5px/1.35 'Geist'", color: 'rgba(28,34,48,.65)' }}>
+                ¿No vas a conducir? <b style={{ color: '#6E4E14', fontWeight: 700 }}>Ver excursiones</b>
               </span>
+              <span aria-hidden="true" className="flex-none" style={{ color: '#8E6820', fontWeight: 700 }}>›</span>
             </button>
           </>
         )}
@@ -216,5 +223,36 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
         />
       )}
     </div>
+  )
+}
+
+/** (V129g §1) «¿Vas en el coche de ERIC?»: [Sí] entra en ese coche (y en su gasto); [No] la pregunta se va y queda el bloque de «sin coche». */
+function PreguntaDelCoche({ ajeno }: { ajeno: CocheAjeno }) {
+  const gente = useViajeCompartido((st) => st.gente)
+  const { puedeEditar } = usePermisosDelViaje()
+  const yoId = gente.find((p) => p.esYo)?.id ?? null
+  const nombre = nombreVisible(nombreDe(gente.find((p) => p.id === ajeno.duenoId) ?? null) || '') || 'otra persona'
+  if (!yoId) return null
+  const responder = (va: boolean) => ponerFilaDeReserva('coche', ajeno.ref, yoId, { respuesta: { va, en: new Date().toISOString() } })
+  return (
+    <TarjetaDePregunta
+      datos={{ 'data-pregunta-coche': ajeno.ref }}
+      titulo={`¿Vas en el coche de ${nombre}?`}
+      linea={[ajeno.coche.coche || ajeno.coche.provider || 'Coche de alquiler', ajeno.coche.lugarRecogida].filter(Boolean).join(' · ')}
+      si={{
+        texto: 'Sí',
+        hacer: () => {
+          const devolver = responder(true)
+          const antes = useRouteStore.getState().route?.cuentasEntre?.[ajeno.clave] ?? null
+          const entra = puedeEditar && !ajeno.quienes.includes(yoId)
+          if (entra) useRouteStore.getState().setCuentasEntre(ajeno.clave, [...ajeno.quienes, yoId])
+          avisarVuelo(`Ya estás en el coche de ${nombre}`, () => {
+            devolver()
+            if (entra) useRouteStore.getState().setCuentasEntre(ajeno.clave, antes)
+          })
+        },
+      }}
+      no={{ texto: 'No', hacer: () => { avisarVuelo('Apuntado: no vas en ese coche', responder(false)) } }}
+    />
   )
 }

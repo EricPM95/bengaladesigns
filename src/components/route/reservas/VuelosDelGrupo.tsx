@@ -1,4 +1,5 @@
 import { localizadorDeLaTarjeta } from '../../../lib/localizador'
+import { textoDelAviso } from '../../../../shared/avisos/textos.js'
 import { faltanDelTramo } from '../../../lib/billetesDelGrupo'
 import { useEffect, useState, type ReactNode } from 'react'
 import { PLURAL_DE_MEDIO } from '../../../lib/medioDelTramo'
@@ -443,7 +444,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     const comunes = vanDe(kind).map((p) => p.id)
     if (!enComun && mio && leg.done && comunes.length > 0) lineas.push({ clave: 'comun', ids: comunes, vuelo: comunDe(leg) })
     const sinVuelo = puedeEditar && leg.done
-      ? gente.filter((p) => p.id !== yoId && !comunes.includes(p.id) && !vaAparte(route, kind, p.id, datosDe(kind)(p.id)) && !haDichoQueNo(route, kind, p.id, datosDe(kind)(p.id)))
+      ? gente.filter((p) => p.id !== yoId && !comunes.includes(p.id) && !route.preguntasQuitadas?.includes(`${claveDeLeg(kind)}:${p.id}`) && !vaAparte(route, kind, p.id, datosDe(kind)(p.id)) && !haDichoQueNo(route, kind, p.id, datosDe(kind)(p.id)))
       : []
     const preguntas = opcionesDe(leg).filter((o) => !yaPreguntadas.has(`${kind}|${o.clave}`)).slice(0, 2)
     return (
@@ -480,7 +481,8 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
             titulo={nombre(p)}
             linea={`Aún no tiene ${noun} de ${sustantivo}`}
             si={{ texto: 'Va en este', hacer: () => unirse(leg, p.id) }}
-            no={{ texto: `+ Su ${noun}`, hacer: () => setAparte({ leg: kind, personaId: p.id }) }}
+            // (V129g §3) Con la app, lo pondrá ella: la tarjeta se va. Sin la app, se abre la hoja.
+            no={{ texto: `Su ${noun}`, hacer: () => (p.sinJutrip ? setAparte({ leg: kind, personaId: p.id }) : useRouteStore.getState().quitarPregunta(claveDeLeg(kind), p.id)) }}
           />
         ))}
       </>
@@ -551,7 +553,7 @@ export function AvisosDeVuelosDelGrupo() {
     for (const [clave, marcas] of Object.entries(route.quienVaEn ?? {})) {
       const en = clave.startsWith('aloj-') ? marcas[yoId] : undefined
       if (!en || !reciente(en) || !vaEnLaClave(route, clave, yoId, docs.find((d) => d.tipo === 'alojamiento' && d.refId === clave.slice(5) && d.clave === yoId)?.datos) || !primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) continue
-      avisarDeOtro(`${nombre(admin)} te ha añadido a su alojamiento`)
+      avisarDeOtro(textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'anadido', quien: nombreDe(admin) || '', cosa: 'alojamiento' } }))
       return
     }
     for (const kind of ['arrival', 'departure'] as const) {
@@ -560,10 +562,10 @@ export function AvisosDeVuelosDelGrupo() {
       const hora = kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime
       const datos = docs.find((d) => d.refId === kind && d.clave === yoId)?.datos
       if (en && hora && reciente(en) && route.cuentasEntre?.[clave]?.includes(yoId) && esDelVuelo(route, kind, yoId, datos) && primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) {
-        const codigo = (kind === 'arrival' ? route.arrivalCodigo : route.departureCodigo) ?? ''
         const modo = tripModes(route)[kind]
         const noun = legWord(modo).noun
-        avisarDeOtro(`${nombre(admin)} te ha añadido a su ${noun} ${codigo}`.trim())
+        // (V129g §3) El mismo texto que la campana: «ERIC te ha añadido al vuelo de ida a Roma».
+        avisarDeOtro(textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'anadido', quien: nombreDe(admin) || '', cosa: noun, cual: kind === 'arrival' ? 'ida' : 'vuelta', destino: route.destination } }))
         return
       }
       const s = datos?.sumado

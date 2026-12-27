@@ -15,7 +15,7 @@ console.log('A. El código')
 {
   const v = leer('src/components/route/reservas/VuelosDelGrupo.tsx')
   debe(/Aún no tiene \$\{noun\} de/.test(v) && /¿Vas en el mismo/.test(v) && /¿Cuánto te costó tu billete\?/.test(v) && /¿Lo pagaste tú\?/.test(v), 'las tarjetas y hojas, con sus textos')
-  debe(/ha marcado que pagó tu billete/.test(v) && /te ha añadido a su/.test(v), 'los avisos a quien afecta')
+  debe(/ha marcado que pagó tu billete/.test(v) && /caso: 'anadido'/.test(v), 'los avisos a quien afecta')
   debe(/'quienVaEn'/.test(leer('src/lib/datosDelViajero.ts')), 'quién va no se pierde al rehacer la ruta')
 }
 
@@ -83,7 +83,7 @@ if (process.argv[2] === 'app') {
 
         console.log(' 1. Quién no tiene vuelo')
         const t1 = await bloque()
-        debe(/ALI Aún no tiene vuelo de ida/.test(t1) && /Va en este/.test(t1) && /\+ Su vuelo/.test(t1) && /ALI Aún no tiene vuelo de vuelta/.test(t1), `la tarjeta, en la ida y la vuelta: ${t1}`)
+        debe(/ALI Aún no tiene vuelo de ida/.test(t1) && /Va en este/.test(t1) && /Su vuelo/.test(t1) && !/\+ Su vuelo/.test(t1) && /ALI Aún no tiene vuelo de vuelta/.test(t1), `la tarjeta, en la ida y la vuelta: ${t1}`)
         debe(!/Otro vuelo/.test(t1), 'sin botón fijo «+ Otro vuelo»')
         if (!aMano) { await ev(`(() => { document.querySelector('[data-sin-vuelo]')?.scrollIntoView({ block: 'center' }); return true })()`); await a.esp(500); await foto('1_sin_vuelo') }
         await clic('[data-sin-vuelo="arrival"] [data-pregunta-si]')
@@ -94,6 +94,9 @@ if (process.argv[2] === 'app') {
         await ev(`(async () => { (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.setState({ docs: [] }); ${R}.setState({ route: { ...${R}.getState().route, cuentasEntre: { llegada: ['yo'], vuelta: ['yo'] }, quienVaEn: {} } }); return true })()`)
         await a.esp(1200)
         debe(await hay('[data-sin-vuelo="arrival"]'), 'sin ALI, vuelve su tarjeta')
+        // (V129g §3) [Su vuelo] abre la hoja solo para quien no usa la app.
+        await ev(`(async () => { const v = (await import('/src/store/useViajeCompartido.ts')).useViajeCompartido; v.setState({ gente: v.getState().gente.map((p) => (p.id === 'ali' ? { ...p, sinJutrip: true } : p)) }); return true })()`)
+        await a.esp(400)
         await clic('[data-sin-vuelo="arrival"] [data-pregunta-no]')
         await a.esp(1500)
         const su = await dialogo()
@@ -102,6 +105,7 @@ if (process.argv[2] === 'app') {
         debe(marcados.some((m) => /ALI/i.test(m)) && !marcados.some((m) => /^E?\s*ERIC$/i.test(m.trim()) && false), `marcada ALI: ${JSON.stringify(marcados)}`)
         if (!aMano) await foto('1_su_vuelo')
         await cerrarTodo()
+        await ev(`(async () => { const v = (await import('/src/store/useViajeCompartido.ts')).useViajeCompartido; v.setState({ gente: v.getState().gente.map((p) => (p.id === 'ali' ? { ...p, sinJutrip: false } : p)) }); return true })()`)
         await a.esp(900)
 
         // (V123g) Con la ida y la vuelta puestas, la pregunta es UNA tarjeta.
@@ -162,7 +166,7 @@ if (process.argv[2] === 'app') {
         await ev(`(async () => { const t = (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore; window.__avisos = []; window.__quitaAvisos?.(); window.__quitaAvisos = t.subscribe((e) => { if (e.toast) window.__avisos.push(e.toast.message) }); return true })()`)
         await soy('ali')
         const dichos = await ev(`window.__avisos`)
-        debe(dichos.some((m) => /ERIC te ha añadido a su vuelo VY400/.test(m)), `el aviso: ${JSON.stringify(dichos)}`)
+        debe(dichos.some((m) => /ERIC te ha añadido al vuelo de ida a /.test(m)), `el aviso: ${JSON.stringify(dichos)}`)
         const dentro = await bloque()
         debe(!/¿Vas en el mismo vuelo/.test(dentro) && /08:30/.test(dentro), `entra sin pregunta: ${dentro.slice(0, 200)}`)
 

@@ -1,4 +1,5 @@
 import { useLoUtilDeCadaUno } from './useLoUtilDeCadaUno'
+import { useMiCocheDelViaje } from './useMiCocheDelViaje'
 import { useRouteStore } from '../store/useRouteStore'
 import { buildReadinessItems, computeReadinessPercent, type ReadinessResolvedState } from '../lib/readiness'
 import { buildEntradasBloque, buildExcursionRow, hasEnoughDaysForExcursions, type EntryRow } from '../lib/bookings'
@@ -16,7 +17,6 @@ export function useTripReadiness() {
   const transportBookings = useRouteStore((state) => state.transportBookings)
   const lo = useLoUtilDeCadaUno()
   const n26Added = useRouteStore((state) => state.n26Added)
-  const rentalVehicleBooking = useRouteStore((state) => state.rentalVehicleBooking)
   const esimSelections = useRouteStore((state) => state.esimSelections)
   const reservations = useRouteStore((state) => state.reservations)
   // Las entradas y la excursión salen de la ruta y de los datos del destino (PARA_CODE_RESERVAS, 3; el orden, de `entradas_reservas_orden`, Tanda 6s).
@@ -24,6 +24,8 @@ export function useTripReadiness() {
   const arrivalInfo = useArrivalInfo(route?.destination ?? '', route?.days[0]?.city ?? '', route?.origin ?? '')
 
   const pago = usePagoActivo()
+  // (V129g §1) El coche es de cada uno: el de otra persona no me lo da por hecho; si he dicho que no voy, no cuenta como pendiente.
+  const miCoche = useMiCocheDelViaje()
   if (!route) return null
 
   const legs = legsOf(route, arrivalInfo)
@@ -49,7 +51,7 @@ export function useTripReadiness() {
     accommodationSegmentIds: accommodationDone,
     insuranceBooked: lo.cubierto,
     n26Added,
-    rentalVehicleBooked: Boolean(rentalVehicleBooking),
+    rentalVehicleBooked: miCoche.tengo || miCoche.sinCoche,
     esimResolvedCountries: new Set(Object.keys(esimSelections)),
   }
 
