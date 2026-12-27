@@ -17,6 +17,8 @@ import { ponerSugerenciasDelCompanero, sugerenciasDelCompanero } from '../../lib
 import { useAjustesUi } from '../../store/useAjustesUi'
 import { useMomentosUI } from '../logros/momentos/useMomentosUI'
 import { PrivacidadScreen } from '../cuenta/PrivacidadScreen'
+import { MisCorreos } from './MisCorreos'
+import { usePedirNombre } from '../../store/usePedirNombre'
 import { useCuenta } from '../cuenta/useCuenta'
 import { Icono } from '../ui/Icono'
 import type { NombreIcono } from '../../lib/iconos'
@@ -97,6 +99,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
   // (HOY1, apartado 10, C27) «Sugerencias del compañero»: apaga el juego de los emblemas ocultos, el reto del día y «Estás en… / Estás junto a…» en HOY.
   const [sugerencias, setSugerencias] = useState(() => sugerenciasDelCompanero())
   const [privacidad, setPrivacidad] = useState(false)
+  const [misCorreos, setMisCorreos] = useState(false)
   const [hojaMoneda, setHojaMoneda] = useState(false)
   // (V35B) El país donde vive (opcional): se lee al abrir y se cambia con la hoja.
   const [paisVive, setPaisVive] = useState<string | null>(null)
@@ -187,6 +190,8 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
       <main className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-4 pb-10 pt-0.5" style={{ scrollbarWidth: 'none' }}>
         <Grupo titulo="Mi cuenta">
           <Fila icono="correo" titulo={email ?? 'Tu cuenta'} sub={textoDeComoEntra(proveedor)} datos="cuenta" />
+          <Fila icono="compartido" titulo="Tu nombre y apellidos" sub="Como en tu DNI o pasaporte" chevron onClick={() => void usePedirNombre.getState().pedir({ siempre: true })} datos="nombre-completo" />
+          <Fila icono="correo" titulo="Mis correos" sub="Desde cuáles reenvías tus reservas" chevron onClick={() => setMisCorreos(true)} datos="mis-correos" />
           <Fila icono="presupuesto" titulo="Moneda" sub={monedaConNombre(monedaViajero)} chevron onClick={() => setHojaMoneda(true)} datos="moneda" />
           <Fila icono="mapa" titulo="País donde vives" sub={paisVive ? nombreDelPais(paisVive) : 'Sin decirlo'} chevron onClick={() => setHojaPais(true)} datos="pais-vive" />
           {suenoDisponible && <Fila icono="mapa" titulo="El viaje de tus sueños" sub={sueno ? sueno.nombre : 'Sin decirlo'} chevron onClick={() => setHojaSueno(true)} datos="sueno" />}
@@ -254,6 +259,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
         </button>
       </main>
       {privacidad && <PrivacidadScreen onVolver={() => setPrivacidad(false)} />}
+      {misCorreos && <MisCorreos cuenta={email ?? ''} onClose={() => setMisCorreos(false)} />}
       {hojaPais && (
         <HojaPaisVive
           actual={paisVive}

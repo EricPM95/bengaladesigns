@@ -1,4 +1,5 @@
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
+import { BotonReenviarElCorreo } from './HojaReenviarCorreo'
 import { HojaAbajo } from './HojaAbajo'
 import type { ClaveDocumento } from './BotonesDeReserva'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -69,6 +70,8 @@ export function BotonesDeAnadir({ clave, sinPase, onSubir, onEscribir, datosSubi
   return (
     <>
       <BotonDeSubir clave={clave} onSubir={onSubir} datos={datosSubir} sinPromesa={sinPromesa} />
+      {/* (V128b §1) Con pase: reenviar el correo de la compra. */}
+      {!sinPromesa && <BotonReenviarElCorreo />}
       <button type="button" onClick={onEscribir} {...datosEscribir} className="mt-1 flex w-full items-center gap-3 text-left" style={{ ...BOTON_CLARO, minHeight: 56, borderRadius: 20, padding: '10px 16px' }}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
           <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />

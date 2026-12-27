@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
 import type { Route } from '../../../lib/types'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, useArrivalInfo, type ArrivalInfo } from '../../../lib/arrivalReturn'
@@ -290,6 +291,10 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     const seguir = async () => {
       if (leerBCBP(datos.codigo?.texto)) return setNoCuadra({ que: 'tarjeta', kind: kindPedido, titulo: TITULO_ES_UNA_TARJETA, gris: GRIS_ES_UNA_TARJETA })
       if (!noEsBillete && (await noCuadraElPapel(kindPedido, revisiones, datos, archivo))) return
+      // (V128b §3) El mismo vuelo a la misma hora: se avisa (no se duplica: va al mismo hueco).
+      const limpio = (t: string | null | undefined) => String(t ?? '').replace(/\s+/g, '').toUpperCase()
+      const [numeroDeAntes, horaDeAntes] = kindPedido === 'arrival' ? [route.arrivalCodigo, route.arrivalFlightTime] : [route.departureCodigo, route.departureFlightTime]
+      if (limpio(datos.numero) && limpio(datos.numero) === limpio(numeroDeAntes) && horaDeAntes === (kindPedido === 'arrival' ? datos.horaLlegada : datos.horaSalida)) avisarFallo('Esta reserva ya estaba en tu viaje.')
       if (onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) return
       if (noEsBillete) setCola(revisiones)
       else await conNombres(archivo, revisiones)

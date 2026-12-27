@@ -186,7 +186,7 @@ export function registrarRutaCorreoEntrante(app, deps) {
     const resumen = resumenDe(tipo, lectura)
     const huella = huellaDe(tipo, lectura)
     if (cancelado) {
-      await avisar(uid, `correo:cancelado:${huella}`, `Parece que ${resumen} está cancelado. Revísalo en Reservas.`, trip)
+      await avisar(uid, `correo:cancelado:${huella}`, lectura.compania ? `${lectura.compania} dice que ${resumen} está cancelado. Revísalo en Reservas.` : `Parece que ${resumen} está cancelado. Revísalo en Reservas.`, trip)
       return 'cancelado'
     }
     const { data: ya } = await admin.from('reservas_por_correo').select('id').eq('user_id', uid).eq('huella', huella).limit(1)

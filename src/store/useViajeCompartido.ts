@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { nombresDelViaje } from '../lib/nombresCompletos'
 import type { Recomendacion } from '../lib/aplicarRecomendacion'
 import { listarRecomendaciones } from '../lib/recomendacionesViaje'
 import { supabase } from '../lib/supabaseClient'
@@ -15,6 +16,8 @@ import { inicialEntre } from '../lib/iniciales'
 export interface Persona {
   id: string
   nombre: string | null
+  /** (V128b §4) Nombre y apellidos reales: PRIVADO, no se pinta; solo para casar los nombres de los papeles. */
+  completo?: string
   /** La inicial de su email (solo la letra), para el círculo mientras no tenga nombre. */
   inicial?: string | null
   foto: string | null
@@ -88,7 +91,9 @@ export const useViajeCompartido = create<ViajeCompartidoState>((set, get) => ({
       return
     }
     reintentos.delete(tripId)
-    const gente = pedida
+    const completos = await nombresDelViaje(tripId, pedida.map((p) => p.id))
+    if (useSyncStore.getState().activeTripId !== tripId) return
+    const gente = pedida.map((p) => (completos[p.id] ? { ...p, completo: completos[p.id] } : p))
     // (V36) Si lo que llega es IGUAL a lo que ya hay (lo normal en cada recarga de respaldo), no se cambia nada: antes cada recarga ponía listas nuevas y despertaba a todo lo que mira a la gente (cuentas del viaje, reservas privadas, guardado de la ruta…).
     const ahora = get()
     if (ahora.tripId === tripId && JSON.stringify(ahora.gentePura) === JSON.stringify(gente) && JSON.stringify(ahora.recomendaciones) === JSON.stringify(recomendaciones)) return

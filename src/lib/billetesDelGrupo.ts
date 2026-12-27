@@ -7,6 +7,7 @@
  */
 import { conCodigo, nombreCasa, normalizarNombre, type DocumentoGuardado, type TipoDeDocumento, type TipoDeTransporteCompartido } from './entradasPorPersona'
 import type { Persona } from '../store/useViajeCompartido'
+import { casaConCompleto } from './nombresCompletos'
 
 export type TramoDeBillete = 'arrival' | 'departure'
 
@@ -146,6 +147,9 @@ export interface Acierto {
 export function acertarPersona(nombreDelDocumento: string | null | undefined, personas: readonly Persona[], recordados: Record<string, string> = {}): Acierto {
   const nombre = (nombreDelDocumento ?? '').trim()
   if (!nombre) return { persona: null, como: null }
+  // (V128b §4) Primero el nombre completo; si no decide, el de siempre.
+  const porCompleto = personas.filter((p) => casaConCompleto(nombre, p.completo))
+  if (porCompleto.length === 1) return { persona: porCompleto[0], como: 'nombre' }
   const casan = personas.filter((p) => nombreCasa(nombre, p.nombre))
   if (casan.length === 1) return { persona: casan[0], como: 'nombre' }
   const recordada = recordados[normalizarNombre(nombre)]
@@ -166,10 +170,10 @@ export function acertarPersona(nombreDelDocumento: string | null | undefined, pe
 }
 
 /** ¿El billete lleva otro nombre que el de la persona? (la línea naranja I / Y). */
-export const nombreNoCuadra = (nombreDelDocumento: string | null | undefined, persona: Pick<Persona, 'nombre'> | null | undefined): boolean => {
+export const nombreNoCuadra = (nombreDelDocumento: string | null | undefined, persona: Pick<Persona, 'nombre' | 'completo'> | null | undefined): boolean => {
   const n = (nombreDelDocumento ?? '').trim()
   if (!n || !persona?.nombre) return false
-  return !nombreCasa(n, persona.nombre)
+  return !nombreCasa(n, persona.nombre) && !casaConCompleto(n, persona.completo)
 }
 
 /** (Z) ¿El billete es de OTRO vuelo que el del grupo? Otro número de vuelo, u otra hora (con el mismo número no hay duda). */

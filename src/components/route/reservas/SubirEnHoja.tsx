@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { BotonDeSubir } from './HojaAnadirDocumento'
+import { BotonReenviarElCorreo } from './HojaReenviarCorreo'
 import { HojaAbajo } from './HojaAbajo'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import type { LineaDeNoCuadra } from '../../../lib/papelDelViaje'
@@ -108,6 +109,7 @@ export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (arc
               {clave === 'documento_entrada' ? 'Tus entradas' : 'Tu reserva'}
             </h2>
             <BotonDeSubir clave={clave} datos={{ 'data-ventana-subir-boton': '' }} onSubir={() => { archivo.current?.click(); setVentana(false) }} />
+            <BotonReenviarElCorreo />
           </div>
         </HojaAbajo>
       )}

@@ -137,6 +137,8 @@ export type BudgetLevel = 'backpacker' | 'comfortable' | 'treatMyself'
 export interface PersonaSinJutrip {
   id: string
   nombre: string
+  /** (V128b §4) Nombre y apellidos, solo para casar los papeles. */
+  completo?: string
   /** (V113z) Ya no manda: todas las personas de la ruta están en «POR COMPLETAR» hasta entrar con su cuenta. Se deja por los viajes guardados antes. */
   porCompletar?: boolean
   /** (V113z) Nombre genérico que sale de «¿Con quién viajas?» («Persona 3», «Adulto 2») y aún nadie ha cambiado. */

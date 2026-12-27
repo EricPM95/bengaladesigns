@@ -138,7 +138,9 @@ export function PrimeraVezArranque(): ReactNode {
                 void import('../../store/usePedirNombre').then((m) => m.usePedirNombre.getState().pedir({ siempre: true })).then(olvidarPreguntasTrasInvitacion)
                 return
               }
+              // (V128b §4) La primera vez, después de las preguntas: tu nombre y apellidos.
               usePerfilUi.getState().abrir()
+              void import('../../store/usePedirNombre').then((m) => m.usePedirNombre.getState().pedir({ siempre: true }))
             }}
           />
         </Suspense>

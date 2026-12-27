@@ -29,6 +29,7 @@ export const vaSinApp = (p: Pick<PersonaSinJutrip, 'sinApp' | 'edad' | 'nombre'>
 export const comoPersona = (p: PersonaSinJutrip): Persona => ({
   id: p.id,
   nombre: p.nombre,
+  completo: p.completo,
   edad: edadDe(p),
   sinApp: vaSinApp(p),
   inicial: p.nombre.trim()[0]?.toUpperCase() ?? null,
@@ -117,6 +118,10 @@ export function renombrarSinJutrip(id: string, nombre: string): void {
   const limpio = nombreVisible(nombre.trim().replace(/\s+/g, ' '))
   if (!limpio) return
   cambiar((l) => l.map((p) => (p.id === id ? { ...p, edad: edadDe(p), nombre: limpio, generica: false, nombrada: Date.now(), linea: null } : p)))
+}
+
+export function ponerNombreCompleto(id: string, completo: string): void {
+  cambiar((l) => l.map((p) => (p.id === id ? { ...p, completo: completo.trim().replace(/\s+/g, ' ') || undefined } : p)))
 }
 
 export function quitarSinJutrip(id: string): void {
