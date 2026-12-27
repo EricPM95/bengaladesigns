@@ -2294,7 +2294,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       if (indice <= 0) return { rentalVehicleBooking: { ...booking, id: booking.id ?? state.rentalVehicleBooking?.id } }
       return { otrosCoches: state.otrosCoches.map((c, i) => (i === indice - 1 ? { ...booking, id: booking.id ?? c.id } : c)) }
     }),
-  quitarCocheEn: (indice) =>
+  quitarCocheEn: (indice) => {
+    // (V129h §1) Borrar es borrar todo: sus papeles y lo que cada persona puso en él.
+    const coche = [get().rentalVehicleBooking, ...get().otrosCoches][Math.max(0, indice)]
+    if (coche) void Promise.all([import('./useSyncStore'), import('./useDocumentosDeEntrada')]).then(([sync, docs]) => docs.quitarFilasDeLaReserva(sync.useSyncStore.getState().activeTripId, 'coche', coche.id ?? 'coche'))
     set((state) => {
       // (V113z) Al quitar un coche se limpian SU «¿Para quién?» y SU «¿Quién lo ha pagado?» y los de los que le siguen se recolocan (si quitas el primero, el siguiente pasa a ser «coche»).
       const antes = [state.rentalVehicleBooking, ...state.otrosCoches]
@@ -2314,7 +2317,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       const route = state.route ? { ...state.route, cuentasEntre: recolocar(state.route.cuentasEntre), pagadoPorDe: recolocar(state.route.pagadoPorDe) } : state.route
       if (indice <= 0) return state.otrosCoches.length > 0 ? { route, rentalVehicleBooking: state.otrosCoches[0], otrosCoches: state.otrosCoches.slice(1) } : { route, rentalVehicleBooking: null }
       return { route, otrosCoches: state.otrosCoches.filter((_, i) => i !== indice - 1) }
-    }),
+    })
+  },
 
   setEsimSelection: (countryCode, status) =>
     set((state) => {

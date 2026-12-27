@@ -8,7 +8,12 @@ import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { Icono } from '../../ui/Icono'
 import { ICONOS } from './BloqueReservas'
 import { CarasPequenas } from './ReservaEnGrupo'
-import { LapizDeReserva } from './BotonesDeReserva'
+import { LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { claveDeSeguro, segurosDeLaRuta, unirSeguros } from '../../../lib/seguros'
 import { verArchivo } from './CompartidoAlojCoche'
 
 /**
@@ -23,13 +28,31 @@ export function TarjetaDeSeguro({ s, yoId, docs, onEditar, primera }: { s: Segur
   const archivo = docs.find((d) => d.tipo === 'seguro' && (s.origen === 'doc' ? d.refId === 'suyo' && d.clave === s.clave.slice(4) : d.refId === s.clave && d.clave === 'comun'))?.datos?.archivo
   const precio = precioGuardado(s.seguro)
   const fechas = fechasCortas(s.seguro.startDate || null, s.seguro.endDate || null)?.replace('→', '–')
+  // (V129h §2 y §3) La papelera: el mío (guardado aparte) se borra entero; el del viaje, para todos con «Puede editar», y [Solo el mío] si cubre a más personas.
+  const { puedeEditar } = usePermisosDelViaje()
+  const quitar = () => {
+    const docs = useDocumentosDeEntrada.getState()
+    const tripId = useSyncStore.getState().activeTripId
+    const suyo = s.origen === 'doc'
+    for (const d of docs.docs) if (d.tipo === 'seguro' && (suyo ? d.refId === 'suyo' && d.clave === s.clave.slice(4) : d.refId === s.clave)) docs.quitar(tripId, d)
+    if (suyo) return
+    const st = useRouteStore.getState()
+    st.setInsuranceBooking(unirSeguros(segurosDeLaRuta(st.insuranceBooking).filter((x, i) => i !== s.indice && claveDeSeguro(x) !== s.clave)))
+    st.setCuentasEntre(s.clave, null)
+    st.setPagadoPorDe(s.clave, null)
+  }
+  const otros = cubiertos.filter((p) => p.id !== yoId)
+  const soloElMio = s.origen !== 'doc' && mio && otros.length > 0 ? { pregunta: '¿Quitar solo tu seguro o para todos?', boton: 'Solo el mío' as const, conDeshacer: true, onSolo: () => useRouteStore.getState().setCuentasEntre(s.clave, otros.map((p) => p.id)) } : undefined
   return (
     <div data-util-tarjeta={primera ? 'seguro' : `seguro-${s.clave}`} data-seguro-puesto={s.clave} className="flex w-[72%] flex-none snap-start flex-col gap-2.5 self-stretch rounded-[22px] p-3.5 text-left text-text" style={{ background: '#FFFDF8', border: '1.5px solid rgba(181,138,46,.45)', boxShadow: 'var(--tarjeta-sombra)' }}>
       <span className="flex items-center justify-between gap-1.5">
         <span className="flex h-10 w-10 items-center justify-center rounded-[13px]" style={{ background: '#F6E9CC', color: '#8E6820' }}>
           <Icono nombre={ICONOS.shield} size={19} />
         </span>
-        <LapizDeReserva onClick={onEditar} etiqueta="Cambiar el seguro" />
+        <span className="flex items-center">
+          <LapizDeReserva onClick={onEditar} etiqueta="Cambiar el seguro" />
+          {(s.origen === 'doc' || puedeEditar) && <PapeleraRoja etiqueta="Quitar el seguro" que="el seguro" datos="seguro" onClick={quitar} soloLoMio={soloElMio} />}
+        </span>
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate" style={{ font: "400 21px/1.15 'Instrument Serif',serif" }}>{s.seguro.provider}</span>

@@ -3,6 +3,9 @@ import type { Route } from '../lib/types'
 import type { Reservation } from '../lib/bookings'
 import { FREE_TOUR_REF } from '../lib/freeTourManual'
 import { useRouteStore } from './useRouteStore'
+import { useSyncStore } from './useSyncStore'
+import { useDocumentosDeEntrada } from './useDocumentosDeEntrada'
+import { useBilleteStore } from './useBilleteStore'
 
 /**
  * La pantalla de añadir de todo el viaje ("+ Añadir día", "+ Añadir lugares", el "+ Añadir" de Explorar) y el aviso
@@ -92,10 +95,43 @@ function bookingsNow(): BookingsSnapshot {
  * la eSIM, la tarjeta o el coche de alquiler. Hace el cambio y deja el aviso corto de abajo con «Deshacer», que devuelve la ruta y TODO lo reservado tal cual estaba (precios incluidos).
  * Ningún sitio de la pantalla llama a las funciones de quitar del almacén sin pasar por aquí (lo comprueba `scripts/destino/pruebaFase6y4_reservas.mjs`).
  */
-// (V77, 30) Borrar una reserva NO lleva «Deshacer»: la hoja de confirmar ya dice la verdad («Se borrará de tus reservas y no se puede deshacer.», `HojaEliminarReserva`). Se hace el cambio y no sale
-// ningún aviso. El nombre se queda (todas las pantallas pasan por aquí y la prueba lo vigila); `_message` ya no se enseña. Quien quita un billete con código lo quita él mismo (`quitarEntrada`, `quitarExcursion`…).
-export function quitarConDeshacer(_message: string, change: () => void): void {
+// (V129h §1 y §2; sustituye a la V77) BORRAR ES BORRAR TODO, al momento y sin hoja de confirmar: el aviso de abajo lleva [Deshacer], que devuelve la ruta, lo reservado, los papeles y los QR.
+export function quitarConDeshacer(message: string, change: () => void): void {
+  const previous = useRouteStore.getState().route
+  const previousBookings = bookingsNow()
+  const tripId = useSyncStore.getState().activeTripId
+  const docsAntes = useDocumentosDeEntrada.getState().docs
+  const billetesAntes = useBilleteStore.getState().datos
+  const avisoAntes = useAddFlowStore.getState().toast?.id
   change()
+  const restaurar = () => devolverPapeles(tripId, docsAntes, billetesAntes)
+  const puesto = useAddFlowStore.getState().toast
+  // Si el cambio ya ha dejado su propio aviso con [Deshacer] («Solo el mío»), se queda el suyo; solo se le añade devolver los papeles.
+  if (puesto && puesto.id !== avisoAntes && (puesto.previous || puesto.alDeshacer)) {
+    useAddFlowStore.setState({ toast: { ...puesto, alDeshacer: () => { puesto.alDeshacer?.(); restaurar() } } })
+    return
+  }
+  useAddFlowStore.setState({ toast: { message, previous, previousReservations: previousBookings.reservations, previousBookings, id: Date.now(), z: 200, conDeshacer: true, alDeshacer: restaurar } })
+}
+
+/** Devuelve las filas de cada persona y los billetes del móvil que se hayan ido o cambiado (lo demás no se toca). */
+function devolverPapeles(tripId: string | null, docs: ReturnType<typeof useDocumentosDeEntrada.getState>['docs'], billetes: ReturnType<typeof useBilleteStore.getState>['datos']): void {
+  const clave = (d: (typeof docs)[number]) => `${d.tipo}|${d.refId}|${d.clave}`
+  const sinSello = (d: (typeof docs)[number]) => JSON.stringify({ ...d, actualizado: '' })
+  const ahora = new Map(useDocumentosDeEntrada.getState().docs.map((d) => [clave(d), d]))
+  for (const d of docs) {
+    const hay = ahora.get(clave(d))
+    if (!hay || sinSello(hay) !== sinSello(d)) useDocumentosDeEntrada.getState().poner(tripId, d)
+  }
+  const st = useBilleteStore.getState()
+  const actuales = st.datos
+  for (const kind of ['arrival', 'departure'] as const) {
+    const antes = billetes[kind]
+    if (antes && !actuales[kind]) st.poner(tripId, kind, antes)
+  }
+  for (const [ref, billete] of Object.entries(billetes.entradas ?? {})) if (!actuales.entradas?.[ref]) st.ponerEntrada(tripId, ref, billete)
+  for (const [ref, x] of Object.entries(billetes.alojamientos ?? {})) if (!actuales.alojamientos?.[ref]) st.ponerAlojamiento(tripId, ref, x.localizador)
+  for (const [ref, billete] of Object.entries(billetes.excursiones ?? {})) if (!actuales.excursiones?.[ref]) st.ponerExcursion(tripId, ref, billete)
 }
 
 /**

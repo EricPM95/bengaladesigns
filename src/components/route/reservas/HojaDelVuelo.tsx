@@ -679,7 +679,7 @@ export function HojaDelVuelo({
       </span>
       {papelera && (
         <span className="-mb-1.5 -mr-2 flex-none" data-escala-quitar>
-          <PapeleraRoja onClick={papelera} etiqueta="Quitar la escala" que={`tu escala ${esIda ? 'de la ida' : 'de la vuelta'}`} datos="escala-hoja" />
+          <PapeleraRoja sinHoja onClick={papelera} etiqueta="Quitar la escala" que={`tu escala ${esIda ? 'de la ida' : 'de la vuelta'}`} datos="escala-hoja" />
         </span>
       )}
     </div>

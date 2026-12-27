@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { ICONOS } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
@@ -95,10 +96,10 @@ export const SoloParaMirarLaReserva = createContext(false)
 
 /**
  * (V75 §5, R12 y D1-D2) LA PAPELERA ROJA, ARRIBA A LA DERECHA de toda tarjeta guardada, la TERCERA tras el QR y el lápiz (ya no va abajo): botón de 44 × 44 con el círculo rosa suave de 30 y la papelera en rojo.
- * Al tocarla sale la hoja de abajo de D1: «¿Seguro que quieres eliminar {que}?», «Se borrará de tus reservas y no se puede deshacer.» y [Cancelar] / [Sí, eliminar] lado a lado; solo [Sí, eliminar] llama a `onClick` (lo que hacía la papelera de antes).
+ * (V129h) Borra al momento, sin hoja de confirmar, y deja [Deshacer] abajo; con más personas (`soloLoMio`), antes [Solo el mío] / [Para todos].
  * `etiqueta` es lo que lee el lector de pantalla («Quitar la ida»); `que` es la frase del título, ya con su artículo («tu vuelo de ida», «tu entrada del Coliseo», «tu ferry a La Graciosa»).
  */
-export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false, soloLoMio, pregunta, boton, aviso }: { /** (V125a) Otra pregunta, otro botón y otra frase en la hoja (la tarjeta de embarque: «¿Quitar la tarjeta de ALI?», [Sí, quitar]). */ pregunta?: string; boton?: string; aviso?: string; /** (V119b §2) Con 2 personas o más y algo mío que quitar: la hoja pregunta «¿Quitar solo tu billete o el vuelo para todos?»; [Para todos] hace `onClick`. */ soloLoMio?: SoloLoMio; onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
+export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false, soloLoMio }: { /** (V125a) Otra pregunta, otro botón y otra frase en la hoja (la tarjeta de embarque: «¿Quitar la tarjeta de ALI?», [Sí, quitar]). */ pregunta?: string; boton?: string; aviso?: string; /** (V119b §2) Con 2 personas o más y algo mío que quitar: la hoja pregunta «¿Quitar solo tu billete o el vuelo para todos?»; [Para todos] hace `onClick`. */ soloLoMio?: SoloLoMio; onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
   const [abierta, setAbierta] = useState(false)
   const soloMirar = useContext(SoloParaMirarLaReserva)
   if (soloMirar) return null
@@ -108,8 +109,10 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
         type="button"
         onClick={(event) => {
           event.stopPropagation()
+          // (V129h §2) Sin hoja de confirmar: borra al momento y se puede deshacer. Con más personas, primero [Solo el mío] / [Para todos].
           if (sinHoja) onClick()
-          else setAbierta(true)
+          else if (soloLoMio) setAbierta(true)
+          else quitarConDeshacer(que === 'esta reserva' ? etiqueta : `Eliminado: ${que}`, onClick)
         }}
         aria-label={etiqueta}
         data-papelera={datos}
@@ -127,25 +130,11 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
           onCerrar={() => setAbierta(false)}
           onSolo={() => {
             setAbierta(false)
-            soloLoMio.onSolo()
+            quitarConDeshacer('Quitado lo tuyo', soloLoMio.onSolo)
           }}
           onTodos={() => {
             setAbierta(false)
-            onClick()
-          }}
-        />
-      )}
-      {abierta && !soloLoMio && (
-        <HojaEliminarReserva
-          que={que}
-          datos={datos}
-          pregunta={pregunta}
-          boton={boton}
-          aviso={aviso}
-          onCancelar={() => setAbierta(false)}
-          onEliminar={() => {
-            setAbierta(false)
-            onClick()
+            quitarConDeshacer(`Eliminado: ${que}`, onClick)
           }}
         />
       )}
