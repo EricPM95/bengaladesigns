@@ -8,7 +8,8 @@
     "server": "node server/index.js",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "pruebaRepaso": "node scripts/destino/_repaso.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.68.0",

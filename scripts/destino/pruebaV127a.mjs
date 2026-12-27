@@ -153,10 +153,34 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         debe(num === 'VY1802' && (await guardadas()) === 'ali,pepe,yo', `número corregido (${num}) y guardada`)
         debe(!(await hay(BOTON)) && (await hay('[data-tarjetas-completas]')), 'todas: sin botón y con ✓')
 
+        // (V129d, B3) La vuelta, sin tarjetas: «0 de 3» cerrado; al abrir el billete, la línea del check-in.
+        await montar(aMano, 3, "cuentasEntre: { llegada: ['yo', 'ali', 'pepe'], vuelta: ['yo', 'ali', 'pepe'] },")
+        // La línea del check-in mira la fecha de verdad (no la simulada): se pone la del viaje de prueba mientras dura.
+        await ev(`(() => { const D = window.__Date ?? (window.__Date = Date); window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [HOY_PRUEBA])) } static now() { return new D(HOY_PRUEBA).getTime() } }; return true })()`.replaceAll('HOY_PRUEBA', JSON.stringify(HOY + 'T12:00:00')))
+        await clic('[data-blk="llegada"] [data-mitad="departure"] [data-vuelo-abrir]')
+        await a.esp(900)
+        const vuelta = await texto('[data-blk="llegada"] [data-mitad="departure"]')
+        debe(/0 de 3/.test(vuelta) && !(await hay('[data-blk="llegada"] [data-mitad="departure"] [data-tarjeta-fila]')), `B3: «0 de 3» y la lista cerrada: ${vuelta.slice(0, 220)}`)
+        await clic('[data-blk="llegada"] [data-mitad="departure"] [data-tarjetas-grupo] > button')
+        await a.esp(700)
+        debe(/Súbelas cuando hagas el check-in/.test(await texto('[data-blk="llegada"] [data-mitad="departure"]')), 'B3: al abrir, «Súbelas cuando hagas el check-in…»')
+        await ev(`(() => { window.Date = window.__Date; return true })()`)
+
         // §1 · En la hoja: la de ALI subida en la fila de PEPE.
         await montar(aMano, 3, "cuentasEntre: { llegada: ['yo', 'ali', 'pepe'], vuelta: ['yo', 'ali', 'pepe'] },")
         await ev(`(() => { document.querySelector('[data-blk="llegada"] [data-cambiar-mitad]')?.click(); return true })()`)
         debe(await esperar('[data-tarjetas-de-embarque]'), 'la hoja del vuelo')
+        // (V129d, A10) Desmarcar a alguien en «¿Quién va?» quita su fila; marcarlo la devuelve.
+        const persona = () => ev(`(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); const b = [...d.querySelectorAll('[aria-pressed]')].find((x) => /PEPE/i.test(x.innerText)); if (!b) return null; b.scrollIntoView({ block: 'center' }); b.click(); return b.getAttribute('aria-pressed') })()`)
+        const filas = () => ev(`[...document.querySelectorAll('[data-tarjeta-fila]')].map((e) => e.getAttribute('data-tarjeta-fila')).sort().join()`)
+        const antes = await filas()
+        await persona()
+        await a.esp(700)
+        const sin = await filas()
+        debe(antes === 'ali,pepe,yo' && sin === 'ali,yo', `A10: sin PEPE en «¿Quién va?», su fila se va (${antes} → ${sin})`)
+        await persona()
+        await a.esp(700)
+        debe((await filas()) === 'ali,pepe,yo', `A10: al marcarlo vuelve su fila (${await filas()})`)
         await ver('[data-tarjeta-fila="pepe"] [data-tarjeta-anadir]')
         await clic('[data-tarjeta-fila="pepe"] [data-tarjeta-anadir]')
         await subir('[data-tarjeta-archivo]', t('RUIZ/ALI'))

@@ -34,6 +34,7 @@ debe((await pedir(null)) === 502 && dia === 0 && viaje === 0, `la que falla no c
 debe((await pedir('esto no es JSON')) === 502 && dia === 0 && viaje === 0, `la respuesta cortada no cuenta (${dia}, ${viaje})`)
 debe((await pedir('{}')) === 200 && dia === 0 && viaje === 0, `la vacía no cuenta (${dia}, ${viaje})`)
 debe((await pedir('{"asiento":"14E"}')) === 200 && dia === 1 && viaje === 1, `la buena cuenta una (${dia}, ${viaje})`)
+s.closeAllConnections()
 s.close()
 
 const borrado = []
@@ -53,4 +54,4 @@ const lee = (f) => fs.readFileSync(f, 'utf8')
 debe(/leido\.datos\.aviso \? leido\.datos\.aviso/.test(lee('src/components/route/reservas/LlegadaYVuelta.tsx')), 'la hoja del vuelo enseña el aviso del tope')
 debe(/avisarFallo\(d\.aviso/.test(lee('src/components/route/reservas/SubirTarjetas.tsx')) && /avisarFallo\(d\.aviso/.test(lee('src/components/route/reservas/TarjetasDeEmbarque.tsx')), 'las tarjetas enseñan el aviso arriba')
 console.log(`\n${n} comprobaciones, ${fallos} fallos`)
-process.exit(fallos ? 1 : 0)
+process.exitCode = fallos ? 1 : 0
