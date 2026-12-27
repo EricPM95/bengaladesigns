@@ -22,10 +22,6 @@ export interface HoraDeInicio {
   moneda?: string | null
 }
 
-const aMin = (hhmm: string): number | null => {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm)
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null
-}
 const normal = (hhmm: string): string => (hhmm.length === 4 ? `0${hhmm}` : hhmm)
 
 /** «Quedan 3» (con 1, «Última plaza»); null si quedan muchas o no se sabe. Las mismas cifras que `textoDePlazas` del servidor (hasta 10 se avisa). */
@@ -51,8 +47,6 @@ export function horasDeInicio(datos: {
   const propia = datos.propia && /^\d{1,2}:\d{2}$/.test(datos.propia) ? normal(datos.propia) : null
   const todas = [...new Set(propia ? [...base, propia] : base)].sort()
   return todas.map((hora): HoraDeInicio => {
-    const min = aMin(hora)
-    if (datos.utilMin != null && min != null && min < datos.utilMin && hora !== propia) return { hora, estado: 'no_llegas', texto: 'No llegas' }
     const libre = libres?.find((h) => normal(h.hora) === hora) ?? null
     if (libres && !libre && hora !== propia) return { hora, estado: 'agotada', texto: 'Agotado' }
     if (datos.recomendada && normal(datos.recomendada) === hora) return { hora, estado: 'recomendada', texto: 'Te la recomendamos' }

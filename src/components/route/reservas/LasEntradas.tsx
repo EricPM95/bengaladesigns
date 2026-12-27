@@ -145,6 +145,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       ) : (
         <BloqueSubirPapel titulo="Tu entrada" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = solo; return true }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
       )}
+      {ids.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {grande &&
         createPortal(

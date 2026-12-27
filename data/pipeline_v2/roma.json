@@ -9292,13 +9292,13 @@
   "entradas_nombres_cortos": {
     "_nota": "Los avisos «coinciden» y «vas justo» de las reservas llaman a cada una por su nombre corto, con su artículo («Es posible que no llegues a los Museos: el Free Tour dura 2 h y vas justo.»). La clave es el nombre de la reserva: una entrada de entradas_reservas, un lugar del destino o «Free Tour». Sin nombre corto, el aviso usa el nombre completo.",
     "Coliseo, Foro y Palatino": "el Coliseo",
-    "Museos Vaticanos y Capilla Sixtina": "los Museos",
+    "Museos Vaticanos y Capilla Sixtina": "los Museos Vaticanos",
     "Panteón": "el Panteón",
     "Free Tour": "el Free Tour",
-    "Cúpula de San Pedro": "la Cúpula",
-    "Galería Borghese": "la Galería",
-    "Termas de Caracalla": "las Termas",
-    "Castillo de Sant'Angelo": "el Castillo"
+    "Cúpula de San Pedro": "la Cúpula de San Pedro",
+    "Galería Borghese": "la Galería Borghese",
+    "Termas de Caracalla": "las Termas de Caracalla",
+    "Castillo de Sant'Angelo": "el Castillo de Sant'Angelo"
   },
   "entradas_reservas_orden": {
     "_nota": "Tanda 6s. El orden del bloque «Entradas y Free Tour» de RESERVAS, siempre este y solo las que estén en la ruta del viajero. Cada nombre es una entrada de entradas_reservas (Coliseo, Foro y Palatino), un lugar del destino o «Free Tour por Roma» (el Free Tour de la ruta). «arriba» sale siempre; «mas» va detrás de «Ver n más».",

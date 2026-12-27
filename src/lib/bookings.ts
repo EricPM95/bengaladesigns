@@ -198,8 +198,9 @@ export function buildEntradasBloque(
     const group = essentials.find((entry) => entry.name === name)
     const placeNames = isFreeTour ? [name] : (group?.places ?? [name])
     const reservation = reservations.find((item) => item.kind === 'entrada' && (isFreeTour ? item.refId === 'Free Tour' : item.refId === name || item.placeNames.some((place) => placeNames.includes(place)))) ?? null
+    // (V129m §1) Toda parada con botón de entrada en DÍAS sale aquí, también si la ruta la pasa por fuera (Sant'Angelo); solo no, si la persona eligió verla por fuera.
     // Por dentro: una parada que va por fuera («Castillo de Sant'Angelo», solo mirarlo) no lleva entrada.
-    const visitadas = isFreeTour ? (freeTour ? [freeTour] : []) : stops.filter(({ stop }) => placeNames.includes(stop.name) && !stop.isFreeTour && stop.visitMode !== 'fuera')
+    const visitadas = isFreeTour ? (freeTour ? [freeTour] : []) : stops.filter(({ stop }) => placeNames.includes(stop.name) && !stop.isFreeTour && (stop.visitMode !== 'fuera' || (sitiosConEntrada.includes(stop.name) && esParadaConEntrada(stop) && !estaPorFueraElegida(stop))))
     // (V113g) «Ya la tengo»: la marca del viajero (sin reserva). «Solo por fuera»: todas sus paradas de la ruta las ha puesto por fuera el viajero (ninguna por dentro) y no tiene reserva.
     const tengo = !isFreeTour && !reservation && (route.entradasYaTengo ?? []).includes(name)
     if (visitadas.length === 0) {

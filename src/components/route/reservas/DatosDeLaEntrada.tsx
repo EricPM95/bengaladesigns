@@ -58,11 +58,10 @@ export function DatosDeLaEntrada(props: PropsDeDatos) {
 type PropsDeDatos = { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string; /** (V113p) La excursión: dónde es el punto de encuentro. */ puntoEncuentro?: string | null; /** (V113p) Con el documento subido salen las cajas grandes. */ conDocumento?: boolean; hora?: string | null; /** (V114d, «Más datos» de la excursión) La hora de vuelta y lo que incluye, solo si se escribieron. */ horaVuelta?: string | null; incluye?: string | null; rotuloLocalizador?: string }
 
 /** Las cajas y las filas de «Datos de la entrada» (lo usa también el resumen de «Más datos», que solo nombra lo que hay). */
-export function datosDeLaEntradaEnFilas({ precio, localizador, personas, quienes, acceso, puntoEncuentro = null, conDocumento = false, hora = null, horaVuelta = null, incluye = null, rotuloLocalizador = 'Nº de reserva' }: PropsDeDatos): { grandes: CajaGrande[]; filas: FilaFina[] } {
+export function datosDeLaEntradaEnFilas({ precio, localizador, personas, quienes, acceso, puntoEncuentro = null, conDocumento = false, horaVuelta = null, incluye = null, rotuloLocalizador = 'Nº de reserva' }: PropsDeDatos): { grandes: CajaGrande[]; filas: FilaFina[] } {
   const sub = quienes ?? ''
-  const horaVista = /^\d{1,2}:\d{2}$/.test(hora ?? '') ? (hora as string) : null
   const localizadorCorto = localizador && localizador.length <= 8 ? localizador : null
-  const grandes: CajaGrande[] = conDocumento ? [horaVista ? { clave: 'hora', rotulo: 'HORA', valor: horaVista } : null, personas ? { clave: 'personas', rotulo: 'PERSONAS', valor: String(personas) } : null, localizadorCorto ? { clave: 'localizador', rotulo: 'Nº DE RESERVA', valor: localizadorCorto } : null].filter((c): c is CajaGrande => c !== null) : []
+  const grandes: CajaGrande[] = conDocumento ? [personas ? { clave: 'personas', rotulo: 'PERSONAS', valor: String(personas) } : null, localizadorCorto ? { clave: 'localizador', rotulo: 'Nº DE RESERVA', valor: localizadorCorto } : null].filter((c): c is CajaGrande => c !== null) : []
   const filas = ([
     // (V115a) El punto de encuentro, la PRIMERA fila.
     puntoEncuentro ? { clave: 'punto-encuentro', rotulo: 'Punto de encuentro', valor: puntoEncuentro, d: D_FILAS.zona } : null,
