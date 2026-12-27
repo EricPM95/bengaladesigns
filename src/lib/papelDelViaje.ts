@@ -43,7 +43,33 @@ const dia = (iso: string) => Math.round(Date.parse(`${iso}T12:00:00Z`) / 86_400_
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const fechaCortaDe = (iso: string, conAnio: boolean) => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1]}${conAnio ? ` ${iso.slice(0, 4)}` : ''}`
 const nombreDelLado = (l: LadoDePapel) => (l.ciudad ?? l.nombre ?? l.codigo ?? '').trim()
-const trayecto = (de: string, a: string) => (de && a ? `de ${de} a ${a}` : de ? `de ${de}` : a ? `a ${a}` : '')
+/** (V127a §6) La ciudad corta: nunca «Barcelona (Josep Tarradellas…)». */
+export const ciudadCorta = (t: string | null | undefined) => (t ?? '').replace(/\s*\(.*$/, '').split(',')[0].trim()
+
+/** (V127a §6) Una línea de la comparación: lo que NO coincide va en negrita. */
+export interface LineaDeNoCuadra {
+  rotulo: string
+  partes: { texto: string; mal: boolean }[]
+}
+const lineaDe = (rotulo: string, partes: [string, boolean][]): LineaDeNoCuadra => ({ rotulo, partes: partes.filter(([t]) => t).map(([texto, mal]) => ({ texto, mal })) })
+export const TITULO_NO_ES_DE_TU_VIAJE = 'Este papel no es de tu viaje'
+export const textoDeLineas = (lineas: readonly LineaDeNoCuadra[]) => lineas.map((l) => `${l.rotulo}: ${l.partes.map((p) => p.texto).join(' · ')}`).join('\n')
+
+/**
+ * (V127a §3) Hotel, coche, entradas y otras reservas: el papel es de otro viaje si sus días no tocan los del viaje (con un día de margen). Sin fechas en el papel o en el viaje, no se puede saber (`null`).
+ */
+export function revisarFechasDelPapel(fechas: readonly (string | null | undefined)[], inicio: string | null | undefined, fin: string | null | undefined, ciudad: string): { titulo: string; lineas: LineaDeNoCuadra[] } | null {
+  const del = fechas.filter((f): f is string => /^\d{4}-\d{2}-\d{2}/.test(f ?? '')).map((f) => f.slice(0, 10)).sort()
+  if (!del.length || !inicio || !fin) return null
+  const primero = del[0]
+  const ultimo = del[del.length - 1]
+  if (dia(ultimo) >= dia(inicio) - 1 && dia(primero) <= dia(fin) + 1) return null
+  const rango = (a: string, b: string, conAnio: boolean) => (a === b ? fechaCortaDe(a, conAnio) : `${fechaCortaDe(a, false)} – ${fechaCortaDe(b, conAnio)}`)
+  return {
+    titulo: TITULO_NO_ES_DE_TU_VIAJE,
+    lineas: [lineaDe('Tu viaje', [[ciudadCorta(ciudad), false], [rango(inicio, fin, false), true]]), lineaDe('Este papel', [[rango(primero, ultimo, ultimo.slice(0, 4) !== inicio.slice(0, 4)), true]])],
+  }
+}
 
 export interface ViajeParaElPapel {
   kind: 'arrival' | 'departure'
@@ -56,7 +82,7 @@ export interface ViajeParaElPapel {
 }
 
 /** (§3) `null` = es de tu viaje (o no se puede saber). Si no, la frase en gris: lo leído y lo del viaje. */
-export function revisarBilleteDelViaje(datos: DatosBilleteLeido, viaje: ViajeParaElPapel): { gris: string } | null {
+export function revisarBilleteDelViaje(datos: DatosBilleteLeido, viaje: ViajeParaElPapel): { gris: string; lineas: LineaDeNoCuadra[] } | null {
   const tramos = datos.tramos.length >= 2 ? datos.tramos : [datos]
   const llega = viaje.kind === 'arrival'
   const hoy = viaje.hoy ?? new Date().toISOString().slice(0, 10)
@@ -72,11 +98,14 @@ export function revisarBilleteDelViaje(datos: DatosBilleteLeido, viaje: ViajePar
   const fecha = primero.fecha ?? fechas[0] ?? null
   // El código de una tarjeta de embarque no lleva el año: solo se dice si lo ha leído el servidor.
   const conAnio = Boolean(fecha && datos.fuentes.includes('servidor') && fecha.slice(0, 4) !== (viaje.inicio ?? hoy).slice(0, 4))
-  const leido = [trayecto(nombreDelLado(primero.origen), nombreDelLado(ultimo.destino)), fecha ? `el ${fechaCortaDe(fecha, conAnio)}` : ''].filter(Boolean)
-  const delViaje = llega ? [viaje.ciudadFuera, viaje.destino.ciudad] : [viaje.destino.ciudad, viaje.ciudadFuera]
+  const flecha = (de: string, a: string) => [ciudadCorta(de), ciudadCorta(a)].filter(Boolean).join(' → ')
+  const delViaje = llega ? [viaje.ciudadFuera ?? '', viaje.destino.ciudad] : [viaje.destino.ciudad, viaje.ciudadFuera ?? '']
   const fechaDelViaje = llega ? viaje.inicio : viaje.fin
-  const tuyo = [delViaje.filter(Boolean).join(' → '), fechaDelViaje ? fechaCortaDe(fechaDelViaje, false) : ''].filter(Boolean).join(', ')
-  return { gris: `${leido.length ? `Es ${leido.join(', ')}. ` : ''}Tu viaje: ${tuyo}.` }
+  const lineas = [
+    lineaDe('Tu viaje', [[flecha(delViaje[0], delViaje[1]), ciudadMal], [fechaDelViaje ? fechaCortaDe(fechaDelViaje, false) : '', fechaMal]]),
+    lineaDe(datos.parece === 'vuelo' ? 'Este billete' : 'Este papel', [[flecha(nombreDelLado(primero.origen), nombreDelLado(ultimo.destino)), ciudadMal], [fecha ? fechaCortaDe(fecha, conAnio) : '', fechaMal]]),
+  ]
+  return { gris: textoDeLineas(lineas), lineas }
 }
 
 export interface VueloDeLaTarjeta {
@@ -93,7 +122,7 @@ export interface VueloDeLaTarjeta {
 const numeroDe = (n: string | null | undefined) => (n ?? '').replace(/\s+/g, '').toUpperCase().replace(/^([A-Z0-9]{2})0+(?=\d)/, '$1')
 
 /** (§4) ¿La tarjeta es de ese vuelo? `null` = sí (o el código no lo dice). */
-export async function revisarTarjetaDelVuelo(texto: string | null | undefined, vuelo: VueloDeLaTarjeta): Promise<{ gris: string } | null> {
+export async function revisarTarjetaDelVuelo(texto: string | null | undefined, vuelo: VueloDeLaTarjeta): Promise<{ gris: string; lineas: LineaDeNoCuadra[]; /** Solo cambia el número (mismo día y ciudades): se pregunta. */ soloNumero: string | null } | null> {
   const b = leerBCBP(texto ?? null)
   if (!b) return null
   const numeros = vuelo.numeros.map(numeroDe).filter(Boolean)
@@ -114,11 +143,13 @@ export async function revisarTarjetaDelVuelo(texto: string | null | undefined, v
     if (vuelo.ciudadFuera && iatasDeCiudad(vuelo.ciudadFuera).length > 0) ciudadMal = ciudadMal || ladoEsDe(llega ? de : a, { ciudad: vuelo.ciudadFuera }) === false
   }
   if (!numeroMal && !diaMal && !ciudadMal) return null
-  const corto = (x: LadoDePapel) => (x.ciudad ?? x.codigo ?? '').trim()
-  const leido = [trayecto(corto(de), corto(a)), suDia ? `el ${fechaCortaDe(suDia, false)}` : '', numeroMal ? `vuelo ${suyo}` : ''].filter(Boolean)
-  const lados = llega ? [vuelo.ciudadFuera, vuelo.destino.ciudad] : [vuelo.destino.ciudad, vuelo.ciudadFuera]
-  const tuyo = [lados.filter(Boolean).join(' → '), vuelo.fecha ? fechaCortaDe(vuelo.fecha, false) : '', numeroMal ? numeros[0] : ''].filter(Boolean).join(', ')
-  return { gris: `Es ${leido.join(', ')}. Tu vuelo: ${tuyo}.` }
+  const corto = (x: LadoDePapel) => ciudadCorta(x.ciudad ?? x.codigo ?? '')
+  const lados = llega ? [vuelo.ciudadFuera ?? '', vuelo.destino.ciudad] : [vuelo.destino.ciudad, vuelo.ciudadFuera ?? '']
+  const lineas = [
+    lineaDe('Tu vuelo', [[[ciudadCorta(lados[0]), ciudadCorta(lados[1])].filter(Boolean).join(' → '), ciudadMal], [vuelo.fecha ? fechaCortaDe(vuelo.fecha, false) : '', diaMal], [numeros[0] ?? '', numeroMal]]),
+    lineaDe('Esta tarjeta', [[[corto(de), corto(a)].filter(Boolean).join(' → '), ciudadMal], [suDia ? fechaCortaDe(suDia, false) : '', diaMal], [suyo, numeroMal]]),
+  ]
+  return { gris: textoDeLineas(lineas), lineas, soloNumero: numeroMal && !diaMal && !ciudadMal ? suyo : null }
 }
 
 /** (§3) Lo que dice solo el código de una tarjeta de embarque, para compararlo con el viaje (sin IA). `null` si no es de avión. */

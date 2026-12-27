@@ -28,7 +28,7 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
   const [vezAnadir, setVezAnadir] = useState(0)
   const [leyendo, setLeyendo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const reserva = useEsLaReserva(kind)
+  const reserva = useEsLaReserva()
   const anadir = (clave: string | null) => {
     if (!clave) return setVezAnadir((v) => v + 1)
     if (estadoDelPaseParaDocumentos() === 'sin') return abrirAvisoPase(claveDocumentoDeMedio('avion'), { destino: route.destination })
@@ -43,7 +43,7 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
     // (V126b §1) La reserva no es la tarjeta de este vuelo.
     const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
     const r = await leerTarjetaEnElMovil(fichero)
-    if (r && reserva.parar(fichero, r.conCodigo ? r.codigo.texto : null)) {
+    if (r && reserva.parar(r.conCodigo ? r.codigo.texto : null)) {
       setLeyendo(null)
       if (archivo.current) archivo.current.value = ''
       return

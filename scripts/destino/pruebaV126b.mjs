@@ -114,7 +114,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         debe(await archivoEn('[data-tarjeta-archivo], [data-tarjetas-archivo], [role=dialog] input[type=file]:not([data-subir-en-hoja-archivo])'), 'hay dónde subir la tarjeta')
         await a.esp(3000)
         const av = await texto('[data-hoja-papel-no-cuadra="es-la-reserva"]')
-        debe(/Esto es la reserva, no la tarjeta de embarque/.test(av) && /Guardarla como «La reserva»/.test(av) && /Usarla para rellenar el vuelo/.test(av), `el aviso: ${av || (await texto('[role=dialog]'))}`)
+        debe(/Esto es la reserva, no la tarjeta de embarque/.test(av) && /Entendido/.test(av) && !/Guardarla como|Usarla para rellenar/.test(av), `(V127a) el aviso, solo con Entendido: ${av || (await texto('[role=dialog]'))}`)
         if (!aMano) await foto('b_es_la_reserva')
         await cerrarTodo()
         // §4 · La dirección se pone sola (el buscador, simulado).

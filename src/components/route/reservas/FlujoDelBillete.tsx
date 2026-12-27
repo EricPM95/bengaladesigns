@@ -27,6 +27,9 @@ import { marcarMiFila } from '../../../lib/espejoDeBilletes'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
+import { TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
+import { GRIS_ES_UNA_TARJETA, TITULO_ES_UNA_TARJETA } from '../../../lib/reservaDelVuelo'
+import { useSubirTarjetas } from './SubirTarjetas'
 import { revisarBilleteDelViaje, revisarTarjetaDelVuelo } from '../../../lib/papelDelViaje'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { escalasDe } from '../../../lib/escalasYUnion'
@@ -35,7 +38,7 @@ import { nombreAjenoEnTarjeta } from '../../../lib/papelDelViaje'
 import { HojaValeParaTodos } from './LasEntradas'
 import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
-import { usePedirUsarReserva } from './EsLaReserva'
+
 
 /**
  * (V64 §1) EL FLUJO DE AÑADIR EL DOCUMENTO DE UN VUELO, TREN, BARCO O AUTOBÚS, una sola vez para RESERVAS (la tarjeta de la ida y de la vuelta) y HOY (el QR gris del billete):
@@ -95,7 +98,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
   const usoIda = useBilletesDelTramo(route, 'arrival')
   const usoVuelta = useBilletesDelTramo(route, 'departure')
   // (V123e §3 y §4) El papel no es del viaje (o de este vuelo): no se rellena nada.
-  const [noCuadra, setNoCuadra] = useState<{ que: 'viaje' | 'vuelo' | 'persona'; kind: LegKind; gris: string; titulo?: string } | null>(null)
+  const [noCuadra, setNoCuadra] = useState<{ que: 'viaje' | 'vuelo' | 'persona' | 'tarjeta'; kind: LegKind; gris?: string; lineas?: LineaDeNoCuadra[]; titulo: string } | null>(null)
   const hayGrupo = useViajeCompartido((s) => s.gente.length) > 1
   const tripId = useSyncStore((s) => s.activeTripId)
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
@@ -111,7 +114,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     const destinoDelPapel = revisiones[0]?.kind ?? kindPedido
     const fallo = delViaje(kindPedido)
     if (fallo && (destinoDelPapel === kindPedido || delViaje(destinoDelPapel))) {
-      setNoCuadra({ que: 'viaje', kind: kindPedido, gris: fallo.gris })
+      setNoCuadra({ que: 'viaje', kind: kindPedido, lineas: fallo.lineas, titulo: TITULO_NO_ES_DE_TU_VIAJE })
       return true
     }
     const leg = legDe(destinoDelPapel)
@@ -119,7 +122,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       const escalas = escalasDe(route, destinoDelPapel)
       const vuelo = await revisarTarjetaDelVuelo(datos.codigo?.texto, { kind: destinoDelPapel, fecha: leg.dateIso ?? null, numeros: [leg.codigo, ...escalas.map((e) => e.codigo)], destino: destino(destinoDelPapel), ciudadFuera: leg.otroPunto ?? (ciudadDeSalida(route) || null), conEscalas: escalas.length > 0 })
       if (vuelo) {
-        setNoCuadra({ que: 'vuelo', kind: kindPedido, gris: vuelo.gris })
+        setNoCuadra({ que: 'vuelo', kind: kindPedido, lineas: vuelo.lineas, titulo: TITULO_NO_ES_DE_TU_VIAJE })
         return true
       }
     }
@@ -136,7 +139,11 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     }
     return false
   }
+  // (V127a §2) Con el vuelo ya puesto, lo que se sube aquí es una tarjeta de embarque: la misma regla que en todas partes (gratis).
+  const tarjetasIda = useSubirTarjetas('arrival')
+  const tarjetasVuelta = useSubirTarjetas('departure')
   const pedirArchivo = (kind: LegKind) => {
+    if (legDe(kind).mode === 'avion' && legDe(kind).done) return (kind === 'arrival' ? tarjetasIda : tarjetasVuelta).pedir(null)
     // (10S8 §2) Añadir un documento nuevo es del pase: sin él, el aviso pequeño (el botón de la tarjeta ya lo hace; esto cubre HOY y «Cambiar» de la línea naranja).
     if (estadoDelPaseParaDocumentos() === 'sin') {
       abrirAvisoPase(claveDocumentoDeMedio(legDe(kind).mode), { destino: route.destination })
@@ -281,6 +288,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     // (V107b) «¿La añadimos en Alojamiento?» › [No]: se sigue aquí con la hoja del vuelo al momento; de un papel que no es un billete no hay nombres que leer.
     const noEsBillete = Boolean(avisoDeBloqueEquivocado(bloqueDe(kindPedido), datos.parece))
     const seguir = async () => {
+      if (leerBCBP(datos.codigo?.texto)) return setNoCuadra({ que: 'tarjeta', kind: kindPedido, titulo: TITULO_ES_UNA_TARJETA, gris: GRIS_ES_UNA_TARJETA })
       if (!noEsBillete && (await noCuadraElPapel(kindPedido, revisiones, datos, archivo))) return
       if (onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) return
       if (noEsBillete) setCola(revisiones)
@@ -288,24 +296,12 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     }
     return { parece: datos.parece, aplicar: () => seguir() }
   }
-  // (V126b §1) [Usarla para rellenar el vuelo] desde una fila de tarjeta: lo mismo que [Subir reserva]. Lo recoge una sola de las copias del flujo.
-  const pedido = usePedirUsarReserva((s) => s.pedido)
-  useEffect(() => {
-    usePedirUsarReserva.setState((s) => ({ oyentes: s.oyentes + 1 }))
-    return () => usePedirUsarReserva.setState((s) => ({ oyentes: s.oyentes - 1 }))
-  }, [])
-  useEffect(() => {
-    const p = usePedirUsarReserva.getState().pedido
-    if (!p) return
-    usePedirUsarReserva.setState({ pedido: null })
-    setLeyendo(p.kind)
-    void leerReserva(p.kind, p.archivo).then((l) => l.aplicar()).finally(() => setLeyendo(null))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pedido])
   const bloqueDe = (kind: LegKind): BloqueDeSubida => (legDe(kind).mode === 'avion' ? 'vuelo' : legDe(kind).mode === 'tren' ? 'tren' : legDe(kind).mode === 'bus' ? 'bus' : 'ferry')
   const palabra = (kind: LegKind) => (legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete')
   const nodos = (
     <>
+      {tarjetasIda.nodos}
+      {tarjetasVuelta.nodos}
       <input ref={archivoRef} type="file" accept="application/pdf,image/*" hidden data-billete-archivo onChange={(e) => void alElegirArchivo(e.target.files?.[0])} />
       {leyendo && (
         <div role="status" data-billete-leyendo className="fixed inset-x-0 bottom-24 z-[120] mx-auto w-fit max-w-[88vw] rounded-full px-5 py-3 text-[14px] font-semibold" style={{ background: '#1C2230', color: '#F3D88F' }}>
@@ -341,16 +337,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
           }}
         />
       )}
-      {noCuadra && (
-        <HojaPapelNoCuadra
-          datos={noCuadra.que}
-          titulo={noCuadra.titulo ?? (noCuadra.que === 'vuelo' ? 'Esta tarjeta no parece de tu vuelo' : 'Este billete no parece de tu viaje')}
-          gris={noCuadra.gris}
-          onClose={() => setNoCuadra(null)}
-          principal={{ texto: noCuadra.que !== 'viaje' ? 'Subir otra' : 'Subir otro', onClick: () => { const k = noCuadra.kind; setNoCuadra(null); pedirArchivo(k) } }}
-          secundario={noCuadra.que !== 'viaje' ? { texto: 'Cancelar', onClick: () => setNoCuadra(null) } : { texto: 'Rellenar a mano', onClick: () => { const k = noCuadra.kind; setNoCuadra(null); if (onMano) onMano(k); else setEscribiendo(k) } }}
-        />
-      )}
+      {noCuadra && <HojaPapelNoCuadra datos={noCuadra.que} titulo={noCuadra.titulo} gris={noCuadra.gris} lineas={noCuadra.lineas} onClose={() => setNoCuadra(null)} />}
       {otroVuelo && (
         <HojaVasEnOtroVuelo
           numeroDelDocumento={(otroVuelo.datos.numero ?? '').replace(/\s+/g, '').toUpperCase()}

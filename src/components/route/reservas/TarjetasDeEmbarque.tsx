@@ -9,7 +9,8 @@ import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { acertarPersona, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { leerBCBP, type CodigoBillete } from '../../../lib/billeteLeer'
 import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
-import { duenoDeLaTarjeta, revisarTarjetaDelVuelo } from '../../../lib/papelDelViaje'
+import { duenoDeLaTarjeta, revisarTarjetaDelVuelo, TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
+import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { HojaValeParaTodos } from './LasEntradas'
@@ -22,7 +23,9 @@ import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
 import { useEsLaReserva } from './EsLaReserva'
-import { LeyendoTuReserva } from './PuertaSubirReserva'
+import { useAddFlowStore } from '../../../store/useAddFlowStore'
+import { asignarTarjetas } from '../../../lib/asignarTarjetas'
+import { TEXTO_TARJETA_MOVIDA } from './SubirTarjetas'
 import { LINEA_UN_SOLO_ARCHIVO } from '../../../lib/reservaDelVuelo'
 
 export const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
@@ -69,8 +72,6 @@ interface Props {
   marcar?: (id: string) => void
   /** Quien ya tiene su propio vuelo de ese tramo. */
   ocupadas?: readonly string[]
-  /** (V126b §1) Han subido la reserva en una fila de tarjeta: rellenar el vuelo con ella (solo con pase). */
-  alUsarReserva?: (archivo: File) => Promise<string | null>
 }
 
 const ORO_SUAVE = 'rgba(181,138,46,.55)'
@@ -89,7 +90,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, alUsarReserva }: Props) {
+export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande }: Props) {
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -98,19 +99,14 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   const [abierta, setAbierta] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [guardadaEn, setGuardadaEn] = useState<{ id: string; codigo: CodigoDelBillete | null; asiento: string } | null>(null)
+  const [noVale, setNoVale] = useState<LineaDeNoCuadra[] | null>(null)
   const [viendo, setViendo] = useState<string | null>(null)
   // (V124b §1) Un solo código de tren, autobús o ferry y varias personas: «¿Es la misma para todos?».
   const [deTodos, setDeTodos] = useState<{ fila: string; codigo: CodigoDelBillete } | null>(null)
   const [pendiente, setPendiente] = useState<{ id: string; cambios: Partial<DatosDeTarjeta> } | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef(titularId)
-  const [usandoReserva, setUsandoReserva] = useState(false)
-  const reserva = useEsLaReserva(contexto.kind, alUsarReserva ? ((f) => {
-    setUsandoReserva(true)
-    void alUsarReserva(f).then(setAviso).catch(() => setAviso('No hemos podido leer ese archivo. Prueba con una captura.')).finally(() => setUsandoReserva(false))
-  }) : null)
-
+  const reserva = useEsLaReserva()
   const persona = (id: string) => gente.find((p) => p.id === id) ?? null
   const nombreDe = (id: string) => nombreVisible(nombreDePila(persona(id))) || (id === titularId && !persona(id) ? '' : 'Alguien')
   const esTitular = (id: string) => id === titularId
@@ -119,7 +115,8 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   const puedeQuitar = (id: string) => {
     const tipo = tipoDelTramo(contexto.kind)
     const fila = docs.find((d) => d.tipo === tipo && d.refId === contexto.kind && d.clave === id)
-    return id === yo?.id || !yo || Boolean(yo.esAdmin) || fila?.subidoPor === yo.id
+    // (V127a §5) Su dueño, quien la subió, el administrador y «Puede editar».
+    return id === yo?.id || !yo || Boolean(yo.esAdmin) || fila?.subidoPor === yo.id || rol !== 'recomendar'
   }
   const orden = (id: string) => (id === yo?.id ? -1 : gente.findIndex((p) => p.id === id))
   const filas = [...marcados].sort((a, b) => orden(a) - orden(b))
@@ -146,19 +143,10 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
   }
   /** (V124b §1) Un archivo con VARIOS códigos: cada uno a su persona (por el nombre si lo lleva; si no, en orden), sin preguntar. Devuelve false si no hay al menos dos que sirvan. */
   const repartirVarios = async (fila: string, codigos: CodigoBillete[]): Promise<boolean> => {
-    const route = useRouteStore.getState().route
     const sirven: { nombre: string | null; codigo: CodigoDelBillete }[] = []
     let fuera = 0
     for (const codigo of codigos) {
-      if (avion) {
-        if (!leerBCBP(codigo.texto)) continue
-        const mal = route && (await revisarTarjetaDelVuelo(codigo.texto, { kind: contexto.kind, fecha: contexto.fecha, numeros: contexto.numeros, destino: { ciudad: route.destination }, ciudadFuera: contexto.otroPunto?.trim() || ciudadDeSalida(route) || null, conEscalas: contexto.conEscalas }))
-        if (mal) {
-          fuera++
-          continue
-        }
-      }
-      const nombre = avion ? nombreDeBCBP(codigo.texto) : null
+      const nombre = null as string | null
       const dueno = nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null
       // Es de alguien del viaje que no va marcado: no se le da a otra persona.
       if (dueno && !filas.includes(dueno.id)) {
@@ -174,11 +162,41 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
       if (!puedeEditar(id)) continue
       const asiento = leerBCBP(x.codigo.texto ?? null)?.asiento
       poner(id, { codigo: x.codigo, ...(asiento ? { asiento } : {}) })
-      alLeer(x.codigo)
       puestas++
     }
     if (fuera > 0 || puestas === 0) setAviso(puestas === 0 ? 'No hemos sabido colocar ninguna. Súbelas una a una.' : `Hay ${fuera} que no ${fuera === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
     return true
+  }
+  const avisarMovida = (a: string, previo: DatosDeTarjeta, de: string, cambios: Partial<DatosDeTarjeta>) =>
+    useAddFlowStore.setState({
+      toast: {
+        message: TEXTO_TARJETA_MOVIDA(nombreDe(a)), previous: null, id: Date.now(), z: 200, conDeshacer: true, entero: true,
+        alDeshacer: () => {
+          poner(a, { codigo: previo.codigo, asiento: previo.asiento })
+          poner(de, cambios)
+        },
+      },
+    })
+  const repartirTarjetas = async (fila: string, codigos: CodigoBillete[]) => {
+    const route = useRouteStore.getState().route
+    if (!route) return
+    const vuelo = { kind: contexto.kind, fecha: contexto.fecha, numeros: contexto.numeros, destino: { ciudad: route.destination }, ciudadFuera: contexto.otroPunto?.trim() || ciudadDeSalida(route) || null, conEscalas: contexto.conEscalas }
+    const revisadas = await Promise.all(codigos.map(async (c) => ({ c, mal: await revisarTarjetaDelVuelo(c.texto, vuelo) })))
+    const buenas = revisadas.filter((x) => !x.mal || x.mal.soloNumero)
+    if (buenas.length === 0) return setNoVale(revisadas[0].mal!.lineas)
+    const otroNumero = buenas.find((x) => x.mal?.soloNumero)?.mal?.soloNumero
+    if (otroNumero) contexto.ponerNumero?.(otroNumero)
+    const r = asignarTarjetas(buenas.map((x) => x.c), { gente, van: marcados, pedido: fila, apodos: leerApodos(tripId), conTarjeta: (id) => Boolean(datosDe(id).codigo), tripId })
+    let puestas = 0
+    for (const p of r.puestas) {
+      if (!puedeEditar(p.id)) continue
+      const asiento = leerBCBP(p.codigo.texto ?? null)?.asiento
+      poner(p.id, { codigo: p.codigo, ...(asiento ? { asiento } : {}) })
+      alLeer(p.codigo)
+      puestas++
+    }
+    const sobran = codigos.length - puestas
+    if (sobran > 0) setAviso(puestas === 0 ? 'No hemos sabido colocar ninguna. Súbelas una a una.' : `Hay ${sobran} que no ${sobran === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
   }
   // (V125e §5) Con pase, la tarjeta se lee ENTERA (como [Subir reserva]); sin pase, solo su código.
   const conPase = usePaseParaDocumentos() === 'con'
@@ -196,14 +214,18 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     setLeyendo(fila)
     setAviso(null)
     setPendiente(null)
-    setGuardadaEn(null)
     const { leerTarjetaEnElMovil, leerCodigosEnElMovil } = await import('../../../lib/billeteLeer')
-    // (V124b §1) Con varias personas, el archivo se lee entero (todas sus páginas).
-    const entero = filas.length > 1 ? await leerCodigosEnElMovil(f) : null
-    if (entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos))) return setLeyendo(null)
+    // (V124b §1) El archivo se lee entero (todas sus páginas).
+    const entero = avion || filas.length > 1 ? await leerCodigosEnElMovil(f) : null
+    const deAvion = avion && entero ? entero.codigos.filter((c) => leerBCBP(c.texto)) : []
+    if (avion && deAvion.length > 1) {
+      await repartirTarjetas(fila, deAvion)
+      return setLeyendo(null)
+    }
+    if (!avion && entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos))) return setLeyendo(null)
     const r = await leerTarjetaEnElMovil(f)
     // (V126b §1) Sin código de tarjeta de embarque es la reserva: no se guarda como tarjeta (ni se gasta una lectura).
-    if (avion && r && reserva.parar(f, r.conCodigo ? r.codigo.texto : null)) return setLeyendo(null)
+    if (avion && r && reserva.parar(r.conCodigo ? r.codigo.texto : null)) return setLeyendo(null)
     const todo = r ? await leerEntera(f) : null
     setLeyendo(null)
     // Lo del vuelo va a «Más datos»; el asiento y el equipaje, a la persona. Lo que el papel no trae, no se toca.
@@ -228,7 +250,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     const sola = destino !== fila && marcados.includes(destino) && puedeEditar(destino)
     await tarjeta.comprobar(r.codigo, () => {
       aceptar(destino, conLoDelPapel(destino, cambios))
-      if (sola) setGuardadaEn({ id: destino, codigo: previo.codigo, asiento: previo.asiento })
+      if (sola) avisarMovida(destino, previo, fila, cambios)
     }, () => pedir(fila), destino)
   }
 
@@ -351,14 +373,6 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
           {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => datosDe(id).codigo).length} de {filas.length}
         </span>
       )}
-      {guardadaEn && (
-        <div role="status" data-tarjeta-en-su-recuadro={guardadaEn.id} className="flex items-center justify-between gap-2 rounded-[14px] px-3 py-2" style={CAJA}>
-          <span style={{ font: "600 13.5px/1.35 'Geist'", color: '#1C2230' }}>{avion ? 'Tarjeta' : 'Billete'} de {nombreDe(guardadaEn.id)} {avion ? 'guardada' : 'guardado'} en su recuadro</span>
-          <button type="button" data-tarjeta-deshacer onClick={() => { poner(guardadaEn.id, { codigo: guardadaEn.codigo, asiento: guardadaEn.asiento }); setGuardadaEn(null) }} className="zona-toque flex-none border-none bg-transparent p-0 text-[13.5px] font-bold underline underline-offset-2" style={{ color: '#8E6820' }}>
-            Deshacer
-          </button>
-        </div>
-      )}
       {varios ? filas.map(fila) : filas.map((id) => <div key={id}>{unaSola(id)}</div>)}
       {pendiente && (
         <div data-tarjeta-de-otro={pendiente.id} role="status" className="flex flex-col gap-2.5 rounded-[18px] p-3" style={CAJA}>
@@ -377,7 +391,6 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
       )}
       {varios && <span style={GRIS} data-un-solo-archivo>{LINEA_UN_SOLO_ARCHIVO}</span>}
       {reserva.nodos}
-      {usandoReserva && <LeyendoTuReserva />}
       {deTodos && (
         <HojaValeParaTodos
           soloDe={deTodos.fila === yo?.id ? null : nombreDe(deTodos.fila)}
@@ -391,6 +404,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
       )}
       {aviso && <p role="status" data-tarjetas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {tarjeta.nodos}
+      {noVale && <HojaPapelNoCuadra datos="viaje" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={noVale} onClose={() => setNoVale(null)} />}
       {tocada >= 0 && paginas.length > 0 && (
         <CodigoPantallaCompleta
           codigo={paginas[0].codigo}

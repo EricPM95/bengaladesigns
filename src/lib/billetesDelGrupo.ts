@@ -40,6 +40,12 @@ export interface BloqueDeOtroVuelo {
   titular: string
 }
 
+/** (V127a §2) Para el botón de abajo: quiénes no tienen aún su tarjeta (el «TÚ» aparte). Puro. */
+export const faltanDelTramo = (g: { yo: FilaDeLosDeCadaUno | null; losDemas: FilaDeLosDeCadaUno[] }, yoId: string | null): { nombre: string; yo: boolean }[] =>
+  [...(g.yo && g.losDemas.every((x) => x.persona.id !== g.yo!.persona.id) ? [g.yo] : []), ...g.losDemas]
+    .filter((f) => !f.tiene && !f.doc?.datos?.enBrazos)
+    .map((f) => ({ nombre: (nombreDePila(f.persona) || 'esa persona').toLocaleUpperCase('es-ES'), yo: f.persona.id === yoId }))
+
 export interface GrupoDelTramo {
   /** Mi fila (null si no sé quién soy). */
   yo: FilaDeLosDeCadaUno | null

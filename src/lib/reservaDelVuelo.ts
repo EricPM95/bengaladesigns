@@ -3,8 +3,9 @@ export const TITULO_RESERVA_ANADIDA = 'Ya hemos añadido los datos de tu reserva
 export const GRIS_RESERVA_ANADIDA = 'Cuando hagas el check-in, sube tus tarjetas de embarque.'
 export const TITULO_ES_LA_RESERVA = 'Esto es la reserva, no la tarjeta de embarque'
 export const GRIS_ES_LA_RESERVA = 'La tarjeta te la da la aerolínea al hacer el check-in, normalmente 24 h antes.'
-export const BOTON_GUARDAR_LA_RESERVA = 'Guardarla como «La reserva»'
-export const BOTON_USAR_LA_RESERVA = 'Usarla para rellenar el vuelo'
+/** (V127a §4) La misma regla al revés: en la reserva no entra una tarjeta. */
+export const TITULO_ES_UNA_TARJETA = 'Esto es una tarjeta de embarque, no la reserva'
+export const GRIS_ES_UNA_TARJETA = 'Súbela en Tarjetas de embarque.'
 export const LINEA_CHECKIN = 'Súbelas cuando hagas el check-in, normalmente 24 h antes.'
 export const LINEA_UN_SOLO_ARCHIVO = 'Cada uno puede subir la suya, o súbelas todas en un archivo y las repartimos.'
 

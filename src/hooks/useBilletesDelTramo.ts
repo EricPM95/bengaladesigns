@@ -64,7 +64,8 @@ export function useBilletesDelTramo(route: Route, kind: LegDelBillete): Billetes
     if (!tipo || !tripId) return
     const previo = docs.find((x) => x.clave === personaId) ?? null
     const quien = gente.find((p) => p.id === personaId)
-    const subidoPor = previo?.subidoPor ?? yoId ?? personaId
+    // (V127a §5) Quien sube la tarjeta queda apuntado (puede quitarla).
+    const subidoPor = (d.codigo ? yoId : null) ?? previo?.subidoPor ?? yoId ?? personaId
     useDocumentosDeEntrada.getState().poner(tripId, {
       tipo,
       refId: kind,

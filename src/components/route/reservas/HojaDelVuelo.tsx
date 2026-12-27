@@ -30,7 +30,8 @@ import { diaEntero } from '../../../lib/billete'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
-import { useEsLaReserva, usePedirUsarReserva } from './EsLaReserva'
+import { useEsLaReserva } from './EsLaReserva'
+import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { useAvisoDeLaReserva } from '../../../lib/avisoDeLaReserva'
 import { nombreDeBCBP, leerApodos } from '../../../lib/billetesDelGrupo'
 import { tramoDelCodigo } from '../../../lib/nombresDelBillete'
@@ -183,7 +184,7 @@ export interface GrupoDeHoja {
 /**
  * (V120b §4) LA TARJETA O EL BILLETE DE UNA PERSONA en su hoja suelta (la de «+ Añadir el de ALI»): asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS. Asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS.
  */
-export function BloqueTuBillete({ onUsadaReserva, avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia, medio = 'viaje', contexto = null }: { /** (V126b §1) Tras [Usarla para rellenar el vuelo], esta hoja se cierra. */ onUsadaReserva?: () => void; /** (V123e) «tren», «autobús», «ferry»: el título del bloque de subir su billete. */ medio?: string; /** (V123e §4) El vuelo y la persona con los que se compara la tarjeta. */ contexto?: ContextoDeTarjeta | null; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
+export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia, medio = 'viaje', contexto = null }: { /** (V123e) «tren», «autobús», «ferry»: el título del bloque de subir su billete. */ medio?: string; /** (V123e §4) El vuelo y la persona con los que se compara la tarjeta. */ contexto?: ContextoDeTarjeta | null; avion: boolean; sinAsiento?: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState(false)
@@ -191,8 +192,7 @@ export function BloqueTuBillete({ onUsadaReserva, avion, sinAsiento = false, con
   const rotulo = avion ? 'Tarjeta de embarque' : 'Billete'
   const foto = codigo?.tarjeta ?? codigo?.imagen ?? codigo?.dibujo ?? null
   const tarjeta = useComprobarTarjeta(avion ? contexto : null)
-  const hayFlujo = usePedirUsarReserva((s) => s.oyentes > 0)
-  const reserva = useEsLaReserva(contexto?.kind ?? 'arrival', contexto && hayFlujo ? ((f) => { usePedirUsarReserva.getState().pedir(contexto.kind, f); onUsadaReserva?.() }) : null)
+  const reserva = useEsLaReserva()
   const leer = async (f: File) => {
     setLeyendo(true)
     setAviso(null)
@@ -207,7 +207,7 @@ export function BloqueTuBillete({ onUsadaReserva, avion, sinAsiento = false, con
       return poner()
     }
     // (V126b §1) Sin código de tarjeta de embarque es la reserva: no se guarda como tarjeta.
-    if (reserva.parar(f, r.conCodigo ? r.codigo.texto : null)) return
+    if (reserva.parar(r.conCodigo ? r.codigo.texto : null)) return
     await tarjeta.comprobar(r.codigo, poner, () => archivo.current?.click())
   }
   const pequeno = { font: "600 12.5px 'Geist'", color: '#1C2230', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' } as const
@@ -1055,8 +1055,7 @@ export function HojaDelVuelo({
       {l.extras && (
         <TarjetasDeEmbarque
           key={lado}
-          alUsarReserva={leerReserva ? rellenarConReserva : undefined}
-          avion={esVuelo}
+                    avion={esVuelo}
           medio={nombre}
           conCoche={conCocheMas}
           marcados={marcadosEn(lado)}
@@ -1088,7 +1087,7 @@ export function HojaDelVuelo({
             const loc = leerBCBP(codigo.texto ?? null)?.localizador
             if (loc) setBorrador((p) => (p[lado].localizador.trim() ? p : { ...p, [lado]: { ...p[lado], localizador: loc } }))
           }}
-          contexto={{ kind: tramoDe(lado), fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular }}
+          contexto={{ kind: tramoDe(lado), fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular, ponerNumero: (n) => { apuntarActualizado(tramoDe(lado), [{ rotulo: 'vuelo', antes: b.codigo, despues: n }]); cambia(lado, { codigo: n }) } }}
           marcar={grupo && !grupo.solo ? grupo.marcar : undefined}
           ocupadas={grupo?.ocupadas(lado)}
         />

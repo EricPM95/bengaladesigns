@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { BotonDeSubir } from './HojaAnadirDocumento'
 import { HojaAbajo } from './HojaAbajo'
+import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
+import type { LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { LeyendoTuReserva } from './PuertaSubirReserva'
 import type { ClaveDocumento } from './BotonesDeReserva'
 
@@ -25,7 +27,15 @@ function fotoDeLaHoja(hoja: Element): Map<string, { el: Element; v: string; rotu
  * (V126a §2) SUBIR LA RESERVA DESDE UNA HOJA YA ABIERTA, SOLO CON PASE: el botón redondo a la izquierda de la X. Al tocarlo sale abajo una ventanita con un solo botón. La hoja NO se cierra: lo leído la rellena, lo que cambia
  * queda con borde dorado y arriba de la hoja sale «Actualizado con el papel: …». `leer` rellena la hoja y devuelve un texto solo si no se ha podido usar el papel. CONSULTAS A SUPABASE: ninguna propia.
  */
-export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (archivo: File) => Promise<string | null | void> }) {
+/** (V127a §3) El papel no vale: sale su ventana (no una línea gris) y no se rellena nada. */
+export interface HojaDelPapel {
+  titulo: string
+  gris?: string
+  lineas?: LineaDeNoCuadra[]
+}
+
+export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (archivo: File) => Promise<string | HojaDelPapel | null | void> }) {
+  const [noVale, setNoVale] = useState<HojaDelPapel | null>(null)
   const conPase = usePaseParaDocumentos() === 'con'
   const [ventana, setVentana] = useState(false)
   const [leyendo, setLeyendo] = useState(false)
@@ -55,7 +65,7 @@ export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (arc
     await new Promise((ok) => setTimeout(ok, 60))
     const antes = d ? fotoDeLaHoja(d) : null
     setLeyendo(true)
-    let aviso: string | null | void = null
+    let aviso: string | HojaDelPapel | null | void = null
     try {
       aviso = await leer(f)
     } catch {
@@ -63,7 +73,8 @@ export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (arc
     } finally {
       setLeyendo(false)
     }
-    if (aviso) return decir(aviso)
+    if (aviso && typeof aviso !== 'string') return setNoVale(aviso)
+    if (typeof aviso === 'string') return decir(aviso)
     await new Promise((ok) => setTimeout(ok, 250))
     const ahora = hoja()
     if (!ahora || !antes) return
@@ -89,6 +100,7 @@ export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (arc
         <p role="status" data-actualizado-en-hoja className="m-0 my-2 text-[13px] leading-snug text-text/60">{linea}</p>,
         sitio,
       )}
+      {noVale && <HojaPapelNoCuadra datos="subir-en-hoja" titulo={noVale.titulo} gris={noVale.gris} lineas={noVale.lineas} onClose={() => setNoVale(null)} />}
       {ventana && (
         <HojaAbajo titleId="hoja-subir-en-hoja" onClose={() => setVentana(false)} capa={126}>
           <div data-ventana-subir className="flex flex-col gap-3">

@@ -1,3 +1,4 @@
+import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ICONOS as ICONOS_FAMILIA } from '../../../lib/iconos'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -197,7 +198,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
   const leerReserva = async (archivo: File) => {
     const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
     void mismoHotel
-    return { parece: leidos.parece, aplicar: () => abrirLeida({ ...leidos, archivo }) }
+    return { parece: leidos.parece, noVale: revisarFechasDelPapel([leidos.entrada, leidos.salida], useRouteStore.getState().route?.answers.dateRange?.start, useRouteStore.getState().route?.answers.dateRange?.end, useRouteStore.getState().route?.destination ?? ''), aplicar: () => abrirLeida({ ...leidos, archivo }) }
   }
   /** Abre «Revisa los datos» con lo leído; antes, si es de otro hotel que el del grupo (y viajan varios), pregunta. */
   const abrirLeida = (leidos: DatosReservaLeida) => {

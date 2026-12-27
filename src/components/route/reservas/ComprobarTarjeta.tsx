@@ -11,7 +11,8 @@ import { aprenderNombre } from '../../../lib/nombresDelBillete'
 import { nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { nombreVisible } from '../../../lib/nombrePersona'
-import { nombreAjenoEnTarjeta, revisarTarjetaDelVuelo } from '../../../lib/papelDelViaje'
+import { nombreAjenoEnTarjeta, revisarTarjetaDelVuelo, TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
+import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
 import { CaraDePersona } from '../../compartir/CarasDelViaje'
@@ -28,6 +29,17 @@ export interface ContextoDeTarjeta {
   personaId?: string | null
   /** (V125b) Quienes van en este vuelo (en «¿Quién es?» los demás salen al final). Sin decirlo, los de «¿Quién va?» de la ruta. */
   van?: readonly string[]
+  /** (V127a §6) Dónde se corrige el número del vuelo (la hoja lo pone en su borrador); sin decirlo, en el vuelo de todos. */
+  ponerNumero?: (numero: string) => void
+}
+
+/** (V127a §6) El número escrito a mano estaba mal: se corrige para todos, con la línea «Actualizado con el papel». */
+export function ponerNumeroDelVuelo(kind: 'arrival' | 'departure', numero: string) {
+  const route = useRouteStore.getState().route
+  if (!route) return
+  const antes = kind === 'arrival' ? route.arrivalCodigo : route.departureCodigo
+  useRouteStore.getState().setLegCodigo(kind, numero)
+  apuntarActualizado(kind, [{ rotulo: 'vuelo', antes, despues: numero }])
 }
 
 /**
@@ -45,7 +57,7 @@ export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: str
   const de = (nuevo: string | undefined, antes: string | null | undefined) => (nuevo !== undefined ? nuevo.trim() || null : (antes ?? null))
   const marcas = { asiento: de(cambios.asiento, previo?.datos?.asiento), equipaje: de(cambios.equipaje, previo?.datos?.equipaje), coche: de(cambios.coche, previo?.datos?.coche) }
   useDocumentosDeEntrada.getState().poner(tripId, {
-    tipo, refId: kind, clave: personaId, subidoPor: previo?.subidoPor ?? yoId ?? personaId, para: previo?.para ?? [], nombre: nombreDeBCBP(cambios.codigo?.texto ?? null) ?? previo?.nombre ?? null,
+    tipo, refId: kind, clave: personaId, subidoPor: (cambios.codigo ? yoId : null) ?? previo?.subidoPor ?? yoId ?? personaId, para: previo?.para ?? [], nombre: nombreDeBCBP(cambios.codigo?.texto ?? null) ?? previo?.nombre ?? null,
     localizador: previo?.localizador ?? b?.localizador ?? null, personas: null, codigo,
     datos: { ...(previo?.datos ?? {}), ...marcas, numero: b ? `${b.companiaCodigo}${b.vuelo}`.toUpperCase() : (previo?.datos?.numero ?? null) },
   })
@@ -64,7 +76,7 @@ export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: str
  */
 export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefined, /** (V123f) «Es de otra persona del viaje»: la hoja del vuelo lo deja en su borrador (sin decirlo, se guarda al momento). */ alElegirPersona?: (personaId: string, codigo: CodigoDelBillete) => void): { comprobar: (codigo: CodigoDelBillete, aceptar: () => void, subirOtra: () => void, personaId?: string | null) => Promise<void>; nodos: ReactNode } {
   const gente = useViajeCompartido((s) => s.gente)
-  const [fallo, setFallo] = useState<{ que: 'vuelo'; gris: string; subirOtra: () => void } | { que: 'persona'; nombre: string; codigo: CodigoDelBillete; personaId: string; subirOtra: () => void; aceptar: () => void } | null>(null)
+  const [fallo, setFallo] = useState<{ que: 'vuelo'; lineas: LineaDeNoCuadra[]; subirOtra: () => void } | { que: 'numero'; numero: string; lineas: LineaDeNoCuadra[]; aceptar: () => void; subirOtra: () => void } | { que: 'persona'; nombre: string; codigo: CodigoDelBillete; personaId: string; subirOtra: () => void; aceptar: () => void } | null>(null)
   const [eligiendo, setEligiendo] = useState(false)
   const [elegida, setElegida] = useState<string | null>(null)
   // Las fotos de las caras: solo se piden con la hoja «¿Quién es?» abierta (una firma por persona con foto, ≈ 1 KB).
@@ -81,12 +93,18 @@ export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefin
       ciudadFuera: contexto.otroPunto?.trim() || ciudadDeSalida(route) || null,
       conEscalas: contexto.conEscalas,
     })
-    if (vuelo) return setFallo({ que: 'vuelo', gris: vuelo.gris, subirOtra })
-    const todos = useViajeCompartido.getState().gente
-    const persona = todos.find((p) => (personaId ? p.id === personaId : p.esYo)) ?? null
-    const ajeno = nombreAjenoEnTarjeta(codigo.texto, persona, useSyncStore.getState().activeTripId)
-    if (ajeno && persona) return setFallo({ que: 'persona', nombre: ajeno, codigo, personaId: persona.id, subirOtra, aceptar })
-    aceptar()
+    if (vuelo && !vuelo.soloNumero) return setFallo({ que: 'vuelo', lineas: vuelo.lineas, subirOtra })
+    const seguir = () => {
+      const todos = useViajeCompartido.getState().gente
+      const p = todos.find((x) => (personaId ? x.id === personaId : x.esYo)) ?? null
+      const ajeno = nombreAjenoEnTarjeta(codigo.texto, p, useSyncStore.getState().activeTripId)
+      if (ajeno && p) return setFallo({ que: 'persona', nombre: ajeno, codigo, personaId: p.id, subirOtra, aceptar })
+      setFallo(null)
+      aceptar()
+    }
+    // (V127a §6) Solo cambia el número: se pregunta.
+    if (vuelo?.soloNumero) return setFallo({ que: 'numero', numero: vuelo.soloNumero, lineas: vuelo.lineas, aceptar: seguir, subirOtra })
+    seguir()
   }
 
   const cerrar = () => {
@@ -104,8 +122,16 @@ export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefin
   }
   const nodos = (
     <>
-      {fallo?.que === 'vuelo' && (
-        <HojaPapelNoCuadra datos="otro-vuelo" titulo="Esta tarjeta no parece de tu vuelo" gris={fallo.gris} onClose={cerrar} principal={{ texto: 'Subir otra', onClick: () => { const f = fallo.subirOtra; cerrar(); f() } }} secundario={{ texto: 'Cancelar', onClick: cerrar }} />
+      {fallo?.que === 'vuelo' && <HojaPapelNoCuadra datos="otro-vuelo" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={fallo.lineas} onClose={cerrar} />}
+      {fallo?.que === 'numero' && contexto && (
+        <HojaPapelNoCuadra
+          datos="numero"
+          titulo="¿Es este vuelo?"
+          lineas={fallo.lineas}
+          onClose={cerrar}
+          principal={{ texto: `Sí, poner ${fallo.numero}`, onClick: () => { const { aceptar: seguir, numero } = fallo; (contexto.ponerNumero ?? ((n: string) => ponerNumeroDelVuelo(contexto.kind, n)))(numero); seguir() } }}
+          secundario={{ texto: 'No, subir otra', onClick: () => { const f = fallo.subirOtra; cerrar(); f() } }}
+        />
       )}
       {fallo?.que === 'persona' && !eligiendo && (
         <HojaPapelNoCuadra

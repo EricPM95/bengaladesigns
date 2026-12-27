@@ -1,3 +1,5 @@
+import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
+import type { HojaDelPapel } from './SubirEnHoja'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
@@ -28,6 +30,8 @@ export interface LecturaDeLaPuerta {
   parece: string | null | undefined
   /** Lo que se hace con lo leído (abrir «Revisa los datos»). Siempre se llama aunque no se haya podido leer: la hoja sale con los campos vacíos. */
   aplicar: () => void | Promise<void>
+  /** (V127a §3) El papel es de otro viaje: sale el aviso y no se rellena ni se guarda nada. */
+  noVale?: HojaDelPapel | null
 }
 
 /** El icono de cada tipo de reserva (el círculo de la cabecera). */
@@ -106,6 +110,7 @@ export function PuertaSubirReserva({
   const [paso, setPaso] = useState<Paso>('puerta')
   const [guardada, setGuardada] = useState<{ archivo: File; lectura: LecturaDeLaPuerta } | null>(null)
   const ref = useRef<HTMLInputElement>(null)
+  const [noVale, setNoVale] = useState<HojaDelPapel | null>(null)
   const viva = useRef(true)
   useEffect(() => {
     viva.current = true
@@ -126,6 +131,10 @@ export function PuertaSubirReserva({
       lectura = { parece: null, aplicar: onMano }
     }
     if (!viva.current) return
+    if (lectura.noVale) {
+      setNoVale(lectura.noVale)
+      return
+    }
     if (avisoDeBloqueEquivocado(bloque, lectura.parece)) {
       setGuardada({ archivo, lectura })
       setPaso('equivocado')
@@ -157,6 +166,8 @@ export function PuertaSubirReserva({
 
   // El input vive fuera de la hoja para que siga montado mientras se lee.
   const input = <input ref={ref} type="file" accept="application/pdf,image/*" hidden data-subir-reserva-archivo={bloque} onChange={(e) => e.target.files?.[0] && void procesar(e.target.files[0])} />
+
+  if (noVale) return <>{input}<HojaPapelNoCuadra datos="puerta" titulo={noVale.titulo} gris={noVale.gris} lineas={noVale.lineas} onClose={onClose} /></>
 
   if (paso === 'leyendo') return <>{input}<LeyendoTuReserva /></>
 

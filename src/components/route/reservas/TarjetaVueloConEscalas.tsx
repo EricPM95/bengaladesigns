@@ -154,7 +154,7 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
     : excursionConCodigo(suyo) ? suyo.codigo : null
   const palabra = legWord(leg.mode).noun
   const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
-  const reserva = useEsLaReserva(leg.kind)
+  const reserva = useEsLaReserva()
   const alElegir = async (fichero: File | undefined) => {
     if (!fichero || !clave) return
     setLeyendo(true)
@@ -163,7 +163,7 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
     if (leg.mode === 'avion') {
       const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
       const r = await leerTarjetaEnElMovil(fichero)
-      if (r && reserva.parar(fichero, r.conCodigo ? r.codigo.texto : null)) {
+      if (r && reserva.parar(r.conCodigo ? r.codigo.texto : null)) {
         setLeyendo(false)
         if (archivo.current) archivo.current.value = ''
         return

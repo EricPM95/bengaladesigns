@@ -8,7 +8,7 @@ import { HojaValeParaTodos } from './LasEntradas'
 import type { Importe } from '../../../lib/dinero'
 import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
-import { datosDeLaTarjeta, revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
+import { datosDeLaTarjeta, revisarBilleteDelViaje, TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -30,7 +30,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [porNombres, setPorNombres] = useState<{ codigos: CodigoConNombre[]; filas: NombreDelBillete[]; recordados: Record<string, string>; total: Importe | null; tarjetas: boolean } | null>(null)
   // (V123e §3) Las tarjetas que no son del viaje no se guardan.
-  const [noDelViaje, setNoDelViaje] = useState<string | null>(null)
+  const [noDelViaje, setNoDelViaje] = useState<LineaDeNoCuadra[] | null>(null)
   const [fuera, setFuera] = useState(0)
   // (V124b §1) Un solo código de tren, autobús o ferry y varias personas.
   const [unQr, setUnQr] = useState<{ codigo: CodigoConNombre; kind: LegKind; personas: string[] } | null>(null)
@@ -113,17 +113,17 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         return
       }
       const sinRepetir = leidos.filter((c, i) => !c.codigo.texto || leidos.findIndex((x) => x.codigo.texto === c.codigo.texto) === i)
-      let gris: string | null = null
+      let lineas: LineaDeNoCuadra[] | null = null
       const unicos: CodigoConNombre[] = []
       for (const c of sinRepetir) {
         const datos = await datosDeLaTarjeta(c.codigo.texto, Number((fechas().ida ?? '').slice(0, 4)) || undefined)
         const kind = tramoDe(c)
         const fallo = datos ? revisarBilleteDelViaje(datos, { kind, destino: { ciudad: route.destination }, ciudadFuera: ciudadDeSalida(route) || null, inicio: fechas().ida, fin: fechas().vuelta }) : null
-        if (fallo) gris = gris ?? fallo.gris
+        if (fallo) lineas = lineas ?? fallo.lineas
         else unicos.push(c)
       }
       if (unicos.length === 0) {
-        setNoDelViaje(gris)
+        setNoDelViaje(lineas)
         return
       }
       setFuera(sinRepetir.length - unicos.length)
@@ -223,7 +223,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         <h2 data-titulo-de-hoja="1" id="hoja-los-billetes" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text">
           Los billetes
         </h2>
-        {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo="Este billete no parece de tu viaje" gris={noDelViaje} onClose={() => setNoDelViaje(null)} principal={{ texto: 'Subir otro', onClick: () => { setNoDelViaje(null); pedirVarios() } }} secundario={{ texto: 'Rellenar a mano', onClick: () => { onClose(); onEscribir() } }} />}
+        {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={noDelViaje} onClose={() => setNoDelViaje(null)} />}
         <input ref={archivosRef} type="file" accept="application/pdf,image/*" multiple hidden data-billetes-archivo="varios" onChange={(e) => void alElegirVarios(e.target.files)} />
         <button type="button" onClick={pedirVarios} disabled={leyendo} data-billetes-subir-todos data-con-candado="0" className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_ORO, border: 'none', height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -1,3 +1,4 @@
+import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
 import { useMemo, useState } from 'react'
 import { esTourGratis } from '../../../lib/tourGratis'
@@ -219,6 +220,9 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       let leido: LeidoExtra
       if (tipo === 'otra') leido = { excursion: await leerExcursion(f, { anioPorDefecto: anio }) }
       else leido = { billete: await leerBillete(f, { modo: tipo === 'ferry' ? 'ferry' : tipo }) }
+      const del = 'billete' in leido ? [leido.billete.fecha, leido.billete.fechaLlegada] : [leido.excursion.fecha]
+      const noVale = revisarFechasDelPapel(del, route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination)
+      if (noVale) return noVale
       const parche = Object.fromEntries(Object.entries(borradorDeLoLeido(tipo, leido, route)).filter((x) => x[1] !== '' && x[1] != null)) as Partial<BorradorExtra>
       const codigo = ('billete' in leido ? leido.billete.codigo : leido.excursion.codigo) as CodigoDelBillete | null
       if (codigo) setPapel(codigo)

@@ -1,16 +1,20 @@
 import { useState, type ReactNode } from 'react'
-import { create } from 'zustand'
-import { usePaseParaDocumentos } from '../../../lib/pago'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
-import { BOTON_GUARDAR_LA_RESERVA, BOTON_USAR_LA_RESERVA, GRIS_ES_LA_RESERVA, TITULO_ES_LA_RESERVA } from '../../../lib/reservaDelVuelo'
+import { GRIS_ES_LA_RESERVA, TITULO_ES_LA_RESERVA } from '../../../lib/reservaDelVuelo'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { useViajeCompartido } from '../../../store/useViajeCompartido'
+import { useAddFlowStore } from '../../../store/useAddFlowStore'
+import { BOTON_CLARO } from '../../ui/botonesOro'
 import { archivoParaGuardar, FilaDeArchivo, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 
 /**
- * (V126b §1) SUBEN LA RESERVA DONDE VA LA TARJETA DE EMBARQUE: no se guarda como tarjeta. Se ofrece guardarla como «La reserva» (gratis) y, con pase, rellenar el vuelo con ella.
- * «La reserva» del vuelo es una fila común de `documentos_de_entrada` (tipo 'vuelo', clave 'comun'), la misma forma que la del hotel y el coche: sin tabla nueva ni migración.
- * CONSULTAS A SUPABASE: guardar, 1 `upsert` de 1 fila (≤ 700 KB, una vez); enseñarla, las filas que ya se sincronizan.
+ * (V127a §2) EN EL SITIO DE LAS TARJETAS SOLO ENTRAN TARJETAS: la reserva sale con su aviso y [Entendido] y no se guarda nada. «La reserva» (el papel) vive solo en «Más datos».
+ * Es una fila común de `documentos_de_entrada` (tipo 'vuelo', clave 'comun'): sin tabla ni migración.
+ * CONSULTAS A SUPABASE: guardar o quitar, 1 petición de 1 fila (≤ 700 KB al guardar, una vez); enseñarla, las filas que ya se sincronizan.
  */
 export async function guardarReservaDelVuelo(kind: 'arrival' | 'departure', archivo: File): Promise<void> {
   const guardado = await archivoParaGuardar(archivo)
@@ -18,42 +22,39 @@ export async function guardarReservaDelVuelo(kind: 'arrival' | 'departure', arch
   ponerFilaDeReserva('vuelo', kind, 'comun', { archivo: guardado })
 }
 
-/** «La reserva · archivo.pdf [Ver]» de un vuelo. Sin archivo, no sale nada. */
+/** «La reserva · archivo.pdf [Ver] 🗑» de un vuelo, dentro de «Más datos»; sin archivo, el botón para subirla. La papelera (quien la subió, el administrador y «Puede editar») se deshace abajo. */
 export function ReservaDelTramo({ kind }: { kind: 'arrival' | 'departure' }) {
   const docs = useDocsDelViaje()
-  return <FilaDeArchivo docs={docs} tipo="vuelo" refId={kind} />
+  const { puedeEditar } = usePermisosDelViaje()
+  const yo = useViajeCompartido((s) => s.gente.find((p) => p.esYo) ?? null)
+  const tripId = useSyncStore((s) => s.activeTripId)
+  const fila = docs.find((d) => d.tipo === 'vuelo' && d.refId === kind && d.clave === 'comun')
+  const quitar = () => {
+    if (!tripId || !fila) return
+    useDocumentosDeEntrada.getState().quitar(tripId, { tipo: 'vuelo', refId: kind, clave: 'comun' })
+    useAddFlowStore.setState({ toast: { message: 'Reserva quitada', previous: null, id: Date.now(), z: 200, conDeshacer: true, alDeshacer: () => useDocumentosDeEntrada.getState().poner(tripId, fila) } })
+  }
+  if (!fila?.datos?.archivo) {
+    if (!puedeEditar) return null
+    return (
+      <label className="zona-toque my-2 flex h-11 cursor-pointer items-center justify-center rounded-[15px] text-[13.5px] font-bold" style={BOTON_CLARO} data-reserva-subir={kind}>
+        + Guardar el papel de la reserva
+        <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void guardarReservaDelVuelo(kind, f) }} />
+      </label>
+    )
+  }
+  return <FilaDeArchivo docs={docs} tipo="vuelo" refId={kind} onQuitar={puedeEditar || fila.subidoPor === yo?.id ? quitar : undefined} />
 }
 
-/** [Usarla para rellenar el vuelo] desde fuera de la hoja del vuelo: lo recoge (una sola vez) el flujo del billete. `oyentes`: cuántos flujos hay puestos (sin ninguno, como en HOY, el botón no sale). */
-export const usePedirUsarReserva = create<{ oyentes: number; pedido: { kind: 'arrival' | 'departure'; archivo: File } | null; pedir: (kind: 'arrival' | 'departure', archivo: File) => void }>((set) => ({
-  oyentes: 0,
-  pedido: null,
-  pedir: (kind, archivo) => set({ pedido: { kind, archivo } }),
-}))
-
-/**
- * `parar(archivo, textoDelCodigo)`: true si no trae código de tarjeta de embarque (y sale la hoja). `usar`: qué hace [Usarla para rellenar el vuelo]; sin él, lo recoge el flujo del billete, si hay alguno puesto.
- */
-export function useEsLaReserva(kind: 'arrival' | 'departure', propio?: ((archivo: File) => void) | null): { parar: (archivo: File, texto: string | null | undefined) => boolean; nodos: ReactNode } {
-  const conPase = usePaseParaDocumentos() === 'con'
-  const [archivo, setArchivo] = useState<File | null>(null)
-  const hayFlujo = usePedirUsarReserva((s) => s.oyentes > 0)
-  const usar = propio === null ? undefined : propio ?? (hayFlujo ? (f: File) => usePedirUsarReserva.getState().pedir(kind, f) : undefined)
+/** `parar(archivo, textoDelCodigo)`: true si no trae código de tarjeta de embarque (y sale el aviso). */
+export function useEsLaReserva(): { parar: (texto: string | null | undefined) => boolean; nodos: ReactNode } {
+  const [abierta, setAbierta] = useState(false)
   return {
-    parar: (f, texto) => {
+    parar: (texto) => {
       if (leerBCBP(texto ?? null)) return false
-      setArchivo(f)
+      setAbierta(true)
       return true
     },
-    nodos: archivo ? (
-      <HojaPapelNoCuadra
-        datos="es-la-reserva"
-        titulo={TITULO_ES_LA_RESERVA}
-        gris={GRIS_ES_LA_RESERVA}
-        onClose={() => setArchivo(null)}
-        principal={{ texto: BOTON_GUARDAR_LA_RESERVA, onClick: () => { setArchivo(null); void guardarReservaDelVuelo(kind, archivo) } }}
-        secundario={conPase && usar ? { texto: BOTON_USAR_LA_RESERVA, onClick: () => { setArchivo(null); usar(archivo) } } : undefined}
-      />
-    ) : null,
+    nodos: abierta ? <HojaPapelNoCuadra datos="es-la-reserva" titulo={TITULO_ES_LA_RESERVA} gris={GRIS_ES_LA_RESERVA} onClose={() => setAbierta(false)} /> : null,
   }
 }

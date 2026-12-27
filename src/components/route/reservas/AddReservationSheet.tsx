@@ -1,3 +1,4 @@
+import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
 import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { fechaCorta as fechaCortaDeIso } from '../../../lib/nombreDeDia'
@@ -232,6 +233,7 @@ export function AddReservationSheet({ route, target, onClose }: { route: Route; 
           const lectura: DatosEntradaLeida | DatosExcursionLeida = esExcursion ? await leerExcursion(archivo, { anioPorDefecto: año }) : await leerEntrada(archivo, { anioPorDefecto: año })
           return {
             parece: lectura.parece,
+            noVale: revisarFechasDelPapel([lectura.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination),
             aplicar: () => {
               // Sin repetir: si ese sitio ya está reservado ese día (a mano o con otro documento), se completa esa reserva y no se crea otra.
               const igual = useRouteStore.getState().reservations.find((x) => x.kind === target.kind && mismaEntrada({ refId: x.refId, fecha: x.dateIso ?? null, hora: x.time ?? null }, { refId: target.refId, fecha: lectura.fecha, hora: lectura.hora })) ?? null
@@ -829,7 +831,14 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const d = decisionesDeSalida(filas, personasDelViaje, recordados)
     if (todosSeguros(d)) {
       const ids = filas.map((x) => d[normalizarNombre(x.nombre)].personaId)
+      const otra = s.length === 1 && ids[0] && ids[0] !== fila ? ids[0] : null
+      const teniaYa = otra ? Boolean(codigoDe(otra)) : false
       ponerConNombres(s, ids, total, { delDocumento: s.length, van: s.length })
+      // (V127a §1) La entrada de otra persona subida en esta fila: se dice, con [Deshacer].
+      if (otra) {
+        const nombre = nombreDe(personasDelViaje.find((p) => p.id === otra)) || 'otra persona'
+        useAddFlowStore.setState({ toast: { message: `Esta entrada era de ${nombre}: la hemos puesto en la suya.`, previous: null, id: Date.now(), z: 200, conDeshacer: true, alDeshacer: () => { ponerCodigos({ [fila]: s[0] }); if (!teniaYa) setPuestas((antes) => ({ ...antes, [otra]: null })) } } })
+      }
       // Un solo QR con MI nombre (entradas de grupo a nombre de quien compra): también se pregunta. Con el nombre de otra persona, es suyo.
       if (s.length === 1 && ids[0] === yoDeEntradas) preguntarSiEsDeTodos(yoDeEntradas, s[0])
     } else setPorNombres({ subidas: s, filas, recordados, total })
@@ -848,6 +857,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
     const l: DatosEntradaLeida | DatosExcursionLeida = isExcursion ? await leerExcursion(archivo, { anioPorDefecto: anio }) : await leerEntrada(archivo, { anioPorDefecto: anio })
     if (!l.fecha && !l.hora && !l.localizador && !l.personas && !l.codigo && !l.archivoConVarios) return l.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
+    const noVale = revisarFechasDelPapel([l.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination)
+    if (noVale) return noVale
     const punto = (l as Partial<DatosExcursionLeida>).puntoEncuentro ?? null
     setFields((previo) => ({ ...previo, dateIso: hasDates && l.fecha ? l.fecha : previo.dateIso, time: l.hora ?? previo.time, meetingPoint: punto ?? previo.meetingPoint }))
     if (l.hora) setHoraLeida(l.hora)

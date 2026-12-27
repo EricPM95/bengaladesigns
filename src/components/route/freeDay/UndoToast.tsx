@@ -41,7 +41,7 @@ export function UndoToast() {
       document.body,
     )
   return createPortal(
-    <AvisoSobreLaBarra z={95} linea={{ total: plazoTotal, transcurrido: toast.id > 1e12 ? Date.now() - toast.id : 0, clave: toast.id }}>
+    <AvisoSobreLaBarra z={toast.z ?? 95} datos={toast.conDeshacer ? { 'data-aviso-con-deshacer': '1' } : undefined} linea={{ total: plazoTotal, transcurrido: toast.id > 1e12 ? Date.now() - toast.id : 0, clave: toast.id }}>
       <>
         {/* (10S7, R3) «Hemos reorganizado tu día»: el círculo dorado con el ✓ de Design. */}
         {toast.message.startsWith('Hemos reorganizado') && (
@@ -62,7 +62,7 @@ export function UndoToast() {
         ) : (
           <p className={`min-w-0 flex-1 text-[14px] font-medium ${toast.entero || toast.message.startsWith(AVISO_DIA_ORDENADO) ? 'line-clamp-3 leading-snug' : 'truncate'}`}><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
         )}
-        {toast.previous && (
+        {(toast.previous || toast.conDeshacer) && (
           <button type="button" onClick={undo} className="shrink-0 text-[14px] font-semibold text-accent-gold">
             Deshacer
           </button>

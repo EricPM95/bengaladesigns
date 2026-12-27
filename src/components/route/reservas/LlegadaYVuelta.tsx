@@ -32,6 +32,7 @@ import { chapitaDelGrupo, nombreDePila, tipoDeTransporte } from '../../../lib/bi
 import { LosDeCadaUno } from './BilletesEnGrupo'
 import { abrirHojaInvitar } from '../../compartir/abrirInvitar'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { faltanDelTramo } from '../../../lib/billetesDelGrupo'
 import { useSubirBilleteDeOtro } from './SubirBilleteDeOtro'
 import { useDuracionBillete } from '../../../hooks/useDuracionBillete'
 import { ciudadDeSalida, diaEntero, trayectoDeLaMitad } from '../../../lib/billete'
@@ -44,6 +45,9 @@ import { preguntaQuitarTramo } from '../../../lib/queEliminar'
 import { LapizDeReserva, SoloParaMirarLaReserva } from './BotonesDeReserva'
 import { useArrivalInfo } from '../../../lib/arrivalReturn'
 import { useFlujoDelBillete } from './FlujoDelBillete'
+import type { HojaDelPapel } from './SubirEnHoja'
+import { TITULO_NO_ES_DE_TU_VIAJE } from '../../../lib/papelDelViaje'
+import { GRIS_ES_UNA_TARJETA, TITULO_ES_UNA_TARJETA } from '../../../lib/reservaDelVuelo'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { CajaDeDato } from './PiezasDesignReservas'
 import { BuscarVuelos } from './BuscarVuelos'
@@ -250,6 +254,8 @@ export function HojaVueloDelAdmin({
     const modo = ida.mode === 'coche' ? undefined : ida.mode
     const d = await leerBillete(archivo, { modo, todo: true })
     if (!d.fuentes.length && !d.numero && !d.horaSalida && !d.horaLlegada && !d.localizador) return { aviso: d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.' }
+    // (V127a §4) Una tarjeta donde va la reserva: aviso y nada más.
+    if ((await import('../../../lib/billeteLeer')).leerBCBP(d.codigo?.texto ?? null)) return { hoja: { titulo: TITULO_ES_UNA_TARJETA, gris: GRIS_ES_UNA_TARJETA } }
     const rango = route.answers.dateRange
     let partes: { leg: LegState; datos: typeof d }[]
     if (d.tramos.length >= 2) {
@@ -261,10 +267,10 @@ export function HojaVueloDelAdmin({
       const esVuelta = Boolean(d.fecha && rango && lejos(d.fecha, rango.end) < lejos(d.fecha, rango.start))
       partes = [{ leg: esVuelta ? vuelta : ida, datos: d }]
     }
-    const res: { aviso?: string; ida?: Record<string, string>; vuelta?: Record<string, string> } = {}
+    const res: { aviso?: string; hoja?: HojaDelPapel; ida?: Record<string, string>; vuelta?: Record<string, string> } = {}
     for (const { leg, datos } of partes) {
       const fallo = revisarBilleteDelViaje(datos, { kind: leg.kind, destino: { ciudad: route.destination, puntos: leg.points.map((x) => ({ nombre: puntoCorto(x), codigo: x.codigo ?? null })) }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
-      if (fallo) return { aviso: `Ese papel no parece de tu viaje. ${fallo.gris}` }
+      if (fallo) return { hoja: { titulo: TITULO_NO_ES_DE_TU_VIAJE, lineas: fallo.lineas } }
       const l = ladoDesdeBillete(leg, datos, ciudadFuera)
       const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipaje: datos.equipaje ?? null }
       res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
@@ -492,7 +498,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V45 §2) Cada vuelo guardado se ve ABIERTO (las horas grandes, el trayecto, el lápiz, el QR y, sin tarjeta, [+ Añade tu tarjeta de embarque]): la Ida ya pasada ya no se pliega en una línea.
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
-  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total }, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
   // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
   // (V120b §1) El administrador y quien tiene «Editar» mandan en lo común; con «Recomendar», solo lo suyo.
   const { puedeEditar: soyAdmin } = usePermisosDelViaje()

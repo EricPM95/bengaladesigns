@@ -1,3 +1,4 @@
+import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
@@ -156,6 +157,8 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
   const pedirHoja = useReservasFocusStore((state) => state.pedirHoja)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
   if (!route) return null
+  /** (V127a §3) El papel es de otro viaje. */
+  const noEsDeEsteViaje = (fechas: (string | null | undefined)[]) => revisarFechasDelPapel(fechas, route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination)
 
   const alElegir = (casilla: CasillaDeAnadir) => {
     if (esTipoExtra(casilla)) {
@@ -212,10 +215,10 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
             const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
             if (tipo === 'otra') {
               const e = await leerExcursion(archivo, { anioPorDefecto: año })
-              return { parece: e.parece, aplicar: () => { aplicado.current = true; setLeidoExtra({ tipo, leido: { excursion: e } }); setPuertaExtra(null) } }
+              return { parece: e.parece, noVale: noEsDeEsteViaje([e.fecha]), aplicar: () => { aplicado.current = true; setLeidoExtra({ tipo, leido: { excursion: e } }); setPuertaExtra(null) } }
             }
             const b = await leerBillete(archivo, { modo: tipo === 'ferry' ? 'ferry' : tipo })
-            return { parece: b.parece, aplicar: () => { aplicado.current = true; setLeidoExtra({ tipo, leido: { billete: b } }); setPuertaExtra(null) } }
+            return { parece: b.parece, noVale: noEsDeEsteViaje([b.fecha, b.fechaLlegada]), aplicar: () => { aplicado.current = true; setLeidoExtra({ tipo, leido: { billete: b } }); setPuertaExtra(null) } }
           }}
           alIrAOtroBloque={(bloque, archivo) => { cerrar(); mandarAOtroBloque(bloque, archivo) }}
           onClose={() => { if (!aplicado.current) cerrar(); aplicado.current = false }}
@@ -238,6 +241,7 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
             const c = await leerReservaCoche(archivo, { anioPorDefecto: año })
             return {
               parece: c.parece,
+              noVale: noEsDeEsteViaje([c.fechaRecogida, c.fechaDevolucion]),
               aplicar: () => {
                 const primero = useRouteStore.getState().rentalVehicleBooking
                 if (c.leida && primero && !soloRecomienda && useViajeCompartido.getState().gente.length >= 2 && esOtroNombre(c.compania, primero.provider)) {

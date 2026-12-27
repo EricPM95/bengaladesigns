@@ -187,9 +187,9 @@ if (process.argv[2] === 'app') {
         await clic('[data-blk="llegada"] [data-billete-datos-fila]')
         await a.esp(700)
         const boton = await clic('[data-blk="llegada"] [data-billete-anadir]')
-        debe(boton && (await esperar('[data-hoja-anadir-documento]')), 'la hoja de añadir el documento')
-        t = await texto('[data-hoja-anadir-documento]')
-        debe(/Subir reserva/.test(t) && /Te rellenamos todos los datos\./.test(t) && /Escribir los datos a mano/.test(t) && !/Gratis/.test(t), `§4 §5: ${t}`)
+        debe(boton && !(await hay('[data-hoja-anadir-documento]')) && (await hay('[data-blk="llegada"] [data-subir-tarjetas="arrival"]')), '(V127a) el botón de abajo va directo a elegir el archivo')
+
+
         if (!aMano) await foto('6_dos_botones')
         await cerrarTodo()
 

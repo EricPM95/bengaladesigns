@@ -2,6 +2,7 @@ import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useComprobarTarjeta } from './ComprobarTarjeta'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
+import { TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { revisarBilleteDelViaje } from '../../../lib/papelDelViaje'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -31,7 +32,7 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
   const [aviso, setAviso] = useState<string | null>(null)
   const esIda = kind === 'arrival'
   // (V123e §3 y §4) ¿Es del viaje? ¿De mi vuelo y mía?
-  const [noDelViaje, setNoDelViaje] = useState<string | null>(null)
+  const [noDelViaje, setNoDelViaje] = useState<LineaDeNoCuadra[] | null>(null)
   const tarjeta = useComprobarTarjeta({ kind, fecha: tramo.fecha ?? null, numeros: [tramo.codigo], personaId: yoId })
   const nombre = medio === 'avion' ? 'tarjeta de embarque' : 'billete'
   const conCodigo = Boolean(billete?.codigo && (billete.codigo.dibujo || billete.codigo.imagen))
@@ -46,7 +47,7 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
       if (route) {
         const rango = route.answers.dateRange
         const fallo = revisarBilleteDelViaje(d, { kind, destino: { ciudad: route.destination }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
-        if (fallo) return setNoDelViaje(fallo.gris)
+        if (fallo) return setNoDelViaje(fallo.lineas)
       }
       // (V123e §5) Lo leído manda; lo que no se lee no borra lo que había.
       const guardar = () => {
@@ -95,7 +96,7 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
       )}
       {aviso && <span role="status" className="text-[12.5px] text-text/70" data-billete-aviso>{aviso}</span>}
       {tarjeta.nodos}
-      {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo="Este billete no parece de tu viaje" gris={noDelViaje} onClose={() => setNoDelViaje(null)} principal={{ texto: 'Subir otro', onClick: () => { setNoDelViaje(null); archivo.current?.click() } }} secundario={{ texto: 'Cancelar', onClick: () => setNoDelViaje(null) }} />}
+      {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={noDelViaje} onClose={() => setNoDelViaje(null)} />}
       <input ref={archivo} type="file" accept="application/pdf,image/*" hidden data-billete-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
       {ampliado && billete?.codigo && (
         <CodigoPantallaCompleta codigo={billete.codigo} titulo={esIda ? 'Tu ida' : 'Tu vuelta'} cuando={[diaEntero(tramo.fecha), tramo.hora].filter(Boolean).join(' · ')} pie={[billete.asiento ? `Asiento ${billete.asiento}` : null, tramo.codigo ? `${medio === 'avion' ? 'Vuelo' : 'Tren'} ${tramo.codigo.toUpperCase()}` : null].filter(Boolean).join(' · ')} onClose={() => setAmpliado(false)} />

@@ -1,3 +1,4 @@
+import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from '../reservas/SubirEnHoja'
 import { LineaConPase } from '../../pase/Candado'
 import { useMemo, useRef, useState } from 'react'
@@ -353,6 +354,8 @@ export function HojaTuAlojamiento({
       junto={<SubirEnHoja clave="documento_alojamiento" leer={async (f) => {
         const d = await leerReservaAlojamiento(f, { anioPorDefecto: rangoDelViaje?.start ? Number(rangoDelViaje.start.slice(0, 4)) : undefined })
         if (!d.leida) return d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
+        const noVale = revisarFechasDelPapel([d.entrada, d.salida], rangoDelViaje?.start, rangoDelViaje?.end, useRouteStore.getState().route?.destination ?? '')
+        if (noVale) return noVale
         alLeer(d, f)
         return null
       }} />}

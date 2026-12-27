@@ -24,6 +24,9 @@ import { CaraDePersona } from '../../compartir/CarasDelViaje'
 import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
 import { nombreDe, useViajeCompartido } from '../../../store/useViajeCompartido'
 import { ReservaDelTramo } from './EsLaReserva'
+import { textoBotonTarjetas } from '../../../lib/asignarTarjetas'
+import { BotonTarjetas } from './BotonTarjetas'
+import { useSubirTarjetas } from './SubirTarjetas'
 import { LINEA_CHECKIN, tocaLineaDelCheckin } from '../../../lib/reservaDelVuelo'
 
 /**
@@ -200,7 +203,7 @@ export function TarjetaBillete({
   papelera,
 }: {
   /** (V113t) Billetes en grupo: «3 de 4» en la fila cerrada, la lista fina plegada («Más datos») con 2 o más personas y, debajo, «Los de cada uno» y «Cambiar mi billete». */
-  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number }; lista: ReactNode }
+  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number; faltan?: { nombre: string; yo: boolean }[] }; /** El número de vuelo que traen las tarjetas del grupo, para quien no lo escribió. */ numero?: string | null; lista: ReactNode }
   /** (V120b §1) Hay algún QR que enseñar (el mío o el de quien va conmigo). */
   hayQr?: boolean
   /** (V119b §2) En grupo: la pregunta «¿solo tu billete o para todos?», quitar solo el mío (quien no administra) o ninguna papelera (no administra y no tiene nada suyo). */
@@ -237,13 +240,19 @@ export function TarjetaBillete({
   // (V116b) Al abrir: los tres datos grandes SIEMPRE (con «—» el que falte), la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu …».
   const cajasBase = conDatos ? cajasDelBillete(leg, billete, conCodigo ? duracion : null) : []
   // (V116b) Los tres datos grandes salen siempre, con pase o sin él; la lista no los repite.
-  const { grandes, usadas } = cajasGrandesDelBillete(leg, billete)
+  const { grandes, usadas } = cajasGrandesDelBillete({ ...leg, codigo: leg.codigo ?? enGrupo?.numero ?? null }, billete)
   const filasFinas: FilaFina[] = [
     ...cajasBase.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d })),
     ...(precio ? [{ ...precio, onClick: precio.onClick }] : []),
   ]
+  const conLaReserva = leg.mode === 'avion' && !clave?.startsWith('aparte')
   const tipoDoc: TipoDeDocumento = leg.mode === 'avion' ? 'vuelo' : leg.mode === 'tren' ? 'tren' : leg.mode === 'bus' ? 'bus' : 'ferry'
   const botonTexto = textoAnadir(tipoDoc)
+  // (V127a §2) Lo que dice el botón de abajo: cuántas faltan (en solitario, la mía).
+  const botonTarjetas = enGrupo?.billetes?.faltan
+    ? textoBotonTarjetas(enGrupo.billetes.total, enGrupo.billetes.faltan, leg.mode === 'avion')
+    : conCodigo ? null : { texto: botonTexto }
+  const subirTarjetas = useSubirTarjetas(leg.kind)
   const detalleCerrado = (() => {
     const asiento = (billete?.asiento ?? '').trim().replace(/^asiento\s*/i, '')
     const coche = leg.mode === 'tren' || leg.mode === 'bus' ? (billete?.coche ?? '').trim().replace(/^coche\s*/i, '') : ''
@@ -302,14 +311,18 @@ export function TarjetaBillete({
                 {/* (V119b §1) Cada bloque entre su raya de arriba y la de abajo: las 3 cajas · «Más datos» · los de cada uno. El botón de añadir, fuera. */}
                 <div className="bloques-del-billete" data-bloques-del-billete>
                 <div><CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} /></div>
-                {filasFinas.length > 0 && (
+                {(filasFinas.length > 0 || conLaReserva) && (
                   <div data-billete-datos>
                     {enGrupo?.plegarDatos ? (
                       <MasDatosPlegable resumen={enGrupo.resumenDatos || resumenDeFilas(filasFinas)}>
                         <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
+                        {conLaReserva && <ReservaDelTramo kind={leg.kind} />}
                       </MasDatosPlegable>
                     ) : (
-                      <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
+                      <>
+                        <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
+                        {conLaReserva && <ReservaDelTramo kind={leg.kind} />}
+                      </>
                     )}
                   </div>
                 )}
@@ -317,8 +330,12 @@ export function TarjetaBillete({
                   <PlegableDeTarjetas titulo={leg.mode === 'avion' ? 'Tarjetas de embarque' : 'Billetes'} puestos={enGrupo.billetes.puestos} total={enGrupo.billetes.total} abierto={tarjetasAbiertas} onAbrir={setTarjetasAbiertas} nota={notaCheckin}>{enGrupo.lista}</PlegableDeTarjetas>
                 ) : enGrupo.lista)}
                 </div>
-                {leg.mode === 'avion' && !clave?.startsWith('aparte') && <ReservaDelTramo kind={leg.kind} />}
-                {!conCodigo && !(tarjetasAbiertas && enGrupo?.billetes) && <BotonAnadirDocumento estilo="fila" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />}
+                {botonTarjetas && !(tarjetasAbiertas && enGrupo?.billetes) && (leg.mode === 'avion' && !clave?.startsWith('aparte') ? (
+                  <BotonTarjetas {...botonTarjetas} datos={`vuelo-${clave ?? leg.kind}`} onClick={() => subirTarjetas.pedir(null)} />
+                ) : (
+                  <BotonAnadirDocumento estilo="fila" texto={botonTarjetas.texto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />
+                ))}
+                {subirTarjetas.nodos}
               </div>
             )}
           </>

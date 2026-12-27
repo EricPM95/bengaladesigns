@@ -86,6 +86,11 @@ export function PlegableDeTarjetas({ titulo, puestos, total, children, abierto, 
         <span className="min-w-0 flex-1" style={{ font: "600 14.5px 'Geist'", color: '#1C2230' }}>
           {titulo}{' '}
           <span data-tarjetas-n={`${puestos}/${total}`} style={{ color: '#8E6820' }}>· {puestos} de {total}</span>
+          {total > 0 && puestos >= total && (
+            <span data-tarjetas-completas className="ml-2 inline-block align-middle">
+              <Check />
+            </span>
+          )}
         </span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abierto ? 'rotate(180deg)' : undefined }}>
           <path d="M6 9l6 6 6-6" />
@@ -225,7 +230,6 @@ export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar
       )}
       <div className="mt-3">
         <BloqueTuBillete
-          onUsadaReserva={onClose}
           medio={legWord(mode as never).noun}
           contexto={contexto}
           sinAsiento={Boolean(v.enBrazos)}
