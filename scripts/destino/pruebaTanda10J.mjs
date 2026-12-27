@@ -121,6 +121,11 @@ const comprobar0093 = fs.readFileSync('docs/dias/COMPROBAR_0093.sql', 'utf8')
   // (V113t: la 0099 añade tres reglas más, «… transporte», a la misma tabla; la columna `cuatro_reglas` del COMPROBAR_0095 ya solo vale antes de la 0099.) Se comprueba cada cosa de la 0095 por su nombre.
   const reglas95 = (await db.query("select count(*)::int as n from pg_policies where schemaname = 'public' and tablename = 'documentos_de_entrada' and policyname in ('documentos_de_entrada select', 'documentos_de_entrada insert', 'documentos_de_entrada update', 'documentos_de_entrada delete')")).rows[0].n
   debe(f95.length === 1 && f95[0].tabla === true && f95[0].con_seguridad_por_filas === true && f95[0].empezar_de_cero_la_incluye === true && reglas95 === 4, 'migracion', `tras la 0095 (pegada dos veces): tabla, sus cuatro reglas, RLS y empezar_de_cero con ella (${JSON.stringify(f95[0])}, reglas ${reglas95})`)
+  // (V128a) La 0114 es la vigente: se vuelve a pegar detrás de la 0095 (dos veces).
+  await db.exec(fs.readFileSync('supabase/migrations/0114_reservas_por_correo.sql', 'utf8'))
+  await db.exec(fs.readFileSync('supabase/migrations/0114_reservas_por_correo.sql', 'utf8'))
+  const f114 = (await db.query(fs.readFileSync('docs/dias/COMPROBAR_0114.sql', 'utf8'))).rows
+  debe(f114.length === 1 && Object.values(f114[0]).every((v) => v === true), 'migracion', `COMPROBAR_0114 todo en true (${JSON.stringify(f114[0])})`)
 }
 debe((await db.query(comprobar0086)).rows[0]?.migracion_0086?.aplicada === true && (await db.query(comprobar0086)).rows[0]?.migracion_0086?.faltan === 0, 'migracion', 'y «true» y 0 que faltan tras la 0086 (pegada dos veces)')
 debe((await db.query(comprobar0085)).rows[0]?.migracion_0085?.aplicada === true && (await db.query(comprobar0085)).rows[0]?.migracion_0085?.faltan === 0, 'migracion', 'COMPROBAR_0085.sql dice «true» y 0 que faltan con la 0085 aplicada')
@@ -155,7 +160,7 @@ const S = (sql, params = []) => servidor(() => q(sql, params))
 const INVENTARIO = [
   ['stop_visits', 'user_id'], ['trip_photo_meta', 'user_id'], ['trip_photos', 'user_id'], ['logro_hechos', 'user_id'], ['achievements', 'user_id'], ['logro_avisos', 'user_id'], ['logro_perfil', 'user_id'],
   ['push_suscripciones', 'user_id'], /* hoy_prueba: 0072, se queda */ ['logro_referidos', 'invitador_id'], ['avisos', 'user_id'], ['avisos_viaje_enviados', 'user_id'] /* 0074 (HOY3): los avisos del viaje ya mandados */, ['avisos_de_viajeros', 'user_id'] /* 0085/0086 (V20): lo que la persona mandó desde «Cuéntanos» con avísame */, ['viajero_primera_vez', 'user_id'] /* 0089 (V31): las preguntas de la primera vez */, ['uso_diario', 'user_id'] /* 0091 (V35B): un día activo por cuenta, aparato e instalada */, ['avisos_destino', 'user_id'], ['place_likes', 'user_id'],
-  ['trip_recommendations', 'author_id'], ['trip_invitations', 'creada_por'], ['trip_members', 'user_id'], ['pass_members', 'user_id'], ['passes', 'comprador_id'], ['admin_sin_pase', 'user_id'] /* 0040 */, ['trip_gastos', 'autor_id'] /* 0037/0040 */, ['trip_pagos', 'marcado_por'] /* 0040 */, ['trip_ex_miembros', 'user_id'] /* 0040 */, ['lo_suyo_del_viaje', 'user_id'] /* 0049, añadida en la 0071 */, ['reservas_invitado', 'user_id'] /* 0038, 0071 */, ['documentos_de_entrada', 'subido_por'] /* 0095 (V65): el QR de cada persona de una entrada, por quien lo subió */, ['documentos_de_entrada', 'persona_id'] /* 0095: y por la persona a quien pertenece */, ['reservas_privadas_admin', 'user_id'] /* 0062/0064, 0071 */, /* historia_de_prueba: 0072, se queda */ ['billetes_personales', 'user_id'] /* 0070 (10S5): el billete de cada persona; se añadió a empezar_de_cero en la 0071 */, ['trips', 'traveler_id'], ['fotos_por_borrar', 'user_id'],
+  ['trip_recommendations', 'author_id'], ['trip_invitations', 'creada_por'], ['trip_members', 'user_id'], ['pass_members', 'user_id'], ['passes', 'comprador_id'], ['admin_sin_pase', 'user_id'] /* 0040 */, ['trip_gastos', 'autor_id'] /* 0037/0040 */, ['trip_pagos', 'marcado_por'] /* 0040 */, ['trip_ex_miembros', 'user_id'] /* 0040 */, ['lo_suyo_del_viaje', 'user_id'] /* 0049, añadida en la 0071 */, ['reservas_invitado', 'user_id'] /* 0038, 0071 */, ['documentos_de_entrada', 'subido_por'] /* 0095 (V65): el QR de cada persona de una entrada, por quien lo subió */, ['documentos_de_entrada', 'persona_id'] /* 0095: y por la persona a quien pertenece */, ['reservas_privadas_admin', 'user_id'] /* 0062/0064, 0071 */, /* historia_de_prueba: 0072, se queda */ ['billetes_personales', 'user_id'] /* 0070 (10S5): el billete de cada persona; se añadió a empezar_de_cero en la 0071 */, ['reservas_por_correo', 'user_id'] /* 0114 */, ['mis_correos', 'user_id'] /* 0114 */, ['nombres_completos', 'user_id'] /* 0114 */, ['trips', 'traveler_id'], ['fotos_por_borrar', 'user_id'],
 ]
 /** Lo que se queda (de la cuenta). */
 // 10S7: hoy_prueba e historia_de_prueba pasan aquí (0072): las pruebas gastadas se quedan SIEMPRE («una por cuenta, para siempre»).
@@ -202,6 +207,10 @@ async function sembrar(uid, etiqueta, { invitado = null, amiga = null } = {}) {
   await S('insert into public.lo_suyo_del_viaje (trip_id, user_id) values ($1, $2)', [viaje, uid])
   await S('insert into public.reservas_invitado (trip_id, user_id) values ($1, $2)', [viaje, uid])
   await S("insert into public.documentos_de_entrada (trip_id, tipo, ref_id, clave, persona_id, subido_por, para) values ($1, 'entrada', 'Coliseo', $2::text, $2::uuid, $2::uuid, array[$2::uuid])", [viaje, uid]) // 0095 (V65)
+  // 0114 (V128a, V128b)
+  await S("insert into public.reservas_por_correo (user_id, trip_id, tipo, lectura, huella) values ($1, $2, 'vuelo', '{}', 'x')", [uid, viaje])
+  await S('insert into public.mis_correos (user_id, correo) values ($1, $2)', [uid, etiqueta + '@otro.example'])
+  await S('insert into public.nombres_completos (user_id, nombre) values ($1, $2)', [uid, 'Nombre Inventado'])
   await S('insert into public.reservas_privadas_admin (trip_id, user_id) values ($1, $2)', [viaje, uid])
   await S("insert into public.historia_de_prueba (user_id, destino, sitio, nombre) values ($1, 'roma', 'coliseo', 'Coliseo') on conflict (user_id, destino) do nothing", [uid])
   await S("insert into public.lecturas_de_documentos (user_id, dia, n) values ($1, current_date, 7) on conflict (user_id, dia) do nothing", [uid])
@@ -549,7 +558,10 @@ console.log('3. El código')
   // V65: la vigente es ahora la de la 0095 (parte de la 0091 y solo añade documentos_de_entrada, por subido_por y por persona_id).
   const sql95completa = sin(fs.readFileSync('supabase/migrations/0095_documentos_de_entrada.sql', 'utf8'))
   const sql89completa = sql95completa
-  const sql = sql89completa.slice(sql89completa.indexOf('create or replace function public.empezar_de_cero'))
+  // (V128a) La vigente es la 0114: parte de la 0095 y solo añade reservas_por_correo y mis_correos.
+  const sql114completa = sin(fs.readFileSync('supabase/migrations/0114_reservas_por_correo.sql', 'utf8'))
+  const sql95 = sql95completa.slice(sql95completa.indexOf('create or replace function public.empezar_de_cero'))
+  const sql = sql114completa.slice(sql114completa.indexOf('create or replace function public.empezar_de_cero'))
   const sql71 = sin(fs.readFileSync('supabase/migrations/0071_empezar_de_cero_billetes.sql', 'utf8'))
   const sql32 = sin(fs.readFileSync('supabase/migrations/0032_empezar_de_cero.sql', 'utf8'))
   debe(!/billetes_personales/.test(sql32) && /billetes_personales/.test(sql), 'inventario', 'la 0032 no está editada y la 0071 añade billetes_personales')
@@ -594,7 +606,9 @@ console.log('3. El código')
   const tablas89 = [...sql89f.slice(sql89f.indexOf('create or replace function public.empezar_de_cero')).matchAll(/\('([a-z_]+)', '([a-z_]+)'\)/g)].map((m) => `${m[1]}.${m[2]}`).sort()
   const tablas91 = [...sql91.matchAll(/\('([a-z_]+)', '([a-z_]+)'\)/g)].map((m) => `${m[1]}.${m[2]}`).sort()
   // V65: la 0095 parte de la ÚLTIMA versión (la de la 0091) y su ÚNICA diferencia son dos líneas más: documentos_de_entrada (por subido_por y por persona_id).
-  debe(tablas91.every((x) => tablasSql.includes(x)) && JSON.stringify(tablasSql.filter((x) => !tablas91.includes(x)).sort()) === JSON.stringify(['documentos_de_entrada.persona_id', 'documentos_de_entrada.subido_por']), 'inventario', `la 0095 conserva todo lo de la 0091 y solo añade documentos_de_entrada (añade: ${tablasSql.filter((x) => !tablas91.includes(x)).join(', ') || 'nada'})`)
+  const tablas95 = [...sql95.matchAll(/\('([a-z_]+)', '([a-z_]+)'\)/g)].map((m) => `${m[1]}.${m[2]}`).sort()
+  debe(tablas95.every((x) => tablasSql.includes(x)) && JSON.stringify(tablasSql.filter((x) => !tablas95.includes(x)).sort()) === JSON.stringify(['mis_correos.user_id', 'nombres_completos.user_id', 'reservas_por_correo.user_id']), 'inventario', 'la 0114 conserva todo lo de la 0095 y solo añade reservas_por_correo y mis_correos')
+  debe(tablas91.every((x) => tablas95.includes(x)) && JSON.stringify(tablas95.filter((x) => !tablas91.includes(x)).sort()) === JSON.stringify(['documentos_de_entrada.persona_id', 'documentos_de_entrada.subido_por']), 'inventario', `la 0095 conserva todo lo de la 0091 y solo añade documentos_de_entrada (añade: ${tablasSql.filter((x) => !tablas91.includes(x)).join(', ') || 'nada'})`)
   debe(tablas89.every((x) => tablas91.includes(x)) && JSON.stringify(tablas91.filter((x) => !tablas89.includes(x))) === JSON.stringify(['uso_diario.user_id']) && !tablas91.some((x) => /^pagos_registro\./.test(x)), 'inventario', `la 0091 conserva todo lo de la 0089 y solo añade uso_diario (añade: ${tablas91.filter((x) => !tablas89.includes(x)).join(', ')}; pierde: ${tablas89.filter((x) => !tablas91.includes(x)).join(', ') || 'nada'}; los pagos no entran)`)
   // V31: la 0089 parte de la ÚLTIMA versión (la de la 0086) y su ÚNICA diferencia es una línea más: viajero_primera_vez.
   debe(tablas86.every((x) => tablas89.includes(x)) && JSON.stringify(tablas89.filter((x) => !tablas86.includes(x))) === JSON.stringify(['viajero_primera_vez.user_id']), 'inventario', `la 0089 conserva todo lo de la 0086 y solo añade viajero_primera_vez (añade: ${tablas89.filter((x) => !tablas86.includes(x)).join(', ') || 'nada'}; pierde: ${tablas86.filter((x) => !tablas89.includes(x)).join(', ') || 'nada'})`)

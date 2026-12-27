@@ -415,8 +415,18 @@ export function conCapturas(files: FileList | null | undefined): File | undefine
   return primero
 }
 
+/** (V128a) Lo que el servidor ya leyó (de un correo reenviado): la puerta lo recibe como un archivo y no se vuelve a leer. */
+const yaLeidos = new WeakMap<File, unknown>()
+export function archivoYaLeido(lectura: unknown): File {
+  const punto = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))
+  const archivo = new File([punto], 'reserva-del-correo.png', { type: 'image/png' })
+  yaLeidos.set(archivo, lectura)
+  return archivo
+}
+
 async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLCanvasElement[], opciones: OpcionesLeerBillete, tipo?: 'entrada' | 'alojamiento' | 'excursion' | 'coche' | 'entradas_varias'): Promise<RespuestaServidor<T>> {
   // (10S8) Antes de nada, sin gastar una llamada: el tamaño. La sesión se manda siempre que haya; si no hay (o no vale), el servidor contesta 401 con su texto y sin llamar a Claude.
+  if (yaLeidos.has(archivo)) return { datos: yaLeidos.get(archivo) as T, aviso: null }
   if (archivo.size > MAX_ARCHIVO_LECTURA_BYTES) return { datos: null, aviso: AVISO_ARCHIVO_GRANDE }
   // (La sesión se pide al cargar el cliente de Supabase solo ahora, no al importar este archivo: así las pruebas del lector en Node, sin Vite, siguen funcionando.)
   const sesion = await import('./supabaseClient').then((m) => m.supabase?.auth.getSession()).then((r) => r?.data.session ?? null).catch(() => null)

@@ -31,6 +31,7 @@ import { useCochesMios } from './reservas/CocheMio'
 import { AnadirReservaHost, BotonAnadirUnaReserva } from './reservas/AnadirReserva'
 import { OtrasReservasDelViaje } from './reservas/OtrasReservas'
 import { CochesDeAlquiler } from './reservas/CochesDeAlquiler'
+import { ReservasDelCorreo } from './reservas/ReservasDelCorreo'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { PiezaSegura } from '../PiezaSegura'
 import { diasDelViaje, textoDeDuracion } from '../../lib/duracionViaje'
@@ -204,6 +205,11 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
             <PiezaSegura nombre="RESERVAS: cuenta atrás">
               <TarjetaCuentaAtras route={route} onPonFechas={abrirFechas} />
             </PiezaSegura>
+            {!viajeAcabado && (
+              <PiezaSegura nombre="RESERVAS: del correo">
+                <ReservasDelCorreo />
+              </PiezaSegura>
+            )}
             {unDestino && !viajeAcabado && (
               <PiezaSegura nombre="RESERVAS: resumen del viaje">
                 <ResumenViaje fichas={fichas} onFicha={(bloque, ficha) => pedir(bloque, undefined, undefined, ficha.tarjeta)} />

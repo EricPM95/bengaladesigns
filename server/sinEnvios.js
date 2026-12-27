@@ -16,6 +16,8 @@ export const enDesarrollo = (env = process.env) => env.NODE_ENV !== 'production'
 
 /** Las rutas POST que mandan algo a producción (tabla, correo o push) y que el desarrollo no debe tocar. */
 export const RUTAS_DE_ENVIO = [
+  '/api/correo-recibido', //      reservas_por_correo y correos de respuesta
+  '/api/mis-correos', //           manda el correo de confirmación
   '/api/error-pantalla', //       errores_pantalla
   '/api/uso', //                  uso_anotar
   '/api/unete', //                inscripciones

@@ -21,7 +21,7 @@ export function crearCorreo({ apiKey = null, fetchFn = globalThis.fetch } = {}) 
   const clave = typeof apiKey === 'string' && apiKey.trim() ? apiKey.trim() : null
   return {
     activo: Boolean(clave),
-    async enviar({ de, para, asunto, html, texto } = {}) {
+    async enviar({ de, para, asunto, html, texto, responderA } = {}) {
       if (!clave) return { enviado: false, motivo: 'sin_clave' }
       // (V97g) Desde desarrollo no sale ningún correo de verdad (solo con un `fetchFn` de mentira, como en las pruebas).
       if (fetchFn === globalThis.fetch && enDesarrollo()) return { enviado: false, motivo: 'desarrollo' }
@@ -31,7 +31,7 @@ export function crearCorreo({ apiKey = null, fetchFn = globalThis.fetch } = {}) 
         const r = await fetchFn(URL_RESEND, {
           method: 'POST',
           headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: de, to: destinatarios, subject: asunto, ...(html ? { html } : {}), ...(texto ? { text: texto } : {}) }),
+          body: JSON.stringify({ from: de, to: destinatarios, subject: asunto, ...(html ? { html } : {}), ...(texto ? { text: texto } : {}), ...(responderA ? { reply_to: responderA } : {}) }),
         })
         if (!r || !r.ok) return { enviado: false, motivo: 'fallo' }
         const cuerpo = await r.json().catch(() => ({}))

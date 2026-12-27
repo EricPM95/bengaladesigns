@@ -806,7 +806,10 @@ export function LlegadaYVuelta({
     if (puertaPedida?.bloque !== 'vuelo') return
     useSubirReservaStore.getState().limpiarPuerta()
     setDesplegadoUsuario(true)
-    abrirHoja(primeraLibre)
+    // (V128a) Si ya trae el documento, se lee aunque el tramo esté puesto.
+    const archivo = useSubirReservaStore.getState().recoger('vuelo')
+    if (archivo) flujo.conArchivo(primeraLibre, archivo)
+    else abrirHoja(primeraLibre)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puertaPedida])
   const puesta = (l: LegState): boolean => (l.mode === 'coche' ? Boolean(l.time) : l.done)

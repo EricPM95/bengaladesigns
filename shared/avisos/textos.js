@@ -238,6 +238,8 @@ export function textoDelAviso(aviso) {
     case 'reserva_grupo': {
       // «Tu entrada del Coliseo es el viernes 27, y en la ruta está el jueves 26.» (la del invitado que no cuadra con la ruta; la crea la base de datos o la calcula el móvil)
       // (V123b §3, V123c) Lo que ha hecho alguien con una reserva en la que vas (migraciones 0108 y 0109).
+      // (V128a) Lo que ha pasado con un correo reenviado: el texto ya lo pone el servidor.
+      if (p.caso === 'correo') return String(p.texto ?? '')
       if (CASOS_DE_RESERVA.includes(p.caso)) return textoDeReserva(p)
       if (p.caso === 'no_cuadra') return `Tu entrada ${conDe(sitioConArticulo(p.sitio))} es el ${p.dia_reserva}, y en la ruta está el ${p.dia_ruta}.`
       // (Tanda 10N5 §6c) Lo de cada uno: «Ana ha puesto su propio vuelo.» (al administrador) · «Eric ha puesto el vuelo para todos. Se ha cambiado el tuyo.» (a quien el administrador le cambia el suyo).

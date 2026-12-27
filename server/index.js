@@ -75,6 +75,9 @@ import { registrarRutasLogros, logrosActivos, esAdmin as esAdminLogros } from '.
 import { registrarRutaErrores } from './errores.js'
 import { frenarEnviosEnDesarrollo } from './sinEnvios.js'
 import { registrarLeerBillete } from './billete/lectura.js'
+import { registrarRutaCorreoEntrante } from './correoEntrante.js'
+import { registrarRutasMisCorreos } from './misCorreos.js'
+import { crearCorreo } from './correo.js'
 import { registrarRutaPropuestasSitio } from './propuestasSitio.js'
 import { registrarRutasAvisosViajeros } from './avisosViajeros.js'
 import { cobroSoloAdmins } from './logros/pase.js'
@@ -155,7 +158,7 @@ const jsonGeneral = express.json({ limit: '6mb', verify: (req, _res, buf) => { i
 // (10S8) `/api/read-ticket` lee su propio cuerpo (hasta 24 MB) DESPUÉS de comprobar sesión, pase y límite: server/billete/lectura.js.
 // (UNETE1) /api/unete es pública: su cuerpo, de 30 KB como mucho (el general es de 6 MB).
 app.use('/api/unete', express.json({ limit: '30kb' }))
-app.use((req, res, next) => (req.originalUrl?.startsWith('/api/read-ticket') ? next() : jsonGeneral(req, res, next)))
+app.use((req, res, next) => (/^\/api\/(read-ticket|correo-recibido)/.test(req.originalUrl ?? '') ? next() : jsonGeneral(req, res, next)))
 // (LZ1) Los destinos ocultos (Lanzarote) solo para el administrador: en TODAS las rutas /api que traen un destino, 404 como si no existiera. `esAdminOculto` se define más abajo (mismo permiso que /api/destinos-curados).
 app.use('/api', crearGuardianDestinosOcultos({ ocultos: DESTINOS_OCULTOS, esAdminDe: (req) => esAdminOculto(req) }))
 // El Free Tour del viaje (Tanda 6u): el de una reserva con hora manda sobre el de la hoja; se pone en las respuestas UNA vez, aquí, y todo el servidor lo lee de ellas.
@@ -1144,9 +1147,15 @@ const salesStore = new Map()
 // (Sirve también a las cuentas. La clave puede ser la antigua `service_role` o una nueva `sb_secret_…`: supabase-js 2.114 reconoce las dos y manda la nueva solo en la cabecera `apikey`.)
 const salesAdmin = supabaseUrl && process.env.SUPABASE_SERVICE_ROLE_KEY ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false }, ...medirSupabase('servicio') }) : null
 // (10S5) Leer un billete (tarjeta de embarque o billete de tren, autobús, barco), una entrada o la reserva de un hotel: ver server/billete/lectura.js. No guarda nada. (10S8) Solo con sesión, con el pase y con límite.
+// (10S8 / V128a) Con el cobro apagado para esta cuenta se lee sin pase.
+const cobroParaLeer = async (uid) => cobroListo() && (!cobroSoloAdmins() || Boolean(esAdminLogros((await salesAdmin.auth.admin.getUserById(uid))?.data?.user)))
 registrarLeerBillete(app, { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, express, admin: salesAdmin, quienEs: quienEsCuenta, tokenDe: tokenDeCuenta,
   // (V103k) Con el cobro apagado para esta cuenta se lee sin pase. La MISMA regla que el estado del pase (cobro listo y, si es «solo administradores», serlo). Solo pregunta por la cuenta con el cobro encendido y solo-admins.
-  cobroPara: async (uid) => cobroListo() && (!cobroSoloAdmins() || Boolean(esAdminLogros((await salesAdmin.auth.admin.getUserById(uid))?.data?.user))) })
+  cobroPara: cobroParaLeer })
+// (V128a) Las reservas que se reenvían por correo (webhook de Resend, firmado): server/correoEntrante.js.
+registrarRutaCorreoEntrante(app, { express, admin: salesAdmin, anthropic, logCallCost, extractJsonText, correo: crearCorreo({ apiKey: process.env.RESEND_API_KEY }), cobroPara: cobroParaLeer })
+// (V128b) «Mis correos»: server/misCorreos.js.
+registrarRutasMisCorreos(app, { admin: salesAdmin, quienEs: quienEsCuenta, tokenDe: tokenDeCuenta, correo: crearCorreo({ apiKey: process.env.RESEND_API_KEY }) })
 // (V106e §10) Valen `jutrip-XXXXX` (nuevos) y los de antes, `app-XXXXX` y `v-XXXXX` (la misma regla que la app: shared/affiliate/civitatis.js).
 const CAMPAIGN_PATTERN = /^(jutrip|app|v)-[A-Z0-9]{5}$/
 

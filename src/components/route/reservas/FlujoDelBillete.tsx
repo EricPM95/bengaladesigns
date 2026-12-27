@@ -81,7 +81,7 @@ const datosDeUnTramo = (t: TramoLeido, base: DatosBilleteLeido): DatosBilleteLei
 })
 const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000
 
-export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRevisarAparte }: { route: Route; info: ArrivalInfo; onCambioDeVuelo?: EnCambioDeVuelo; /** (V120c) Quien no va en el vuelo del grupo revisa lo leído en SU hoja. */ onRevisarAparte?: (kind: LegKind, datos: DatosBilleteLeido) => boolean; /** (V107b) [Añadir a mano] de la puerta «Subir reserva»: la hoja del vuelo de siempre. */ onMano?: (kind: LegKind) => void }): { pedirArchivo: (kind: LegKind) => void; abrirHoja: (kind: LegKind) => void; abrirPuerta: (kind: LegKind) => void; escribir: (kind: LegKind) => void; nodos: ReactNode } {
+export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRevisarAparte }: { route: Route; info: ArrivalInfo; onCambioDeVuelo?: EnCambioDeVuelo; /** (V120c) Quien no va en el vuelo del grupo revisa lo leído en SU hoja. */ onRevisarAparte?: (kind: LegKind, datos: DatosBilleteLeido) => boolean; /** (V107b) [Añadir a mano] de la puerta «Subir reserva»: la hoja del vuelo de siempre. */ onMano?: (kind: LegKind) => void }): { pedirArchivo: (kind: LegKind) => void; abrirHoja: (kind: LegKind) => void; conArchivo: (kind: LegKind, archivo: File) => void; abrirPuerta: (kind: LegKind) => void; escribir: (kind: LegKind) => void; nodos: ReactNode } {
   const archivoRef = useRef<HTMLInputElement>(null)
   const archivoDe = useRef<LegKind>('arrival')
   const [leyendo, setLeyendo] = useState<LegKind | null>(null)
@@ -381,7 +381,9 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       {escribiendo && <HojaVueloConGuardado route={route} ida={ida} vuelta={vuelta} ladoInicial={escribiendo} masDatos onClose={() => setEscribiendo(null)} onCambioDeVuelo={onCambioDeVuelo} />}
     </>
   )
-  return { pedirArchivo, abrirHoja: setHoja, abrirPuerta: setPuerta, escribir: setEscribiendo, nodos }
+  /** (V128a) Un documento que ya llega leído (del correo reenviado): el mismo camino que [Subir reserva]. */
+  const conArchivo = (kind: LegKind, archivo: File) => void leerReserva(kind, archivo).then((r) => r.aplicar())
+  return { conArchivo, pedirArchivo, abrirHoja: setHoja, abrirPuerta: setPuerta, escribir: setEscribiendo, nodos }
 }
 
 /**
