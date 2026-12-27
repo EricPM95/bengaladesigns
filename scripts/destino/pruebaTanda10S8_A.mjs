@@ -187,8 +187,8 @@ const cliente = leer('src/lib/billeteLeer.ts')
 const posRegistro = indexJs.indexOf('registrarLeerBillete(app, {')
 const posAdmin = indexJs.indexOf('const salesAdmin =')
 debe(posRegistro > posAdmin && posAdmin > 0, '2a', 'index.js registra la lectura DESPUÉS de crear `salesAdmin` (si no, no existiría al pasarlo)')
-debe(/registrarLeerBillete\(app, \{[^\n]*admin: salesAdmin[^\n]*quienEs: quienEsCuenta[^\n]*tokenDe: tokenDeCuenta,/.test(indexJs) && /cobroPara: async \(uid\) => cobroListo\(\)/.test(indexJs), '2a', 'index.js le pasa la clave de servicio, quién es, el token y si el cobro está encendido para esa cuenta (V103k)')
-debe(/startsWith\('\/api\/read-ticket'\)\s*\?\s*next\(\)/.test(indexJs), '2b', 'el lector general de 6 MB se salta /api/read-ticket (el suyo va tras la puerta)')
+debe(/registrarLeerBillete\(app, \{[^\n]*admin: salesAdmin[^\n]*quienEs: quienEsCuenta[^\n]*tokenDe: tokenDeCuenta,/.test(indexJs) && /cobroPara: cobroParaLeer/.test(indexJs) && /const cobroParaLeer = async \(uid\) => cobroListo\(\)/.test(indexJs), '2a', 'index.js le pasa la clave de servicio, quién es, el token y si el cobro está encendido para esa cuenta (V103k)')
+debe(indexJs.includes('(read-ticket|correo-recibido)/.test(req.originalUrl'), '2b', 'el lector general de 6 MB se salta /api/read-ticket (el suyo va tras la puerta)')
 debe(/function logCallCost\(endpoint, response, modelo = MODEL\)/.test(indexJs) && /'claude-haiku-4-5': \{ input: 1, output: 5/.test(indexJs), '2c', 'logCallCost sabe el precio de Haiku ($1 / $5) y escribe el modelo cuando no es el de siempre')
 debe(!/model: MODEL, max_tokens: 700/.test(lecturaJs) && /model: modeloLectura/.test(lecturaJs), '2c', 'la lectura usa su propio modelo (Haiku), no el MODEL general')
 // El cliente
@@ -197,7 +197,7 @@ debe(/archivo\.size > MAX_ARCHIVO_LECTURA_BYTES/.test(cliente) && cliente.includ
 debe(/\[401, 403, 413, 429\]\.includes\(r\.status\)/.test(cliente), '2d', 'el cliente enseña el texto de 401, 403, 413 y 429')
 const iBuscar = cliente.indexOf('const hallazgos = await buscarCodigos(paginas)')
 const iServidor = cliente.indexOf("leerEnServidor<LecturaServidor>(archivo, paginas, opciones)")
-debe(iBuscar > 0 && iServidor > iBuscar && /bastaElCodigo = Boolean\(bcbp && bcbp\.localizador && bcbp\.asiento && bcbp\.diaJuliano\)/.test(cliente) && /if \(!bastaElCodigo\)/.test(cliente), '2e', 'billeteLeer busca el código PRIMERO y no llama al servidor si trae vuelo, día, asiento y localizador')
+debe(iBuscar > 0 && iServidor > iBuscar && /bastaElCodigo = Boolean\(bcbp && bcbp\.localizador && bcbp\.asiento && bcbp\.diaJuliano\)/.test(cliente) && /if \(!bastaElCodigo \|\| opciones\.todo\)/.test(cliente), '2e', 'billeteLeer busca el código PRIMERO y no llama al servidor si trae vuelo, día, asiento y localizador')
 debe(!/Promise\.all\(\[\s*buscarCodigos/.test(cliente), '2e', 'ya no se lanzan el código y el servidor a la vez (cada lectura que se ahorra es dinero)')
 
 /* ═══════════════ 3. La API de verdad (si está encendida) ═══════════════ */

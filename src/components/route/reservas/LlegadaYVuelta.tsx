@@ -357,7 +357,7 @@ export function HojaVueloDelAdmin({
         ) : leido ? (
           <p className="mt-3 rounded-[14px] px-3.5 py-2.5 text-[13px] leading-[1.35]" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.35)', color: INK }} data-billete-leido={leidoAlgo ? 'si' : 'no'}>
             {paso ? <span className="mb-1 block text-text/55" data-revisa-paso style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>{leido.kind === 'arrival' ? 'Ida' : 'Vuelta'} · {paso.n} de {paso.de}{escalasLeidas && escalasLeidas.length > 0 ? ` · con ${escalasLeidas.length === 1 ? 'una escala' : `${escalasLeidas.length} escalas`}` : ''}</span> : null}
-            {leidoAlgo ? 'Hemos leído tu billete. Revisa los datos, cámbialos si hace falta y guarda.' : 'No hemos podido leer los datos de este archivo. Ponlos a mano: el código se guarda igual si lo hemos encontrado.'}
+            {leido.datos.aviso ? leido.datos.aviso : leidoAlgo ? 'Hemos leído tu billete. Revisa los datos, cámbialos si hace falta y guarda.' : 'No hemos podido leer los datos de este archivo. Ponlos a mano: el código se guarda igual si lo hemos encontrado.'}
           </p>
         ) : undefined
       }

@@ -813,6 +813,8 @@ export interface DatosReservaLeida {
   horaSalida: string | null
   telefono: string | null
   localizador: string | null
+  /** (V129c) Lo que cuesta toda la estancia. */
+  total?: { amount: number; currency: string } | null
   /** `false` si no se pudo leer nada (sin servidor, archivo ilegible…): la hoja sale vacía para escribirla a mano. */
   leida: boolean
   /** (10S8) Como en `DatosBilleteLeido`: el texto de lo que impidió leerla con IA (sesión, pase, límite, tamaño). */
@@ -833,7 +835,7 @@ export async function leerReservaAlojamiento(archivo: File, opciones: OpcionesLe
     }
     const r = await leerEnServidor<{
       nombre: string | null; direccion: string | null; entrada: string | null; salida: string | null; noches: number | null
-      hora_entrada: string | null; hora_salida: string | null; telefono: string | null; localizador: string | null; parece?: string | null
+      hora_entrada: string | null; hora_salida: string | null; telefono: string | null; localizador: string | null; total?: { amount: number; currency: string } | null; parece?: string | null
     }>(archivo, paginas, opciones, 'alojamiento').catch(() => ({ datos: null, aviso: null }))
     const s = r.datos
     if (!s) return { ...vacio, aviso: r.aviso }
@@ -841,6 +843,7 @@ export async function leerReservaAlojamiento(archivo: File, opciones: OpcionesLe
       parece: s.parece ?? null,
       nombre: s.nombre ?? null, direccion: s.direccion ?? null, entrada: s.entrada ?? null, salida: s.salida ?? null, noches: s.noches ?? null,
       horaEntrada: s.hora_entrada ?? null, horaSalida: s.hora_salida ?? null, telefono: s.telefono ?? null, localizador: s.localizador ?? null,
+      total: s.total ?? null,
       leida: Object.entries(s).some(([k, v]) => k !== 'parece' && v != null),
       aviso: null,
     }

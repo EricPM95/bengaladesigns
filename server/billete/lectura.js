@@ -192,6 +192,12 @@ export function limpiarLecturaExcursion(crudo) {
   }
 }
 
+/** (V129c) ¿La lectura no ha traído ningún dato? (todo null, false o vacío). */
+export function lecturaVacia(limpio) {
+  const algo = (v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.values(v).some(algo) : v !== null && v !== undefined && v !== false && v !== '')
+  return !algo(limpio)
+}
+
 // ── Quién puede leer, cuánto y de qué tamaño (10S8 §1) ───────────────────────────────────────────────────────────────────────────────────
 // Cada lectura cuesta dinero (una llamada a Claude). Antes de leer el cuerpo —que puede pesar decenas de MB— se mira, solo con la cabecera: sesión de una cuenta (no anónima),
 // pase (de esa persona o el de grupo del viaje, que `pases_de` ya cuenta) y el límite del día. Sin sesión o sin pase se responde con error y NO se llama a Claude.
@@ -361,9 +367,12 @@ export function registrarLeerBillete(app, deps) {
       if (!bloque) throw new Error('Respuesta de Claude sin bloque de texto')
       const crudo = JSON.parse(extractJsonText(bloque.text))
       const limpio = esVarias ? limpiarLecturaEntradasVarias(crudo) : esCoche ? limpiarLecturaCoche(crudo) : esAlojamiento ? limpiarLecturaAlojamiento(crudo) : esExcursion ? limpiarLecturaExcursion(crudo) : esEntrada ? limpiarLecturaEntrada(crudo) : limpiarLecturaBillete(crudo)
+      // (V129c) Una lectura vacía no cuenta para los topes (ni el del día ni el del viaje).
+      if (lecturaVacia(limpio)) await devolver()
       res.json(esVarias ? limpio : { ...limpio, parece: limpiarTipoDocumento(crudo?.tipo_documento) })
     } catch (error) {
       logAnthropicError('read-ticket', error)
+      await devolver() // (V129c) una lectura que falla no cuenta
       res.status(502).json({ error: 'No hemos podido leer el billete. Puedes añadirlo a mano.' })
     }
   })

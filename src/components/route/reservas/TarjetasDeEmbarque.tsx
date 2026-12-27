@@ -218,7 +218,9 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
     if (!avion || !conPase || !alLeerTodo) return null
     try {
       const { leerBillete } = await import('../../../lib/billeteLeer')
-      return await leerBillete(f, { modo: 'avion', todo: true })
+      const d = await leerBillete(f, { modo: 'avion', todo: true })
+      if (d.aviso) void import('../../../lib/avisoDeFallo').then((m) => m.avisarFallo(d.aviso ?? undefined))
+      return d
     } catch {
       return null
     }

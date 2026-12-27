@@ -11,8 +11,10 @@ export const LEER_ALOJAMIENTO_SISTEMA = `Lees confirmaciones de reserva de aloja
  "hora_entrada": "HH:MM" 24 h, la hora desde la que se puede entrar (check-in), o null,
  "hora_salida": "HH:MM" 24 h, la hora hasta la que hay que dejar la habitación (check-out), o null,
  "telefono": teléfono del alojamiento tal cual, con el prefijo si lo trae, o null,
- "localizador": número o código de la reserva ("Confirmation number", "Número de reserva", "Booking reference"; NO el PIN) o null}
-No devuelvas el nombre de ningún huésped, ni datos de pago, ni precios.`
+ "localizador": número o código de la reserva ("Confirmation number", "Número de reserva", "Booking reference"; NO el PIN) o null,
+ "precio_total": lo que cuesta TODA la estancia, como número, o null si no se ve claro,
+ "moneda": código de tres letras de ese precio ("EUR", "GBP"…) o null}
+No devuelvas el nombre de ningún huésped ni datos de pago.`
 
 const HORA = /^([01]?\d|2[0-3]):[0-5]\d$/
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
@@ -27,7 +29,10 @@ export function limpiarLecturaAlojamiento(crudo) {
   const telefono = texto(c.telefono, 30)
   const entrada = fecha(c.entrada)
   const salida = fecha(c.salida)
+  const precio = Number(c.precio_total)
+  const moneda = typeof c.moneda === 'string' && /^[A-Za-z]{3}$/.test(c.moneda.trim()) ? c.moneda.trim().toUpperCase() : null
   return {
+    total: Number.isFinite(precio) && precio > 0 && precio < 100000 && moneda ? { amount: Math.round(precio * 100) / 100, currency: moneda } : null,
     nombre: texto(c.nombre, 80),
     direccion: texto(c.direccion, 160),
     // Una salida anterior a la entrada no tiene sentido: se descarta la salida (la app no inventa).

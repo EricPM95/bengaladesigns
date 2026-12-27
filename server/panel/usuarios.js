@@ -53,6 +53,19 @@ export function crearServicioUsuarios({ admin, datos, ahora = () => new Date(), 
       const fuera = sin ? quienes.ids : quienes.administrador
       return { ...resumen(sinCuentas(b, fuera), { periodo: leerPeriodo(query), ahora: ahora(), datos: datos(), conocidos }), sin_pruebas: sin, cuentas_ocultas: fuera.size }
     },
+    /** (V129c) Pone a 0 las lecturas con IA de un viaje: el contador del viaje y el de hoy de sus personas. No borra nada más. */
+    async reiniciarLecturas(tripId) {
+      const id = String(tripId ?? '')
+      if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)) return { estado: 400, cuerpo: { error: 'Viaje no válido.' } }
+      const { data: viaje } = await admin.from('trips').select('traveler_id').eq('id', id).maybeSingle()
+      const { data: miembros } = await admin.from('trip_members').select('user_id').eq('trip_id', id)
+      const personas = [...new Set([viaje?.traveler_id, ...(miembros ?? []).map((m) => m.user_id)].filter(Boolean))]
+      const delViaje = await admin.from('lecturas_por_viaje').delete().eq('trip_id', id)
+      const delDia = personas.length ? await admin.from('lecturas_de_documentos').delete().in('user_id', personas).eq('dia', ahora().toISOString().slice(0, 10)) : { error: null }
+      if (delViaje.error || delDia.error) return { estado: 500, cuerpo: { error: 'No se ha podido reiniciar.' } }
+      cache = null
+      return { estado: 200, cuerpo: { ok: true } }
+    },
     /** La ficha, o null si el id no es válido o no existe. */
     async ficha(id) {
       if (!/^[\w-]{1,64}$/.test(String(id))) return null

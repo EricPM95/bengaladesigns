@@ -21,7 +21,7 @@ console.log('A. El código')
   debe(MAX_LECTURAS_POR_VIAJE === 30, 'el tope es 30')
   const app = express()
   let llamadas = 0
-  registrarLeerBillete(app, { express, anthropic: { messages: { create: async () => { llamadas++; return { content: [{ type: 'text', text: '{}' }] } } } }, MODEL: 'x', logCallCost: () => {}, extractJsonText: (t) => t, logAnthropicError: () => {},
+  registrarLeerBillete(app, { express, anthropic: { messages: { create: async () => { llamadas++; return { content: [{ type: 'text', text: '{"asiento":"14E"}' }] } } } }, MODEL: 'x', logCallCost: () => {}, extractJsonText: (t) => t, logAnthropicError: () => {},
     admin: { rpc: async (n) => (n === 'pases_de' ? { data: [], error: null } : { data: null, error: { message: 'sin tabla' } }) }, quienEs: async (_a, t) => ({ id: t }), tokenDe: (q) => q.headers['x-u'], cobroPara: async () => false })
   const s = await new Promise((ok) => { const x = app.listen(0, () => ok(x)) })
   const aviso = console.warn
@@ -110,7 +110,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
     /** ¿Se VE y se puede tocar ese botón? (lo que hay en su centro es él). */
     const tocable = (sel) => ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); if (!e) return false; const r = e.getBoundingClientRect(); const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.width > 0 && getComputedStyle(e).visibility === 'visible' && (x === e || e.contains(x)) })()`)
   try {
-      await ev(`(() => { const f = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('/api/read-ticket')) { const b = JSON.parse(o.body); await new Promise((x) => setTimeout(x, 300)); const j = b.tipo === 'alojamiento' ? { nombre: 'Hotel de Prueba', direccion: 'Via Nazionale 22', entrada: null, salida: null, hora_entrada: '15:00', hora_salida: '11:00', telefono: null, localizador: 'HTL123', parece: 'alojamiento' } : { modo: 'avion', numero: 'VY 6200', compania: 'Vueling', localizador: 'ZX81QW', fecha: '${HOY}', origen: { ciudad: 'Barcelona', codigo: 'BCN', nombre: null, terminal: '2', puerta: null }, destino: { ciudad: null, codigo: '${DEST}', nombre: null, terminal: null, puerta: null }, hora_salida: '09:00', hora_llegada: '11:05', asiento: null, coche: null, hora_embarque: null, equipaje: null, parece: 'vuelo', tramos: null }; return new Response(JSON.stringify(j), { status: 200, headers: { 'Content-Type': 'application/json' } }) } return f(u, o) }; return true })()`)
+      await ev(`(() => { const f = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('/api/read-ticket')) { const b = JSON.parse(o.body); await new Promise((x) => setTimeout(x, 300)); const j = b.tipo === 'alojamiento' ? { total: { amount: 640, currency: 'EUR' }, nombre: 'Hotel de Prueba', direccion: 'Via Nazionale 22', entrada: null, salida: null, hora_entrada: '15:00', hora_salida: '11:00', telefono: null, localizador: 'HTL123', parece: 'alojamiento' } : { modo: 'avion', numero: 'VY 6200', compania: 'Vueling', localizador: 'ZX81QW', fecha: '${HOY}', origen: { ciudad: 'Barcelona', codigo: 'BCN', nombre: null, terminal: '2', puerta: null }, destino: { ciudad: null, codigo: '${DEST}', nombre: null, terminal: null, puerta: null }, hora_salida: '09:00', hora_llegada: '11:05', asiento: null, coche: null, hora_embarque: null, equipaje: null, parece: 'vuelo', tramos: null }; return new Response(JSON.stringify(j), { status: 200, headers: { 'Content-Type': 'application/json' } }) } return f(u, o) }; return true })()`)
       const archivoEn = (sel) => ev(`(async () => { const c = document.createElement('canvas'); c.width = 300; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 300); const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')); const dt = new DataTransfer(); dt.items.add(new File([blob], 'reserva.png', { type: 'image/png' })); const i = [...document.querySelectorAll('${sel}')].pop(); if (!i) return false; i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
       for (const [aMano, version] of [[false, 'completa'], [false, 'gratis'], [true, 'completa'], [true, 'gratis']]) {
         const conPase = version === 'completa'
@@ -164,6 +164,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
           await archivoEn('[data-subir-en-hoja-archivo="documento_alojamiento"]')
           await a.esp(2500)
           debe((await ev(`document.querySelector('[data-alojamiento-nombre]')?.value`)) === 'Hotel de Prueba' && /Actualizado con el papel:/.test(await texto('[data-actualizado-en-hoja]')), `el hotel se rellena: ${await texto('[data-actualizado-en-hoja]')}`)
+          debe((await ev("[...document.querySelectorAll('input')].some((x) => x.value === '640')")) === true, 'V129c: el precio leído (640) llega al campo del precio')
           if (!aMano) await foto('a_hotel')
         }
         await ev(`(async () => { (await import('/src/store/useAlojamientoUi.ts')).useAlojamientoUi.getState().cerrarHoja(); return true })()`)

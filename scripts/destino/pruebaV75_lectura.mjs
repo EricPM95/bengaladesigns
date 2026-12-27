@@ -43,7 +43,7 @@ debe(c.filter((b) => b.type === 'image').length === 6 && c.filter((b) => b.type 
 debe(r.cuerpo?.entradas?.[0]?.codigo_caja?.pagina === 5, '1c', 'una entrada de la página 5 (que antes no se leía) vuelve con su página')
 debe((lecturas.get('u1|2026-11-27') ?? 0) === 1, '1d', `cuenta como UNA lectura del cupo (${lecturas.get('u1|2026-11-27')} de ${MAX_LECTURAS_AL_DIA})`)
 r = await post({ files: [jpeg(100)], tipo: 'entrada' })
-debe(r.estado === 400, '1e', `\`files\` solo vale para varias entradas (otro tipo → ${r.estado})`)
+debe(r.estado === 200, '1e', 'desde la V127b, varias capturas de una reserva también van en files (' + r.estado + ')')
 r = await post({ files: [{ media_type: 'application/pdf', data: 'AAAA' }], tipo: 'entradas_varias' })
 debe(r.estado === 400, '1e', `y solo con imágenes (un PDF dentro de \`files\` → ${r.estado})`)
 r = await post({ files: Array.from({ length: 4 }, () => jpeg(3000)), tipo: 'entradas_varias' })

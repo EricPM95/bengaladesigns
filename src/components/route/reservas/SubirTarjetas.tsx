@@ -217,7 +217,7 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
             const suyas = r.puestas.filter((p) => a.codigos.some((c) => c.texto === p.codigo.texto))
             if (suyas.length === 0) continue
             const sola = suyas.length === 1 ? suyas[0].id : null
-            void leerBillete(a.f, { modo: 'avion', todo: true }).then((d) => (alLeerTodo ? alLeerTodo(d, sola) : aplicarLoLeidoDeLaTarjeta(kind, d, sola))).catch(() => {})
+            void leerBillete(a.f, { modo: 'avion', todo: true }).then((d) => { if (d.aviso) void import('../../../lib/avisoDeFallo').then((m) => m.avisarFallo(d.aviso ?? undefined)); return alLeerTodo ? alLeerTodo(d, sola) : aplicarLoLeidoDeLaTarjeta(kind, d, sola) }).catch(() => {})
           }
         }
         if (r.puestas.length > 0) return

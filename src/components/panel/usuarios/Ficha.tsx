@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
-import { ETIQUETA_COMPANIA, etiquetaFranja, euros, type UsuarioFicha } from '../api'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { ETIQUETA_COMPANIA, etiquetaFranja, euros, mandar, type UsuarioFicha } from '../api'
 import { SERIE } from '../estilo'
 import { Bandera } from '../banderas'
 import { Avatar, MONO, diaCorto, fechaLarga, rangoLargo, ultimoAcceso } from './piezas'
@@ -23,6 +23,20 @@ export function frasePrimeraVez(p: UsuarioFicha['usuario']['primera_vez']): stri
   return trozos.length ? `Primera vez: ${trozos.join(' · ')}` : 'Primera vez: todavía no ha contestado.'
 }
 
+/** (V129c) Pone a 0 las lecturas con IA del viaje (y las de hoy de sus personas). */
+function ReiniciarLecturas({ id, color }: { id: string; color: string }): ReactNode {
+  const [estado, setEstado] = useState<'' | 'yendo' | 'hecho' | 'fallo'>('')
+  const pulsar = () => {
+    setEstado('yendo')
+    void mandar<{ ok: boolean }>('/api/admin/lecturas/reiniciar', { trip_id: id }).then((r) => setEstado(r?.ok ? 'hecho' : 'fallo'))
+  }
+  return (
+    <button type="button" data-reiniciar-lecturas={id} disabled={estado === 'yendo' || estado === 'hecho'} onClick={pulsar} style={{ height: 22, padding: '0 9px', borderRadius: 999, border: `1px solid ${color}`, background: 'transparent', color, font: "600 11px 'Geist'", cursor: 'pointer' }}>
+      {estado === 'hecho' ? 'Puesto a 0' : estado === 'fallo' ? 'No se pudo · Otra vez' : 'Poner a 0'}
+    </button>
+  )
+}
+
 function ViajeTarjeta({ v, destacado }: { v: UsuarioFicha['viajes'][number]; destacado: boolean }): ReactNode {
   const quien = v.suyo ? 'Suyo' : `Compartido · se unió al de ${v.de ?? '—'}`
   const fg = destacado ? '#FFFDF8' : '#1C2230'
@@ -35,6 +49,7 @@ function ViajeTarjeta({ v, destacado }: { v: UsuarioFicha['viajes'][number]; des
       <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {destacado ? pastilla(v.con_quien, 'rgba(243,216,143,.18)', '#F3D88F') : pastilla(v.con_quien, '#FCE3EC', '#A02A5A')}
         {Boolean(v.lecturas_ia) && <span data-lecturas-ia>{pastilla(`${v.lecturas_ia} ${v.lecturas_ia === 1 ? 'lectura' : 'lecturas'} IA`, destacado ? 'rgba(243,216,143,.18)' : '#F1EADC', destacado ? '#F3D88F' : 'rgba(28,34,48,.6)')}</span>}
+        <ReiniciarLecturas id={v.id} color={destacado ? '#F3D88F' : 'rgba(28,34,48,.6)'} />
         {destacado ? pastilla(quien, 'rgba(243,216,143,.18)', '#F3D88F') : pastilla(quien, v.suyo ? '#F1EADC' : '#DDEBFA', v.suyo ? 'rgba(28,34,48,.6)' : '#1F5CA8')}
       </span>
     </div>

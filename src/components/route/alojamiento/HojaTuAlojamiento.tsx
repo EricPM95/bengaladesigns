@@ -1,7 +1,7 @@
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from '../reservas/SubirEnHoja'
 import { LineaConPase } from '../../pase/Candado'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { referenciasDelViaje, type LugarPhoton } from '../../../lib/buscarLugarPhoton'
 import { HojaAbajo } from '../reservas/HojaAbajo'
@@ -12,6 +12,7 @@ import { precioDeAlojamiento, nochesTexto, type TuAlojamiento } from '../../../l
 import { TEXTO_TARJETA_PASE_ALOJAMIENTO } from '../../../lib/avisoPaseTextos'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
+import { textoDeImporte } from '../../../lib/dinero'
 import { addDaysToIso } from '../../../lib/dateRange'
 import { direccionesDistintas, nochesEntre, reservaConDatos, reservaVacia } from '../../../lib/reservaAlojamiento'
 import { leerReservaAlojamiento, type DatosReservaLeida } from '../../../lib/billeteLeer'
@@ -217,6 +218,17 @@ export function HojaTuAlojamiento({
   const [nochesTocadas, setNochesTocadas] = useState(Boolean(leidos?.entrada && leidos.salida))
   const nochesElegidas = nochesEntre(entrada || null, salida || null)
   const dinero = useDineroDeReserva({ para, pagado, precio: precioDeAlojamiento(actual), marcarTodos: true })
+  // (V129c) El precio leído de la reserva, también cuando la hoja se abre ya con lo leído.
+  const ponerElPrecioLeido = (total: DatosReservaLeida['total']) => {
+    if (!total) return
+    dinero.precio.setMoneda(total.currency)
+    dinero.precio.setTexto(textoDeImporte(total))
+  }
+  useEffect(() => {
+    ponerElPrecioLeido(leida?.total)
+    // Solo al abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const nombreLimpio = nombre.trim()
   const direccionLimpia = direccion.trim()
   // (V125f §2) La zona a mano es para quien aún no tiene hotel: en cuanto hay dirección, desaparece (la zona sale de ella).
@@ -260,6 +272,7 @@ export function HojaTuAlojamiento({
     if (d.horaSalida) setHoraSalida(d.horaSalida)
     if (d.telefono) setTelefono(d.telefono)
     if (d.localizador) setNumeroDeReserva(d.localizador)
+    ponerElPrecioLeido(d.total)
     setMasAbierto(true)
   }
   /** (V123e §5) Sobre un hotel que ya estaba: «Actualizado con el papel: …». */

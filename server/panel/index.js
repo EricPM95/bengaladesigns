@@ -69,6 +69,11 @@ export function registrarRutasPanel(app, { admin, env = process.env, correo = cr
   app.get('/api/admin/usuarios', conAdmin(async (req, res) => res.json(await usuarios.listar(req.query))))
   // (Esta va antes que la de :id.)
   app.get('/api/admin/usuarios/totales', conAdmin(async (req, res) => res.json(await usuarios.totales(req.query))))
+  // (V129c) Poner a 0 las lecturas con IA de un viaje (botón de la ficha).
+  app.post('/api/admin/lecturas/reiniciar', conAdmin(async (req, res) => {
+    const r = await usuarios.reiniciarLecturas(req.body?.trip_id)
+    return res.status(r.estado).json(r.cuerpo)
+  }))
   app.get('/api/admin/usuarios/:id', conAdmin(async (req, res) => {
     const ficha = await usuarios.ficha(req.params.id)
     if (!ficha) return res.status(404).json({ ok: false, error: 'Esa persona no existe.' })
