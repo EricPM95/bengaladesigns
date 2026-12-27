@@ -6,8 +6,6 @@ import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { leerReservaAlojamiento, type DatosReservaLeida } from '../../../lib/billeteLeer'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import type { TuAlojamiento } from '../../../lib/tuAlojamiento'
 import {
@@ -225,7 +223,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
     <>
       <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={(e) => void subirOtro(e.target.files?.[0])} />
       {puerta && puertaVisible && <PuertaSubirReserva bloque="alojamiento" clave="documento_alojamiento" kicker="Alojamiento" titulo="Tu alojamiento" onMano={puerta.onMano} leer={leerReserva} alIrAOtroBloque={mandarAOtroBloque} onClose={() => setPuertaVisible(false)} />}
-      {children({ reserva, localizador, puedeCambiar: puedeEditar, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: puedeEditar && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
+      {children({ reserva, localizador, puedeCambiar: puedeEditar, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => otroArchivo.current?.click(), botonAnadir: puedeEditar && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
       {otroSitio && (
         <HojaEsOtroSitio
           tipo="alojamiento"

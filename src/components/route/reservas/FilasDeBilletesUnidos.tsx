@@ -7,14 +7,12 @@ import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { leerExcursion } from '../../../lib/billeteLeer'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { usePaseParaDocumentos } from '../../../lib/pago'
 import { horaSinCero, indiceDeLaVuelta, palabraDelMedio } from '../../../lib/reservasUnidas'
 import { queEliminarReservaExtra, trayectoDeLaReservaExtra, type ReservaExtra } from '../../../lib/reservasExtra'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio } from './BloqueReservas'
-import { IconoDeDocumento, LapizDeReserva, PapeleraRoja, type ClaveDocumento } from './BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 
 /**
@@ -23,8 +21,6 @@ import { CodigoPantallaCompleta } from './TarjetaBillete'
  *    el QR (dorado si está subido), el lápiz y la papelera. `conAcciones`. (V93a) La fila a la que le falta el billete («Falta tu billete») lleva SOLO el «+».
  *  · DÍAS (R15): las mismas filas, solo con el QR (`conAcciones` apagado).
  * No guarda nada nuevo: lee la reserva y su billete (la clave es el id de la reserva), igual que `TarjetaDeReservaExtra`. Consultas a Supabase: ninguna.
- */
-const claveDelDocumento = (kind: string): ClaveDocumento => (kind === 'ferry' ? 'documento_barco' : 'documento_tren')
 
 /** El nombre en una línea: «Ferry de las 10:00» (ida); los de vuelta, «Ferry de vuelta · 17:00». */
 export const tituloDeLaFila = (r: ReservaExtra, esVuelta: boolean): string => `${palabraDelMedio(r)} ${esVuelta ? 'de vuelta' : `de las ${horaSinCero(r.time)}`}`
@@ -37,11 +33,9 @@ export function FilaDeBilleteUnido({ reserva, esVuelta, conAcciones }: { reserva
   const archivo = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [ampliado, setAmpliado] = useState(false)
-  const pase = usePaseParaDocumentos()
   const abrirFormulario = useAnadirReservaStore((s) => s.abrirFormulario)
   const año = useRouteStore((s) => (s.route?.answers.dateRange ? Number(s.route.answers.dateRange.start.slice(0, 4)) : undefined))
   const subir = () => {
-    if (pase === 'sin') return abrirAvisoPase(claveDelDocumento(reserva.kind), {})
     archivo.current?.click()
   }
   const alElegir = async (fichero: File | undefined) => {

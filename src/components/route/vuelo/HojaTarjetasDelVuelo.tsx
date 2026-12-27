@@ -5,12 +5,9 @@ import type { MitadDelViaje } from '../../../lib/escalasYUnion'
 import { subirTarjetaDeEscala, useTarjetasDelVuelo } from '../../../hooks/useTarjetasDelVuelo'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { diaEntero } from '../../../lib/billete'
-import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { CodigoPantallaCompleta } from '../reservas/TarjetaBillete'
 import { AnadirDocumentoDeHoy } from '../reservas/FlujoDelBillete'
-import { claveDocumentoDeMedio } from '../reservas/BotonesDeReserva'
 import { useEsLaReserva } from '../reservas/EsLaReserva'
 
 const QR = D_QR
@@ -31,7 +28,6 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
   const reserva = useEsLaReserva()
   const anadir = (clave: string | null) => {
     if (!clave) return setVezAnadir((v) => v + 1)
-    if (estadoDelPaseParaDocumentos() === 'sin') return abrirAvisoPase(claveDocumentoDeMedio('avion'), { destino: route.destination })
     claveElegida.current = clave
     archivo.current?.click()
   }
@@ -70,7 +66,7 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
           </span>
         )}
       </HojaOpciones>
-      {vezAnadir > 0 && <AnadirDocumentoDeHoy key={vezAnadir} route={route} kind={kind} mode="avion" />}
+      {vezAnadir > 0 && <AnadirDocumentoDeHoy key={vezAnadir} route={route} kind={kind} />}
       {abierta?.codigo && <CodigoPantallaCompleta codigo={abierta.codigo} titulo={abierta.titulo} cuando={[diaEntero(dia), abierta.vuelo.salida].filter(Boolean).join(' · ')} pie={[abierta.vuelo.compania, abierta.vuelo.codigo].filter(Boolean).join(' ')} onClose={() => setAmpliada(null)} />}
     </>
   )

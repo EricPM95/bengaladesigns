@@ -9,7 +9,6 @@ import type { TramoDeEscala } from '../../../lib/escalasYUnion'
 import { avisoDeBloqueEquivocado, buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { PuertaSubirReserva, type LecturaDeLaPuerta } from './PuertaSubirReserva'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
@@ -144,12 +143,8 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
   const tarjetasIda = useSubirTarjetas('arrival')
   const tarjetasVuelta = useSubirTarjetas('departure')
   const pedirArchivo = (kind: LegKind) => {
-    if (legDe(kind).mode === 'avion' && legDe(kind).done) return (kind === 'arrival' ? tarjetasIda : tarjetasVuelta).pedir(null)
-    // (10S8 §2) Añadir un documento nuevo es del pase: sin él, el aviso pequeño (el botón de la tarjeta ya lo hace; esto cubre HOY y «Cambiar» de la línea naranja).
-    if (estadoDelPaseParaDocumentos() === 'sin') {
-      abrirAvisoPase(claveDocumentoDeMedio(legDe(kind).mode), { destino: route.destination })
-      return
-    }
+    // (V129f) Guardar es gratis: con el vuelo (o tren…) puesto, o sin pase, se guarda con su QR leído en el móvil.
+    if (legDe(kind).done || estadoDelPaseParaDocumentos() === 'sin') return (kind === 'arrival' ? tarjetasIda : tarjetasVuelta).pedir(null)
     archivoDe.current = kind
     if (archivoRef.current) {
       archivoRef.current.value = ''
@@ -393,14 +388,13 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
 
 /**
  * (V64 §1) Añadir el documento DESDE HOY: el QR gris y «+ Añade tu tarjeta de embarque» abren la MISMA hoja pequeña de RESERVAS («Subir foto o archivo» / «Escribir los datos») y, tras subir, «Revisa los datos» (los mismos de RESERVAS: se guarda
- * en la misma reserva). Solo se monta al tocar (`key` cambia en cada toque): sin tocar, no hace nada ni pide nada. Sin pase, el aviso del pase.
+ * en la misma reserva). Solo se monta al tocar (`key` cambia en cada toque): sin tocar, no hace nada ni pide nada. (V129f) Igual con y sin pase: guardar es gratis.
  */
-export function AnadirDocumentoDeHoy({ route, kind, mode }: { route: Route; kind: 'arrival' | 'departure'; mode: string }) {
+export function AnadirDocumentoDeHoy({ route, kind }: { route: Route; kind: 'arrival' | 'departure' }) {
   const info = useArrivalInfo(route.destination, route.days[0]?.city ?? route.destination, route.origin)
   const flujo = useFlujoDelBillete({ route, info })
   useEffect(() => {
-    if (estadoDelPaseParaDocumentos() === 'sin') abrirAvisoPase(claveDocumentoDeMedio(mode === 'avion' ? 'avion' : mode === 'ferry' ? 'ferry' : 'tren'), { destino: route.destination })
-    else flujo.abrirHoja(kind)
+    flujo.abrirHoja(kind)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return <>{flujo.nodos}</>

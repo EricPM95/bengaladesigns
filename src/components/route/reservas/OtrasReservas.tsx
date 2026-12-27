@@ -192,7 +192,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
                 {rotuloDeLaTarjetaExtra(tipo).replace(/^OTRA RESERVA$/, 'OTRA')}
               </RotuloDeBillete>
               <span className="-mr-3 -mt-2 flex flex-none items-center">
-                <IconoDeDocumento hay={Boolean(conCodigo)} tipo={esOtra ? 'reserva' : 'qr'} onAbrir={() => setAmpliado(true)} onAnadir={() => setAbierta(true)} datos={`extra-${tipo}`} />
+                <IconoDeDocumento hay={Boolean(conCodigo)} tipo={esOtra ? 'reserva' : 'qr'} onAbrir={() => setAmpliado(true)} directo onAnadir={() => archivo.current?.click()} datos={`extra-${tipo}`} />
                 <LapizDeReserva onClick={() => abrirFormulario(tipo, reserva.id)} etiqueta={`Cambiar ${palabra}`} datos={`extra-${tipo}`} />
                 <PapeleraRoja onClick={eliminar} etiqueta={`Quitar ${palabra}`} que={queEliminarReservaExtra(reserva)} datos={`extra-${tipo}`} />
               </span>

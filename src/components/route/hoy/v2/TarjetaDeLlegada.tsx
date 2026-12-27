@@ -23,7 +23,7 @@ import { ImagenDeLlegada, type TipoDeLlegada } from '../../../ui/ImagenDeLlegada
 import { HojaDeHora } from '../../../ui/HojaDeHora'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { IconoDeDocumento } from '../../reservas/BotonesDeReserva'
-import { AnadirDocumentoDeHoy } from '../../reservas/FlujoDelBillete'
+import { useSubirTarjetas } from '../../reservas/SubirTarjetas'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import { FilaDeUnion } from './FilaDeUnion'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
@@ -111,7 +111,8 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
   const [hoja, setHoja] = useState(false)
   const [ampliado, setAmpliado] = useState(false)
   // (V64 §1) El QR gris abre la misma hoja de añadir un documento de RESERVAS (subir foto o archivo / escribir los datos); solo se monta al tocar.
-  const [vezAnadir, setVezAnadir] = useState(0)
+  // (V129f) Sin tarjeta, el QR va directo a elegir el archivo (varios a la vez, cada uno a su persona): el mismo código que «Subir» en RESERVAS.
+  const tarjetas = useSubirTarjetas('arrival')
   const ahoraMin = useAhoraMin()
   const alojamiento = useAlojamientoDelViaje()
   const coche = useRouteStore((s) => s.rentalVehicleBooking)
@@ -265,7 +266,7 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
           </span>
           {billete && (
             <span className="absolute right-3.5 top-3">
-              <IconoDeDocumento grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? irAReservas() : setVezAnadir((v) => v + 1))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-llegada" />
+              <IconoDeDocumento directo grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? irAReservas() : tarjetas.pedir(null))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-llegada" />
             </span>
           )}
           <span data-hoy-llegada-titulo className="absolute inset-x-[18px] bottom-3.5 text-left" style={NOMBRE_SOBRE_FOTO}>
@@ -388,7 +389,7 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
           onCerrar={() => setHoja(false)}
         />
       )}
-      {vezAnadir > 0 && <AnadirDocumentoDeHoy key={vezAnadir} route={route} kind="arrival" mode={modo} />}
+      {tarjetas.nodos}
       {actual && ampliado && codigoDeHoy && (
         <CodigoPantallaCompleta
           codigo={codigoDeHoy}

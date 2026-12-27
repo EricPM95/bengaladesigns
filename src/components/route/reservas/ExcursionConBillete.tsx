@@ -9,8 +9,6 @@ import { CarasPequenas } from './ReservaEnGrupo'
 import { useRef, useState, type ReactNode } from 'react'
 import { leerExcursion, type DatosExcursionLeida } from '../../../lib/billeteLeer'
 import { excursionConCodigo, type BilleteDeExcursion } from '../../../store/useBilleteStore'
-import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
@@ -156,8 +154,7 @@ export function TarjetaExcursionDesign({
     }
   }
   const pedirOtra = () => {
-    if (estadoDelPaseParaDocumentos() === 'sin') abrirAvisoPase('documento_excursion', {})
-    else otroArchivo.current?.click()
+    otroArchivo.current?.click()
   }
   const docs: DocumentoDelBloque[] = documentos ?? deLaLista ?? (excursionConCodigo(billete) ? [{ clave: 'mio', codigo: billete.codigo, tuya: true }] : [])
   const conCodigo = docs.length > 0

@@ -24,8 +24,6 @@ import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, type DocumentoDel
 import { Etiqueta } from '../../ui/Etiqueta'
 import { TextoDeFilaConDocumento } from './FilasDeDatos'
 import { CarasPequenas } from './ReservaEnGrupo'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { CodigoGrande, CuerpoEnGrupo, useTextosEnGrupo } from './EntradaEnGrupo'
 import { rotuloDeTalon } from '../../../lib/entradaEnGrupo'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
@@ -195,8 +193,7 @@ export function TarjetaEntradaDesign({
     }
   }
   const pedirOtra = () => {
-    if (estadoDelPaseParaDocumentos() === 'sin') abrirAvisoPase('documento_entrada', {})
-    else otroArchivo.current?.click()
+    otroArchivo.current?.click()
   }
   const docs: DocumentoDelBloque[] = documentos ?? deLaLista ?? (entradaConCodigo(billete) ? [{ clave: 'mio', codigo: billete.codigo, tuya: true }] : [])
   const conCodigo = docs.length > 0

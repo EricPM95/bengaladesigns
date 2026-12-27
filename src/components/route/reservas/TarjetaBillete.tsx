@@ -358,7 +358,7 @@ export function TarjetaBillete({
             {rotulo ?? (esIda ? 'IDA' : 'VUELTA')}
           </RotuloDeBillete>
           <span className="-mr-3 -mt-2 flex flex-none items-center">
-            <IconoDeDocumento hay={conCodigo || Boolean(hayQr)} onAbrir={onAmpliar} onAnadir={() => setAbierto(true)} datos={`vuelo-${clave ?? leg.kind}`} />
+            <IconoDeDocumento hay={conCodigo || Boolean(hayQr)} onAbrir={onAmpliar} directo onAnadir={() => subirTarjetas.pedir(null)} datos={`vuelo-${clave ?? leg.kind}`} />
             <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
             {!papelera?.oculta && <PapeleraRoja onClick={papelera?.onClick ?? onQuitar} soloLoMio={papelera?.soloLoMio} pregunta={papelera?.pregunta} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={papelera?.que ?? (rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda))} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />}
           </span>

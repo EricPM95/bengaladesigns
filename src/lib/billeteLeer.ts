@@ -437,6 +437,8 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
   const todasLasPaginas = capturas.length ? (await Promise.all([archivo, ...capturas].map(async (f) => paraElServidor(f, await paginasDe(f))))).filter((x): x is NonNullable<typeof x> => Boolean(x)) : tipo === 'entradas_varias' && esPdfGrande && paginas.length > 1 ? await paginasParaElServidor(paginas) : null
   const adjunto = todasLasPaginas ? null : await paraElServidor(archivo, paginas)
   if (!adjunto && !todasLasPaginas?.length) return { datos: null, aviso: null }
+  // (V129f) Sin pase no se lee con la IA (leer es del pase): el papel se guarda igual, sin avisos.
+  if ((await import('./pago').then((m) => m.estadoDelPaseParaDocumentos()).catch(() => null)) === 'sin') return { datos: null, aviso: null }
   const control = new AbortController()
   const reloj = setTimeout(() => control.abort(), opciones.esperaServidorMs ?? 40_000)
   try {
@@ -661,6 +663,14 @@ async function mirarElArchivoEntero(archivo: File, datos: { codigo: CodigoBillet
   datos.codigo ??= todo.codigos[0] ?? null
 }
 
+/** (V129f) Sin pase, una foto sin QR también se guarda: la primera página, reducida (≤ 520 px). */
+async function guardarLaPaginaSiNoHayCodigo(paginas: HTMLCanvasElement[], datos: { codigo: CodigoBillete | null }): Promise<void> {
+  if (datos.codigo || !paginas[0]) return
+  if ((await import('./pago').then((m) => m.estadoDelPaseParaDocumentos()).catch(() => null)) !== 'sin') return
+  const imagen = recortar(paginas[0], { x0: 0, y0: 0, x1: 1, y1: 1 })
+  if (imagen) datos.codigo = { formato: 'otro', texto: null, dibujo: null, imagen }
+}
+
 export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete = {}): Promise<DatosEntradaLeida> {
   const datos = entradaVacia()
   try {
@@ -701,6 +711,7 @@ export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete =
       }
     }
     await mirarElArchivoEntero(archivo, datos)
+    await guardarLaPaginaSiNoHayCodigo(paginas, datos)
   } catch {
     /* nunca lanza */
   }
@@ -790,6 +801,7 @@ export async function leerExcursion(archivo: File, opciones: OpcionesLeerBillete
       }
     }
     await mirarElArchivoEntero(archivo, datos)
+    await guardarLaPaginaSiNoHayCodigo(paginas, datos)
   } catch {
     /* nunca lanza */
   }

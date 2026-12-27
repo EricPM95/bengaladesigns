@@ -35,7 +35,7 @@ import { HojaDeHora } from '../../../ui/HojaDeHora'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { Etiqueta } from '../piezas'
 import { IconoDeDocumento } from '../../reservas/BotonesDeReserva'
-import { AnadirDocumentoDeHoy } from '../../reservas/FlujoDelBillete'
+import { useSubirTarjetas } from '../../reservas/SubirTarjetas'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import type { MitadDeHoy } from '../llegadaVuelta'
 import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, TARJETA_PARADA } from './ParadaHoy'
@@ -134,7 +134,8 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const [salioMin, setSalioMin] = useState<number | null>(() => leerSalida(route, dateIso))
   const [hoja, setHoja] = useState(false)
   const [ampliado, setAmpliado] = useState(false)
-  const [vezAnadir, setVezAnadir] = useState(0)
+  // (V129f) Sin tarjeta, el QR va directo a elegir el archivo (varios a la vez, cada uno a su persona): el mismo código que «Subir» en RESERVAS.
+  const tarjetas = useSubirTarjetas('departure')
   const [cerca, setCerca] = useState(false)
   const billete = mitad.billete
   // (V86g) Sin vuelo guardado (sin hora de salida): la MISMA tarjeta, con los dos puntos en grande y solo lo que se sabe sin el billete.
@@ -288,7 +289,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
     useRouteStore.getState().setMode('bookings')
     useReservasFocusStore.getState().pedir('llegada', 'departure')
   }
-  const abrirDocumento = () => (hayQr ? setAmpliado(true) : actual?.claveDeEscala || escalaDeHoy ? irAReservas() : setVezAnadir((v) => v + 1))
+  const abrirDocumento = () => (hayQr ? setAmpliado(true) : actual?.claveDeEscala || escalaDeHoy ? irAReservas() : tarjetas.pedir(null))
 
   // ── El tiempo libre (VL1c): lo que queda antes de salir, desde que acaba lo que falta por hacer ──
   const saleMin = minutosDe(salida.hasta)
@@ -311,7 +312,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
           </span>
           {billete && (
             <span className="absolute right-3.5 top-3">
-              <IconoDeDocumento grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? irAReservas() : setVezAnadir((v) => v + 1))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-vuelta" />
+              <IconoDeDocumento directo grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? irAReservas() : tarjetas.pedir(null))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-vuelta" />
             </span>
           )}
           <span data-hoy-vuelta-titulo className="absolute inset-x-[18px] bottom-3.5 text-left" style={NOMBRE_SOBRE_FOTO}>
@@ -463,7 +464,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
         />
       )}
       {cerca && saleMin != null && <HojaAnadirAntesDeSalir route={route} day={day} dateIso={dateIso} desde={desde} ubicacionEnRuta={ubicacionReal} enCoche={enCoche} ahoraMin={ahoraMin} minutosLibres={libreMin} horaDeSalir={horaDeSalir as string} onVerExplorar={onVerExplorar} onCerrar={() => setCerca(false)} />}
-      {vezAnadir > 0 && <AnadirDocumentoDeHoy key={vezAnadir} route={route} kind="departure" mode={modo} />}
+      {tarjetas.nodos}
       {actual && ampliado && codigoDeHoy && (
         <CodigoPantallaCompleta
           codigo={codigoDeHoy}

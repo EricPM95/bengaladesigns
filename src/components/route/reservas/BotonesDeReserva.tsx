@@ -1,11 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { ICONOS } from '../../../lib/iconos'
-import { usePaseParaDocumentos } from '../../../lib/pago'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { Icono } from '../../ui/Icono'
-import { CandadoRedondo } from '../../pase/Candado'
-import { useRouteStore } from '../../../store/useRouteStore'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { BotonHoja, DosBotonesHoja, Hoja } from '../../ui/Hoja'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
@@ -39,7 +35,6 @@ export function BotonAnadirDocumento({
   aMano,
   estilo = 'dorado',
   sinIcono = false,
-  candadoADerecha = false,
 }: {
   texto: string
   clave: ClaveDocumento
@@ -53,22 +48,18 @@ export function BotonAnadirDocumento({
   estilo?: 'dorado' | 'borde' | 'fila'
   /** (V113y §4) Sin icono delante del texto (los botones de «Ya las tienes»). */
   sinIcono?: boolean
-  /** (V113y §4) El candado del pase en la esquina de arriba a la DERECHA del botón (en vez de la izquierda). */
-  candadoADerecha?: boolean
 }) {
-  const estado = usePaseParaDocumentos()
-  const destino = useRouteStore((s) => s.route?.destination) ?? ''
-  const cerrado = estado === 'sin'
+  // (V129f) Guardar un papel es GRATIS para todo el mundo: aquí nunca hay candado. Del pase solo es leerlo (lo decide la hoja).
   const [hoja, setHoja] = useState(false)
   return (
     <div className="relative flex flex-col" data-anadir-doc-envoltorio>
       <button
         type="button"
         // (V113p) Con la hoja pequeña (hay [Escribir los datos]) se abre SIEMPRE, con o sin pase: escribir es gratis; el candado va solo en [Subir…]. Sin ella (el billete del invitado), el pase manda como siempre.
-        onClick={() => (aMano ? setHoja(true) : cerrado ? abrirAvisoPase(clave, { destino: destino || undefined }) : onAnadir())}
+        onClick={() => (aMano ? setHoja(true) : onAnadir())}
         data-billete-anadir={datos}
         data-anadir-doc={datos}
-        data-con-candado={cerrado ? '1' : '0'}
+        data-con-candado="0"
         className={estilo === 'fila' ? 'flex h-[50px] w-full items-center justify-between gap-2 whitespace-nowrap rounded-[15px] pl-4 pr-2 text-[14.5px] font-bold' : estilo === 'borde' ? 'flex h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[15px] px-2 text-[13.5px] font-bold' : 'flex h-[50px] w-full items-center justify-center gap-2 rounded-[15px] text-[15.5px] font-bold'}
         style={estilo === 'borde' || estilo === 'fila' ? BOTON_CLARO /* (V70, V64-27) el botón claro de siempre, el mismo en alojamiento, vuelo, entradas y excursiones */ : BOTON_ORO}
       >
@@ -80,7 +71,6 @@ export function BotonAnadirDocumento({
             </span>
             <span aria-hidden="true" data-anadir-doc-qr className="relative flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#ECE8DE', border: '1.5px solid rgba(107,102,90,.4)', color: '#6B665A' }}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={D_QR} /></svg>
-              {cerrado && <CandadoRedondo diametro={16} datos="documento" className="pointer-events-none absolute -bottom-1 -right-1" />}
             </span>
           </>
         ) : estilo === 'borde' ? (
@@ -92,7 +82,6 @@ export function BotonAnadirDocumento({
         )}
         {estilo !== 'fila' && texto}
       </button>
-      {cerrado && estilo !== 'fila' && <CandadoRedondo diametro={24} datos="documento" className={`pointer-events-none absolute -top-2 ${candadoADerecha ? '-right-1.5' : '-left-1.5'}`} />}
       {hoja && aMano && <HojaAnadirDocumento clave={clave} onSubir={onAnadir} onEscribir={aMano} onClose={() => setHoja(false)} />}
     </div>
   )
@@ -262,10 +251,8 @@ const D_RESERVA = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
  * Dorado: al tocarlo se abre en grande (`onAbrir`: `CodigoPantallaCompleta`). Gris: hace lo mismo que el botón de borde «+ Añade/Sube…» de la misma tarjeta (con su aviso del pase si no hay pase): busca ese botón en la tarjeta y lo toca.
  * Regla de la V45: solo se AÑADE; el documento se sube DESPUÉS de guardar, nunca en la hoja.
  */
-export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta, datos = 'documento', grande = false }: { hay: boolean; tipo?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir?: () => void; etiqueta?: string; datos?: string; /** (V70) El QR de HOY como el dibujo de Design: el círculo de 52 px (icono de 26) sobre la foto de la tarjeta de llegada y de vuelta. */ grande?: boolean }) {
-  // (V104c §2) Sin pase (cobro encendido) el icono gris lleva un candado pequeño en vez del «+»: se ve ANTES de tocar que añadir documentos es del pase. Al tocar, la página del pase (lo hace el botón de añadir de siempre).
-  const sinPase = usePaseParaDocumentos() === 'sin'
-  const destinoDelViaje = useRouteStore((st) => st.route?.destination) ?? ''
+export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta, datos = 'documento', grande = false, directo = false }: { hay: boolean; tipo?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir?: () => void; etiqueta?: string; datos?: string; /** (V70) El QR de HOY como el dibujo de Design: el círculo de 52 px (icono de 26) sobre la foto de la tarjeta de llegada y de vuelta. */ grande?: boolean; /** (V129f) El billete: va DIRECTO a elegir el archivo (no abre ninguna hoja). */ directo?: boolean }) {
+  // (V129f) Sin papel: gris con «+», sin candado, con y sin pase.
   const nombre = etiqueta ?? (hay ? (tipo === 'qr' ? 'Ver el código en grande' : 'Ver tu reserva') : tipo === 'qr' ? 'Añadir el código' : 'Añadir tu reserva')
   return (
     <button
@@ -273,8 +260,7 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
       onClick={(event) => {
         event.stopPropagation()
         if (hay) return onAbrir?.()
-        // (V109e §3) Sin pase, el primer toque abre SIEMPRE la página del pase, sin abrir ni cerrar la tarjeta (antes tocaba el botón de añadir de dentro, que no existe con la tarjeta plegada y la abría).
-        if (sinPase) return abrirAvisoPase('documento_icono', { destino: destinoDelViaje || undefined })
+        if (directo) return onAnadir?.()
         let p = (event.currentTarget as HTMLElement).parentElement
         while (p) {
           const boton = p.querySelector<HTMLElement>('[data-anadir-doc]')
@@ -295,8 +281,7 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
           <path d={tipo === 'qr' ? D_QR : D_RESERVA} />
         </svg>
       </span>
-      {!hay && sinPase && <CandadoRedondo diametro={grande ? 22 : 16} datos="icono-documento" className="pointer-events-none absolute bottom-[4px] right-[4px]" />}
-      {!hay && !sinPase && (
+      {!hay && (
         <span aria-hidden="true" className={`absolute flex items-center justify-center rounded-full font-bold leading-none ${grande ? '-bottom-1 -right-1 h-5 w-5 text-[14px]' : 'bottom-[5px] right-[5px] h-[15px] w-[15px] text-[12px]'}`} style={grande ? { background: '#8E6820', color: '#fff', border: '2px solid #fff' } : { background: '#1C2230', color: '#F3D88F' }}>
           +
         </span>
