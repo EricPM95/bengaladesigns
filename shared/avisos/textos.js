@@ -13,9 +13,12 @@ export function rangoEnPalabras(inicio, fin) {
   return `${di} de ${MESES[mi - 1]} al ${df} de ${MESES[mf - 1]}`
 }
 
+import '../textos/idiomas/es/avisos.js'
+import '../textos/idiomas/es/comun.js'
 import { formatoImporte } from '../dinero/formato.js'
 import { elDiaDicho, limpiarListas, rangoDelViaje } from './cambioViaje.js'
 import { nombreVisible } from '../nombres/nombreVisible.js'
+import { t } from '../textos/index.js'
 
 /** «el Coliseo» → «del Coliseo»; «Panteón» → «de Panteón». */
 export const conDe = (sitio) => String(sitio ?? '').replace(/^el /i, 'del ').replace(/^(la|las|los) /i, (m) => `de ${m}`).replace(/^(?!del |de la |de las |de los )/i, 'de ')
@@ -155,22 +158,56 @@ export function queCambioEnElViaje(p, plural = false) {
 export const CASOS_DE_RESERVA = ['anadido', 'quitado', 'cambiado', 'precio', 'quitado_reserva', 'persona_quitada']
 
 /**
- * (V123c §2 y §3) «ERIC te ha añadido a su vuelo» (él también va) · «ERIC ha añadido tu vuelo» (él no) · «ERIC ha quitado el alojamiento» · «ha cambiado el coche» · «ha cambiado el precio de la entrada del Coliseo».
+ * (V130a) LOS AVISOS DE LAS RESERVAS dicen QUÉ y CUÁL, con un molde para todos: «ERIC te ha añadido al vuelo de ida a Roma» · «ERIC te ha quitado del vuelo de vuelta a Roma» ·
+ * «ERIC ha cambiado el precio del hotel Hotel Nerva» · «… a la entrada del Coliseo» · «… al coche» · «… a la excursión a Pompeya» · «… al seguro de viaje». Los textos, en `textos/idiomas/es.js` (`avisos.*`).
  * `cosa`: «vuelo», «tren», «autobús», «ferry», «alojamiento», «coche», «seguro», «excursión», «reserva», «Free Tour» o «entrada: Coliseo». `con_el`: si quien lo hizo va en ella (sin el dato, sí).
+ * `cual` (migración 0115): «ida», «vuelta», «ida_y_vuelta», el nombre del hotel o el de la excursión. Sin él (avisos de antes), se dice sin el cuál.
  */
-function textoDeReserva(p) {
-  const quien = nombreDe(p.quien) || 'Alguien'
-  // (V124g §6) «ERIC ha quitado a PEPE del viaje» (migración 0110). Sin sonido.
-  if (p.caso === 'persona_quitada') return `${quien} ha quitado a ${nombreDe(p.nombre) || 'alguien'} del viaje`
+const TRAYECTOS = { vuelo: 'avisos.cosa.vuelo', tren: 'avisos.cosa.tren', autobús: 'avisos.cosa.autobus', ferry: 'avisos.cosa.ferry' }
+
+/** «Excursión a Pompeya y Sorrento en autobús» → «a Pompeya y Sorrento»: el nombre corto, sin el transporte ni las coletillas. */
+const sinColetillas = (nombre) => String(nombre).replace(/(\s+\+\s|\s+\(|\s+desde\s|\s+con\s|\s+en\s+(tren|autobús|barco|catamarán|ferry)\b).*$/i, '').trim()
+
+function cosaDelAviso(p) {
   const cosa = String(p.cosa ?? 'reserva')
-  if (p.caso === 'quitado_reserva') return `${quien} ha quitado una reserva en la que vas: ${cosa}`
+  const cual = typeof p.cual === 'string' ? p.cual.trim() : ''
   const entrada = /^entrada: (.*)$/.exec(cosa)
-  const nombre = entrada ? `entrada ${conDe(sitioConArticulo(entrada[1]))}` : cosa
-  const el = `${entrada || cosa === 'excursión' || cosa === 'reserva' ? 'la' : 'el'} ${nombre}`
-  if (p.caso === 'anadido') return p.con_el === false ? `${quien} ha añadido tu ${nombre}` : `${quien} te ha añadido a su ${nombre}`
-  if (p.caso === 'quitado') return `${quien} ha quitado ${el}`
-  if (p.caso === 'cambiado') return `${quien} ha cambiado ${el}`
-  return `${quien} ha cambiado el precio ${el.startsWith('el ') ? `del ${nombre}` : `de ${el}`}`
+  if (entrada) return t('avisos.cosa.entrada', { sitio: conDe(sitioConArticulo(entrada[1])) })
+  if (TRAYECTOS[cosa]) {
+    let dicho = t(TRAYECTOS[cosa])
+    if (cual === 'ida') dicho = t('avisos.cosa.de_ida', { cosa: dicho })
+    if (cual === 'vuelta') dicho = t('avisos.cosa.de_vuelta', { cosa: dicho })
+    if (cual === 'ida_y_vuelta') dicho = t('avisos.cosa.de_ida_y_vuelta', { cosa: dicho })
+    return p.destino ? t('avisos.cosa.a_destino', { cosa: dicho, destino: p.destino }) : dicho
+  }
+  if (cosa === 'alojamiento') return cual ? t('avisos.cosa.hotel', { nombre: cual }) : t('avisos.cosa.alojamiento')
+  if (cosa === 'coche') return t('avisos.cosa.coche')
+  if (cosa === 'seguro') return t('avisos.cosa.seguro')
+  if (cosa === 'Free Tour') return t('avisos.cosa.free_tour')
+  if (cosa === 'excursión') {
+    if (!cual) return t('avisos.cosa.excursion')
+    const corto = sinColetillas(cual)
+    const resto = /^excursión\s+(.*)$/i.exec(corto)
+    return resto ? t('avisos.cosa.excursion_a', { resto: resto[1] }) : t('avisos.cosa.excursion_llamada', { nombre: corto })
+  }
+  return cual ? t('avisos.cosa.reserva_llamada', { nombre: cual }) : t('avisos.cosa.reserva')
+}
+
+/** La frase con la cosa dentro. En español, «a el» es «al» y «de el» es «del» (solo en la juntura: un nombre no se toca). */
+function fraseConCosa(clave, quien, cosa) {
+  const molde = t(clave)
+  const junto = cosa.startsWith('el ') ? molde.replace(/\ba \{cosa\}/, `al ${cosa.slice(3)}`).replace(/\bde \{cosa\}/, `del ${cosa.slice(3)}`) : molde
+  return junto.replace('{quien}', () => quien).replace('{cosa}', () => cosa)
+}
+
+function textoDeReserva(p) {
+  const quien = nombreDe(p.quien) || t('avisos.alguien')
+  // (V124g §6) «ERIC ha quitado a PEPE del viaje» (migración 0110). Sin sonido.
+  if (p.caso === 'persona_quitada') return t('avisos.reserva.persona_quitada', { quien, nombre: nombreDe(p.nombre) || t('comun.alguien') })
+  const clave = p.caso === 'anadido' ? (p.con_el === false ? 'avisos.reserva.anadido_tuyo' : 'avisos.reserva.anadido') : p.caso === 'quitado_reserva' ? 'avisos.reserva.te_ha_quitado' : p.caso === 'quitado' ? 'avisos.reserva.quitado' : p.caso === 'cambiado' ? 'avisos.reserva.cambiado' : 'avisos.reserva.precio'
+  // «ha añadido tu vuelo»: sin artículo.
+  const cosa = cosaDelAviso(p)
+  return fraseConCosa(clave, quien, clave === 'avisos.reserva.anadido_tuyo' ? cosa.replace(/^(el|la) /, '') : cosa)
 }
 
 /** El texto de un aviso de la campanita, tal como se lee en la lista. */

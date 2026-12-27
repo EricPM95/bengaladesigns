@@ -2,6 +2,7 @@
 //   node scripts/destino/pruebaV37_cuenta.mjs
 // Comprueba: pide BORRAR (sin la palabra no se borra nada); no deja a una sesión anónima ni a un administrador; borra todo de la cuenta y su acceso (Supabase Auth) y sus archivos;
 // deja el registro de pagos (pagos_registro); lo compartido pasa a la otra persona; no toca a las demás cuentas; y el texto de la hoja y de la política de privacidad.
+import { conTextos } from '../idiomas/conTextos.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
@@ -161,7 +162,7 @@ r = await borrar('tok-ana', { confirmar: 'BORRAR' })
 debe(r.estado === 401, 'borrar', 'repetirlo con la sesión ya borrada responde 401 (nada que borrar)')
 
 console.log('5. Los textos (hoja de Ajustes y política de privacidad)')
-const hoja = fs.readFileSync('src/components/ajustes/AjustesScreen.tsx', 'utf8')
+const hoja = conTextos(fs.readFileSync('src/components/ajustes/AjustesScreen.tsx', 'utf8'))
 debe(/Se borran tus viajes, fotos, logros y datos/.test(hoja) && /Los pases que pagaste se pierden; los que usa otra persona pasan a ella/.test(hoja) && /Por ley guardamos el registro de tus pagos \(fecha e importe\)/.test(hoja), 'texto', 'la hoja explica qué se borra, qué pasa con los pases y qué guarda la ley')
 debe(/escribe BORRAR/.test(hoja) && /Borrar mi cuenta para siempre/.test(hoja) && /palabra\.trim\(\) !== 'BORRAR'/.test(hoja), 'texto', 'la hoja pide escribir BORRAR y el botón dice «Borrar mi cuenta para siempre» (apagado hasta escribirlo)')
 debe(/Pídeselo a otro administrador/.test(hoja), 'texto', 'la hoja avisa a un administrador')

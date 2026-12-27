@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.hoja_sueno.js'
+import { t } from '../../../shared/textos/index.js'
 import { useState } from 'react'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { BuscadorSueno } from '../primeraVez/BuscadorSueno'
@@ -11,8 +13,8 @@ export function HojaSueno({ actual, onElegir, onCerrar, z = 90 }: { actual: Suen
   // «Cambiar» solo vuelve al buscador (no guarda nada hasta que se elige otro).
   const [valor, setValor] = useState<Sueno | null>(actual)
   return (
-    <HojaOpciones etiqueta="Ajustes" titulo="El viaje de tus sueños" onCerrar={onCerrar} z={z} datos="sueno">
-      <p className="m-0 text-[14px] leading-[1.35] text-text/60">Un país o una ciudad que te encantaría visitar.</p>
+    <HojaOpciones etiqueta={t('perfil.hoja_sueno.ajustes')} titulo={t('perfil.hoja_sueno.el_viaje_de_tus_suenos')} onCerrar={onCerrar} z={z} datos="sueno">
+      <p className="m-0 text-[14px] leading-[1.35] text-text/60">{t('perfil.hoja_sueno.un_pais_o_una_ciudad')}</p>
       <BuscadorSueno
         valor={valor}
         onElegir={(s) => {
@@ -20,7 +22,7 @@ export function HojaSueno({ actual, onElegir, onCerrar, z = 90 }: { actual: Suen
           else setValor(null)
         }}
       />
-      {actual && <OpcionTarjeta peligro icono={ICONOS_OPCION.papelera} titulo="Quitar mi viaje soñado" datos="sueno-quitar" onClick={() => onElegir(null)} />}
+      {actual && <OpcionTarjeta peligro icono={ICONOS_OPCION.papelera} titulo={t('perfil.hoja_sueno.quitar_mi_viaje_sonado')} datos="sueno-quitar" onClick={() => onElegir(null)} />}
     </HojaOpciones>
   )
 }

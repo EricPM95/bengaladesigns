@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.sello_pasaporte.js'
+import { t } from '../../../../../shared/textos/index.js'
 import { useId, type ReactNode } from 'react'
 import { TINTAS, corto, monumentoDe, type FormaDeSello } from './selloDatos'
 
@@ -24,7 +26,7 @@ export function SelloPasaporte({ forma, sitio, fecha = '', tinta = TINTAS[0], va
     </text>
   )
   return (
-    <svg width={tam} height={tam} viewBox="0 0 160 160" style={{ display: 'block', overflow: 'visible', opacity: vacio ? 1 : 0.9 }} role="img" aria-label={vacio ? `Sello de ${sitio}, por conseguir` : `Sello de ${sitio}${fecha ? `, ${fecha}` : ''}`}>
+    <svg width={tam} height={tam} viewBox="0 0 160 160" style={{ display: 'block', overflow: 'visible', opacity: vacio ? 1 : 0.9 }} role="img" aria-label={vacio ? t('perfil.sello_pasaporte.sello_de_por_conseguir', { sitio }) : fecha ? t('perfil.sello_pasaporte.sello_de_fecha', { sitio, fecha }) : t('perfil.sello_pasaporte.sello_de', { sitio })}>
       <defs>
         <filter id={`${id}t`} x="-10%" y="-10%" width="120%" height="120%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="w" />

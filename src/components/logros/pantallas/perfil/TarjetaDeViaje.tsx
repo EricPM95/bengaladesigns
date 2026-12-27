@@ -1,7 +1,10 @@
+import '../../../../../shared/textos/idiomas/es/comun.js'
+import '../../../../../shared/textos/idiomas/es/perfil.tarjeta_de_viaje.js'
+import { t } from '../../../../../shared/textos/index.js'
 import { useState, type ReactNode } from 'react'
 import { usePortadaDeViaje } from '../../../../hooks/usePortadaDeViaje'
 import { HojaPortada } from '../../../perfil/HojaPortada'
-import { plural, puedeAnadirFotos, type ResumenViaje } from '../../../../lib/viajesPerfil'
+import { puedeAnadirFotos, type ResumenViaje } from '../../../../lib/viajesPerfil'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { Icono } from '../../../ui/Icono'
 import { CREDITO_DE_FOTO_ENTRA, ImagenConFundido } from '../../../ui/ImagenConFundido'
@@ -24,7 +27,7 @@ const FONDO_DE_FOTO = '#EADFC8'
 
 export type EtiquetaDeViaje = 'en_curso' | 'proximo' | 'hecho'
 
-export const TEXTO_DE_ETIQUETA: Record<EtiquetaDeViaje, string> = { en_curso: 'En curso', proximo: 'Próximo', hecho: 'Ya hecho' }
+export const TEXTO_DE_ETIQUETA: Record<EtiquetaDeViaje, string> = { en_curso: 'En curso', proximo: t('perfil.tarjeta_de_viaje.proximo'), hecho: 'Ya hecho' }
 
 /** El matiz (0 a 359) del degradado de un destino: siempre el mismo para el mismo destino. */
 export function matizDe(destino: string): number {
@@ -41,7 +44,7 @@ export const degradadoDeViaje = (destino: string): string => {
 /** (V12, `Perfil Viajes` de Design) Una sola línea debajo de la foto, igual para todos: «5 días · 49 paradas» (los días son los de las fechas del viaje; sin noches ni fotos). `hecho` y `fotos` se quedan por compatibilidad. */
 export function chipsDeViaje(v: Pick<ResumenViaje, 'dias' | 'paradas' | 'route'>, _hecho: boolean = false, _fotos: number = 0): string[] {
   const total = diasDelViaje(v.route) || v.dias
-  return [...(total > 0 ? [textoDeDias(total)] : []), plural(v.paradas, 'parada', 'paradas')]
+  return [...(total > 0 ? [textoDeDias(total)] : []), t('comun.paradas', { n: v.paradas })]
 }
 
 const ORO_FINO = '#A98236'
@@ -95,7 +98,7 @@ export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, co
   if (cuenta === null) return <span aria-hidden="true" data-album-del-viaje="cargando" style={{ flex: 'none', width: 36, height: 36 }} />
   if (cuenta === 0) {
     return (
-      <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje="vacio" className="zona-toque" aria-label={conMas ? `Las fotos del viaje a ${destino}: añade la primera` : `Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, ...CIRCULO_DE_LA_TARJETA, position: 'relative' }}>
+      <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje="vacio" className="zona-toque" aria-label={conMas ? t('perfil.tarjeta_de_viaje.las_fotos_del_viaje_a', { destino }) : t('perfil.tarjeta_de_viaje.las_fotos_del_viaje_a_2', { destino })} title={t('perfil.tarjeta_de_viaje.tus_fotos_del_viaje')} style={{ ...base, ...CIRCULO_DE_LA_TARJETA, position: 'relative' }}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={COLOR_DEL_ICONO} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
           <rect x="3" y="5" width="18" height="15" rx="2.5" />
           <circle cx="8.5" cy="10" r="1.8" />
@@ -107,7 +110,7 @@ export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, co
   }
   // (V118a §2) Con 1 foto o más, UNA sola (la última), en redondo y con el MISMO «+» dorado: así caben el álbum y la medalla o la copa.
   return (
-    <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje={cuenta === 1 ? 'una' : 'varias'} data-album-fotos={1} className="zona-toque" aria-label={`Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, position: 'relative', width: 36, height: 36, borderRadius: '50%', background: 'transparent' }}>
+    <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje={cuenta === 1 ? 'una' : 'varias'} data-album-fotos={1} className="zona-toque" aria-label={t('perfil.tarjeta_de_viaje.las_fotos_del_viaje_a_2', { destino })} title={t('perfil.tarjeta_de_viaje.tus_fotos_del_viaje')} style={{ ...base, position: 'relative', width: 36, height: 36, borderRadius: '50%', background: 'transparent' }}>
       <span data-album-foto style={{ display: 'block', width: 36, height: 36, borderRadius: '50%', overflow: 'hidden', background: '#EADFC8', boxShadow: CONTORNO_DE_FOTO }}>
         {urls[0] && <img src={urls[0]} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
       </span>
@@ -147,7 +150,7 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
         </span>
         {/* (V113l, Eric) FUERA la camarita de la foto: cambiar la portada va en «Editar», al lado de la papelera (la cámara a su izquierda). */}
         {editando && (
-          <button className="zona-toque" type="button" onClick={() => setCambiandoPortada(true)} data-cambiar-portada={viaje.id} aria-label={`Cambiar la portada del viaje a ${viaje.destino}`} title="Cambiar la foto de portada" style={{ position: 'absolute', right: onEliminar ? 56 : 12, top: 12, width: 38, height: 38, borderRadius: '50%', border: 'none', background: 'rgba(255,253,248,.95)', color: '#1C2230', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+          <button className="zona-toque" type="button" onClick={() => setCambiandoPortada(true)} data-cambiar-portada={viaje.id} aria-label={t('perfil.tarjeta_de_viaje.cambiar_la_portada_del_viaje', { destino: viaje.destino })} title={t('perfil.tarjeta_de_viaje.cambiar_la_foto_de_portada')} style={{ position: 'absolute', right: onEliminar ? 56 : 12, top: 12, width: 38, height: 38, borderRadius: '50%', border: 'none', background: 'rgba(255,253,248,.95)', color: '#1C2230', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
               <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />
             </svg>
@@ -158,8 +161,8 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
             type="button"
             onClick={onEliminar}
             data-eliminar-viaje={viaje.id}
-            aria-label={esInvitado ? `Salir del viaje a ${viaje.destino}` : `Eliminar el viaje a ${viaje.destino}`}
-            title={esInvitado ? 'Salir de este viaje' : 'Eliminar viaje'}
+            aria-label={esInvitado ? t('perfil.tarjeta_de_viaje.salir_del_viaje_a', { destino: viaje.destino }) : t('perfil.tarjeta_de_viaje.eliminar_el_viaje_a', { destino: viaje.destino })}
+            title={esInvitado ? t('perfil.tarjeta_de_viaje.salir_de_este_viaje') : t('perfil.tarjeta_de_viaje.eliminar_viaje')}
             style={{ position: 'absolute', right: 12, top: 12, width: 38, height: 38, borderRadius: '50%', border: 'none', background: 'rgba(255,253,248,.95)', color: 'rgb(var(--accent-red))', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
           >
             <Icono nombre={esInvitado ? 'salir' : 'papelera'} size={19} />
@@ -178,14 +181,14 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
       </div>
       {/* (V120a §3, dibujos M) La foto del álbum y la copa o la medalla van SIEMPRE a la derecha, en la misma fila que las cifras; en la tarjeta estrecha «8 días» va arriba y «56 paradas» abajo. */}
       <div data-chips-del-viaje style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'center', columnGap: 6, padding: '4px 12px 4px 0' }}>
-        <button type="button" onClick={onAbrirViaje} disabled={editando} data-abrir-este-viaje aria-label={`Abrir el viaje a ${viaje.destino}`} style={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '0 0 0 14px', font: "500 14px 'Geist'", color: 'rgba(28,34,48,.62)', textAlign: 'left', opacity: editando ? 0.45 : 1 }}>
+        <button type="button" onClick={onAbrirViaje} disabled={editando} data-abrir-este-viaje aria-label={t('perfil.tarjeta_de_viaje.abrir_el_viaje_a', { destino: viaje.destino })} style={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '0 0 0 14px', font: "500 14px 'Geist'", color: 'rgba(28,34,48,.62)', textAlign: 'left', opacity: editando ? 0.45 : 1 }}>
           <span style={{ display: 'flex', flexDirection: estrecha ? 'column' : 'row', flexWrap: 'nowrap', alignItems: estrecha ? 'flex-start' : 'center', columnGap: 8, rowGap: 3, minWidth: 0 }}>
             {chips.map((c, i) => <ChipDeViaje key={c} texto={c} icono={i === 0 && chips.length > 1 ? 'dias' : 'paradas'} separador={i > 0 && !estrecha} />)}
           </span>
         </button>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', marginLeft: 'auto' }}>
         {iconoDeLogros && onLogros && (
-          <button type="button" onClick={onLogros} disabled={editando} data-logros-del-viaje={viaje.id} data-logros-del-viaje-icono={iconoDeLogros.tipo === 'medalla' ? iconoDeLogros.grado : 'copa'} className="zona-toque" aria-label={`Resumen del viaje a ${viaje.destino}`} title="Resumen del viaje" style={{ ...CIRCULO_DE_LA_TARJETA, flex: 'none', border: 'none', padding: 0, color: COLOR_DEL_ICONO, cursor: 'pointer', opacity: editando ? 0.45 : 1 }}>
+          <button type="button" onClick={onLogros} disabled={editando} data-logros-del-viaje={viaje.id} data-logros-del-viaje-icono={iconoDeLogros.tipo === 'medalla' ? iconoDeLogros.grado : 'copa'} className="zona-toque" aria-label={t('perfil.tarjeta_de_viaje.resumen_del_viaje_a', { destino: viaje.destino })} title={t('perfil.tarjeta_de_viaje.resumen_del_viaje')} style={{ ...CIRCULO_DE_LA_TARJETA, flex: 'none', border: 'none', padding: 0, color: COLOR_DEL_ICONO, cursor: 'pointer', opacity: editando ? 0.45 : 1 }}>
             {iconoDeLogros.tipo === 'medalla' && iconoDeLogros.sello && iconoDeLogros.grado ? (
               <Sello id={iconoDeLogros.sello} grado={iconoDeLogros.grado as GradoDeSello} tam={26} animado={false} etiqueta={false} />
             ) : (

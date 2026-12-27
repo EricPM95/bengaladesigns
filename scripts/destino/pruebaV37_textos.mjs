@@ -180,7 +180,9 @@ for (const carpeta of CARPETAS) {
     if (!/sello/i.test(src)) { revisados++; continue }
     revisados++
     for (const t of textosConSello(src, { esJson: p.endsWith('.json'), esTsx: p.endsWith('.tsx') })) {
-      if (enListaBlanca(rel, t.texto)) dejados.set(rel, (dejados.get(rel) ?? 0) + 1)
+      // (V130a) Los textos viven en es.js: «sello» solo en los del pasaporte, que se reconocen por su nombre.
+      const dePasaporte = rel === 'shared/textos/idiomas/es.js' && /^\s*'perfil\.(pasaporte_screen|sello_pasaporte)\./.test(src.split('\n')[t.linea - 1] ?? '')
+      if (dePasaporte || enListaBlanca(rel, t.texto)) dejados.set(rel, (dejados.get(rel) ?? 0) + 1)
       else encontrados.push({ rel, ...t })
     }
   }

@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.agrupar_viajes.js'
+import { t } from '../../../shared/textos/index.js'
 import { todayIso } from '../../lib/dateRange'
 import { getTodayTripStatus } from '../../lib/todayMode'
 import type { ResumenViaje } from '../../lib/viajesPerfil'
@@ -8,7 +10,7 @@ import type { ResumenViaje } from '../../lib/viajesPerfil'
  */
 export type GrupoDeViajes = { clave: 'en_curso' | 'proximo' | 'hecho'; titulo: string; viajes: ResumenViaje[] }
 
-const TITULOS: Record<GrupoDeViajes['clave'], string> = { en_curso: 'En curso', proximo: 'Próximo', hecho: 'Ya hechos' }
+const TITULOS: Record<GrupoDeViajes['clave'], string> = { en_curso: 'En curso', proximo: t('perfil.agrupar_viajes.proximo'), hecho: 'Ya hechos' }
 
 export function agruparViajes(viajes: ResumenViaje[], hoyIso: string = todayIso()): GrupoDeViajes[] {
   const grupos: Record<GrupoDeViajes['clave'], ResumenViaje[]> = { en_curso: [], proximo: [], hecho: [] }

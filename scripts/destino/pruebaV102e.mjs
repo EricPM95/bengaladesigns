@@ -101,7 +101,7 @@ for (const [f, que] of MARCA) {
 const trazo = todos.filter((f) => f.startsWith('src/components/trazo/') || f.startsWith('src/components/questionnaire/'))
 debe(trazo.every((f) => !/data-titulo-de-hoja/.test(leer(f))), 'trazo-sin-tocar', 'el cuestionario y «Origen Destino» no llevan la marca nueva')
 // (V103a) Las hojas de logros con título (`visto/Hojas.tsx` y `AvisoInstalar`) pasan también a Geist; (V103f, Eric) y las del compañero y la de reclamar con fotos. Lo demás de logros, igual.
-const logros = todos.filter((f) => f.startsWith('src/components/logros/') && !/logros\/(visto\/Hojas|AvisoInstalar|companero\/Companero|reclamar\/Reclamar)\.tsx$/.test(f))
+const logros = todos.filter((f) => f.startsWith('src/components/logros/') && !/logros\/(visto\/Hojas|AvisoInstalar|companero\/Companero|reclamar\/Reclamar|pantallas\/perfil\/ElegirTitulo|pantallas\/todos\/ElegirHueco|pantallas\/PasaporteScreen)\.tsx$/.test(f)) // (V130a, Eric: todas las hojas de abajo con el mismo título, también estas)
 debe(logros.every((f) => !/data-titulo-de-hoja/.test(leer(f))), 'logros-sin-tocar', 'logros y resúmenes no llevan la marca nueva')
 
 console.log('6. Medida: la pieza da Instrument Serif 400 al tamaño de siempre (V112b)')

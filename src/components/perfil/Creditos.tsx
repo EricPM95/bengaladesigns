@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.creditos.js'
+import { t } from '../../../shared/textos/index.js'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CREDITOS } from '../../lib/creditos'
@@ -27,15 +29,15 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
   // Las fotos de Eric no llevan crédito (6z6e; confirmado el 5-dic).
   const deCommons = commons.filter((f) => f.origen !== 'Eric')
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Créditos" className="fixed inset-0 z-[75] flex flex-col bg-marmol text-text">
+    <div role="dialog" aria-modal="true" aria-label={t('perfil.creditos.creditos')} className="fixed inset-0 z-[75] flex flex-col bg-marmol text-text">
       <header className="flex h-14 shrink-0 items-center gap-1 pl-2 pr-5 pt-[env(safe-area-inset-top)]">
         <button type="button" onClick={onVolver} className="flex h-11 items-center gap-1 rounded-full pl-2 pr-3 text-[14px] font-medium text-text transition-colors hover:bg-text/[.06]">
-          <span aria-hidden="true">‹</span> Volver
+          <span aria-hidden="true">‹</span>{' '}{t('perfil.creditos.volver')}
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-        <h1 className="font-display text-[28px] leading-tight text-text">Créditos</h1>
-        <p className="mt-1 text-[12.5px] text-text/60">Lo que nos prestan otros, y de quién es.</p>
+        <h1 className="font-display text-[28px] leading-tight text-text">{t('perfil.creditos.creditos')}</h1>
+        <p className="mt-1 text-[12.5px] text-text/60">{t('perfil.creditos.lo_que_nos_prestan_otros')}</p>
         <div className="mt-5 flex flex-col gap-5">
           {CREDITOS.map((credito) => (
             <section key={credito.clave} data-credito={credito.clave}>
@@ -52,8 +54,8 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
           ))}
           {deCommons.length > 0 && (
             <section data-credito="fotos_commons">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">Fotos de Wikimedia Commons</h2>
-              <p className="mt-1.5 text-[12.5px] leading-[1.5] text-text/70">Recortadas y reducidas para la app. Toca cada una para ver su página y su licencia.</p>
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">{t('perfil.creditos.fotos_de_wikimedia_commons')}</h2>
+              <p className="mt-1.5 text-[12.5px] leading-[1.5] text-text/70">{t('perfil.creditos.recortadas_y_reducidas_para_la')}</p>
               <ul className="mt-1.5 flex flex-col gap-1 text-[12.5px] leading-[1.45]">
                 {deCommons.map((foto) => (
                   <li key={foto.enlace + foto.lugar}>
@@ -67,8 +69,8 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
           )}
           {otras.length > 0 && (
             <section data-credito="fotos_otras">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">Otras fotos de los lugares</h2>
-              <p className="mt-1.5 text-[12.5px] leading-[1.5] text-text/70">Recortadas y reducidas para la app. Toca cada una para ver de dónde viene.</p>
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">{t('perfil.creditos.otras_fotos_de_los_lugares')}</h2>
+              <p className="mt-1.5 text-[12.5px] leading-[1.5] text-text/70">{t('perfil.creditos.recortadas_y_reducidas_para_la_2')}</p>
               <ul className="mt-1.5 flex flex-col gap-1 text-[12.5px] leading-[1.45]">
                 {otras.map((foto) => (
                   <li key={foto.enlace + foto.lugar}>

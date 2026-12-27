@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.api.js'
+import { t } from '../../../../../shared/textos/index.js'
 import { llamar } from '../../../../lib/logros'
 import type { ResumenDeExp } from '../../momentos/api'
 import type { EstadoDelSorteo } from '../sorteo/api'
@@ -54,9 +56,9 @@ export async function pedirPerfil(): Promise<PerfilLogros | null> {
 export const NOMBRE_DE_GRUPO: Record<string, string> = {
   mundo: 'El mundo',
   tiempo: 'El tiempo',
-  como_viajas: 'Cómo viajas',
-  coleccionista: 'Coleccionista',
-  exclusivos: 'Exclusivos',
+  como_viajas: t('perfil.api.como_viajas'),
+  coleccionista: t('perfil.api.coleccionista'),
+  exclusivos: t('perfil.api.exclusivos'),
 }
 
 /** Lo que manda el servidor en `exp` de la respuesta de un Visto o una foto (server/logros/momentos.js, 8C1): la EXP ganada y el estado antes y después. */
@@ -69,14 +71,14 @@ export interface ExpDeRespuesta {
 
 /** Las líneas de cada rango (los textos de Design en el Dashboard, pestaña «Marcos»), en el orden de los rangos. Los NOMBRES de los rangos salen del servidor (`data/logros/exp.json`). */
 export const LINEA_DE_RANGO: string[] = [
-  'Todo viaje empieza con una idea y una luna.',
-  'Ya tienes brújula y ganas de perderte.',
+  t('perfil.api.todo_viaje_empieza_con_una'),
+  t('perfil.api.ya_tienes_brujula_y_ganas'),
   'Sellos, billetes y una ruta que ya es tuya.',
-  'El planeta se te ha quedado pequeño.',
-  'Montañas, riesgo y ninguna prisa por volver.',
+  t('perfil.api.el_planeta_se_te_ha'),
+  t('perfil.api.montanas_riesgo_y_ninguna_prisa'),
   'Tu casa es donde plantas la tienda esta noche.',
-  'Ya no sigues mapas: los dibujas tú.',
-  'Los destinos te reciben con laureles.',
-  'Llevas el timón de todos tus viajes.',
+  t('perfil.api.ya_no_sigues_mapas_los'),
+  t('perfil.api.los_destinos_te_reciben_con'),
+  t('perfil.api.llevas_el_timon_de_todos'),
   'Tu nombre ya se cuenta en las rutas.',
 ]

@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.eliminar_viaje_host.js'
+import { locale, t as tx } from '../../../shared/textos/index.js'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { guardarTodasMisFotos, useEliminarViaje, type DatosDeLaHoja } from '../../lib/eliminarViaje'
@@ -8,8 +10,7 @@ import { AvisoArriba } from '../ui/AvisoArriba'
 
 /** «Ana», «Ana y Luis», «Ana, Luis y Marta». */
 export function listaDeNombres(nombres: string[]): string {
-  if (nombres.length <= 1) return nombres[0] ?? ''
-  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
+  return new Intl.ListFormat(locale(), { type: 'conjunction' }).format(nombres)
 }
 
 /**
@@ -68,29 +69,29 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
   const hayFotos = fotos !== null && fotos > 0
 
   return (
-    <Hoja onCerrar={cerrar} etiqueta={esInvitado ? 'Salir del viaje' : 'Eliminar viaje'} titulo={esInvitado ? `¿Salir de tu viaje a ${viaje.destino}?` : `¿Eliminar tu viaje a ${viaje.destino}?`} datos="eliminar-viaje">
+    <Hoja onCerrar={cerrar} etiqueta={esInvitado ? tx('perfil.eliminar_viaje_host.salir_del_viaje') : tx('perfil.eliminar_viaje_host.eliminar_viaje')} titulo={esInvitado ? tx('perfil.eliminar_viaje_host.salir_de_tu_viaje_a', { destino: viaje.destino }) : tx('perfil.eliminar_viaje_host.eliminar_tu_viaje_a', { destino: viaje.destino })} datos="eliminar-viaje">
       {fechas && (
         <span data-fechas-del-viaje style={{ font: "500 13px 'Geist Mono',monospace", color: '#6B6F78', marginTop: -4 }}>
           {fechas}
         </span>
       )}
-      {datos.esElAbierto && pastilla('Es el viaje que tienes abierto ahora', 'abierto')}
-      {datos.esAhora && pastilla('Estás de viaje ahora mismo', 'ahora')}
-      {!esInvitado && invitados.length > 0 && aviso(`También desaparece para ${listaDeNombres(invitados)}`, 'compartido')}
+      {datos.esElAbierto && pastilla(tx('perfil.eliminar_viaje_host.es_el_viaje_que_tienes'), 'abierto')}
+      {datos.esAhora && pastilla(tx('perfil.eliminar_viaje_host.estas_de_viaje_ahora_mismo'), 'ahora')}
+      {!esInvitado && invitados.length > 0 && aviso(tx('perfil.eliminar_viaje_host.tambien_desaparece_para', { invitados: listaDeNombres(invitados) }), 'compartido')}
 
       <div data-se-borra style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16, borderRadius: 20, background: '#FDF1F2', border: '1px solid #F2C9CF' }}>
-        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: '#B3263E' }}>Se borra para siempre</span>
-        {esInvitado ? fila('Este viaje, solo de tu cuenta', false, 'Para los demás el viaje sigue.') : (
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: '#B3263E' }}>{tx('perfil.eliminar_viaje_host.se_borra_para_siempre')}</span>
+        {esInvitado ? fila(tx('perfil.eliminar_viaje_host.este_viaje_solo_de_tu'), false, tx('perfil.eliminar_viaje_host.para_los_demas_el_viaje')) : (
           <>
-            {fila('Tu ruta y tus días', false)}
-            {fila('Las reservas que has apuntado', false)}
+            {fila(tx('perfil.eliminar_viaje_host.tu_ruta_y_tus_dias'), false)}
+            {fila(tx('perfil.eliminar_viaje_host.las_reservas_que_has_apuntado'), false)}
           </>
         )}
         {hayFotos && (
           <div data-fotos-del-viaje style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {fila(fotos === 1 ? "Tu foto de este viaje" : `Tus ${textoDeFotos(fotos)} de este viaje`, false)}
+            {fila(fotos === 1 ? tx('perfil.eliminar_viaje_host.tu_foto_de_este_viaje') : tx('perfil.eliminar_viaje_host.tus_de_este_viaje', { fotos: textoDeFotos(fotos) }), false)}
             {guardadas ? (
-              <span data-fotos-guardadas style={{ marginLeft: 35, font: "600 13px 'Geist'", color: '#1F6B3A' }}>✓ Guardadas en tu galería</span>
+              <span data-fotos-guardadas style={{ marginLeft: 35, font: "600 13px 'Geist'", color: '#1F6B3A' }}>{tx('perfil.eliminar_viaje_host.guardadas_en_tu_galeria')}</span>
             ) : (
               <button
                 className="btn-claro"
@@ -103,7 +104,7 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
                   <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
                 </svg>
-                {bajando ? `Bajando ${bajando.hechas} de ${bajando.total}…` : 'Guárdalas antes en tu galería'}
+                {bajando ? tx('perfil.eliminar_viaje_host.bajando_de', { hechas: bajando.hechas, total: bajando.total }) : tx('perfil.eliminar_viaje_host.guardalas_antes_en_tu_galeria')}
               </button>
             )}
             {error && <span style={{ marginLeft: 35, font: "500 12.5px 'Geist'", color: 'rgb(var(--accent-red))' }}>{error}</span>}
@@ -112,9 +113,9 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
       </div>
 
       <div data-se-queda style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16, borderRadius: 20, background: '#EEF6F0', border: '1px solid #BFDDC7' }}>
-        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: '#1F6B3A' }}>No se borra</span>
-        {fila('Tus logros, medallas y EXP', true)}
-        {!accesoLibreSabido() && fila(`Tu Pase ${viaje.destino}, si lo tienes`, true, `Es de ${viaje.destino}, no de este viaje: te sirve para el próximo.`, 'pase')}
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: '#1F6B3A' }}>{tx('perfil.eliminar_viaje_host.no_se_borra')}</span>
+        {fila(tx('perfil.eliminar_viaje_host.tus_logros_medallas_y_exp'), true)}
+        {!accesoLibreSabido() && fila(tx('perfil.eliminar_viaje_host.tu_pase_si_lo_tienes', { destino: viaje.destino }), true, tx('perfil.eliminar_viaje_host.es_de_no_de_este', { destino: viaje.destino }), 'pase')}
       </div>
 
       <button
@@ -123,10 +124,10 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
         data-confirmar-eliminar
         style={{ height: 56, border: 'none', borderRadius: 999, background: 'rgb(var(--accent-red))', color: '#FFFFFF', font: "700 16.5px 'Geist'", cursor: 'pointer', marginTop: 4, boxShadow: '0 10px 20px -12px rgba(180,30,40,.7)' }}
       >
-        {esInvitado ? 'Salir de este viaje' : 'Eliminar viaje'}
+        {esInvitado ? tx('perfil.eliminar_viaje_host.salir_de_este_viaje') : tx('perfil.eliminar_viaje_host.eliminar_viaje')}
       </button>
       <BotonHoja tipo="secundario" onClick={cerrar} datos="cancelar-eliminar">
-        Cancelar
+        {tx('perfil.eliminar_viaje_host.cancelar')}
       </BotonHoja>
     </Hoja>
   )

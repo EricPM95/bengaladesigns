@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { useState, type ReactNode } from 'react'
 import { fotoGrande, fotoPequena } from '../../../lib/fotoDeActividad'
 import { createPortal } from 'react-dom'
@@ -220,7 +221,7 @@ export function HojaMasExcursiones({ opciones, dia, onElegir, onCerrar }: { opci
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {dia && <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>{dia}</span>}
-            <span style={{ font: "400 27px/1.05 'Instrument Serif',serif" }}>Más excursiones</span>
+            <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(27) }}>Más excursiones</span>
           </span>
           <CruzDeHoja enLinea onCerrar={onCerrar} />
         </div>

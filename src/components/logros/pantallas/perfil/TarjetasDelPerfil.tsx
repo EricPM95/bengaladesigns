@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.tarjetas_del_perfil.js'
+import { t as tx } from '../../../../../shared/textos/index.js'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { usePaisesYTierra } from '../mundo/paises'
 import { trazadoDe, type Vista } from '../mundo/proyeccion'
@@ -26,17 +28,17 @@ function Ampliar(): ReactNode {
 
 /** Las postales, siempre las mismas tres: Japón, Nueva York y Capadocia (nuestras fotos, las de la entrada). */
 const POSTALES = [
-  { foto: '/fotos/entrada/japon.webp', izq: 10, top: 22, giro: -14, z: 1, nombre: 'Japón' },
-  { foto: '/fotos/entrada/capadocia.webp', izq: 50, top: 22, giro: 12, z: 2, nombre: 'Capadocia' },
-  { foto: '/fotos/entrada/nueva_york.webp', izq: 30, top: 14, giro: -2, z: 3, nombre: 'Nueva York' },
+  { foto: '/fotos/entrada/japon.webp', izq: 10, top: 22, giro: -14, z: 1, nombre: tx('perfil.tarjetas_del_perfil.japon') },
+  { foto: '/fotos/entrada/capadocia.webp', izq: 50, top: 22, giro: 12, z: 2, nombre: tx('perfil.tarjetas_del_perfil.capadocia') },
+  { foto: '/fotos/entrada/nueva_york.webp', izq: 30, top: 14, giro: -2, z: 3, nombre: tx('perfil.tarjetas_del_perfil.nueva_york') },
 ]
 
 export function TarjetaDondeIr({ onAbrir }: { onAbrir: () => void }): ReactNode {
   return (
-    <button type="button" data-tarjeta-donde-ir onClick={onAbrir} aria-label="¿A dónde te apetece ir? Abrir el mapa" style={{ ...CAJA, gap: 8 }}>
+    <button type="button" data-tarjeta-donde-ir onClick={onAbrir} aria-label={tx('perfil.tarjetas_del_perfil.a_donde_te_apetece_ir')} style={{ ...CAJA, gap: 8 }}>
       <Ampliar />
       <span style={TITULO}>
-        ¿A dónde te <em style={{ color: '#8A6A2C' }}>apetece ir?</em>
+        {tx('perfil.tarjetas_del_perfil.a_donde_te')}{' '}<em style={{ color: '#8A6A2C' }}>{tx('perfil.tarjetas_del_perfil.apetece_ir')}</em>
       </span>
       <span aria-hidden="true" style={{ position: 'relative', width: 132, height: 132, display: 'block' }}>
         {POSTALES.map((p) => (
@@ -131,14 +133,14 @@ function BolaPequena({ vuelta }: { vuelta: LaVuelta }): ReactNode {
 
 export function TarjetaVueltaAlMundo({ vuelta, onAbrir }: { vuelta: LaVuelta; onAbrir: () => void }): ReactNode {
   return (
-    <button type="button" data-tarjeta-vuelta-mundo data-km={Math.round(vuelta.km)} onClick={onAbrir} aria-label={`La vuelta al mundo: ${textoKm(vuelta.km)} km. Abrir`} style={{ ...CAJA, gap: 6 }}>
+    <button type="button" data-tarjeta-vuelta-mundo data-km={Math.round(vuelta.km)} onClick={onAbrir} aria-label={tx('perfil.tarjetas_del_perfil.la_vuelta_al_mundo_km', { km: textoKm(vuelta.km) })} style={{ ...CAJA, gap: 6 }}>
       <Ampliar />
       <span style={TITULO}>
-        La vuelta al <em style={{ color: '#8A6A2C' }}>mundo</em>
+        {tx('perfil.tarjetas_del_perfil.la_vuelta_al')}{' '}<em style={{ color: '#8A6A2C' }}>{tx('perfil.tarjetas_del_perfil.mundo')}</em>
       </span>
       <BolaPequena vuelta={vuelta} />
       <span data-km-de-la-tarjeta style={{ font: "400 26px/1 'Instrument Serif',serif" }}>
-        {textoKm(vuelta.km)} km
+        {tx('perfil.tarjetas_del_perfil.km', { km: textoKm(vuelta.km) })}
       </span>
     </button>
   )

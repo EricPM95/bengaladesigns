@@ -1,3 +1,6 @@
+import '../../../shared/textos/idiomas/es/comun.js'
+import '../../../shared/textos/idiomas/es/perfil.viajes_que_deje.js'
+import { t } from '../../../shared/textos/index.js'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabaseClient'
@@ -22,7 +25,7 @@ interface Deuda {
   meDeben: boolean
 }
 
-const fraseDe = (d: Deuda, importe: string): string => (d.meDeben ? `${(d.nombre || 'alguien').toUpperCase()} te debe ${importe}` : `Debes ${importe} a ${(d.nombre || 'alguien').toUpperCase()}`)
+const fraseDe = (d: Deuda, importe: string): string => (d.meDeben ? t('perfil.viajes_que_deje.te_debe', { nombre: (d.nombre || t('comun.alguien')).toUpperCase(), importe }) : t('perfil.viajes_que_deje.debes_a', { importe, nombre: (d.nombre || t('comun.alguien')).toUpperCase() }))
 
 export function ViajesQueDeje() {
   const vista = useMonedaViajero()
@@ -71,7 +74,7 @@ export function ViajesQueDeje() {
       {viajes.map((v) => (
         <button key={v.trip_id} type="button" onClick={() => setAbierto(v.trip_id)} data-viaje-que-deje={v.trip_id} className="flex w-full items-center gap-3 px-4 py-3 text-left" style={{ ...ESTILO_TARJETA, borderRadius: 22 }}>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>Ya no estás en el viaje{v.destino ? ` a ${v.destino}` : ''}</span>
+            <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{t('perfil.viajes_que_deje.ya_no_estas_en_el')}{v.destino ? t('perfil.viajes_que_deje.a', { destino: v.destino }) : ''}</span>
             <span className="flex flex-wrap gap-1.5">
               {deudas.filter((d) => d.trip_id === v.trip_id).map((d) => (
                 <span key={`${d.meDeben}-${d.otro}`} className="rounded-full px-2.5 py-1" style={{ background: d.meDeben ? '#E4F1E6' : '#FBEBD3', color: d.meDeben ? '#1F6B38' : '#8A4B0F', font: "700 12px 'Geist'" }}>
@@ -85,20 +88,20 @@ export function ViajesQueDeje() {
       ))}
       {abierto &&
         createPortal(
-          <div role="dialog" aria-modal="true" aria-label="¿Quién debe a quién?" data-deudas-de-un-viaje className="fixed inset-0 flex flex-col gap-4 overflow-y-auto bg-marmol px-5 pb-8 pt-16" style={{ zIndex: 200 }}>
+          <div role="dialog" aria-modal="true" aria-label={t('perfil.viajes_que_deje.quien_debe_a_quien')} data-deudas-de-un-viaje className="fixed inset-0 flex flex-col gap-4 overflow-y-auto bg-marmol px-5 pb-8 pt-16" style={{ zIndex: 200 }}>
             <CruzDeHoja onCerrar={cerrar} estilo={{ top: 'max(12px, env(safe-area-inset-top))', right: 14 }} />
-            {viajes.find((v) => v.trip_id === abierto)?.destino && <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#8E6820' }}>VIAJE A {viajes.find((v) => v.trip_id === abierto)!.destino!.toUpperCase()}</span>}
-            <h2 className="titulo-de-hoja text-[30px] leading-[1.05] text-text">¿Quién debe a quién?</h2>
+            {viajes.find((v) => v.trip_id === abierto)?.destino && <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#8E6820' }}>{t('perfil.viajes_que_deje.viaje_a', { destino: viajes.find((v) => v.trip_id === abierto)!.destino!.toUpperCase() })}</span>}
+            <h2 className="titulo-de-hoja text-[30px] leading-[1.05] text-text">{t('perfil.viajes_que_deje.quien_debe_a_quien')}</h2>
             {enPaz || suyas.length === 0 ? (
-              <p data-en-paz className="m-0 rounded-[18px] px-4 py-4 text-center text-[15px] font-semibold" style={{ background: '#E4F1E6', color: '#1F6B38' }}>Estáis en paz</p>
+              <p data-en-paz className="m-0 rounded-[18px] px-4 py-4 text-center text-[15px] font-semibold" style={{ background: '#E4F1E6', color: '#1F6B38' }}>{t('perfil.viajes_que_deje.estais_en_paz')}</p>
             ) : (
               <>
-                <p className="m-0 text-[14px] text-text/65">Ya no estás en el viaje. {suyas.some((d) => !d.meDeben) ? 'Solo te queda esto por pagar.' : 'Solo te queda esto por cobrar.'}</p>
+                <p className="m-0 text-[14px] text-text/65">{t('perfil.viajes_que_deje.ya_no_estas_en_el_2')}{' '}{suyas.some((d) => !d.meDeben) ? t('perfil.viajes_que_deje.solo_te_queda_esto_por') : t('perfil.viajes_que_deje.solo_te_queda_esto_por_2')}</p>
                 {suyas.map((d, i) => (
                   <div key={`${d.meDeben}-${d.otro}`} className="flex flex-col gap-3 p-4" style={{ ...ESTILO_TARJETA, borderRadius: 22 }}>
                     <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>{fraseDe(d, texto(d.centimos))}</span>
                     <button type="button" data-ya-esta-pagado onClick={() => void pagar(d)} className="h-12 w-full" style={{ ...(i === 0 ? BOTON_ORO : { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.6)' }), borderRadius: 999, font: "700 15px 'Geist'", ...(i === 0 ? { border: 'none' } : {}) }}>
-                      {d.meDeben ? 'Ya me lo han pagado' : 'Ya está pagado'}
+                      {d.meDeben ? t('perfil.viajes_que_deje.ya_me_lo_han_pagado') : t('perfil.viajes_que_deje.ya_esta_pagado')}
                     </button>
                   </div>
                 ))}

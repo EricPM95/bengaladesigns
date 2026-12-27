@@ -1,3 +1,6 @@
+import '../../../../../shared/textos/idiomas/es/perfil.exp.js'
+import '../../../../../shared/textos/idiomas/es/perfil.exp_ynivel.js'
+import { t as tx } from '../../../../../shared/textos/index.js'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ResumenDeExp } from './api'
@@ -30,10 +33,10 @@ export function ExpYNivel({ ganada, antes, despues, onSeguir, onSaltarTodo, inic
   const transicion = fase === 2 && sube ? 'width 1s ease .1s' : 'width 1.4s cubic-bezier(.3,.7,.2,1)'
   const faltan = Math.max(0, despues.falta)
   return createPortal(
-    <div data-exp-y-nivel role="dialog" aria-label={`+${miles(ganada)} EXP`} aria-modal="true" className="bg-marmol fixed inset-0 flex flex-col items-center justify-center px-6" style={{ zIndex: 9100, color: '#1C2230', animation: 'moFade .4s ease both' }}>
+    <div data-exp-y-nivel role="dialog" aria-label={tx('perfil.exp_ynivel.exp', { ganada: miles(ganada) })} aria-modal="true" className="bg-marmol fixed inset-0 flex flex-col items-center justify-center px-6" style={{ zIndex: 9100, color: '#1C2230', animation: 'moFade .4s ease both' }}>
       {onSaltarTodo && (
         <button type="button" data-saltar-todo onClick={onSaltarTodo} className="absolute right-4 top-4 flex h-11 items-center px-3" style={{ font: "600 12.5px 'Geist'", color: 'rgba(28,34,48,.6)', background: 'none', border: 'none' }}>
-          Saltar todo
+          {tx('perfil.exp_ynivel.saltar_todo')}
         </button>
       )}
       <span data-exp-insignia-grande style={{ display: 'flex', justifyContent: 'center' }}>
@@ -41,8 +44,8 @@ export function ExpYNivel({ ganada, antes, despues, onSeguir, onSaltarTodo, inic
           <InicialEnMarco letra={inicial} tam={190} />
         </MarcoDeRango>
       </span>
-      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#A9782A', marginTop: 10 }}>EXPERIENCIA</span>
-      <span data-exp-ganada-grande style={{ font: "800 44px/1.05 'Geist'", color: '#A9782A', marginTop: 4 }}>+{miles(ganada)} EXP</span>
+      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#A9782A', marginTop: 10 }}>{tx('perfil.exp_ynivel.experiencia')}</span>
+      <span data-exp-ganada-grande style={{ font: "800 44px/1.05 'Geist'", color: '#A9782A', marginTop: 4 }}>{tx('perfil.exp.mas', { exp: miles(ganada) })}</span>
       <div className="mt-6 flex w-full max-w-[340px] flex-col gap-2">
         <span className="flex items-baseline justify-between">
           <span style={{ font: "400 22px/1 'Instrument Serif',serif" }}>{rangoYNivel(fase >= 2 && sube ? despues : antes)}</span>
@@ -55,19 +58,19 @@ export function ExpYNivel({ ganada, antes, despues, onSeguir, onSaltarTodo, inic
       <div style={{ minHeight: 70, marginTop: 22, textAlign: 'center' }}>
         {sube && fase >= 2 ? (
           <span data-exp-sube style={{ font: "400 28px/1.15 'Instrument Serif',serif", color: '#A9782A', animation: quieto ? 'none' : 'moIn .8s ease both' }}>
-            ¡Subes a nivel {despues.nivel} · {despues.rango}!
+            {tx('perfil.exp_ynivel.subes_a_nivel', { nivel: despues.nivel, rango: despues.rango })}
           </span>
         ) : (
           !sube &&
           fase >= 1 && (
             <span data-exp-faltan style={{ font: "500 15px/1.4 'Geist'", color: 'rgba(28,34,48,.7)', animation: quieto ? 'none' : 'moIn .8s .6s ease both' }}>
-              Te faltan {miles(faltan)} EXP para el nivel {despues.nivel + 1}
+              {tx('perfil.exp_ynivel.te_faltan', { exp: miles(faltan), nivel: despues.nivel + 1 })}
             </span>
           )
         )}
       </div>
       <button type="button" data-exp-seguir onClick={onSeguir} className="mt-6 flex h-[52px] w-full max-w-[340px] items-center justify-center rounded-full border-0" style={{ ...BOTON_ORO, font: "700 15px 'Geist'", opacity: fase >= 3 ? 1 : 0, pointerEvents: fase >= 3 ? 'auto' : 'none', transition: 'opacity .4s ease' }}>
-        Seguir
+        {tx('perfil.exp_ynivel.seguir')}
       </button>
     </div>,
     document.body,

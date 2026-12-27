@@ -1,6 +1,7 @@
 // Tanda 10N8 (N2) · apartados 1, 1b, 2 y 2b: perfil, orden de Ajustes, «Este código no existe.», avisos de desde que te uniste, sonido, botones flotantes y pastilla del pase.
 // Esta parte no abre navegador (lee el código y corre la lógica pura); las pantallas se miran en pruebaTanda10N8_pantallas.mjs (por la cola de Chrome).
 //   node scripts/destino/pruebaTanda10N8_perfil.mjs
+import { conTextos } from '../idiomas/conTextos.mjs'
 import fs from 'node:fs'
 
 const fallos = []
@@ -9,7 +10,7 @@ const debe = (cond, regla, texto) => {
   comprobaciones++
   if (!cond) fallos.push({ regla, texto })
 }
-const leer = (f) => fs.readFileSync(f, 'utf8')
+const leer = (f) => conTextos(fs.readFileSync(f, 'utf8'))
 
 console.log('1. Mis viajes: una tarjeta a todo el ancho, varias al 72 %; el [+]')
 {

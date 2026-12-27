@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.vitrina_del_perfil.js'
+import { t } from '../../../../../shared/textos/index.js'
 import type { CSSProperties, ReactNode } from 'react'
 import { PiezaDeVitrina } from './PiezaDeVitrina'
 import { SiluetaDeVitrina } from './SiluetaDeVitrina'
@@ -26,9 +28,9 @@ export function VitrinaDelPerfil({ recientes, nueva = false, onAbrirPieza, onAbr
   const vacia = recientes.length === 0
   const sinNada = vacia && nueva
   return (
-    <section data-vitrina-del-perfil data-vitrina-vacia={vacia ? '1' : undefined} aria-label="Mi vitrina" style={{ position: 'relative', flex: 'none', borderRadius: 34, overflow: 'hidden', background: 'radial-gradient(120% 90% at 50% 0%,#2B3158 0%,#171B30 55%,#0E1120 100%)', boxShadow: '0 24px 36px -26px rgba(14,17,32,.9),inset 0 0 0 1px rgba(243,213,154,.25)', color: '#FFFDF8', padding: '16px 5px 12px' }}>
-      <button type="button" data-abrir-vitrina aria-label="Abrir mi vitrina" onClick={onAbrir} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '0 11px', border: 'none', background: 'transparent', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
-        <span style={{ font: "400 30px/1 'Instrument Serif',serif" }}>Mi vitrina</span>
+    <section data-vitrina-del-perfil data-vitrina-vacia={vacia ? '1' : undefined} aria-label={t('perfil.vitrina_del_perfil.mi_vitrina')} style={{ position: 'relative', flex: 'none', borderRadius: 34, overflow: 'hidden', background: 'radial-gradient(120% 90% at 50% 0%,#2B3158 0%,#171B30 55%,#0E1120 100%)', boxShadow: '0 24px 36px -26px rgba(14,17,32,.9),inset 0 0 0 1px rgba(243,213,154,.25)', color: '#FFFDF8', padding: '16px 5px 12px' }}>
+      <button type="button" data-abrir-vitrina aria-label={t('perfil.vitrina_del_perfil.abrir_mi_vitrina')} onClick={onAbrir} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '0 11px', border: 'none', background: 'transparent', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+        <span style={{ font: "400 30px/1 'Instrument Serif',serif" }}>{t('perfil.vitrina_del_perfil.mi_vitrina')}</span>
         <span aria-hidden="true" style={{ flex: 'none', width: 32, height: 32, borderRadius: '50%', background: 'rgba(243,213,154,.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F3D59A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 6l6 6-6 6" />
@@ -42,7 +44,7 @@ export function VitrinaDelPerfil({ recientes, nueva = false, onAbrirPieza, onAbr
             <span aria-hidden="true" style={{ position: 'absolute', top: -4, width: 100, height: 130, background: 'linear-gradient(180deg,rgba(243,213,154,.34),rgba(243,213,154,0))', clipPath: 'polygon(34% 0,66% 0,100% 100%,0 100%)' }} />
             {/* (V96c, V69) Un hueco sin pieza no es un botón (no haría nada); una pieza abre su ficha en grande. */}
             {p ? (
-              <button type="button" data-pieza-de-vitrina-caja data-clave-de-pieza={p.clave} aria-label="Ver su ficha" onClick={() => onAbrirPieza(p.clave)} style={{ ...CAJA, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', color: 'inherit' }}>
+              <button type="button" data-pieza-de-vitrina-caja data-clave-de-pieza={p.clave} aria-label={t('perfil.vitrina_del_perfil.ver_su_ficha')} onClick={() => onAbrirPieza(p.clave)} style={{ ...CAJA, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', color: 'inherit' }}>
                 <PiezaDeVitrina pieza={p} tam={tamDePieza(p, tam)} />
               </button>
             ) : (
@@ -54,7 +56,7 @@ export function VitrinaDelPerfil({ recientes, nueva = false, onAbrirPieza, onAbr
         ))}
         {vacia && (
           <p data-elige-tus-logros style={{ position: 'absolute', left: 0, right: 0, bottom: 4, margin: 0, textAlign: 'center', font: `italic 400 ${sinNada ? 19 : 17}px/1.2 'Instrument Serif',serif`, color: sinNada ? 'rgba(255,253,248,.88)' : '#FFFDF8' }}>
-            {sinNada ? 'Tus primeros logros brillarán aquí' : 'Elige los logros que quieres presumir'}
+            {sinNada ? t('perfil.vitrina_del_perfil.tus_primeros_logros_brillaran_aqui') : t('perfil.vitrina_del_perfil.elige_los_logros_que_quieres')}
           </p>
         )}
       </div>

@@ -1,3 +1,6 @@
+import '../../../../../shared/textos/idiomas/es/comun.js'
+import '../../../../../shared/textos/idiomas/es/perfil.cuerpo_con_logros.js'
+import { t as tx } from '../../../../../shared/textos/index.js'
 import { ViajesQueDeje } from '../../../perfil/ViajesQueDeje'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { MapaDeDestinos } from '../../../primeraVez/MapaDeDestinos'
@@ -12,7 +15,7 @@ import { BotonEditarViajes } from '../../../perfil/BotonEditarViajes'
 import { BotonAjustes } from '../../../perfil/BotonAjustes'
 import { BarraDelPerfil } from '../../../layout/BarraDelPerfil'
 import { PerfilEsqueleto } from '../../../perfil/PerfilEsqueleto'
-import { plural, cifrasDelPerfil, type ResumenViaje } from '../../../../lib/viajesPerfil'
+import { cifrasDelPerfil, type ResumenViaje } from '../../../../lib/viajesPerfil'
 import { logrosActivos } from '../../../../lib/logros'
 import { Avatar } from '../../../ajustes/Avatar'
 import { BilleteDelSorteo } from '../sorteo/Billete'
@@ -184,12 +187,12 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     <section data-mis-viajes style={{ marginTop: 40 }}>
       <div style={{ padding: '0 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <h3 style={{ margin: 0, font: "400 30px/1 'Instrument Serif',serif" }}>Mis viajes</h3>
+          <h3 style={{ margin: 0, font: "400 30px/1 'Instrument Serif',serif" }}>{tx('perfil.cuerpo_con_logros.mis_viajes')}</h3>
           {viajes.length > 0 && <BotonEditarViajes />}
         </span>
         {viajes.length > 0 && (
           <button className="zona-toque" type="button" onClick={() => setVerTodos(true)} data-ver-todos style={{ font: "600 14px 'Geist'", color: '#6F4E37', display: 'flex', alignItems: 'center', gap: 3, background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', minHeight: 36, flex: 'none' }}>
-            <span data-numero-de-viajes>Ver todos ({viajes.length})</span>
+            <span data-numero-de-viajes>{tx('perfil.cuerpo_con_logros.ver_todos', { n: viajes.length })}</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6F4E37" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
               <path d={CHEVRON} />
             </svg>
@@ -210,8 +213,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
                 </svg>
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span style={{ font: "400 26px/1.05 'Instrument Serif',serif" }}>Antes de la app</span>
-                <span style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.65)' }}>{plural(antes, 'país', 'países')}</span>
+                <span style={{ font: "400 26px/1.05 'Instrument Serif',serif" }}>{tx('perfil.cuerpo_con_logros.antes_de_la_app')}</span>
+                <span style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.65)' }}>{tx('comun.paises', { n: antes })}</span>
               </span>
             </button>
           )}
@@ -252,11 +255,11 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       <>
         <div style={{ padding: '0 20px' }} data-cabecera-sin-logros>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 6 }}>
-            <button type="button" onClick={() => editarPerfil(true)} aria-label="Cambiar mi foto y mi nombre" data-editar-perfil className="flex-none rounded-full" style={{ boxShadow: '0 0 0 3px rgb(var(--bg)),0 0 0 4.5px rgb(var(--accent))' }}>
+            <button type="button" onClick={() => editarPerfil(true)} aria-label={tx('perfil.cuerpo_con_logros.cambiar_mi_foto_y_mi')} data-editar-perfil className="flex-none rounded-full" style={{ boxShadow: '0 0 0 3px rgb(var(--bg)),0 0 0 4.5px rgb(var(--accent))' }}>
               <Avatar foto={yo.foto} inicial={inicialDeNombre(yo.tieneNombre ? yo.nombre : null)} tam={118} encuadre={yo.encuadre} />
             </button>
             <h2 style={{ margin: 0, minWidth: 0, flex: 1, font: "400 34px/1 'Instrument Serif',serif", overflowWrap: 'anywhere' }}>
-              Hola, <em>{nombre}</em>
+              {tx('perfil.cuerpo_con_logros.hola')}{' '}<em>{nombre}</em>
             </h2>
             <span className="flex-none self-start">
               <BotonAjustes />
@@ -294,8 +297,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       <div style={{ padding: '0 20px' }} data-cabecera-con-marco>
         <div data-tarjeta-del-viajero style={{ marginTop: 6, borderRadius: 30, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.06)', boxShadow: '0 16px 30px -22px rgba(28,34,48,.5)', padding: '18px 18px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <button type="button" onClick={() => editarPerfil(true)} aria-label="Cambiar mi foto y mi nombre" data-editar-perfil className="flex-none rounded-full">
-              <MarcoDeRango rango={exp.rango_ix} estrellas={exp.estrellas} leyenda={exp.leyenda_estrellas} tam={118} etiqueta={`Marco ${exp.rango}, nivel ${exp.estrellas} de 5`}>
+            <button type="button" onClick={() => editarPerfil(true)} aria-label={tx('perfil.cuerpo_con_logros.cambiar_mi_foto_y_mi')} data-editar-perfil className="flex-none rounded-full">
+              <MarcoDeRango rango={exp.rango_ix} estrellas={exp.estrellas} leyenda={exp.leyenda_estrellas} tam={118} etiqueta={tx('perfil.cuerpo_con_logros.marco_nivel_de_5', { rango: exp.rango, estrellas: exp.estrellas })}>
                 <InicialEnMarco letra={inicialDeNombre(yo.tieneNombre ? yo.nombre : null)} tam={118} foto={yo.foto} encuadre={yo.encuadre} />
               </MarcoDeRango>
             </button>
@@ -303,7 +306,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
               {/* (V93c §2) Los ajustes, arriba a la derecha de la tarjeta, junto al nombre. */}
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }} data-nombre-y-ajustes>
                 <h2 style={{ margin: 0, minWidth: 0, flex: 1, font: "400 34px/1 'Instrument Serif',serif", overflowWrap: 'anywhere' }}>
-                  Hola, <em>{nombre}</em>
+                  {tx('perfil.cuerpo_con_logros.hola')}{' '}<em>{nombre}</em>
                 </h2>
                 <span style={{ flex: 'none', margin: '-6px -6px 0 0' }}>
                   <BotonAjustes />
@@ -316,7 +319,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
                 <button type="button" onClick={() => setEligiendo(true)} data-titulo-del-perfil className="-my-2 flex min-h-[44px] items-center self-start">
                   <span className="flex h-[26px] items-center gap-1.5 rounded-full py-0 pl-[5px] pr-[11px]" style={{ background: 'rgba(201,154,68,.16)', color: '#6F4E37', font: "italic 400 15px/1 'Instrument Serif',serif" }}>
                     {tituloVisto ? <Chapa logro={tituloVisto.id} escalon={tituloVisto.escalon ?? undefined} tam={18} /> : <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: '50%', border: '1.5px dashed rgba(111,78,55,.5)' }} />}
-                    {tituloVisto ? tituloVisto.nombre : 'Elige tu título'}
+                    {tituloVisto ? tituloVisto.nombre : tx('perfil.cuerpo_con_logros.elige_tu_titulo')}
                   </span>
                 </button>
               )}

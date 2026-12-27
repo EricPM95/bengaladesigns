@@ -1,3 +1,6 @@
+import '../../../../../shared/textos/idiomas/es/perfil.exp.js'
+import '../../../../../shared/textos/idiomas/es/perfil.exp_ganada.js'
+import { t as tx } from '../../../../../shared/textos/index.js'
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ResumenDeExp } from './api'
@@ -48,7 +51,7 @@ export function ExpGanada({ ganada, antes, despues, onFin, onGrande, inicial = '
           </div>,
           document.body,
         )}
-      <TarjetaDeAbajo z={z} toca={toca} etiqueta={`+${miles(ganada)} EXP`} datos={{ 'data-exp-ganada': '1' }} saliendo={saliendo} alTocar={onGrande ? abrir : undefined}>
+      <TarjetaDeAbajo z={z} toca={toca} etiqueta={tx('perfil.exp_ganada.exp', { ganada: miles(ganada) })} datos={{ 'data-exp-ganada': '1' }} saliendo={saliendo} alTocar={onGrande ? abrir : undefined}>
         <CuerpoDeExp ganada={ganada} antes={antes} despues={despues} sube={sube} quieto={quieto} inicial={inicial} conFlecha={Boolean(onGrande)} />
       </TarjetaDeAbajo>
     </>
@@ -92,12 +95,12 @@ function CuerpoDeExp({ ganada, antes, despues, sube, quieto, inicial, conFlecha 
       <span className="flex min-w-0 flex-1 flex-col" style={{ gap: 4 }}>
         <span className="flex items-baseline justify-between" style={{ gap: 8 }}>
           {yaNuevo || (quieto && sube) ? (
-            <b data-exp-sube style={{ font: "800 23px/1 'Geist'", color: ORO_TEXTO, letterSpacing: '-.01em' }}>¡Nivel {despues.nivel}!</b>
+            <b data-exp-sube style={{ font: "800 23px/1 'Geist'", color: ORO_TEXTO, letterSpacing: '-.01em' }}>{tx('perfil.exp_ganada.nivel', { nivel: despues.nivel })}</b>
           ) : (
-            <b data-exp-mas style={{ font: "800 23px/1 'Geist'", color: ORO_TEXTO, letterSpacing: '-.01em' }}>+{miles(ganada)} EXP</b>
+            <b data-exp-mas style={{ font: "800 23px/1 'Geist'", color: ORO_TEXTO, letterSpacing: '-.01em' }}>{tx('perfil.exp.mas', { exp: miles(ganada) })}</b>
           )}
           {yaNuevo || (quieto && sube) ? (
-            <span style={{ font: "700 11.5px 'Geist Mono',monospace", color: ORO_TEXTO, whiteSpace: 'nowrap' }}>+{miles(ganada)} EXP</span>
+            <span style={{ font: "700 11.5px 'Geist Mono',monospace", color: ORO_TEXTO, whiteSpace: 'nowrap' }}>{tx('perfil.exp.mas', { exp: miles(ganada) })}</span>
           ) : (
             <span data-exp-numero style={{ font: "700 11.5px 'Geist Mono',monospace", color: ORO_TEXTO, whiteSpace: 'nowrap' }}>
               {miles(numero)} / {miles(max)}

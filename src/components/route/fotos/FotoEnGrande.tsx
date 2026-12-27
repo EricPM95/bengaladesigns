@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { FotoViaje } from '../../../lib/fotosViaje'
@@ -29,7 +30,7 @@ export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, o
       {/* (HOY2b 7) Guardarla en la galería del móvil, a su calidad original. */}
       {sinUbicacion && onSubirDesdeLaGaleria ? (
         <div data-foto-sin-ubicacion-hoja className="hoja-marmol absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[520px] flex-col gap-2 px-[18px] pb-7 pt-5" style={{ borderRadius: '32px 32px 0 0', background: '#FFF8EC', color: '#1C2230' }} onClick={(e) => e.stopPropagation()}>
-          <span style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>Foto sin ubicación</span>
+          <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(26) }}>Foto sin ubicación</span>
           <span style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.68)' }}>Esta foto se hizo sin ubicación y no podemos saber dónde estabas. Si la hiciste también con la cámara de tu móvil, súbela y lo comprobamos.</span>
           <button type="button" onClick={onSubirDesdeLaGaleria} data-subir-desde-galeria className="mt-2 flex items-center justify-center" style={{ ...BOTON_ORO, height: 54, borderRadius: 16, font: "700 16px 'Geist'", border: 'none', cursor: 'pointer' }}>
             Subir desde mi galería
@@ -62,7 +63,7 @@ export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, o
       {onBorrar && preguntando === foto.id && (
         <div className="absolute inset-0 flex items-center justify-center px-7" style={{ background: 'rgba(14,18,28,.55)' }} onClick={(e) => e.stopPropagation()}>
           <div role="alertdialog" aria-label="¿Borrar esta foto?" data-foto-confirmar className="flex w-full max-w-[400px] flex-col gap-1.5" style={{ borderRadius: 24, background: '#FFF8EC', color: '#1C2230', padding: '24px 20px 18px', boxShadow: '0 24px 50px -20px rgba(0,0,0,.6)' }}>
-            <span style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>¿Borrar esta foto?</span>
+            <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(26) }}>¿Borrar esta foto?</span>
             <span style={{ font: "400 15px/1.35 'Geist'", color: '#5F6470' }}>Se quitará también de tu álbum.</span>
             <div className="mt-4 flex gap-2.5">
               <button type="button" onClick={() => setPreguntando(null)} data-foto-confirmar-no className="h-12 flex-1 btn-claro" style={{ borderRadius: 14, font: "600 15px 'Geist'" }}>

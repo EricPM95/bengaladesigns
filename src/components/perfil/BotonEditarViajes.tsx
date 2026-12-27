@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.boton_editar_viajes.js'
+import { t } from '../../../shared/textos/index.js'
 import { usePerfilUi } from '../../store/usePerfilUi'
 
 /**
@@ -12,7 +14,7 @@ export function BotonEditarViajes() {
       type="button"
       onClick={alternar}
       data-editar-viajes={editando ? 'hecho' : 'editar'}
-      aria-label={editando ? 'Hecho' : 'Editar'}
+      aria-label={editando ? t('perfil.boton_editar_viajes.hecho') : t('perfil.boton_editar_viajes.editar')}
       className="zona-toque flex flex-none items-center justify-center rounded-full"
       style={{ width: 34, height: 34, color: '#1C2230', background: editando ? '#F3D88F' : '#FFFDF8', border: '1px solid rgba(28,34,48,.12)', cursor: 'pointer', padding: 0 }}
     >

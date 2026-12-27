@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.ajustar_foto.js'
+import { t } from '../../../shared/textos/index.js'
 import { useEffect, useRef, useState, type PointerEvent as EventoPuntero, type ReactNode, type WheelEvent as EventoRueda } from 'react'
 import { ENCUADRE_CENTRADO, ZOOM_MAXIMO, limitarEncuadre, parteVisible, type Encuadre } from '../../lib/encuadreFoto'
 import { FotoEncuadrada } from '../ui/FotoEncuadrada'
@@ -73,7 +75,7 @@ export function AjustarFoto({ src, encuadre, onCambio, tam = 208 }: { src: strin
       <div
         data-visor-foto
         role="img"
-        aria-label="Tu foto dentro del círculo. Arrástrala para moverla y junta o separa dos dedos para acercarla."
+        aria-label={t('perfil.ajustar_foto.tu_foto_dentro_del_circulo')}
         onPointerDown={alBajar}
         onPointerMove={alMover}
         onPointerUp={alSoltar}
@@ -85,7 +87,7 @@ export function AjustarFoto({ src, encuadre, onCambio, tam = 208 }: { src: strin
       </div>
       <label className="flex w-full max-w-[260px] items-center gap-3 text-[12px] text-text/60">
         <span aria-hidden="true">−</span>
-        <input type="range" min={1} max={ZOOM_MAXIMO} step={0.01} value={actual.zoom} onChange={(e) => poner({ ...actual, zoom: Number(e.target.value) })} aria-label="Acercar o alejar la foto" data-zoom-foto className="h-11 flex-1 accent-[#1C2230]" />
+        <input type="range" min={1} max={ZOOM_MAXIMO} step={0.01} value={actual.zoom} onChange={(e) => poner({ ...actual, zoom: Number(e.target.value) })} aria-label={t('perfil.ajustar_foto.acercar_o_alejar_la_foto')} data-zoom-foto className="h-11 flex-1 accent-[#1C2230]" />
         <span aria-hidden="true">+</span>
       </label>
     </div>

@@ -1,3 +1,6 @@
+import '../../../shared/textos/idiomas/es/comun.js'
+import '../../../shared/textos/idiomas/es/perfil.pagina_del_viaje.js'
+import { fecha, t } from '../../../shared/textos/index.js'
 import type { CSSProperties, ReactNode } from 'react'
 import { usePortadaDeViaje } from '../../hooks/usePortadaDeViaje'
 import { abrirDiaDelViaje, abrirViajeEnRuta } from '../../lib/abrirViaje'
@@ -47,7 +50,7 @@ export function PaginaDelViaje({ viaje, onVolver, onAlbum }: { viaje: ResumenVia
       <div className="relative text-[#FFFDF8]" style={{ height: 'min(370px,44vh)', minHeight: 280, background: 'linear-gradient(160deg,#E7B98A,#B9764A 55%,#5E3A2A)' }}>
         {portada && <img src={portada} alt="" data-portada-grande className="absolute inset-0 h-full w-full object-cover" />}
         <span aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(10,12,20,.22),transparent 28%,transparent 45%,rgba(10,12,20,.75))' }} />
-        <button type="button" onClick={onVolver} aria-label="Volver" className="absolute left-4 top-[calc(env(safe-area-inset-top)+12px)] flex h-10 w-10 items-center justify-center rounded-full bg-[#FFFDF8]/95 text-[#1C2230]">
+        <button type="button" onClick={onVolver} aria-label={t('perfil.pagina_del_viaje.volver')} className="absolute left-4 top-[calc(env(safe-area-inset-top)+12px)] flex h-10 w-10 items-center justify-center rounded-full bg-[#FFFDF8]/95 text-[#1C2230]">
           <Icono nombre="atras" size={18} />
         </button>
         <span className="absolute bottom-[46px] left-5 right-5 flex flex-col items-start gap-2">
@@ -63,11 +66,11 @@ export function PaginaDelViaje({ viaje, onVolver, onAlbum }: { viaje: ResumenVia
       <div className="relative -mt-7 px-4">
         {momento === 'despues' ? (
           <button type="button" data-ver-resumen-del-viaje onClick={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.guardado?.id ?? viaje.id, route: viaje.route })} className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-            Ver el resumen del viaje
+            {t('perfil.pagina_del_viaje.ver_el_resumen_del_viaje')}
           </button>
         ) : (
           <button type="button" data-abrir-el-viaje onClick={abrirElViaje} className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={{ background: 'var(--azul-noche)', color: '#F3D59A', border: BOTON_CLARO.border, boxShadow: '0 12px 22px -12px rgba(28,34,48,.7)' }}>
-            Abrir el viaje
+            {t('perfil.pagina_del_viaje.abrir_el_viaje')}
           </button>
         )}
       </div>
@@ -77,19 +80,19 @@ export function PaginaDelViaje({ viaje, onVolver, onAlbum }: { viaje: ResumenVia
 
         {momento === 'despues' && (
           <button type="button" data-abrir-el-viaje onClick={abrirElViaje} className="flex h-[52px] w-full items-center justify-center rounded-2xl bg-transparent text-[14.5px] font-semibold" style={{ border: '1.5px solid rgba(28,34,48,.24)', color: '#5A5344' }}>
-            Abrir el viaje
+            {t('perfil.pagina_del_viaje.abrir_el_viaje')}
           </button>
         )}
 
         {dias.length > 0 && (
           <section className="flex flex-col gap-3">
             <h3 data-titulo-tus-dias className="m-0 px-1 font-serif text-[27px] font-normal leading-none">
-              Tus días
+              {t('perfil.pagina_del_viaje.tus_dias')}
             </h3>
             <div data-tus-dias className="grid grid-cols-2 gap-2.5">
               {dias.map((d) => (
                 <button key={d.id} type="button" onClick={() => salir(() => abrirDiaDelViaje(viaje, d.id))} data-dia-del-viaje={d.dayNumber} className="flex min-h-[76px] min-w-0 flex-col items-start gap-1.5 rounded-[18px] px-3 py-3 text-left" style={ESTILO_TARJETA}>
-                  <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.1em', color: '#8A6A2C' }}>DÍA {d.dayNumber}</span>
+                  <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.1em', color: '#8A6A2C' }}>{t('perfil.pagina_del_viaje.dia_numero', { dia: d.dayNumber })}</span>
                   <span className="overflow-hidden text-[17px] font-normal leading-[1.1]" style={{ fontFamily: "'Instrument Serif',serif", display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                     {viaje.route.nombresDeDias?.[d.id] ?? tituloSinHorasSiYaNoEsVerdad(d.curatedTitle ?? d.title, d, null)}
                   </span>
@@ -135,7 +138,7 @@ function AlbumYMapa({ viaje, momento, onAlbum }: { viaje: ResumenViaje; momento:
 }
 
 /** «25 de diciembre». */
-const diaYMes = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
+const diaYMes = (iso: string) => fecha(new Date(`${iso}T12:00:00Z`), { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 /**
  * (V120a §3; dibujos 1, 2A y 2D) Antes del viaje: lo que vendrá y desde cuándo, sin botón. Desde el primer día y sin fotos: con [Añadir fotos] (abre lo mismo que el «+» de la tarjeta: el álbum);
@@ -162,16 +165,16 @@ function AquiIranLasFotos({ inicioIso, hoy, hayMapa, acabado, onAnadir }: { inic
       </svg>
       <div className="flex min-w-0 flex-col items-start gap-2">
         <p data-texto-de-lo-que-vendra className="m-0 text-[13.5px] font-medium leading-snug" style={{ color: '#6B6355' }}>
-          {acabado ? 'Añade las fotos de tu viaje' : hayMapa ? 'Aquí irán las fotos de tu viaje.' : 'Aquí irán las fotos de tu viaje y tu ruta en el mapa.'}
+          {acabado ? t('perfil.pagina_del_viaje.anade_las_fotos_de_tu') : hayMapa ? t('perfil.pagina_del_viaje.aqui_iran_las_fotos_de') : t('perfil.pagina_del_viaje.aqui_iran_las_fotos_de_2')}
         </p>
         {!yaSePuede && inicioIso && (
           <p data-desde-cuando className="m-0 text-[12px] font-bold leading-snug" style={{ color: '#9A7228' }}>
-            Podrás añadirlas a partir del {diaYMes(inicioIso)}
+            {t('perfil.pagina_del_viaje.podras_anadirlas', { fecha: diaYMes(inicioIso) })}
           </p>
         )}
         {yaSePuede && (
           <button type="button" data-anadir-fotos-de-la-pagina onClick={onAnadir} className="zona-toque flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold" style={BOTON_CLARO}>
-            <span aria-hidden="true">+</span> Añadir fotos
+            <span aria-hidden="true">+</span>{' '}{t('perfil.pagina_del_viaje.anadir_fotos')}
           </button>
         )}
       </div>
@@ -183,7 +186,7 @@ function AquiIranLasFotos({ inicioIso, hoy, hayMapa, acabado, onAnadir }: { inic
 function BloqueAlbum({ viaje, fotos, total, medio, onAlbum }: { viaje: ResumenViaje; fotos: FotoViaje[]; /** Las fotos que tiene (mientras llegan, sus huecos). */ total: number; medio: boolean; onAlbum: () => void }): ReactNode {
   const hoy = useRouteStore((s) => s.dev_simulated_today_iso) ?? todayIso()
   const dia = diaParaFotoSuelta(viaje.route, fotos, true)
-  const cuantas = `${total} ${total === 1 ? 'foto' : 'fotos'}`
+  const cuantas = t('comun.fotos', { n: total })
   const n = Math.min(total, medio ? 4 : 3)
   const vistas = Array.from({ length: n }, (_, i) => fotos[i] as FotoViaje | undefined)
   // La caja de las fotos: junto al mapa, cuadrada (como la miniatura del mapa, así los dos miden lo mismo); sola, apaisada.
@@ -205,7 +208,7 @@ function BloqueAlbum({ viaje, fotos, total, medio, onAlbum }: { viaje: ResumenVi
         </span>
         <span className="flex w-full items-center gap-1 px-1">
           <span className={medio ? 'flex min-w-0 flex-1 flex-col' : 'flex min-w-0 flex-1 items-baseline gap-2'}>
-            <span className="font-serif text-[20px] leading-tight text-text">Álbum</span>
+            <span className="font-serif text-[20px] leading-tight text-text">{t('perfil.pagina_del_viaje.album')}</span>
             <span data-cuantas-fotos className="text-[12px] font-semibold" style={{ color: '#9A7228' }}>
               {cuantas}
             </span>
@@ -216,7 +219,7 @@ function BloqueAlbum({ viaje, fotos, total, medio, onAlbum }: { viaje: ResumenVi
       {/* (V117b §4b) El «+» dorado de la esquina abre directo «Añadir fotos». */}
       {dia && puedeAnadirFotos(viaje.inicioIso, hoy) && (
         <span className="absolute right-1 top-1">
-          <BotonFoto tripId={viaje.id} ruta={viaje.route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta="Añadir fotos" multiple claseContenedor="flex flex-col items-end" className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-[22px] font-semibold leading-none" style={BOTON_ORO}>
+          <BotonFoto tripId={viaje.id} ruta={viaje.route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta={t('perfil.pagina_del_viaje.anadir_fotos')} multiple claseContenedor="flex flex-col items-end" className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-[22px] font-semibold leading-none" style={BOTON_ORO}>
             +
           </BotonFoto>
         </span>

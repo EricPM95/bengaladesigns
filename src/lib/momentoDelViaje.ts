@@ -1,3 +1,5 @@
+import '../../shared/textos/idiomas/es/perfil.momento_del_viaje.js'
+import { t } from '../../shared/textos/index.js'
 import { todayIso } from './dateRange'
 import { diasDelViaje } from './duracionViaje'
 import { getTodayTripStatus } from './todayMode'
@@ -26,7 +28,7 @@ export function momentoDelViajeDe(route: Route, simulada?: string | null): Momen
 
 /** «Faltan 12 días» (3 o más), «En 2 días», «Mañana»; sin fechas, «Próximo». */
 export function textoDeCuantoFalta(faltan: number | null): string {
-  if (faltan == null || faltan <= 0) return 'Próximo'
-  if (faltan === 1) return 'Mañana'
-  return faltan === 2 ? 'En 2 días' : `Faltan ${faltan} días`
+  if (faltan == null || faltan <= 0) return t('perfil.momento_del_viaje.proximo')
+  if (faltan === 1) return t('perfil.momento_del_viaje.manana')
+  return faltan === 2 ? t('perfil.momento_del_viaje.en_2_dias') : t('perfil.momento_del_viaje.faltan_dias', { faltan })
 }

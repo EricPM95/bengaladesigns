@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.ajustes_screen.js'
+import { t } from '../../../shared/textos/index.js'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
 import { CORREO_SOPORTE, enlaceDeCorreo } from '../../lib/contacto'
 import { useUnirseUi } from '../../store/useUnirseUi'
@@ -153,20 +155,20 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
     }
     const ok = await encenderAvisosDelMovil()
     setAvisosMovil(ok)
-    setMensaje(ok ? null : 'No se han podido encender los avisos en este móvil. En iPhone solo funcionan con la web añadida a la pantalla de inicio.')
+    setMensaje(ok ? null : t('perfil.ajustes_screen.no_se_han_podido_encender'))
   }
   const mandarPrueba = async () => {
-    setMensaje('Mandando el aviso de prueba…')
+    setMensaje(t('perfil.ajustes_screen.mandando_el_aviso_de_prueba'))
     setMensaje(await enviarAvisoDePrueba())
   }
   const invitarAmigo = async () => {
     const c = await miCodigoDeAmigo()
     if (!c) {
-      setMensaje('No se ha podido crear tu enlace. Inténtalo de nuevo.')
+      setMensaje(t('perfil.ajustes_screen.no_se_ha_podido_crear'))
       return
     }
     const r = await compartirEnlace({ titulo: marca.nombre, texto: `Te invito a ${marca.nombre}`, url: enlaceDeAmigo(window.location.origin, c) })
-    setMensaje(r === 'copiado' ? 'Enlace copiado' : r === 'error' ? 'No se ha podido compartir.' : null)
+    setMensaje(r === 'copiado' ? t('perfil.ajustes_screen.enlace_copiado') : r === 'error' ? 'No se ha podido compartir.' : null)
   }
   const borrar = async () => {
     if (palabra.trim() !== 'BORRAR') return
@@ -180,31 +182,31 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
   if (pantalla === 'ubicacion') return <UbicacionAjustes onVolver={() => abrir('ajustes')} />
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Ajustes" data-ajustes-pantalla className="fixed inset-0 z-[76] flex flex-col bg-marmol text-text">
+    <div role="dialog" aria-modal="true" aria-label={t('perfil.ajustes_screen.ajustes')} data-ajustes-pantalla className="fixed inset-0 z-[76] flex flex-col bg-marmol text-text">
       <header className="flex shrink-0 items-center gap-2.5 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+4px)]">
-        <button type="button" onClick={onVolver} aria-label="Volver" className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
+        <button type="button" onClick={onVolver} aria-label={t('perfil.ajustes_screen.volver')} className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
           <Icono nombre="atras" size={16} grosor={2} />
         </button>
-        <h1 data-titulo-de-hoja="1" className="m-0 titulo-de-hoja text-[26px] leading-none">Ajustes</h1>
+        <h1 data-titulo-de-hoja="1" className="m-0 titulo-de-hoja text-[26px] leading-none">{t('perfil.ajustes_screen.ajustes')}</h1>
       </header>
       <main className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-4 pb-10 pt-0.5" style={{ scrollbarWidth: 'none' }}>
-        <Grupo titulo="Mi cuenta">
-          <Fila icono="correo" titulo={email ?? 'Tu cuenta'} sub={textoDeComoEntra(proveedor)} datos="cuenta" />
-          <Fila icono="compartido" titulo="Tu nombre y apellidos" sub="Como en tu DNI o pasaporte" chevron onClick={() => void usePedirNombre.getState().pedir({ siempre: true })} datos="nombre-completo" />
-          <Fila icono="correo" titulo="Mis correos" sub="Desde cuáles reenvías tus reservas" chevron onClick={() => setMisCorreos(true)} datos="mis-correos" />
-          <Fila icono="presupuesto" titulo="Moneda" sub={monedaConNombre(monedaViajero)} chevron onClick={() => setHojaMoneda(true)} datos="moneda" />
-          <Fila icono="mapa" titulo="País donde vives" sub={paisVive ? nombreDelPais(paisVive) : 'Sin decirlo'} chevron onClick={() => setHojaPais(true)} datos="pais-vive" />
-          {suenoDisponible && <Fila icono="mapa" titulo="El viaje de tus sueños" sub={sueno ? sueno.nombre : 'Sin decirlo'} chevron onClick={() => setHojaSueno(true)} datos="sueno" />}
-          <Fila icono="llave" titulo="Tengo un código de invitación" chevron onClick={() => useUnirseUi.getState().abrir()} datos="codigo" />
+        <Grupo titulo={t('perfil.ajustes_screen.mi_cuenta')}>
+          <Fila icono="correo" titulo={email ?? t('perfil.ajustes_screen.tu_cuenta')} sub={textoDeComoEntra(proveedor)} datos="cuenta" />
+          <Fila icono="compartido" titulo={t('perfil.ajustes_screen.tu_nombre_y_apellidos')} sub={t('perfil.ajustes_screen.como_en_tu_dni_o')} chevron onClick={() => void usePedirNombre.getState().pedir({ siempre: true })} datos="nombre-completo" />
+          <Fila icono="correo" titulo={t('perfil.ajustes_screen.mis_correos')} sub={t('perfil.ajustes_screen.desde_cuales_reenvias_tus_reservas')} chevron onClick={() => setMisCorreos(true)} datos="mis-correos" />
+          <Fila icono="presupuesto" titulo={t('perfil.ajustes_screen.moneda')} sub={monedaConNombre(monedaViajero)} chevron onClick={() => setHojaMoneda(true)} datos="moneda" />
+          <Fila icono="mapa" titulo={t('perfil.ajustes_screen.pais_donde_vives')} sub={paisVive ? nombreDelPais(paisVive) : t('perfil.ajustes_screen.sin_decirlo')} chevron onClick={() => setHojaPais(true)} datos="pais-vive" />
+          {suenoDisponible && <Fila icono="mapa" titulo={t('perfil.ajustes_screen.el_viaje_de_tus_suenos')} sub={sueno ? sueno.nombre : t('perfil.ajustes_screen.sin_decirlo')} chevron onClick={() => setHojaSueno(true)} datos="sueno" />}
+          <Fila icono="llave" titulo={t('perfil.ajustes_screen.tengo_un_codigo_de_invitacion')} chevron onClick={() => useUnirseUi.getState().abrir()} datos="codigo" />
         </Grupo>
-        <Grupo titulo="Mis pases">
-          <Fila icono="pase" titulo="Mis pases" sub={textoDeMisPases(pases)} chevron onClick={() => abrir('pases')} datos="mis-pases" />
+        <Grupo titulo={t('perfil.ajustes_screen.mis_pases')}>
+          <Fila icono="pase" titulo={t('perfil.ajustes_screen.mis_pases')} sub={textoDeMisPases(pases)} chevron onClick={() => abrir('pases')} datos="mis-pases" />
         </Grupo>
-        <Grupo titulo="La app">
-          <Fila icono="ubicacion" titulo="Ubicación" sub="Para ganar recompensas con tus fotos y tus Vistos" chevron onClick={() => abrir('ubicacion')} datos="ubicacion" />
+        <Grupo titulo={t('perfil.ajustes_screen.la_app')}>
+          <Fila icono="ubicacion" titulo={t('perfil.ajustes_screen.ubicacion')} sub={t('perfil.ajustes_screen.para_ganar_recompensas_con_tus')} chevron onClick={() => abrir('ubicacion')} datos="ubicacion" />
           <Fila
             icono="altavoz"
-            titulo="Sonido de los momentos"
+            titulo={t('perfil.ajustes_screen.sonido_de_los_momentos')}
             interruptor={{
               activo: sonido,
               cambiar: () => {
@@ -214,12 +216,12 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
             }}
             datos="sonido"
           />
-          <Fila icono="avisos" titulo="Avisos en el móvil" sub="Los avisos del viaje, también con el móvil bloqueado: la salida de cada mañana, tu turno, el tiempo y el atardecer. El resumen del viaje y «en 10 días empieza tu viaje»" interruptor={{ activo: avisosMovil, cambiar: () => void cambiarAvisos() }} datos="avisos-movil" />
-          {esAdmin && <Fila icono="avisos" titulo="Enviarme un aviso de prueba" sub="Te llega a este móvil en unos segundos: bloquéalo para comprobarlo" onClick={() => void mandarPrueba()} datos="aviso-de-prueba" />}
+          <Fila icono="avisos" titulo={t('perfil.ajustes_screen.avisos_en_el_movil')} sub={t('perfil.ajustes_screen.los_avisos_del_viaje_tambien')} interruptor={{ activo: avisosMovil, cambiar: () => void cambiarAvisos() }} datos="avisos-movil" />
+          {esAdmin && <Fila icono="avisos" titulo={t('perfil.ajustes_screen.enviarme_un_aviso_de_prueba')} sub={t('perfil.ajustes_screen.te_llega_a_este_movil')} onClick={() => void mandarPrueba()} datos="aviso-de-prueba" />}
           <Fila
             icono="destello"
-            titulo="Sugerencias del compañero"
-            sub="El juego de los emblemas ocultos, el reto del día y «Estás junto a…» en HOY"
+            titulo={t('perfil.ajustes_screen.sugerencias_del_companero')}
+            sub={t('perfil.ajustes_screen.el_juego_de_los_emblemas')}
             interruptor={{
               activo: sugerencias,
               cambiar: () => {
@@ -231,7 +233,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
           />
           <Fila
             icono="seguir"
-            titulo="Ver otra vez el tutorial"
+            titulo={t('perfil.ajustes_screen.ver_otra_vez_el_tutorial')}
             chevron
             onClick={() => {
               onVolver()
@@ -241,13 +243,13 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
           />
         </Grupo>
         <Grupo>
-          <Fila icono="compartido" titulo="Invitar a un amigo" sub={<TextoConPase texto={listaAjustes.textos['Invita a un amigo']} />} boton="Compartir el enlace" onClick={() => void invitarAmigo()} datos="invitar-amigo" />
-          <Fila icono="correo" titulo="Contactar" sub={CORREO_SOPORTE} chevron onClick={() => { window.location.href = enlaceDeCorreo(CORREO_SOPORTE, 'Ayuda con JUTRIP') }} datos="contactar" />
-          <Fila icono="candado" titulo="Privacidad y condiciones" chevron onClick={() => setPrivacidad(true)} datos="privacidad" />
+          <Fila icono="compartido" titulo={t('perfil.ajustes_screen.invitar_a_un_amigo')} sub={<TextoConPase texto={listaAjustes.textos['Invita a un amigo']} />} boton={t('perfil.ajustes_screen.compartir_el_enlace')} onClick={() => void invitarAmigo()} datos="invitar-amigo" />
+          <Fila icono="correo" titulo={t('perfil.ajustes_screen.contactar')} sub={CORREO_SOPORTE} chevron onClick={() => { window.location.href = enlaceDeCorreo(CORREO_SOPORTE, t('perfil.ajustes_screen.ayuda_con_jutrip')) }} datos="contactar" />
+          <Fila icono="candado" titulo={t('perfil.ajustes_screen.privacidad_y_condiciones')} chevron onClick={() => setPrivacidad(true)} datos="privacidad" />
         </Grupo>
         {/* (Tanda 10N8 §1b) «Cerrar sesión», al final de todo, sola en su bloque. */}
         <Grupo>
-          <Fila icono="salir" titulo="Cerrar sesión" chevron onClick={() => void cerrarSesion()} datos="cerrar-sesion" />
+          <Fila icono="salir" titulo={t('perfil.ajustes_screen.cerrar_sesion')} chevron onClick={() => void cerrarSesion()} datos="cerrar-sesion" />
         </Grupo>
         {mensaje && (
           <p role="status" data-mensaje-ajustes className="m-0 px-1.5 text-[13px] text-text/70">
@@ -255,7 +257,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
           </p>
         )}
         <button type="button" onClick={() => setBorrando(true)} data-borrar-cuenta className="zona-toque h-12 bg-transparent text-[14px] font-semibold" style={{ color: ROJO }}>
-          Borrar mi cuenta
+          {t('perfil.ajustes_screen.borrar_mi_cuenta')}
         </button>
       </main>
       {privacidad && <PrivacidadScreen onVolver={() => setPrivacidad(false)} />}
@@ -270,7 +272,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
             // (V56, 4) Manda lo último que dice el viajero: el país nuevo pone la moneda de ese país (después, si cambia la moneda, manda esa).
             void ponerMonedaDelPais(iso)
             void guardarPaisVive(iso).then((ok) => {
-              if (!ok) setMensaje('No se ha podido guardar el país. Inténtalo de nuevo.')
+              if (!ok) setMensaje(t('perfil.ajustes_screen.no_se_ha_podido_guardar'))
             })
           }}
         />
@@ -283,32 +285,32 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
             setSueno(s)
             setHojaSueno(false)
             void guardarSueno(s).then((ok) => {
-              if (!ok) setMensaje('No se ha podido guardar tu viaje soñado. Inténtalo de nuevo.')
+              if (!ok) setMensaje(t('perfil.ajustes_screen.no_se_ha_podido_guardar_2'))
             })
           }}
         />
       )}
-      {hojaMoneda && <HojaMonedaViajero etiqueta="Ajustes" onCerrar={() => setHojaMoneda(false)} z={90} />}
+      {hojaMoneda && <HojaMonedaViajero etiqueta={t('perfil.ajustes_screen.ajustes')} onCerrar={() => setHojaMoneda(false)} z={90} />}
       {borrando && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center px-[22px] py-4" role="dialog" aria-modal="true" aria-label="Borrar la cuenta" data-borrar-dialogo>
+        <div className="fixed inset-0 z-[90] flex items-center justify-center px-[22px] py-4" role="dialog" aria-modal="true" aria-label={t('perfil.ajustes_screen.borrar_la_cuenta')} data-borrar-dialogo>
           <div className="hoja-fondo absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={() => setBorrando(false)} />
           <div className="relative flex max-h-full w-full max-w-[420px] flex-col items-center overflow-y-auto gap-2.5 rounded-[26px] bg-[#FFFDF8] px-5 pb-[18px] pt-[22px] text-center">
             <span aria-hidden="true" className="flex h-[52px] w-[52px] items-center justify-center rounded-full" style={{ background: 'oklch(0.52 0.19 25 / .12)', color: ROJO }}>
               <Icono nombre="papelera" size={24} grosor={1.8} />
             </span>
-            <span data-titulo-de-hoja="1" className="titulo-de-hoja text-[23px] leading-[1.05]">¿Borrar tu cuenta?</span>
+            <span data-titulo-de-hoja="1" className="titulo-de-hoja text-[23px] leading-[1.05]">{t('perfil.ajustes_screen.borrar_tu_cuenta')}</span>
             {noPuedeBorrar ? (
               // (V37) Un administrador no se borra solo (lo hace otro administrador) y una sesión sin cuenta no tiene nada que borrar.
               <span data-borrar-no-puede className="text-[14px] leading-[1.5] text-text/75">
-                {esAdmin ? 'Pídeselo a otro administrador.' : 'Entra con tu cuenta para poder borrarla.'}
+                {esAdmin ? t('perfil.ajustes_screen.pideselo_a_otro_administrador') : t('perfil.ajustes_screen.entra_con_tu_cuenta_para')}
               </span>
             ) : (
               <>
                 <span data-borrar-explicacion className="text-[14px] leading-[1.5] text-text/75">
-                  Se borran tus viajes, fotos, logros y datos. Los pases que pagaste se pierden; los que usa otra persona pasan a ella. Por ley guardamos el registro de tus pagos (fecha e importe). No se puede deshacer.
+                  {t('perfil.ajustes_screen.se_borran_tus_viajes_fotos')}
                 </span>
                 <label className="flex w-full flex-col gap-1.5 text-left text-[13px] text-text/70">
-                  Para confirmar, escribe BORRAR
+                  {t('perfil.ajustes_screen.para_confirmar_escribe_borrar')}
                   <input
                     type="text"
                     value={palabra}
@@ -330,11 +332,11 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
             )}
             {!(noPuedeBorrar) && (
               <button type="button" disabled={ocupado || palabra.trim() !== 'BORRAR'} onClick={() => void borrar()} data-confirmar-borrar className="mt-1.5 h-[50px] w-full rounded-full text-[14.5px] font-semibold text-white disabled:opacity-40" style={{ background: ROJO }}>
-                Borrar mi cuenta para siempre
+                {t('perfil.ajustes_screen.borrar_mi_cuenta_para_siempre')}
               </button>
             )}
             <button type="button" disabled={ocupado} onClick={() => setBorrando(false)} className="h-[46px] w-full rounded-full bg-[#F1EADC] text-[14px] font-semibold text-[#1C2230]">
-              {noPuedeBorrar ? 'Cerrar' : 'Cancelar'}
+              {noPuedeBorrar ? t('perfil.ajustes_screen.cerrar') : t('perfil.ajustes_screen.cancelar')}
             </button>
           </div>
         </div>

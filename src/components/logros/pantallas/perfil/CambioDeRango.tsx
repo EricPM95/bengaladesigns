@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.cambio_de_rango.js'
+import { t } from '../../../../../shared/textos/index.js'
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ResumenDeExp } from './api'
@@ -33,7 +35,7 @@ export function CambioDeRango({ antes, despues, onFin, inicial = 'V' }: { antes:
       <InicialEnMarco letra={inicial} tam={250} />
     </MarcoDeRango>
   )
-  const texto = `Ahora eres ${despues.rango}`
+  const texto = t('perfil.cambio_de_rango.ahora_eres', { rango: despues.rango })
   return createPortal(
     <div
       data-cambio-de-rango
@@ -43,7 +45,7 @@ export function CambioDeRango({ antes, despues, onFin, inicial = 'V' }: { antes:
       onClick={acabar}
       style={{ position: 'fixed', inset: 0, zIndex: 9100, background: 'radial-gradient(circle at 50% 38%,#2E3550 0%,#10131F 74%)', color: '#FFFDF8', overflow: 'hidden', cursor: 'pointer', fontFamily: "'Geist',system-ui,sans-serif", WebkitTapHighlightColor: 'transparent', ...(quieto ? {} : { animation: 'pfEntra .4s ease both' }) }}
     >
-      <button type="button" aria-label="Cerrar" data-cerrar-momento onClick={(e) => { e.stopPropagation(); acabar() }} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 10px)', width: 48, height: 48, border: 'none', background: 'transparent', color: 'rgba(255,253,248,.8)', font: "400 26px 'Geist'", cursor: 'pointer', zIndex: 5 }}>×</button>
+      <button type="button" aria-label={t('perfil.cambio_de_rango.cerrar')} data-cerrar-momento onClick={(e) => { e.stopPropagation(); acabar() }} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 10px)', width: 48, height: 48, border: 'none', background: 'transparent', color: 'rgba(255,253,248,.8)', font: "400 26px 'Geist'", cursor: 'pointer', zIndex: 5 }}>×</button>
       <span aria-hidden="true" style={{ position: 'absolute', top: 70, left: '50%', width: 520, height: 520, marginLeft: -260, borderRadius: '50%', background: 'repeating-conic-gradient(rgba(243,213,154,.18) 0 5deg,transparent 5deg 16deg)', WebkitMaskImage: 'radial-gradient(circle,#000 18%,transparent 64%)', maskImage: 'radial-gradient(circle,#000 18%,transparent 64%)', ...(quieto ? {} : { animation: `pfRayos 20s linear infinite, pfBrillo ${SEGUNDOS}s ease both` }) }} />
       <div style={{ position: 'absolute', left: '50%', top: 150, width: 0, height: 0 }}>
         <span style={{ position: 'absolute', left: -125, top: -136, ...(quieto ? { opacity: 0 } : a('pfRangoViejo')) }}>{marco(antes)}</span>
@@ -65,7 +67,7 @@ export function CambioDeRango({ antes, despues, onFin, inicial = 'V' }: { antes:
         )}
       </div>
       <div style={{ position: 'absolute', left: 24, right: 24, top: 470, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: '#F3D59A', ...a('pfLetra') }}>Nuevo rango</span>
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: '#F3D59A', ...a('pfLetra') }}>{t('perfil.cambio_de_rango.nuevo_rango')}</span>
         <span style={{ font: "400 40px/1.1 'Instrument Serif',serif", textWrap: 'balance' }}>
           {[...texto].map((ch, i) => (
             <span key={i} style={{ display: 'inline-block', whiteSpace: 'pre', opacity: quieto ? 1 : 0, ...a('pfLetra', `${(0.1 + i * 0.045).toFixed(2)}s`) }}>
@@ -73,9 +75,9 @@ export function CambioDeRango({ antes, despues, onFin, inicial = 'V' }: { antes:
             </span>
           ))}
         </span>
-        <span style={{ font: "italic 400 17px/1.35 'Instrument Serif',serif", color: 'rgba(255,253,248,.75)', ...a('pfLetra', '.35s') }}>Nivel {despues.nivel}</span>
+        <span style={{ font: "italic 400 17px/1.35 'Instrument Serif',serif", color: 'rgba(255,253,248,.75)', ...a('pfLetra', '.35s') }}>{t('perfil.cambio_de_rango.nivel', { nivel: despues.nivel })}</span>
       </div>
-      <span style={{ position: 'absolute', left: 0, right: 0, bottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', textAlign: 'center', font: "400 11.5px 'Geist'", color: 'rgba(255,253,248,.45)' }}>Toca para seguir</span>
+      <span style={{ position: 'absolute', left: 0, right: 0, bottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', textAlign: 'center', font: "400 11.5px 'Geist'", color: 'rgba(255,253,248,.45)' }}>{t('perfil.cambio_de_rango.toca_para_seguir')}</span>
     </div>,
     document.body,
   )

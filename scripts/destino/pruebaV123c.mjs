@@ -1,5 +1,5 @@
 // (V123c) node scripts/destino/pruebaV123c.mjs — los avisos: nada de «ha movido…» falso, un aviso por reserva y acción (solo a quien va), una cara por persona y sin [Deshacer] al añadir.
-//   A. cuentas puras y B. TODAS las migraciones (con la 0109) en una base de pruebas local (PGlite). Nada toca Supabase.
+//   A. cuentas puras y B. TODAS las migraciones (con la 0109 y la 0115) en una base de pruebas local (PGlite). Nada toca Supabase.
 //   C. (solo con APP_URL, Chrome) el aviso de abajo al añadir una reserva, en Roma y Lanzarote, «nuestra ruta» y «la hago yo».   APP_URL=http://localhost:5199 node scripts/destino/pruebaV123c.mjs
 import { createServer } from 'vite'
 import { crearBaseDePrueba } from './_baseDeDatosPrueba.mjs'
@@ -41,16 +41,26 @@ debe(r.movidas.length === 1 && r.movidas[0].dia_n === 2 && r.anadidas.length ===
 
 const texto = (p) => T.textoDelAviso({ tipo: 'reserva_grupo', payload: { quien: 'Eric', ...p } })
 for (const [p, esperado] of [
-  [{ caso: 'anadido', cosa: 'vuelo', con_el: true }, 'ERIC te ha añadido a su vuelo'],
+  [{ caso: 'anadido', cosa: 'vuelo', con_el: true }, 'ERIC te ha añadido al vuelo'],
   [{ caso: 'anadido', cosa: 'vuelo', con_el: false }, 'ERIC ha añadido tu vuelo'],
-  [{ caso: 'anadido', cosa: 'alojamiento', con_el: true }, 'ERIC te ha añadido a su alojamiento'],
+  [{ caso: 'anadido', cosa: 'alojamiento', con_el: true }, 'ERIC te ha añadido al alojamiento'],
   [{ caso: 'quitado', cosa: 'vuelo' }, 'ERIC ha quitado el vuelo'],
   [{ caso: 'cambiado', cosa: 'vuelo' }, 'ERIC ha cambiado el vuelo'],
   [{ caso: 'precio', cosa: 'vuelo' }, 'ERIC ha cambiado el precio del vuelo'],
   [{ caso: 'precio', cosa: 'alojamiento' }, 'ERIC ha cambiado el precio del alojamiento'],
   [{ caso: 'quitado', cosa: 'entrada: Coliseo' }, 'ERIC ha quitado la entrada del Coliseo'],
   [{ caso: 'precio', cosa: 'excursión' }, 'ERIC ha cambiado el precio de la excursión'],
-  [{ caso: 'quitado', cosa: 'seguro' }, 'ERIC ha quitado el seguro'],
+  [{ caso: 'quitado', cosa: 'seguro' }, 'ERIC ha quitado el seguro de viaje'],
+  // (V130a) El molde de Eric: qué y cuál.
+  [{ caso: 'anadido', cosa: 'vuelo', cual: 'ida', destino: 'Roma' }, 'ERIC te ha añadido al vuelo de ida a Roma'],
+  [{ caso: 'quitado_reserva', cosa: 'vuelo', cual: 'vuelta', destino: 'Roma' }, 'ERIC te ha quitado del vuelo de vuelta a Roma'],
+  [{ caso: 'quitado', cosa: 'vuelo', cual: 'ida_y_vuelta', destino: 'Roma' }, 'ERIC ha quitado el vuelo de ida y vuelta a Roma'],
+  [{ caso: 'precio', cosa: 'alojamiento', cual: 'Hotel Prueba Roma', destino: 'Roma' }, 'ERIC ha cambiado el precio del hotel Hotel Prueba Roma'],
+  [{ caso: 'anadido', cosa: 'entrada: Coliseo' }, 'ERIC te ha añadido a la entrada del Coliseo'],
+  [{ caso: 'anadido', cosa: 'coche' }, 'ERIC te ha añadido al coche'],
+  [{ caso: 'anadido', cosa: 'excursión', cual: 'Excursión a Pompeya en tren de alta velocidad' }, 'ERIC te ha añadido a la excursión a Pompeya'],
+  [{ caso: 'quitado_reserva', cosa: 'excursión', cual: 'Dunas de Fuerteventura por libre' }, 'ERIC te ha quitado de la excursión «Dunas de Fuerteventura por libre»'],
+  [{ caso: 'anadido', cosa: 'seguro' }, 'ERIC te ha añadido al seguro de viaje'],
 ]) debe(texto(p) === esperado, texto(p))
 
 const aviso = (id, payload) => ({ id, tipo: 'reserva_grupo', texto: '', quien: 'Eric', creado_en: new Date().toISOString(), leido: false, etiqueta: null, payload: { trip_id: 't', quien: 'Eric', quien_id: 'e', ...payload } })
@@ -61,8 +71,8 @@ debe(P.agruparAvisos([eco]).avisos.length === 0, 'el segundo aviso de guardar un
 const item = (id, quien, quien_id) => ({ id, quien, aviso: { payload: { quien_id } } })
 debe(F.carasDeLosAvisos([item('1', 'Eric', 'e'), item('2', 'Eric', 'e'), item('3', 'Ali', 'a')]).length === 2, 'varios avisos de la misma persona: una sola cara suya')
 
-console.log('B. La base de datos con todas las migraciones (con la 0109)')
-const bd = await crearBaseDePrueba({ migraciones: /^\d{4}_/, alFallar: (m) => (/010[89]/.test(m) ? debe(false, m) : console.log('  (no se aplica en PGlite)', m.slice(0, 120))) })
+console.log('B. La base de datos con todas las migraciones (con la 0109 y la 0115)')
+const bd = await crearBaseDePrueba({ migraciones: /^\d{4}_/, alFallar: (m) => (/010[89]|0115/.test(m) ? debe(false, m) : console.log('  (no se aplica en PGlite)', m.slice(0, 120))) })
 const { q, como, nuevoUsuario } = bd
 const eric = await nuevoUsuario('eric@prueba.test', false, 'Eric')
 const ali = await nuevoUsuario('ali@prueba.test', false, 'Ali')
@@ -98,7 +108,9 @@ for (const destino of ['Roma', 'Lanzarote']) {
     await caso('añadir a ABUELA (sin la app)', { personasSinJutrip: [{ id: 'sj', nombre: 'ABUELA' }] }, {}, [])
     await caso('quitar el vuelo', { arrivalFlightTime: undefined }, {}, ['quitado:vuelo'])
     await caso('poner el vuelo (todos)', { arrivalFlightTime: '11:15', ultimoCambio: { id: 'k1', anadidas: [], movidas: [], quitadas: [], accion: { tipo: 'vuelo', ida: '11:15' } } }, {}, ['anadido:vuelo'])
-    debe((await q("select payload from public.avisos where user_id = $1", [ali]))[0]?.payload.con_el === true, '«te ha añadido a su vuelo»')
+    debe((await q("select payload from public.avisos where user_id = $1", [ali]))[0]?.payload.con_el === true, '«te ha añadido al vuelo»')
+    const cual = async (uid) => (await q("select payload from public.avisos where user_id = $1 and tipo = 'reserva_grupo'", [uid])).map((x) => T.textoDelAviso({ tipo: 'reserva_grupo', payload: x.payload }))
+    debe((await cual(ali)).join() === `ERIC te ha añadido al vuelo de ida a ${destino}`, `(dos cuentas) ${await cual(ali)}`)
     await caso('cambiar la hora', { arrivalFlightTime: '12:00', ultimoCambio: { id: 'k2', anadidas: [], movidas: [], quitadas: [], accion: { tipo: 'vuelo', ida: '12:00' } } }, {}, ['cambiado:vuelo'])
     await caso('cambiar solo el precio (paga ERIC)', { arrivalPrecio: 90 }, {}, ['precio:vuelo'])
     await caso('solo ALI va en el vuelo', { cuentasEntre: { llegada: [ali] } }, {}, [], ['quitado_reserva:vuelo'])
@@ -109,6 +121,7 @@ for (const destino of ['Roma', 'Lanzarote']) {
 
     const hotel = { name: 'Hotel Nerva', precio: 200, puestoPor: eric }
     await caso('poner el alojamiento para ALI', { cuentasEntre: { ...ruta.cuentasEntre, 'aloj-d1': [eric, ali] } }, { accommodationSelections: { d1: hotel } }, ['anadido:alojamiento'], [])
+    debe((await cual(ali)).join() === 'ERIC te ha añadido al hotel Hotel Nerva', `(dos cuentas) ${await cual(ali)}`)
     await caso('precio del alojamiento', {}, { accommodationSelections: { d1: { ...hotel, precio: 250 } } }, ['precio:alojamiento'], [])
     await caso('quitar el alojamiento', {}, { accommodationSelections: {} }, ['quitado:alojamiento'], [])
     const coche = { compania: 'X', horaRecogida: '09:00' }
@@ -119,6 +132,9 @@ for (const destino of ['Roma', 'Lanzarote']) {
     const entrada = { id: 'r1', kind: 'entrada', refId: 'Coliseo', name: 'Coliseo', paraQuien: [eric, ali], time: '09:00' }
     await caso('entrada para ALI', {}, { reservations: [entrada] }, ['anadido:entrada: Coliseo'], [])
     await caso('cambiar la hora de la entrada (id nuevo)', {}, { reservations: [{ ...entrada, id: 'r2', time: '10:00' }] }, ['cambiado:entrada: Coliseo'], [])
+    await caso('excursión para ALI', {}, { reservations: [{ id: 'x1', kind: 'excursion', refId: 'pompeya', name: 'Excursión a Pompeya', paraQuien: [eric, ali], time: '08:00' }] }, ['quitado:entrada: Coliseo', 'anadido:excursión'], [])
+    debe((await cual(ali)).includes('ERIC te ha añadido a la excursión a Pompeya'), `(dos cuentas) ${await cual(ali)}`)
+    await caso('quitar la excursión', {}, { reservations: [{ ...entrada, id: 'r2', time: '10:00' }] }, ['anadido:entrada: Coliseo', 'quitado:excursión'].sort(), [])
     await caso('quitar la entrada', {}, { reservations: [] }, ['quitado:entrada: Coliseo'], [])
 
     const movidos = JSON.parse(JSON.stringify(ruta.days))
@@ -132,9 +148,10 @@ for (const destino of ['Roma', 'Lanzarote']) {
     let [a, p, e] = [await de(ali), await de(pepe), await de(eric)]
     debe(a.length === 0 && e.length === 0 && p.join() === 'anadido:entrada: Panteón', `entrada de ALI para PEPE: PEPE ${p} · ERIC ${JSON.stringify(e)}`)
     await limpiar()
-    await como(ali, () => q('select public.poner_lo_suyo_para($1, $2::jsonb, null, $3::uuid[], $4)', [viaje, JSON.stringify({ ida: '10:00' }), `{${pepe}}`, 'ida']))
+    await como(ali, () => q('select public.poner_lo_suyo_para($1, $2::jsonb, null, $3::uuid[], $4)', [viaje, JSON.stringify({ ida: { hora: '10:00' } }), `{${pepe}}`, 'ida']))
     ;[a, p, e] = [await de(ali), await de(pepe), await de(eric)]
     debe(a.length === 0 && e.length === 0 && p.join() === 'anadido:vuelo', `vuelo de ALI para PEPE: PEPE ${p} · ERIC ${JSON.stringify(e)}`)
+    debe(/te ha añadido al vuelo de ida a /.test((await q("select payload from public.avisos where user_id = $1", [pepe])).map((x) => T.textoDelAviso({ tipo: 'reserva_grupo', payload: x.payload })).join()), '(dos cuentas) el vuelo de ALI dice «de ida»')
   }
 }
 

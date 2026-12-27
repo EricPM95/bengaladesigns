@@ -46,7 +46,7 @@ for (const [permiso, linea] of [['editar', 'Ahora ya puedes editar el viaje'], [
   const a = { tipo: 'permiso', payload: { admin: 'Eric', permiso, destino: 'Roma' } }
   debe(T.textoDelAviso(a) === 'ERIC te ha cambiado los permisos' && T.detalleDelAviso(a) === linea && T.franjaDelAviso(a).detalle === linea, `${T.textoDelAviso(a)} / ${T.detalleDelAviso(a)}`)
 }
-debe(T.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'anadido', quien: 'Eric', cosa: 'vuelo' } }) === 'ERIC te ha añadido a su vuelo', 'te ha añadido a su vuelo')
+debe(T.textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'anadido', quien: 'Eric', cosa: 'vuelo' } }) === 'ERIC te ha añadido al vuelo', 'te ha añadido a su vuelo')
 
 console.log('B. La base de datos con todas las migraciones')
 const bd = await crearBaseDePrueba({ migraciones: /^\d{4}_/, alFallar: (m) => (/0108/.test(m) ? debe(false, m) : console.log('  (no se aplica en PGlite)', m.slice(0, 120))) })

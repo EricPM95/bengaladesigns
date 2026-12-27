@@ -1,3 +1,6 @@
+import '../../../../../shared/textos/idiomas/es/comun.js'
+import '../../../../../shared/textos/idiomas/es/perfil.tarjeta_pasaporte.js'
+import { t } from '../../../../../shared/textos/index.js'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Globo } from '../mundo/Globo'
 import { mapaDeVisitados } from '../mundo/mapaDeVisitados'
@@ -7,7 +10,7 @@ import { SelloDeDestino } from '../../sello/SelloDeDestino'
 import { TINTAS, aspectoDeSello, fechaDeSello, type FormaDeSello } from '../mundo/selloDatos'
 import { cargarGloboDeLaCuenta, guardarGlobo, leerGloboLocal, type PosicionDelGlobo } from '../../../../lib/globoDelPasaporte'
 import { useMiPerfil } from '../../../../store/useMiPerfil'
-import { plural } from '../../../../lib/viajesPerfil'
+
 import type { PerfilLogros } from './api'
 
 /**
@@ -22,8 +25,8 @@ const COLOCACION = [
 const TAM_SELLO = 46
 /** (V34, V102b §2) Los dos sellos de EJEMPLO, iguales para todos: París y Nueva York. Salen SOLO cuando no hay ningún sello propio, un poco más claros que uno de verdad y sin ninguna palabra encima. */
 const SELLOS_DE_EJEMPLO: { ciudad: string; fecha: string; forma: FormaDeSello; tinta: string }[] = [
-  { ciudad: 'París', fecha: '2025-03-14', forma: 'round', tinta: TINTAS[3] },
-  { ciudad: 'Nueva York', fecha: '2025-09-02', forma: 'rect', tinta: TINTAS[0] },
+  { ciudad: t('perfil.tarjeta_pasaporte.paris'), fecha: '2025-03-14', forma: 'round', tinta: TINTAS[3] },
+  { ciudad: t('perfil.tarjeta_pasaporte.nueva_york'), fecha: '2025-09-02', forma: 'rect', tinta: TINTAS[0] },
 ]
 
 /**
@@ -68,12 +71,12 @@ export function TarjetaPasaporte({ pasaporte, onAbrir }: { pasaporte: PerfilLogr
       onClick={() => { if (arrastrado.current) { arrastrado.current = false; return } onAbrir?.() }}
       disabled={!onAbrir}
       data-abrir-pasaporte
-      aria-label="Mi pasaporte"
+      aria-label={t('perfil.tarjeta_pasaporte.mi_pasaporte')}
       className="relative flex flex-none items-center gap-3.5 overflow-hidden rounded-[24px] border-0 text-left"
       style={{ background: 'linear-gradient(150deg,#7A2034,#3E0E18)', color: '#F3D59A', boxShadow: 'inset 0 0 0 1.5px rgba(243,213,154,.3),0 14px 26px -18px rgba(62,14,24,.8)', padding: estrecho ? '12px 14px 12px 12px' : '14px 16px 14px 14px' }}
     >
       <span data-mapa-pasaporte className="relative block flex-none overflow-hidden rounded-full" style={{ width: lado, height: lado, boxShadow: '0 0 0 2px rgba(243,213,154,.55),0 8px 16px -8px rgba(0,0,0,.6)', background: '#F1E9D6' }}>
-        {tierra && <Globo key={`${inicial.lat}-${inicial.lng}-${inicial.z}`} tierra={tierra} rellenos={vista.rellenos} inicial={inicial} estilo="papel" lado={lado} interactivo onArrastrado={() => { arrastrado.current = true }} onGiro={(c) => { void guardarGlobo(uid, c) }} etiqueta="El mapa de los países que has visitado" />}
+        {tierra && <Globo key={`${inicial.lat}-${inicial.lng}-${inicial.z}`} tierra={tierra} rellenos={vista.rellenos} inicial={inicial} estilo="papel" lado={lado} interactivo onArrastrado={() => { arrastrado.current = true }} onGiro={(c) => { void guardarGlobo(uid, c) }} etiqueta={t('perfil.tarjeta_pasaporte.el_mapa_de_los_paises')} />}
       </span>
       <span aria-hidden="true" className="absolute" style={{ right: estrecho ? -12 : -14, bottom: estrecho ? -14 : -16, width: estrecho ? 92 : 108, height: estrecho ? 72 : 84, borderRadius: 8, background: '#F3EBDB', transform: 'rotate(-8deg)', boxShadow: '-6px 6px 16px -6px rgba(0,0,0,.5)' }}>
         {sellos.map((s, i) => (
@@ -83,10 +86,10 @@ export function TarjetaPasaporte({ pasaporte, onAbrir }: { pasaporte: PerfilLogr
         ))}
       </span>
       <span className="relative flex flex-1 flex-col items-start gap-1.5" style={{ paddingRight: estrecho ? 40 : 52 }}>
-        <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: 'rgba(243,213,154,.7)' }}>PASAPORTE</span>
-        <span style={{ font: `400 ${estrecho ? 21 : 24}px/1 'Instrument Serif',serif` }}>Mi pasaporte</span>
+        <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: 'rgba(243,213,154,.7)' }}>{t('perfil.tarjeta_pasaporte.pasaporte')}</span>
+        <span style={{ font: `400 ${estrecho ? 21 : 24}px/1 'Instrument Serif',serif` }}>{t('perfil.tarjeta_pasaporte.mi_pasaporte')}</span>
         <span data-numeros-pasaporte style={{ font: "500 12px/1.4 'Geist'", color: 'rgba(255,241,214,.85)' }}>
-          {plural(pasaporte.paises, 'país', 'países')}{enDosLineas ? <br /> : ' · '}{plural(pasaporte.ciudades, 'destino', 'destinos')}
+          {t('comun.paises', { n: pasaporte.paises })}{enDosLineas ? <br /> : ' · '}{t('comun.destinos', { n: pasaporte.ciudades })}
         </span>
       </span>
     </button>

@@ -1,3 +1,6 @@
+import '../../../../../shared/textos/idiomas/es/perfil.cambio_de_rango.js'
+import '../../../../../shared/textos/idiomas/es/perfil.sube_de_nivel.js'
+import { t } from '../../../../../shared/textos/index.js'
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ResumenDeExp } from './api'
@@ -41,11 +44,11 @@ export function SubeDeNivel({ antes, despues, onFin, inicial = 'V' }: { antes: R
       data-sube-de-nivel
       role="dialog"
       aria-modal="true"
-      aria-label={`¡Subes de nivel! Nivel ${despues.nivel}`}
+      aria-label={t('perfil.sube_de_nivel.subes_de_nivel_nivel', { nivel: despues.nivel })}
       onClick={acabar}
       style={{ position: 'fixed', inset: 0, zIndex: 9100, background: 'radial-gradient(circle at 50% 38%,#2E3550 0%,#141826 72%)', color: '#FFFDF8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '0 28px', textAlign: 'center', cursor: 'pointer', fontFamily: "'Geist',system-ui,sans-serif", overflow: 'hidden', WebkitTapHighlightColor: 'transparent', ...(quieto ? {} : { animation: 'pfEntra .4s ease both' }) }}
     >
-      <button type="button" aria-label="Cerrar" data-cerrar-momento onClick={(e) => { e.stopPropagation(); acabar() }} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 10px)', width: 48, height: 48, border: 'none', background: 'transparent', color: 'rgba(255,253,248,.8)', font: "400 26px 'Geist'", cursor: 'pointer', zIndex: 5 }}>×</button>
+      <button type="button" aria-label={t('perfil.sube_de_nivel.cerrar')} data-cerrar-momento onClick={(e) => { e.stopPropagation(); acabar() }} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 10px)', width: 48, height: 48, border: 'none', background: 'transparent', color: 'rgba(255,253,248,.8)', font: "400 26px 'Geist'", cursor: 'pointer', zIndex: 5 }}>×</button>
       <span aria-hidden="true" style={{ position: 'absolute', top: 96, left: '50%', width: 420, height: 420, marginLeft: -210, borderRadius: '50%', background: 'repeating-conic-gradient(rgba(243,213,154,.14) 0 7deg,transparent 7deg 22deg)', WebkitMaskImage: 'radial-gradient(circle,#000 22%,transparent 66%)', maskImage: 'radial-gradient(circle,#000 22%,transparent 66%)', ...(quieto ? {} : { animation: 'pfRayos 26s linear infinite' }) }} />
       <div style={{ position: 'relative', width: 250, height: 273, ...a('pfMarcoEntra') }}>
         <span style={{ position: 'absolute', left: 0, top: 0, ...(quieto ? { opacity: 0 } : a('pfMarcoViejo')) }}>{marco(antes)}</span>
@@ -74,12 +77,12 @@ export function SubeDeNivel({ antes, despues, onFin, inicial = 'V' }: { antes: R
       <span style={{ width: 250, height: 9, borderRadius: 9, background: 'rgba(255,253,248,.14)', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', borderRadius: 9, background: 'linear-gradient(90deg,#E3B13F,#FFF1B8)', ['--b0' as string]: `${pct(antes).toFixed(1)}%`, ['--b1' as string]: `${pct(despues).toFixed(1)}%`, width: quieto ? `${pct(despues).toFixed(1)}%` : undefined, ...a('pfBarra') }} />
       </span>
-      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: '#F3D59A' }}>¡Subes de nivel!</span>
+      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: '#F3D59A' }}>{t('perfil.sube_de_nivel.subes_de_nivel')}</span>
       <span style={{ position: 'relative', height: 52, width: '100%' }}>
-        <span style={{ position: 'absolute', inset: 0, font: "400 46px/1.1 'Instrument Serif',serif", ...(quieto ? { opacity: 0 } : a('pfNivelVa')) }}>Nivel {antes.nivel}</span>
-        <span style={{ position: 'absolute', inset: 0, font: "400 46px/1.1 'Instrument Serif',serif", opacity: quieto ? 1 : 0, ...a('pfNivelViene') }}>Nivel {despues.nivel}</span>
+        <span style={{ position: 'absolute', inset: 0, font: "400 46px/1.1 'Instrument Serif',serif", ...(quieto ? { opacity: 0 } : a('pfNivelVa')) }}>{t('perfil.cambio_de_rango.nivel', { nivel: antes.nivel })}</span>
+        <span style={{ position: 'absolute', inset: 0, font: "400 46px/1.1 'Instrument Serif',serif", opacity: quieto ? 1 : 0, ...a('pfNivelViene') }}>{t('perfil.cambio_de_rango.nivel', { nivel: despues.nivel })}</span>
       </span>
-      <span style={{ position: 'absolute', bottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', font: "400 11.5px 'Geist'", color: 'rgba(255,253,248,.45)' }}>Toca para seguir</span>
+      <span style={{ position: 'absolute', bottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', font: "400 11.5px 'Geist'", color: 'rgba(255,253,248,.45)' }}>{t('perfil.sube_de_nivel.toca_para_seguir')}</span>
     </div>,
     document.body,
   )

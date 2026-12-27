@@ -1,3 +1,5 @@
+import '../../shared/textos/idiomas/es/comun.js'
+import { t } from '../../shared/textos/index.js'
 import type { Coordinates, DayPlan, Route } from './types'
 import type { SavedTrip } from './tripPersistence'
 import type { FotoViaje } from './fotosViaje'
@@ -120,7 +122,7 @@ export function cifrasDelPerfil(viajes: ResumenViaje[]): CifrasDelPerfil {
 
 /** «Sin fotos» / «1 foto» / «155 fotos». */
 export function textoDeFotos(n: number): string {
-  return n === 0 ? 'Sin fotos' : n === 1 ? '1 foto' : `${n} fotos`
+  return n === 0 ? t('comun.sin_fotos') : t('comun.fotos', { n })
 }
 
 /** Cuándo cuenta un viaje para ordenar: su primer día; sin fechas, el día 1 de su mes (este año, o el que viene si ya pasó); sin nada, al final. */

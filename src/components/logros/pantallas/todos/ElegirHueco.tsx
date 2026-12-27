@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { useState, type ReactNode } from 'react'
 import { ponerBaldaYa, TITULO_DE_BALDA, useHojasDeLogros, type Ganados } from './api'
 import { DibujoDeItem } from './dibujo'
@@ -37,7 +38,7 @@ export function ElegirHueco({ g, clave, inicial, cerrar }: { g: Ganados; clave: 
           <DibujoDeItem item={item} tam={56} />
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Llevar a mi vitrina</span>
-            <span style={{ font: "400 24px/1.05 'Instrument Serif',serif" }}>{item.nombre}</span>
+            <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(24) }}>{item.nombre}</span>
           </span>
         </div>
         <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>{TITULO_DE_BALDA[balda]} · elige un hueco</span>

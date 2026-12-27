@@ -4,6 +4,7 @@
 // Lo del navegador se empaqueta con esbuild y se prueba en Node; lo de la base de datos corre las migraciones DE VERDAD sobre un Postgres de prueba (PGlite) con las
 // reglas de seguridad activas; el cobro se prueba con un Stripe de mentira (la firma del aviso se comprueba de verdad). Lo que PGlite no es (Supabase, Google, Stripe de
 // verdad, el móvil) se prueba con `scripts/cuentas/comprobarSupabase.mjs` cuando Eric ponga las claves.
+import { conTextos } from '../idiomas/conTextos.mjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -995,13 +996,13 @@ console.log('6. La foto y el nombre del perfil')
   debe(/quitarMetadatosJpeg/.test(fuentePerfil) && /createImageBitmap/.test(fuentePerfil) && /BUCKET_PERFILES/.test(fuentePerfil) && /remove\(\[rutaAnterior\]\)/.test(fuentePerfil), 'foto', 'la foto se vuelve a dibujar (sin datos escondidos), va al almacén de perfiles y la anterior se borra')
   const av = M.pintaAvatar({ foto: null, inicial: 'E', tam: 52 })
   debe(/data-avatar="inicial"/.test(av) && />E</.test(av) && /data-avatar="foto"/.test(M.pintaAvatar({ foto: 'https://x/y.jpg', inicial: 'E' })), 'foto', 'el círculo: foto si la hay, inicial si no')
-  const cuerpo = fs.readFileSync('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx', 'utf8')
-  debe(/Hola, <em>\{nombre\}<\/em>/.test(cuerpo) && /nombreVisible\(yo\.nombre\)/.test(cuerpo) && /foto=\{yo\.foto\}/.test(cuerpo) && /data-editar-perfil/.test(cuerpo), 'foto', 'el Perfil dice «Hola, {nombre}», lleva la foto en el marco y tocarla la cambia')
+  const cuerpo = conTextos(fs.readFileSync('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx', 'utf8'))
+  debe(/Hola,( |\{' '\})<em>\{nombre\}<\/em>/.test(cuerpo) && /nombreVisible\(yo\.nombre\)/.test(cuerpo) && /foto=\{yo\.foto\}/.test(cuerpo) && /data-editar-perfil/.test(cuerpo), 'foto', 'el Perfil dice «Hola, {nombre}», lleva la foto en el marco y tocarla la cambia')
   const pie = fs.readFileSync('src/components/logros/momentos/imagen.ts', 'utf8')
   debe(/inicial: inicialDeNombre\(yo\.nombre\)/.test(pie) && /fotoUrl: fotoParaMostrar/.test(pie) && /crossOrigin = 'anonymous'/.test(pie), 'foto', 'el pie de Compartir lleva mi inicial o mi foto')
   const lista = fs.readFileSync('src/components/avisos/ListaDeAvisos.tsx', 'utf8')
   debe(/<Avatar foto=\{fotoDe\?\.\(a\) \?\? null\}/.test(lista) && /fotoDeLaPersona/.test(fs.readFileSync('src/components/layout/NoticesSheet.tsx', 'utf8')), 'foto', 'lo que ven los demás: el «E» y el «L» de la campanita llevan su foto si la tienen')
-  const edit = fs.readFileSync('src/components/ajustes/EditarPerfil.tsx', 'utf8')
+  const edit = conTextos(fs.readFileSync('src/components/ajustes/EditarPerfil.tsx', 'utf8'))
   debe(/Hacer una foto/.test(edit) && /Elegir de la galería/.test(edit) && /capture="user"/.test(edit) && /Quitar la foto/.test(edit) && /Tu nombre/.test(edit), 'foto', 'editar mi perfil: hacer una foto, elegirla de la galería, quitarla y cambiar el nombre')
 }
 

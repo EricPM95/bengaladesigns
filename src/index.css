@@ -175,6 +175,28 @@
   letter-spacing: -0.01em;
 }
 
+/* (V130a, Eric) TODAS LAS HOJAS DE ABAJO CON EL MISMO TÍTULO: la letra de los de RESERVAS (Instrument Serif), un solo tamaño y el mismo texto gris debajo.
+   Se manda AQUÍ, no hoja a hoja: vale para todo lo que lleve `data-titulo-de-hoja` dentro de una hoja (`hoja-marmol` o `hoja-panel`, y las dos del pasaporte); las pantallas enteras, no. El tamaño de cada hoja ya no cuenta. */
+:root {
+  --titulo-de-hoja: 28px;
+}
+:is(.hoja-marmol, .hoja-panel, [data-hoja-por-conseguir], [data-hoja-sin-sello]) [data-titulo-de-hoja] {
+  font-family: 'Instrument Serif', Georgia, serif !important;
+  font-size: var(--titulo-de-hoja) !important;
+  font-weight: 400 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.01em !important;
+}
+:is(.hoja-marmol, .hoja-panel) :is([data-titulo-de-hoja] + p:not([class*='border']):not([class*='bg-']):not([class~='text-text']):not([role='alert']),
+  [data-titulo-de-hoja] + span:not(:has(*)):not([class*='bg-']):not([role='alert']):not([style*='italic']):not([style*='rgba(255']),
+  [data-subtitulo-de-hoja]):not([style*='Geist Mono']) {
+  font-family: 'Geist', system-ui, sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  color: rgba(28, 34, 48, 0.65) !important;
+}
+
 /* Los mapas, en tono papel como el diseño (solo el fondo del mapa: los pines no llevan filtro). */
 .mapboxgl-canvas {
   filter: sepia(0.28) saturate(0.7) brightness(1.04) contrast(0.95);

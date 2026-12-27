@@ -1,3 +1,7 @@
+import '../../../../shared/textos/idiomas/es/comun.js'
+import '../../../../shared/textos/idiomas/es/perfil.pasaporte_screen.js'
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
+import { t as tx } from '../../../../shared/textos/index.js'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flagDots } from '../../../lib/flagColors'
 import { empezarViajeNuevo } from '../../../lib/nuevoViaje'
@@ -41,14 +45,13 @@ export function huecoDeSello(i: number, ancho: number): { x: number; y: number; 
   if (i === 1) return { x: Math.max(0, ancho - tam - 10), y: 20, r: 7 }
   return { x: Math.max(0, (ancho - tam) / 2), y: Math.min(146, 326 - tam - 6), r: -4 }
 }
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const realesDe = (p: PaginaDePasaporte) => p.sellos.filter((s) => !s.vacio && !sinEstampar(s))
 /** (V117c) Cumple las condiciones y aún no está estampado (ni en este móvil). */
 const sinEstampar = (s: SelloDePagina) => Boolean(s.por_estampar && s.trip_id && !selloYaEstampado(s.trip_id))
 
 /** Días que quedan (contando hoy) hasta una fecha AAAA-MM-DD. */
 const diasHasta = (hasta: string) => Math.max(1, Math.round((Date.parse(`${hasta}T12:00:00`) - new Date().setHours(12, 0, 0, 0)) / 86400000) + 1)
-const textoDeDias = (n: number) => (n === 1 ? 'Te queda 1 día' : `Tienes ${n} días`)
+const textoDeDias = (n: number) => (n === 1 ? tx('perfil.pasaporte_screen.te_queda_1_dia') : tx('perfil.pasaporte_screen.tienes_dias', { n }))
 
 function distanciaKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (g: number) => (g * Math.PI) / 180
@@ -70,10 +73,10 @@ function puntoDeLaPagina(p: PaginaDePasaporte, c: Pais): { lat: number; lng: num
 
 /** Qué dice cada país en la lista. */
 function textoDeLista(p: PaginaDePasaporte): string {
-  if (p.estado === 'recuerdo') return 'antes de la app'
-  if (p.estado === 'por_conseguir') return `${plural(p.sellos.length, 'sello', 'sellos')} por conseguir`
+  if (p.estado === 'recuerdo') return tx('perfil.pasaporte_screen.antes_de_la_app')
+  if (p.estado === 'por_conseguir') return tx('perfil.pasaporte_screen.por_conseguir', { sellos: tx('perfil.pasaporte_screen.n_sellos', { n: p.sellos.length }) })
   const n = realesDe(p).length
-  return n ? plural(n, 'sello', 'sellos') : 'sin sello aún'
+  return n ? tx('perfil.pasaporte_screen.n_sellos', { n }) : tx('perfil.pasaporte_screen.sin_sello_aun')
 }
 
 const Banderita = ({ iso, ancho = 26 }: { iso: string | null; ancho?: number }): ReactNode => {
@@ -308,7 +311,7 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
     <Capa etiqueta="PasaporteScreen" fondo="#F1E8D6">
       <div data-mundo="" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {/* (V93c §1) La X, arriba a la DERECHA y siempre a la vista (aunque se baje por las páginas). */}
-        <button type="button" onClick={cerrar} aria-label="Cerrar" data-cerrar-pasaporte style={{ position: 'absolute', right: 10, top: 10, zIndex: 41, width: 44, height: 44, border: 'none', background: 'transparent', color: '#F3D59A', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+        <button type="button" onClick={cerrar} aria-label={tx('perfil.pasaporte_screen.cerrar')} data-cerrar-pasaporte style={{ position: 'absolute', right: 10, top: 10, zIndex: 41, width: 44, height: 44, border: 'none', background: 'transparent', color: '#F3D59A', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
           <span style={{ width: 38, height: 38, borderRadius: '50%', background: 'rgba(86,20,34,.94)', border: '1px solid rgba(243,213,154,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -318,7 +321,7 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', paddingBottom: 'calc(26px + env(safe-area-inset-bottom))' }}>
           <div style={{ position: 'relative', borderRadius: '0 0 26px 26px', background: BURDEOS, boxShadow: '0 18px 30px -16px rgba(54,16,26,.7)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '12px 0 24px', color: '#F3D59A', zIndex: 2 }}>
             {/* (V85, PM1; V93c: a la IZQUIERDA, la derecha es de la X) La flecha de ampliar: abre el mapa plano a pantalla completa (siempre en horizontal). */}
-            <button type="button" data-ampliar-mapa onClick={() => useLogrosPantallas.getState().abrir({ t: 'mapa_plano' })} aria-label="Ampliar el mapa" style={{ position: 'absolute', left: 10, top: 10, width: 44, height: 44, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 3 }}>
+            <button type="button" data-ampliar-mapa onClick={() => useLogrosPantallas.getState().abrir({ t: 'mapa_plano' })} aria-label={tx('perfil.pasaporte_screen.ampliar_el_mapa')} style={{ position: 'absolute', left: 10, top: 10, width: 44, height: 44, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 3 }}>
               <span style={{ width: 38, height: 38, borderRadius: '50%', background: '#FFFDF8', border: '1.5px solid #B58A2E', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 12px -6px rgba(0,0,0,.5)' }}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
@@ -326,17 +329,17 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
               </span>
             </button>
             <span data-titulo-pasaporte style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, marginTop: 8 }}>
-              <span style={{ font: "300 11px/1 'Geist'", letterSpacing: '.34em', textTransform: 'uppercase' }}>Pasaporte</span>{' '}
-              {yo.tieneNombre && <span style={{ font: "italic 400 24px/1 'Instrument Serif',serif", color: '#FFF1D6' }}>de {yo.nombre}</span>}
+              <span style={{ font: "300 11px/1 'Geist'", letterSpacing: '.34em', textTransform: 'uppercase' }}>{tx('perfil.pasaporte_screen.pasaporte')}</span>{' '}
+              {yo.tieneNombre && <span style={{ font: "italic 400 24px/1 'Instrument Serif',serif", color: '#FFF1D6' }}>{tx('perfil.pasaporte_screen.de_nombre', { nombre: yo.nombre })}</span>}
             </span>
             <div data-mapa-grande style={{ position: 'relative', marginTop: 8, width: lado + 18, height: lado + 18, borderRadius: '50%', padding: 9, background: 'conic-gradient(from 200deg,#F6E3A8,#B8903E,#F3D59A,#8E6A26,#F6E3A8)', boxShadow: '0 10px 24px -10px rgba(0,0,0,.6)' }}>
               {inicial && (
-                <Globo tierra={tierra} rellenos={rellenos} marcas={marcas} objetivo={objetivo} inicial={inicial} estilo="papel" lado={lado} zoomMax={9} onPais={alPais} onMarca={(c) => { const k = Number(String(c).split('|')[0]); if (Number.isFinite(k) && k >= 0) ir(k) }} etiqueta="El globo de tu pasaporte" />
+                <Globo tierra={tierra} rellenos={rellenos} marcas={marcas} objetivo={objetivo} inicial={inicial} estilo="papel" lado={lado} zoomMax={9} onPais={alPais} onMarca={(c) => { const k = Number(String(c).split('|')[0]); if (Number.isFinite(k) && k >= 0) ir(k) }} etiqueta={tx('perfil.pasaporte_screen.el_globo_de_tu_pasaporte')} />
               )}
             </div>
             {numeros && (
               <span style={{ marginTop: 14, font: "500 11px 'Geist Mono',monospace", letterSpacing: '.04em', color: 'rgba(243,213,154,.85)' }}>
-                {plural(numeros.paises, 'país', 'países')} · {plural(numeros.ciudades, 'destino', 'destinos')} · {plural(numeros.dias_viajando, 'día viajando', 'días viajando')}
+                {tx('comun.paises', { n: numeros.paises })} · {tx('comun.destinos', { n: numeros.ciudades })} · {tx('comun.dias_viajando', { n: numeros.dias_viajando })}
               </span>
             )}
           </div>
@@ -344,12 +347,12 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
           <div style={{ position: 'relative', margin: '-14px 18px 0', zIndex: 1 }}>
             <span style={{ position: 'absolute', left: -6, right: -6, top: 0, bottom: -8, borderRadius: '0 0 22px 22px', background: 'linear-gradient(150deg,#6A1A2C,#4A1220)', boxShadow: '0 22px 36px -20px rgba(28,34,48,.7)' }} />
             <div style={{ position: 'relative', marginTop: 14, minHeight: 440, borderRadius: '4px 4px 16px 16px', background: '#F3EBDB', overflow: 'hidden', boxShadow: 'inset 0 8px 10px -8px rgba(0,0,0,.3)', padding: '12px 18px' }}>
-              {datos && datos !== 'error' && !pagina && <span style={{ display: 'block', paddingTop: 60, textAlign: 'center', font: "italic 400 20px/1.3 'Instrument Serif',serif", color: 'rgba(28,34,48,.65)' }}>Tu primer sello llega al acabar un viaje</span>}
+              {datos && datos !== 'error' && !pagina && <span style={{ display: 'block', paddingTop: 60, textAlign: 'center', font: "italic 400 20px/1.3 'Instrument Serif',serif", color: 'rgba(28,34,48,.65)' }}>{tx('perfil.pasaporte_screen.tu_primer_sello_llega_al')}</span>}
               {pagina && (
                 <>
-                  <button type="button" onClick={() => setLista(true)} aria-label="Elegir país" style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, padding: '0 0 10px', border: 'none', borderBottom: '1px solid rgba(28,34,48,.15)', background: 'transparent', color: '#1C2230', cursor: 'pointer', textAlign: 'left' }}>
+                  <button type="button" onClick={() => setLista(true)} aria-label={tx('perfil.pasaporte_screen.elegir_pais')} style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, padding: '0 0 10px', border: 'none', borderBottom: '1px solid rgba(28,34,48,.15)', background: 'transparent', color: '#1C2230', cursor: 'pointer', textAlign: 'left' }}>
                     <Banderita iso={pagina.iso} />
-                    <span style={{ flex: 1, font: "600 11px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase' }}>Pasaporte · {pagina.pais}</span>
+                    <span style={{ flex: 1, font: "600 11px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase' }}>{tx('perfil.pasaporte_screen.pasaporte_pais', { pais: pagina.pais })}</span>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(28,34,48,.6)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M6 9l6 6 6-6" />
                     </svg>
@@ -359,16 +362,16 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
                       <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-36%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
                         <Banderita iso={pagina.iso} ancho={56} />
                         <span style={{ font: "400 28px/1 'Instrument Serif',serif" }}>{pagina.pais}</span>
-                        <span style={{ font: "italic 400 17px/1.3 'Instrument Serif',serif", color: 'rgba(28,34,48,.6)' }}>Viaje de antes de usar la app</span>
+                        <span style={{ font: "italic 400 17px/1.3 'Instrument Serif',serif", color: 'rgba(28,34,48,.6)' }}>{tx('perfil.pasaporte_screen.viaje_de_antes_de_usar')}</span>
                       </div>
                     )}
                     {nSubs > 1 && (
                       <span style={{ position: 'absolute', right: -8, bottom: -22, zIndex: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
-                        {sub > 0 && <Flecha etiqueta="Página anterior" lado="izq" alTocar={() => setSub(sub - 1)} />}
+                        {sub > 0 && <Flecha etiqueta={tx('perfil.pasaporte_screen.pagina_anterior')} lado="izq" alTocar={() => setSub(sub - 1)} />}
                         <span style={{ font: "500 11px 'Geist Mono',monospace", color: 'rgba(28,34,48,.55)', padding: '0 4px' }}>
                           {sub + 1} / {nSubs}
                         </span>
-                        {sub < nSubs - 1 && <Flecha etiqueta="Página siguiente" lado="der" alTocar={() => setSub(sub + 1)} />}
+                        {sub < nSubs - 1 && <Flecha etiqueta={tx('perfil.pasaporte_screen.pagina_siguiente')} lado="der" alTocar={() => setSub(sub + 1)} />}
                       </span>
                     )}
                     <div style={{ position: 'absolute', left: 0, right: 0, top: 44, bottom: 0 }}>
@@ -382,24 +385,24 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
                             </span>
                             {porEstampar && (
                               <>
-                                <button type="button" data-sello-estampar={s.destino} onClick={() => estamparAqui(s)} aria-label={`Estampar tu sello de ${s.ciudad}`} style={{ position: 'absolute', inset: 0, border: 'none', background: 'transparent', cursor: 'pointer' }} />
-                                <span style={{ position: 'absolute', left: '50%', bottom: -6, translate: '-50% 0', height: 22, padding: '0 12px', borderRadius: 999, font: "700 11px/22px 'Geist'", whiteSpace: 'nowrap', pointerEvents: 'none', ...BOTON_ORO, animation: reducido ? 'none' : 'pulse 2.4s ease-in-out infinite' }}>Estampar</span>
+                                <button type="button" data-sello-estampar={s.destino} onClick={() => estamparAqui(s)} aria-label={tx('perfil.pasaporte_screen.estampar_tu_sello_de', { ciudad: s.ciudad })} style={{ position: 'absolute', inset: 0, border: 'none', background: 'transparent', cursor: 'pointer' }} />
+                                <span style={{ position: 'absolute', left: '50%', bottom: -6, translate: '-50% 0', height: 22, padding: '0 12px', borderRadius: 999, font: "700 11px/22px 'Geist'", whiteSpace: 'nowrap', pointerEvents: 'none', ...BOTON_ORO, animation: reducido ? 'none' : 'pulse 2.4s ease-in-out infinite' }}>{tx('perfil.pasaporte_screen.estampar')}</span>
                               </>
                             )}
                             {s.vacio && (
                               <>
-                                <button type="button" data-sello-por-conseguir={s.destino} onClick={() => { const falta = (datos && datos !== 'error' ? datos.viajes_sin_sello : undefined)?.find((v) => v.destino === s.destino); if (falta) setSinSello(falta); else setAviso(s) }} aria-label={`${s.ciudad}, por conseguir`} style={{ position: 'absolute', inset: 0, border: 'none', background: 'transparent', cursor: 'pointer' }} />
-                                <span style={{ position: 'absolute', left: '50%', bottom: -6, transform: 'translateX(-50%)', height: 20, padding: '0 8px', borderRadius: 999, background: '#FFFDF8', border: '1px dashed rgba(28,34,48,.3)', color: 'rgba(28,34,48,.6)', font: "600 10px/18px 'Geist'", whiteSpace: 'nowrap', pointerEvents: 'none' }}>Por conseguir</span>
+                                <button type="button" data-sello-por-conseguir={s.destino} onClick={() => { const falta = (datos && datos !== 'error' ? datos.viajes_sin_sello : undefined)?.find((v) => v.destino === s.destino); if (falta) setSinSello(falta); else setAviso(s) }} aria-label={tx('perfil.pasaporte_screen.por_conseguir_ciudad', { ciudad: s.ciudad })} style={{ position: 'absolute', inset: 0, border: 'none', background: 'transparent', cursor: 'pointer' }} />
+                                <span style={{ position: 'absolute', left: '50%', bottom: -6, transform: 'translateX(-50%)', height: 20, padding: '0 8px', borderRadius: 999, background: '#FFFDF8', border: '1px dashed rgba(28,34,48,.3)', color: 'rgba(28,34,48,.6)', font: "600 10px/18px 'Geist'", whiteSpace: 'nowrap', pointerEvents: 'none' }}>{tx('perfil.pasaporte_screen.por_conseguir_2')}</span>
                               </>
                             )}
-                            {s.nuevo && <span style={{ position: 'absolute', right: -6, top: -4, height: 22, padding: '0 8px', borderRadius: 999, background: '#F1E3BF', color: '#6F4E37', font: "600 10.5px/22px 'Geist'", boxShadow: '0 0 0 2px #F3EBDB' }}>Nuevo</span>}
+                            {s.nuevo && <span style={{ position: 'absolute', right: -6, top: -4, height: 22, padding: '0 8px', borderRadius: 999, background: '#F1E3BF', color: '#6F4E37', font: "600 10.5px/22px 'Geist'", boxShadow: '0 0 0 2px #F3EBDB' }}>{tx('perfil.pasaporte_screen.nuevo')}</span>}
                           </span>
                         )
                       })}
                       {estampando && <Golpe key={golpe} x={estampando.x} y={estampando.y} r={estampando.r} tam={estampando.tam} s={estampando.s} />}
                     </div>
                   </div>
-                  {reales.length > 0 && nSubs === 1 && !estampar && <span style={{ position: 'absolute', left: 18, bottom: 12, font: "500 11px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.55)' }}>{reales.length === 1 ? '1 SELLO' : `${reales.length} SELLOS`}</span>}
+                  {reales.length > 0 && nSubs === 1 && !estampar && <span style={{ position: 'absolute', left: 18, bottom: 12, font: "500 11px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.55)' }}>{reales.length === 1 ? tx('perfil.pasaporte_screen.un_sello') : tx('perfil.pasaporte_screen.sellos', { length: reales.length })}</span>}
                 </>
               )}
               {estampar && pagina && (
@@ -409,10 +412,10 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
           </div>
           {estampar && pagina && (
             <div style={{ position: 'relative', zIndex: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 26, animation: 'muSwap .5s 3s ease both' }}>
-              <span style={{ padding: '8px 14px', borderRadius: 999, background: '#1C2230', color: '#FFFDF8', font: "500 13px 'Geist'" }}>{(colocados.find((c) => c.s.trip_id === estampar)?.s.ciudad ?? pagina.pais)} te deja su sello</span>
+              <span style={{ padding: '8px 14px', borderRadius: 999, background: '#1C2230', color: '#FFFDF8', font: "500 13px 'Geist'" }}>{tx('perfil.pasaporte_screen.te_deja_su_sello', { sitio: colocados.find((c) => c.s.trip_id === estampar)?.s.ciudad ?? pagina.pais })}</span>
               {!reducido && (
                 <button type="button" onClick={() => setGolpe(golpe + 1)} style={{ height: 44, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(28,34,48,.18)', background: '#FFFDF8', font: "600 12.5px 'Geist'", cursor: 'pointer' }}>
-                  Repetir el golpe
+                  {tx('perfil.pasaporte_screen.repetir_el_golpe')}
                 </button>
               )}
             </div>
@@ -422,11 +425,11 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         {lista && (
           <>
             <div onClick={() => setLista(false)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: FONDO_DE_HOJA, animation: 'muFade .25s ease both' }} />
-            <div role="dialog" aria-label="Países del pasaporte" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 18px calc(28px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
+            <div role="dialog" aria-label={tx('perfil.pasaporte_screen.paises_del_pasaporte')} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 18px calc(28px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
               <CruzDeHoja onCerrar={() => setLista(false)} estilo={{ top: 8, right: 8 }} />
               <TiradorDeHoja />
               <div style={{ maxHeight: 560, overflowY: 'auto', scrollbarWidth: 'none', display: 'flex', flexDirection: 'column' }}>
-                {([['Tus países', (p: PaginaDePasaporte) => p.estado !== 'por_conseguir'], ['Por descubrir', (p: PaginaDePasaporte) => p.estado === 'por_conseguir']] as const).map(([titulo, filtro]) => {
+                {([[tx('perfil.pasaporte_screen.tus_paises'), (p: PaginaDePasaporte) => p.estado !== 'por_conseguir'], [tx('perfil.pasaporte_screen.por_descubrir'), (p: PaginaDePasaporte) => p.estado === 'por_conseguir']] as const).map(([titulo, filtro]) => {
                   const filas = paginas.map((p, k) => [p, k] as const).filter(([p]) => filtro(p))
                   if (!filas.length) return null
                   return (
@@ -452,13 +455,13 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         {aviso && (
           <>
             <div onClick={() => setAviso(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: FONDO_DE_HOJA, animation: 'muFade .25s ease both' }} />
-            <div role="dialog" aria-label={`Aún no has estado en ${aviso.ciudad}`} data-hoja-por-conseguir style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 20px calc(30px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
+            <div role="dialog" aria-label={tx('perfil.pasaporte_screen.aun_no_has_estado_en', { ciudad: aviso.ciudad })} data-hoja-por-conseguir style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 20px calc(30px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
               <CruzDeHoja onCerrar={() => setAviso(null)} />
               <TiradorDeHoja />
-              <span style={{ marginTop: 8, font: "400 26px/1.1 'Instrument Serif',serif" }}>Aún no has estado en {aviso.ciudad}</span>
+              <span data-titulo-de-hoja="1" style={{ marginTop: 8, ...tituloDeHoja(26) }}>{tx('perfil.pasaporte_screen.no_has_estado', { ciudad: aviso.ciudad })}</span>
               {/* (V11) Tocar «Por conseguir» NUNCA crea un viaje: [Planear un viaje] solo abre el formulario de siempre. */}
               <button type="button" data-planear-un-viaje onClick={crearViaje} style={{ marginTop: 6, width: '100%', height: 52, border: 'none', borderRadius: 999, background: ORO, color: '#17120a', font: "700 15px 'Geist'", cursor: 'pointer' }}>
-                Planear un viaje
+                {tx('perfil.pasaporte_screen.planear_un_viaje')}
               </button>
             </div>
           </>
@@ -467,14 +470,14 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         {sinSello && (
           <>
             <div onClick={() => setSinSello(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: FONDO_DE_HOJA, animation: 'muFade .25s ease both' }} />
-            <div role="dialog" aria-label={`Tu sello de ${sinSello.ciudad}`} data-hoja-sin-sello style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 20px calc(30px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
+            <div role="dialog" aria-label={tx('perfil.pasaporte_screen.tu_sello_de', { ciudad: sinSello.ciudad })} data-hoja-sin-sello style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 20px calc(30px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
               <CruzDeHoja onCerrar={() => setSinSello(null)} />
               <TiradorDeHoja />
-              <span style={{ marginTop: 8, padding: '0 34px', textWrap: 'balance', font: "400 26px/1.1 'Instrument Serif',serif" }}>{sinSello.plazo_abierto ? `Te falta poco para tu sello de ${sinSello.ciudad}` : `Tu sello de ${sinSello.ciudad} no se llegó a estampar`}</span>
+              <span data-titulo-de-hoja="1" style={{ marginTop: 8, padding: '0 34px', textWrap: 'balance', ...tituloDeHoja(26) }}>{sinSello.plazo_abierto ? tx('perfil.pasaporte_screen.te_falta_poco_para_tu', { ciudad: sinSello.ciudad }) : tx('perfil.pasaporte_screen.tu_sello_de_no_se', { ciudad: sinSello.ciudad })}</span>
               <span style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.7)' }}>
                 {sinSello.plazo_abierto
-                  ? `Sube ${sinSello.minimas} fotos de tu viaje hechas en sitios distintos de ${sinSello.ciudad}.`
-                  : `Hacían falta ${sinSello.minimas} sitios vistos y el plazo ya ha acabado. Llegaste a ${sinSello.vistas}.`}
+                  ? tx('perfil.pasaporte_screen.sube_fotos_de_tu_viaje', { minimas: sinSello.minimas, ciudad: sinSello.ciudad })
+                  : tx('perfil.pasaporte_screen.hacian_falta_sitios_vistos_y', { minimas: sinSello.minimas, vistas: sinSello.vistas })}
               </span>
               {sinSello.plazo_abierto && (
                 <>
@@ -486,10 +489,10 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
                         </span>
                       ))}
                     </span>
-                    <span style={{ font: "600 12px 'Geist'", color: '#7A5A18' }}>{`${Math.min(sinSello.vistas, sinSello.minimas)} de ${sinSello.minimas}`}</span>
+                    <span style={{ font: "600 12px 'Geist'", color: '#7A5A18' }}>{tx('perfil.pasaporte_screen.de', { vistas: Math.min(sinSello.vistas, sinSello.minimas), minimas: sinSello.minimas })}</span>
                   </span>
                   <button type="button" data-reclamar-para-el-sello onClick={() => { setSinSello(null); useLogrosPantallas.getState().cerrarTodo(); abrirGaleriaDeReclamo() }} style={{ ...BOTON_ORO, marginTop: 6, width: '100%', height: 52, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
-                    Subir mis fotos
+                    {tx('perfil.pasaporte_screen.subir_mis_fotos')}
                   </button>
                   <span data-sello-dias style={{ font: "400 13px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{textoDeDias(diasHasta(sinSello.hasta))}</span>
                 </>
@@ -504,13 +507,13 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         {pasoDeExp === 'nivel' && expDeSello?.antes && expDeSello.despues && <NivelDeViaje tramo={{ antes: expDeSello.antes, despues: expDeSello.despues }} alSeguir={() => setPasoDeExp(null)} />}
 
         {cubierta && (
-          <button type="button" onClick={() => setCubierta(false)} aria-label="Abrir el pasaporte" style={{ position: 'absolute', inset: 0, zIndex: 40, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', animation: 'muCovBg .4s 2.2s ease forwards' }}>
+          <button type="button" onClick={() => setCubierta(false)} aria-label={tx('perfil.pasaporte_screen.abrir_el_pasaporte')} style={{ position: 'absolute', inset: 0, zIndex: 40, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', animation: 'muCovBg .4s 2.2s ease forwards' }}>
             <span style={{ position: 'absolute', inset: 0, background: BURDEOS, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, color: '#F3D59A', animation: 'muCovUp 1.1s 1s cubic-bezier(.6,0,.3,1) both' }}>
               <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=".9" strokeLinecap="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3zM5 7.5h14M5 16.5h14" />
               </svg>
-              <span style={{ font: "300 12px/1 'Geist'", letterSpacing: '.36em', textTransform: 'uppercase' }}>Pasaporte</span>
+              <span style={{ font: "300 12px/1 'Geist'", letterSpacing: '.36em', textTransform: 'uppercase' }}>{tx('perfil.pasaporte_screen.pasaporte')}</span>
             </span>
           </button>
         )}

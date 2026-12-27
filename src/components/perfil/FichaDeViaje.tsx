@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.ficha_de_viaje.js'
+import { t } from '../../../shared/textos/index.js'
 import { createPortal } from 'react-dom'
 import type { ResumenViaje } from '../../lib/viajesPerfil'
 import { AlbumDeViaje } from './AlbumDeViaje'
@@ -23,7 +25,7 @@ export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolve
   }
   if (!enAlbum) {
     return createPortal(
-      <div role="dialog" aria-modal="true" aria-label={`Viaje a ${viaje.destino}`} className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
+      <div role="dialog" aria-modal="true" aria-label={t('perfil.ficha_de_viaje.viaje_a', { destino: viaje.destino })} className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
         <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(var(--alto-menu)+1.5rem)]" style={{ scrollbarWidth: 'none' }}>
           <PaginaDelViaje viaje={viaje} onVolver={onVolver} onAlbum={() => abrirAlbum(viaje.id, 'album')} />
         </div>
@@ -33,13 +35,13 @@ export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolve
     )
   }
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`Viaje a ${viaje.destino}`} className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
+    <div role="dialog" aria-modal="true" aria-label={t('perfil.ficha_de_viaje.viaje_a', { destino: viaje.destino })} className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
       <header className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <button type="button" onClick={salirDelAlbum} aria-label="Volver al viaje" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[22px]" style={ESTILO_FLECHA_NOCHE}>
+        <button type="button" onClick={salirDelAlbum} aria-label={t('perfil.ficha_de_viaje.volver_al_viaje')} className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[22px]" style={ESTILO_FLECHA_NOCHE}>
           ‹
         </button>
         <span className="flex min-w-0 flex-col">
-          <h2 className="m-0 font-serif text-[26px] font-normal leading-tight">Álbum · {viaje.destino}</h2>
+          <h2 className="m-0 font-serif text-[26px] font-normal leading-tight">{t('perfil.ficha_de_viaje.album_de', { destino: viaje.destino })}</h2>
           {viaje.cuando && <span className="text-[11.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: '#9A7228' }}>{viaje.cuando}</span>}
         </span>
       </header>

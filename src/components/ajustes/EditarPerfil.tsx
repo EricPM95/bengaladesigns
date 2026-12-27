@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.editar_perfil.js'
+import { t } from '../../../shared/textos/index.js'
 import { useRef, useState } from 'react'
 import { inicialDeNombre } from '../../lib/miPerfil'
 import { useMiNombreYFoto, useMiPerfil } from '../../store/useMiPerfil'
@@ -48,26 +50,26 @@ export function EditarPerfil({ onCerrar }: { onCerrar: () => void }) {
       void cambiarEncuadre(encuadre).then((r) => {
         if (r !== 'error') return
         useMiPerfil.getState().poner({ fotoEncuadre: encuadreGuardado })
-        avisarFallo('No se ha podido guardar el ajuste de la foto. Inténtalo de nuevo.')
+        avisarFallo(t('perfil.editar_perfil.no_se_ha_podido_guardar'))
       })
   }
 
   return (
-    <Hoja onCerrar={onCerrar} titulo="Tu perfil" datos="editar-perfil" z={92}>
+    <Hoja onCerrar={onCerrar} titulo={t('perfil.editar_perfil.tu_perfil')} datos="editar-perfil" z={92}>
       {foto && (
         <>
           <AjustarFoto src={foto} encuadre={encuadre} onCambio={setEncuadre} />
-          <p className="m-0 text-center text-[12.5px] text-text/60">Mueve la foto con el dedo y acércala con dos dedos. Se verá así en todas partes.</p>
+          <p className="m-0 text-center text-[12.5px] text-text/60">{t('perfil.editar_perfil.mueve_la_foto_con_el')}</p>
         </>
       )}
       <div className="flex items-center gap-4">
         {!foto && <Avatar foto={foto} inicial={inicialDeNombre(tieneNombre ? nombre : null)} tam={84} />}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <button type="button" disabled={ocupado} onClick={() => camara.current?.click()} data-hacer-foto className="h-11 rounded-full border border-text/20 text-[13.5px] font-semibold">
-            Hacer una foto
+            {t('perfil.editar_perfil.hacer_una_foto')}
           </button>
           <button type="button" disabled={ocupado} onClick={() => galeria.current?.click()} data-elegir-foto className="h-11 rounded-full border border-text/20 text-[13.5px] font-semibold">
-            Elegir de la galería
+            {t('perfil.editar_perfil.elegir_de_la_galeria')}
           </button>
         </div>
       </div>
@@ -75,12 +77,12 @@ export function EditarPerfil({ onCerrar }: { onCerrar: () => void }) {
       <input ref={galeria} type="file" accept="image/*" hidden onChange={(e) => void alElegir(e.target.files?.[0])} />
       {fotoPropia && (
         <button type="button" disabled={ocupado} onClick={() => void borrarFoto()} className="self-start p-1 text-[12.5px] text-text/70 underline underline-offset-[3px]" style={{ minHeight: 44 }}>
-          Quitar la foto
+          {t('perfil.editar_perfil.quitar_la_foto')}
         </button>
       )}
       <label className="flex flex-col gap-1.5">
-        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Tu nombre</span>
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Tu nombre" maxLength={40} className="h-[52px] rounded-[14px] border-[1.5px] border-text/20 bg-white px-3.5 text-[16px] outline-none" />
+        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>{t('perfil.editar_perfil.tu_nombre')}</span>
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={t('perfil.editar_perfil.tu_nombre')} maxLength={40} className="h-[52px] rounded-[14px] border-[1.5px] border-text/20 bg-white px-3.5 text-[16px] outline-none" />
       </label>
       {error && (
         <p role="alert" className="m-0 text-[13px]" style={{ color: 'rgb(var(--accent-red))' }}>
@@ -88,7 +90,7 @@ export function EditarPerfil({ onCerrar }: { onCerrar: () => void }) {
         </p>
       )}
       <BotonHoja tipo="oscuro" disabled={ocupado} onClick={guardar} datos="guardar-perfil">
-        Guardar
+        {t('perfil.editar_perfil.guardar')}
       </BotonHoja>
     </Hoja>
   )

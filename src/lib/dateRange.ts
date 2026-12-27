@@ -1,3 +1,4 @@
+import { locale } from '../../shared/textos/index.js'
 /** Fecha de hoy en formato ISO yyyy-mm-dd, en huso horario local o, si se da `zona` (p. ej. `Europe/Rome`), en la de ese sitio (V24: el día cambia a medianoche allí, no en el móvil). */
 export function todayIso(zona?: string | null): string {
   const now = new Date()
@@ -68,8 +69,8 @@ export function rangoCompleto(seleccion: SeleccionDeRango): { start: string; end
   return daysBetweenInclusive(start, end) === null ? null : { start, end }
 }
 
-const WEEKDAY_ABBR_FORMAT =new Intl.DateTimeFormat('es', { weekday: 'short' })
-const MONTH_ABBR_FORMAT = new Intl.DateTimeFormat('es', { month: 'short' })
+const WEEKDAY_ABBR_FORMAT =new Intl.DateTimeFormat(locale(), { weekday: 'short' })
+const MONTH_ABBR_FORMAT = new Intl.DateTimeFormat(locale(), { month: 'short' })
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -80,7 +81,7 @@ export function formatWeekdayAbbrEs(dateIso: string): string {
   return WEEKDAY_ABBR_FORMAT.format(new Date(`${dateIso}T00:00:00`)).replace('.', '').toUpperCase()
 }
 
-const WEEKDAY_LONG_FORMAT = new Intl.DateTimeFormat('es', { weekday: 'long' })
+const WEEKDAY_LONG_FORMAT = new Intl.DateTimeFormat(locale(), { weekday: 'long' })
 
 /** (10S5) "Martes 1 Sep": la fecha ENTERA para una lista o una tarjeta (el día de la semana sin abreviar). Los cuadrados de elegir día siguen cortos. */
 export function formatFechaListaEs(dateIso: string): string {

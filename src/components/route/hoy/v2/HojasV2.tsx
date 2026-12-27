@@ -50,7 +50,7 @@ export function HojaQueHacemos({ nombre, horaReservada, dias, ahora, onSaltar, o
           <div className="flex items-start gap-3">
             <span className="flex flex-1 flex-col gap-1">
               <span style={OJO}>¿Qué hacemos con esta parada?</span>
-              <span style={{ font: "400 24px/1.1 'Instrument Serif',serif" }}>{nombre}</span>
+              <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(24) }}>{nombre}</span>
             </span>
             <Cruz onClick={onCerrar} />
           </div>
@@ -151,7 +151,7 @@ export function HojaSobreEsteLugar({ route, parada, onCerrar }: { route: Route; 
       <div className="flex items-start gap-3">
         <span className="flex flex-1 flex-col gap-1.5">
           <span style={{ ...OJO, letterSpacing: '.16em' }}>Sobre este lugar</span>
-          <span style={{ font: "400 32px/1.02 'Instrument Serif',serif", textWrap: 'balance' as never }}>{displayStopName(parada.name)}</span>
+          <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(32), textWrap: 'balance' as never }}>{displayStopName(parada.name)}</span>
         </span>
         <Cruz onClick={onCerrar} />
       </div>
@@ -183,7 +183,7 @@ export function HojaPregunta({ texto, onResponder }: { texto: string; onResponde
   return (
     <HojaV2 onCerrar={() => undefined} etiqueta="Tu día de prueba">
       <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: 'oklch(0.5 0.12 65)' }}>Tu día de prueba</span>
-      <span style={{ font: "400 32px/1.02 'Instrument Serif',serif" }}>{corta}</span>
+      <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(32) }}>{corta}</span>
       {resto && <span className="text-[15px] leading-[1.5] text-[#1C2230]/75">{resto}</span>}
       <button type="button" onClick={() => onResponder('hoy')} className="h-[54px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
         Hoy

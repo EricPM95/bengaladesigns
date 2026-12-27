@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.foto_vuela.js'
+import { t } from '../../../shared/textos/index.js'
 import { useEffect, useState } from 'react'
 import { alAnadirFoto } from '../../lib/fotosViaje'
 import { cajaDelObjetivo, crearCola, lanzarFoto, type UltimoClic } from '../../lib/fotoVuela'
@@ -26,7 +28,7 @@ export function FotoVuela() {
     let avisoTimer: ReturnType<typeof setTimeout> | undefined
     const cancelaciones = new Set<() => void>()
     const dejar = alAnadirFoto(({ miniatura }) => {
-      setAviso('Foto añadida a tu Perfil')
+      setAviso(t('perfil.foto_vuela.foto_anadida_a_tu_perfil'))
       clearTimeout(avisoTimer)
       avisoTimer = setTimeout(() => setAviso(''), 4000)
       const retraso = cola.pedir()

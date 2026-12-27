@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.perfil_sheet.js'
+import { t } from '../../../shared/textos/index.js'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { BotonMas } from '../primeraVez/BotonMas'
 import { PrimeraVezHost } from '../primeraVez/PrimeraVezHost'
@@ -86,7 +88,7 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
           <FichaDeViaje viaje={ficha} onVolver={cerrarAlbum} />
         ) : (
           createPortal(
-            <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
+            <div role="dialog" aria-modal="true" aria-label={t('perfil.perfil_sheet.perfil')} className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
               {/* (V93c §2) Sin cruz arriba: se sale con el menú de abajo. Los ajustes van en la tarjeta «Hola, {nombre}». */}
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(var(--alto-menu)+132px)] pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
                 <Suspense fallback={<EsperaCompleta onCerrar={onClose} />}>
@@ -94,7 +96,7 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
                 </Suspense>
                 {/* Tanda 10N4: un solo Perfil para todos; los logros apagados solo le quitan lo de los logros. */}
                 <button type="button" onClick={() => setCreditosOpen(true)} className="mx-5 mt-5 self-start p-1 text-[12px] text-text/50 underline underline-offset-[3px]">
-                  Créditos
+                  {t('perfil.perfil_sheet.creditos')}
                 </button>
               </div>
               {/* El [+] (V31: la versión C de Design, con reflejo y chispa; sin texto). (V96c) Vuelve a FLOTAR (sin la franja de la V93c): va encima del menú, centrado, y el Perfil deja un hueco al final (`pb-[132px]`)
@@ -113,12 +115,12 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
       {open && <PrimeraVezHost />}
       {open && creditosOpen && <Creditos onVolver={() => setCreditosOpen(false)} />}
       {open && anadirOpen && (
-        <HojaOpciones etiqueta="Añadir" titulo="¿Qué quieres hacer?" onCerrar={() => setAnadirOpen(false)} datos="anadir-viaje" z={96}>
+        <HojaOpciones etiqueta={t('perfil.perfil_sheet.anadir')} titulo={t('perfil.perfil_sheet.que_quieres_hacer')} onCerrar={() => setAnadirOpen(false)} datos="anadir-viaje" z={96}>
           <OpcionTarjeta
             tono="arena"
             icono={ICONOS_OPCION.mas}
-            titulo="Crear un viaje nuevo"
-            linea="Elige destino y fechas"
+            titulo={t('perfil.perfil_sheet.crear_un_viaje_nuevo')}
+            linea={t('perfil.perfil_sheet.elige_destino_y_fechas')}
             flecha
             datos="crear-viaje"
             onClick={() => {
@@ -131,8 +133,8 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
           <OpcionTarjeta
             tono="azul"
             icono={ICONOS_OPCION.llave}
-            titulo="Unirme con un código"
-            linea="El que te ha pasado quien organiza el viaje"
+            titulo={t('perfil.perfil_sheet.unirme_con_un_codigo')}
+            linea={t('perfil.perfil_sheet.el_que_te_ha_pasado')}
             flecha
             datos="unirme-con-codigo"
             onClick={() => {
@@ -145,8 +147,8 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
             <OpcionTarjeta
               tono="salvia"
               icono="M6 3h12v18H6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM9 18h6"
-              titulo="Añade un viaje que ya hiciste"
-              linea="¿Viajaste antes de tener JUTRIP? Añade tu destino y rellena tu mapa y tu pasaporte."
+              titulo={t('perfil.perfil_sheet.anade_un_viaje_que_ya')}
+              linea={t('perfil.perfil_sheet.viajaste_antes_de_tener_jutrip')}
               flecha
               datos="viaje-previo"
               onClick={() => {

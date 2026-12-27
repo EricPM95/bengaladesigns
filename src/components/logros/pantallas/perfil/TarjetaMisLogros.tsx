@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.tarjeta_mis_logros.js'
+import { t } from '../../../../../shared/textos/index.js'
 import { Fragment, type ReactNode } from 'react'
 import { LogrosPorEmpezar } from './LogrosPorEmpezar'
 import type { Ganados } from '../todos/api'
@@ -15,9 +17,9 @@ export function TarjetaMisLogros({ g, onAbrir }: { g: Ganados; onAbrir: () => vo
   const numeros = numerosDeColeccion(g)
   const { porFila, filas } = filasDeCifras(cifrasDeLogros(numeros))
   return (
-    <button type="button" data-tarjeta-mis-logros aria-label="Todos mis logros" onClick={onAbrir} style={{ flex: 'none', position: 'relative', borderRadius: 30, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.35)', boxShadow: '0 14px 26px -20px rgba(28,34,48,.5)', padding: '16px 16px 14px', display: 'flex', flexDirection: 'column', gap: 12, cursor: 'pointer', textAlign: 'left', color: '#1C2230', width: '100%' }}>
+    <button type="button" data-tarjeta-mis-logros aria-label={t('perfil.tarjeta_mis_logros.todos_mis_logros')} onClick={onAbrir} style={{ flex: 'none', position: 'relative', borderRadius: 30, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.35)', boxShadow: '0 14px 26px -20px rgba(28,34,48,.5)', padding: '16px 16px 14px', display: 'flex', flexDirection: 'column', gap: 12, cursor: 'pointer', textAlign: 'left', color: '#1C2230', width: '100%' }}>
       <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ font: `400 28px/1 ${SERIF}`, color: '#1C2230' }}>Mis logros</span>
+        <span style={{ font: `400 28px/1 ${SERIF}`, color: '#1C2230' }}>{t('perfil.tarjeta_mis_logros.mis_logros')}</span>
         <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: '50%', background: '#F3E6C8', color: '#6E5018', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 6l6 6-6 6" />

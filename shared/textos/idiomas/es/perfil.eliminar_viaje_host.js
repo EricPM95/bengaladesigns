@@ -1,0 +1,27 @@
+import { registrar } from '../../index.js'
+
+export default registrar('es', {
+  'perfil.eliminar_viaje_host.bajando_de': "Bajando {hechas} de {total}…",
+  'perfil.eliminar_viaje_host.cancelar': "Cancelar",
+  'perfil.eliminar_viaje_host.eliminar_tu_viaje_a': "¿Eliminar tu viaje a {destino}?",
+  'perfil.eliminar_viaje_host.eliminar_viaje': "Eliminar viaje",
+  'perfil.eliminar_viaje_host.es_de_no_de_este': "Es de {destino}, no de este viaje: te sirve para el próximo.",
+  'perfil.eliminar_viaje_host.es_el_viaje_que_tienes': "Es el viaje que tienes abierto ahora",
+  'perfil.eliminar_viaje_host.estas_de_viaje_ahora_mismo': "Estás de viaje ahora mismo",
+  'perfil.eliminar_viaje_host.este_viaje_solo_de_tu': "Este viaje, solo de tu cuenta",
+  'perfil.eliminar_viaje_host.guardadas_en_tu_galeria': "✓ Guardadas en tu galería",
+  'perfil.eliminar_viaje_host.guardalas_antes_en_tu_galeria': "Guárdalas antes en tu galería",
+  'perfil.eliminar_viaje_host.las_reservas_que_has_apuntado': "Las reservas que has apuntado",
+  'perfil.eliminar_viaje_host.no_se_borra': "No se borra",
+  'perfil.eliminar_viaje_host.para_los_demas_el_viaje': "Para los demás el viaje sigue.",
+  'perfil.eliminar_viaje_host.salir_de_este_viaje': "Salir de este viaje",
+  'perfil.eliminar_viaje_host.salir_de_tu_viaje_a': "¿Salir de tu viaje a {destino}?",
+  'perfil.eliminar_viaje_host.salir_del_viaje': "Salir del viaje",
+  'perfil.eliminar_viaje_host.se_borra_para_siempre': "Se borra para siempre",
+  'perfil.eliminar_viaje_host.tambien_desaparece_para': "También desaparece para {invitados}",
+  'perfil.eliminar_viaje_host.tu_foto_de_este_viaje': "Tu foto de este viaje",
+  'perfil.eliminar_viaje_host.tu_pase_si_lo_tienes': "Tu Pase {destino}, si lo tienes",
+  'perfil.eliminar_viaje_host.tu_ruta_y_tus_dias': "Tu ruta y tus días",
+  'perfil.eliminar_viaje_host.tus_de_este_viaje': "Tus {fotos} de este viaje",
+  'perfil.eliminar_viaje_host.tus_logros_medallas_y_exp': "Tus logros, medallas y EXP",
+})

@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.exp.js'
+import { t } from '../../../../../shared/textos/index.js'
 import type { ReactNode } from 'react'
 import { Chapa } from '../../dibujos'
 import type { Ganados } from '../todos/api'
@@ -25,7 +27,7 @@ export function LogrosPorEmpezar({ g }: { g: Ganados }): ReactNode {
               <span style={{ font: "400 19px/1.1 'Instrument Serif',serif", color: '#1C2230' }}>{primero.nombre}</span>
               {f.como && <span style={{ font: "500 13px/1.3 'Geist'", color: '#5F6470' }}>{f.como}</span>}
             </span>
-            {primero.exp != null && <span style={{ flex: 'none', font: "600 11px 'Geist Mono',monospace", color: '#6E5018' }}>+{primero.exp} EXP</span>}
+            {primero.exp != null && <span style={{ flex: 'none', font: "600 11px 'Geist Mono',monospace", color: '#6E5018' }}>{t('perfil.exp.mas', { exp: primero.exp })}</span>}
           </span>
         )
       })}

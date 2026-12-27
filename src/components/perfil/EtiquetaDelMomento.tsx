@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.etiqueta_del_momento.js'
+import { t } from '../../../shared/textos/index.js'
 import type { ReactNode } from 'react'
 import { textoDeCuantoFalta, type MomentoConDias } from '../../lib/momentoDelViaje'
 import { Icono } from '../ui/Icono'
@@ -14,14 +16,14 @@ export function EtiquetaDelMomento({ momento, pequena = false }: { momento: Mome
       )}
       {momento.momento === 'durante' && (
         <>
-          <span style={{ color: '#B23A55' }}>HOY</span>
-          <span>· Día {momento.dia} de {momento.total}</span>
+          <span style={{ color: '#B23A55' }}>{t('perfil.etiqueta_del_momento.hoy')}</span>
+          <span>{t('perfil.etiqueta_del_momento.dia_de', { dia: momento.dia, total: momento.total })}</span>
         </>
       )}
       {momento.momento === 'despues' && (
         <>
           <span aria-hidden="true" style={{ color: '#2B7F45' }}>✓</span>
-          Viaje hecho
+          {t('perfil.etiqueta_del_momento.viaje_hecho')}
         </>
       )}
     </span>

@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.perfil_esqueleto.js'
+import { t } from '../../../shared/textos/index.js'
 import type { CSSProperties, ReactNode } from 'react'
 import { nombreVisible } from '../../lib/nombrePersona'
 import { BotonAjustes } from './BotonAjustes'
@@ -24,7 +26,7 @@ export function PerfilEsqueleto({ nombre = null, titulo = true }: { nombre?: str
         <div style={{ display: 'flex', minWidth: 0, flex: 1, flexDirection: 'column', gap: 10 }}>
           {visible ? (
             <h2 style={{ margin: 0, font: "400 34px/1 'Instrument Serif',serif", overflowWrap: 'anywhere' }}>
-              Hola, <em>{visible}</em>
+              {t('perfil.perfil_esqueleto.hola')}{' '}<em>{visible}</em>
             </h2>
           ) : (
             <Hueco w="70%" h={30} r={10} />

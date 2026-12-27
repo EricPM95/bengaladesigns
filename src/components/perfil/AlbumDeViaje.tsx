@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.album_de_viaje.js'
+import { diaDeLaSemana, t } from '../../../shared/textos/index.js'
 import { useRef, useState } from 'react'
 import { useFotosSinUbicacion } from '../../lib/fotosSinUbicacion'
 import { reclamarConFotos, useReclamarStore } from '../../lib/reclamar'
@@ -17,12 +19,12 @@ import { displayStopName } from '../../lib/format'
 import { fechaDelDia } from '../../lib/mapaDelViaje'
 import type { Route } from '../../lib/types'
 
-const SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** El texto del botón de subir: «Cambiar foto» si ese sitio ya tiene la suya (gratis), «Añadir foto» en la gratis y «Añadir fotos» en la de pago (varias a la vez). En el álbum solo lo lleva la de pago. */
 export function etiquetaAnadirFoto(modo: 'anadir' | 'cambiar'): string {
-  if (modo === 'cambiar') return 'Cambiar foto'
-  return limiteDeFotos().porParada === null ? 'Añadir fotos' : 'Añadir foto'
+  if (modo === 'cambiar') return t('perfil.album_de_viaje.cambiar_foto')
+  return limiteDeFotos().porParada === null ? t('perfil.album_de_viaje.anadir_fotos') : t('perfil.album_de_viaje.anadir_foto')
 }
 
 /** Las fotos del álbum, todas juntas y en orden: por día y, dentro del día, por hora de subida. (Por dentro cada foto sigue guardando su día y su parada; aquí no se enseñan así.) */
@@ -44,9 +46,9 @@ function IconoSinUbicacion() {
 /** El día de una foto, en palabras («Jueves 24»). */
 function nombreDelDia(route: Route, dia: number): string {
   const fecha = fechaDelDia(route, dia)
-  if (!fecha) return `Día ${dia}`
+  if (!fecha) return t('perfil.album_de_viaje.dia', { dia })
   const d = new Date(`${fecha}T12:00:00Z`)
-  return `${SEMANA[d.getUTCDay()]} ${d.getUTCDate()}`
+  return t('perfil.album_de_viaje.dia_de_la_semana', { semana: mayuscula(diaDeLaSemana(d.getUTCDay())), numero: d.getUTCDate() })
 }
 
 /** Las fotos en cuadrícula de tres; las hechas sin ubicación llevan su chincheta tachada. */
@@ -58,7 +60,7 @@ export function CuadriculaDeFotos({ fotos, onAbrir, sinUbicacion, marcadas, etiq
         const etiqueta = etiquetaDe?.(foto) ?? null
         return (
           <li key={foto.id} className="relative overflow-hidden rounded-xl bg-bg-hover">
-            <button type="button" data-foto-del-album={foto.id} aria-label={foto.stopName ?? "Foto del viaje"} aria-pressed={marcadas ? marcadas.has(foto.id) : undefined} onClick={() => onAbrir?.(foto)} className="relative block aspect-square w-full border-0 bg-transparent p-0">
+            <button type="button" data-foto-del-album={foto.id} aria-label={foto.stopName ?? t('perfil.album_de_viaje.foto_del_viaje')} aria-pressed={marcadas ? marcadas.has(foto.id) : undefined} onClick={() => onAbrir?.(foto)} className="relative block aspect-square w-full border-0 bg-transparent p-0">
               {urlParaMostrar(foto) && <ImagenConFundido src={urlParaMostrar(foto)} loading="lazy" fondo="transparent" />}
               {sinUbicacion?.has(foto.id) && (
                 <span data-foto-sin-ubicacion className="absolute bottom-1 right-1">
@@ -147,20 +149,20 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
   }
 
   const lugarAbierto = lugar ? deLugar(lugar) : []
-  const nombreDeLugar = lugar?.stopName ? displayStopName(lugar.stopName) : "Sin lugar"
+  const nombreDeLugar = lugar?.stopName ? displayStopName(lugar.stopName) : t('perfil.album_de_viaje.sin_lugar')
 
   return (
-    <section aria-label="Álbum del viaje" data-album-del-viaje>
+    <section aria-label={t('perfil.album_de_viaje.album_del_viaje')} data-album-del-viaje>
       {!lugar && (
         <div role="tablist" className="mb-4 grid grid-cols-2 gap-1 rounded-full p-1" style={ESTILO_TARJETA}>
           {[false, true].map((v) => (
             <button key={String(v)} type="button" role="tab" aria-selected={porLugar === v} data-ver={v ? "lugar" : "todas"} onClick={() => setPorLugar(v)} className="h-9 rounded-full border-0 text-[14px] font-semibold" style={porLugar === v ? { background: "var(--azul-noche)", color: "#F3D59A" } : { background: "transparent" }}>
-              {v ? "Ver por lugar" : "Ver todas"}
+              {v ? t('perfil.album_de_viaje.ver_por_lugar') : t('perfil.album_de_viaje.ver_todas')}
             </button>
           ))}
         </div>
       )}
-      {!cargando && fotos.length === 0 && !lugar && <p className="mt-1 text-[14.5px] leading-snug text-text-soft">Tus fotos del viaje saldrán aquí</p>}
+      {!cargando && fotos.length === 0 && !lugar && <p className="mt-1 text-[14.5px] leading-snug text-text-soft">{t('perfil.album_de_viaje.tus_fotos_del_viaje_saldran')}</p>}
       {!lugar && !porLugar && (
         <>
           {dias.map((n) => {
@@ -175,8 +177,8 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
             )
           })}
           {dia && puedeAnadir && (
-            <BotonFoto tripId={viaje.id} ruta={route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta="Añadir fotos" multiple claseContenedor="flex w-full flex-col" className="flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
-              + Añadir fotos
+            <BotonFoto tripId={viaje.id} ruta={route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta={t('perfil.album_de_viaje.anadir_fotos')} multiple claseContenedor="flex w-full flex-col" className="flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
+              {t('perfil.album_de_viaje.anadir_fotos_2')}
             </BotonFoto>
           )}
         </>
@@ -188,7 +190,7 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
             return (
               <button key={l ? `${l.dayNumber}-${l.stopName}` : "sin"} type="button" data-lugar={l?.stopName ?? "sin-lugar"} onClick={() => setLugar(l ?? { dayId: null, dayNumber: null, stopName: null })} className="flex w-full flex-col gap-2.5 rounded-[22px] p-3.5 text-left" style={l ? ESTILO_TARJETA : { ...ESTILO_TARJETA, border: "1.5px dashed rgba(181,138,46,.55)" }}>
                 <span className="flex w-full items-center gap-2">
-                  <span className="min-w-0 flex-1 font-serif text-[20px] leading-tight">{l?.stopName ? displayStopName(l.stopName) : "Sin lugar"}</span>
+                  <span className="min-w-0 flex-1 font-serif text-[20px] leading-tight">{l?.stopName ? displayStopName(l.stopName) : t('perfil.album_de_viaje.sin_lugar')}</span>
                   <span className="text-[12.5px] text-text-soft">{suyas.length} {suyas.length === 1 ? "foto" : "fotos"}</span>
                   <span aria-hidden="true" className="text-[20px] text-text-soft">›</span>
                 </span>
@@ -205,18 +207,18 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
           {/* (V116a §2) En cualquier parada, también las que aún no tienen fotos: se elige y se abre como las demás, con su [+ Añadir fotos]. */}
           {puedeAnadir && paradasDelViaje(route).some((l) => deLugar(l).length === 0) && (
             <button type="button" data-anadir-en-otra-parada onClick={() => setEligiendoParada(true)} className="flex h-[50px] w-full items-center justify-center rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
-              + Añadir fotos en otra parada
+              {t('perfil.album_de_viaje.anadir_fotos_en_otra_parada')}
             </button>
           )}
           {puedeAnadir && sinLugar.length === 0 && fotos.length === 0 && dia && (
-            <BotonFoto tripId={viaje.id} ruta={route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta="Añadir fotos sin lugar" multiple claseContenedor="flex w-full flex-col" className="flex h-[50px] w-full items-center justify-center rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
-              + Añadir fotos sin lugar
+            <BotonFoto tripId={viaje.id} ruta={route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta={t('perfil.album_de_viaje.anadir_fotos_sin_lugar')} multiple claseContenedor="flex w-full flex-col" className="flex h-[50px] w-full items-center justify-center rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
+              {t('perfil.album_de_viaje.anadir_fotos_sin_lugar_2')}
             </BotonFoto>
           )}
         </div>
       )}
       {eligiendoParada && (
-        <HojaOpciones titulo="Elige la parada" onCerrar={() => setEligiendoParada(false)} datos="elegir-parada-para-fotos" z={96}>
+        <HojaOpciones titulo={t('perfil.album_de_viaje.elige_la_parada')} onCerrar={() => setEligiendoParada(false)} datos="elegir-parada-para-fotos" z={96}>
           {paradasDelViaje(route)
             .filter((l) => deLugar(l).length === 0)
             .map((l) => (
@@ -227,19 +229,19 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
       {lugar && (
         <div data-lugar-abierto={lugar.stopName ?? "sin-lugar"}>
           <button type="button" onClick={() => setLugar(null)} className="mb-3 border-0 bg-transparent p-0 text-[14px] font-semibold text-text-soft">
-            ‹ Ver por lugar
+            {t('perfil.album_de_viaje.ver_por_lugar_2')}
           </button>
           <h3 className="m-0 mb-3 font-serif text-[24px] font-normal">{nombreDeLugar}</h3>
           <CuadriculaDeFotos fotos={lugarAbierto} onAbrir={setGrande} sinUbicacion={sinUbicacion} />
           <div className="mt-4 empty:hidden">
             {!puedeAnadir ? null : lugar.stopName ? (
               <button type="button" data-anadir-al-lugar onClick={() => { setElegidas([]); setAnadiendo(true) }} className="flex h-[52px] w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-                + Añadir fotos
+                {t('perfil.album_de_viaje.anadir_fotos_2')}
               </button>
             ) : (
               dia && (
-                <BotonFoto tripId={viaje.id} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta="Añadir fotos" multiple claseContenedor="flex w-full flex-col" className="flex h-[52px] w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-                  + Añadir fotos
+                <BotonFoto tripId={viaje.id} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta={t('perfil.album_de_viaje.anadir_fotos')} multiple claseContenedor="flex w-full flex-col" className="flex h-[52px] w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+                  {t('perfil.album_de_viaje.anadir_fotos_2')}
                 </BotonFoto>
               )
             )}
@@ -249,15 +251,15 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
       {fotos.some((f) => sinUbicacion.has(f.id)) && !porLugar && (
         <p data-leyenda-sin-ubicacion className="mt-3 flex items-center gap-2 text-[12.5px] text-text-soft">
           <IconoSinUbicacion />
-          Hecha sin ubicación
+          {t('perfil.album_de_viaje.hecha_sin_ubicacion')}
         </p>
       )}
 
       {anadiendo && lugar?.stopName && lugar.dayId && lugar.dayNumber !== null && (
-        <HojaOpciones titulo={`Añadir a ${displayStopName(lugar.stopName)}`} onCerrar={() => setAnadiendo(false)} datos="anadir-al-lugar" z={96}>
+        <HojaOpciones titulo={t('perfil.album_de_viaje.anadir_a', { stopName: displayStopName(lugar.stopName) })} onCerrar={() => setAnadiendo(false)} datos="anadir-al-lugar" z={96}>
           {[
-            { titulo: "Sin lugar", lista: sinLugar, etiqueta: undefined },
-            { titulo: "Del viaje", lista: fotos.filter((f) => f.stopName && !(f.dayNumber === lugar.dayNumber && f.stopName === lugar.stopName)), etiqueta: (f: FotoViaje) => (f.stopName ? displayStopName(f.stopName) : null) },
+            { titulo: t('perfil.album_de_viaje.sin_lugar'), lista: sinLugar, etiqueta: undefined },
+            { titulo: t('perfil.album_de_viaje.del_viaje'), lista: fotos.filter((f) => f.stopName && !(f.dayNumber === lugar.dayNumber && f.stopName === lugar.stopName)), etiqueta: (f: FotoViaje) => (f.stopName ? displayStopName(f.stopName) : null) },
           ].map((g) =>
             g.lista.length === 0 ? null : (
               <div key={g.titulo} data-grupo-de-fotos={g.titulo}>
@@ -266,8 +268,8 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
               </div>
             ),
           )}
-          <BotonFoto tripId={viaje.id} dayId={lugar.dayId} dayNumber={lugar.dayNumber} stopName={lugar.stopName} etiqueta="Desde la galería del móvil" multiple claseContenedor="flex w-full flex-col" className="flex h-[52px] w-full items-center justify-between rounded-[16px] px-4 text-[14.5px] font-semibold" style={BOTON_CLARO} onSubida={() => setAnadiendo(false)}>
-            <span>Desde la galería del móvil</span>
+          <BotonFoto tripId={viaje.id} dayId={lugar.dayId} dayNumber={lugar.dayNumber} stopName={lugar.stopName} etiqueta={t('perfil.album_de_viaje.desde_la_galeria_del_movil')} multiple claseContenedor="flex w-full flex-col" className="flex h-[52px] w-full items-center justify-between rounded-[16px] px-4 text-[14.5px] font-semibold" style={BOTON_CLARO} onSubida={() => setAnadiendo(false)}>
+            <span>{t('perfil.album_de_viaje.desde_la_galeria_del_movil')}</span>
             <span aria-hidden="true">›</span>
           </BotonFoto>
           {elegidas.length > 0 && (
@@ -284,18 +286,18 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
               className="flex h-[52px] w-full items-center justify-center rounded-2xl text-[15px] font-bold"
               style={BOTON_ORO}
             >
-              Añadir {elegidas.length}
+              {t('perfil.album_de_viaje.anadir_elegidas', { n: elegidas.length })}
             </button>
           )}
         </HojaOpciones>
       )}
       {cambiando && (
-        <HojaOpciones titulo="Cambiar lugar" onCerrar={() => setCambiando(null)} datos="cambiar-lugar" z={130}>
+        <HojaOpciones titulo={t('perfil.album_de_viaje.cambiar_lugar')} onCerrar={() => setCambiando(null)} datos="cambiar-lugar" z={130}>
           {[...paradasDelViaje(route), null].map((l) => (
             <OpcionTarjeta
               key={l ? `${l.dayNumber}-${l.stopName}` : "sin"}
               icono={ICONOS_OPCION.camara}
-              titulo={l?.stopName ? displayStopName(l.stopName) : "Sin lugar"}
+              titulo={l?.stopName ? displayStopName(l.stopName) : t('perfil.album_de_viaje.sin_lugar')}
               linea={l ? nombreDelDia(route, l.dayNumber) : undefined}
               elegida={l ? cambiando.dayNumber === l.dayNumber && cambiando.stopName === l.stopName : !cambiando.stopName}
               onClick={() => {
@@ -322,7 +324,7 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
       <FotoEnGrande
         foto={grande}
         onCerrar={() => setGrande(null)}
-        titulo={grande ? [grande.stopName ? displayStopName(grande.stopName) : "Sin lugar", nombreDelDia(route, grande.dayNumber)].join(" · ") : undefined}
+        titulo={grande ? [grande.stopName ? displayStopName(grande.stopName) : t('perfil.album_de_viaje.sin_lugar'), nombreDelDia(route, grande.dayNumber)].join(" · ") : undefined}
         onBorrar={(f) => void eliminar(f)}
         onCambiarLugar={(f) => { setGrande(null); setCambiando(f) }}
         sinUbicacion={grande ? sinUbicacion.has(grande.id) : false}

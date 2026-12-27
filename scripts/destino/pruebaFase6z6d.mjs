@@ -5,6 +5,7 @@
 //   2. «Lluvia de prueba» existe en producción (ni la clave de la sesión la enciende allí, ni el panel se pinta);
 //   3. con «Lluvia de prueba: no» (o sin tocarla) la app enseña lluvia inventada, o con «sí» en pruebas no la enseña;
 //   4. la página «Créditos» no lleva Open-Meteo (con su licencia CC BY 4.0) y los mapas, no está al final del Perfil, o sale en otra pantalla.
+import { conTextos } from '../idiomas/conTextos.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -21,7 +22,7 @@ const ok = (cond, texto) => {
     console.log(`  ✗ ${texto}`)
   }
 }
-const leer = (p) => fs.readFileSync(p, 'utf8')
+const leer = (p) => conTextos(fs.readFileSync(p, 'utf8'))
 const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'prueba-6z6d-'))
 
 // ── 1. El Cache-Control ──

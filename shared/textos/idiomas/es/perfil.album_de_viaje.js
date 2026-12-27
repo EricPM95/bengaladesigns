@@ -1,0 +1,27 @@
+import { registrar } from '../../index.js'
+
+export default registrar('es', {
+  'perfil.album_de_viaje.album_del_viaje': "Álbum del viaje",
+  'perfil.album_de_viaje.anadir_a': "Añadir a {stopName}",
+  'perfil.album_de_viaje.anadir_elegidas': "Añadir {n}",
+  'perfil.album_de_viaje.anadir_foto': "Añadir foto",
+  'perfil.album_de_viaje.anadir_fotos': "Añadir fotos",
+  'perfil.album_de_viaje.anadir_fotos_2': "+ Añadir fotos",
+  'perfil.album_de_viaje.anadir_fotos_en_otra_parada': "+ Añadir fotos en otra parada",
+  'perfil.album_de_viaje.anadir_fotos_sin_lugar': "Añadir fotos sin lugar",
+  'perfil.album_de_viaje.anadir_fotos_sin_lugar_2': "+ Añadir fotos sin lugar",
+  'perfil.album_de_viaje.cambiar_foto': "Cambiar foto",
+  'perfil.album_de_viaje.cambiar_lugar': "Cambiar lugar",
+  'perfil.album_de_viaje.del_viaje': "Del viaje",
+  'perfil.album_de_viaje.desde_la_galeria_del_movil': "Desde la galería del móvil",
+  'perfil.album_de_viaje.dia': "Día {dia}",
+  'perfil.album_de_viaje.dia_de_la_semana': "{semana} {numero}",
+  'perfil.album_de_viaje.elige_la_parada': "Elige la parada",
+  'perfil.album_de_viaje.foto_del_viaje': "Foto del viaje",
+  'perfil.album_de_viaje.hecha_sin_ubicacion': "Hecha sin ubicación",
+  'perfil.album_de_viaje.sin_lugar': "Sin lugar",
+  'perfil.album_de_viaje.tus_fotos_del_viaje_saldran': "Tus fotos del viaje saldrán aquí",
+  'perfil.album_de_viaje.ver_por_lugar': "Ver por lugar",
+  'perfil.album_de_viaje.ver_por_lugar_2': "‹ Ver por lugar",
+  'perfil.album_de_viaje.ver_todas': "Ver todas",
+})

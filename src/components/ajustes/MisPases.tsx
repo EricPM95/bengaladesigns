@@ -1,3 +1,5 @@
+import '../../../shared/textos/idiomas/es/perfil.mis_pases.js'
+import { t } from '../../../shared/textos/index.js'
 import { CORREO_SOPORTE, enlaceDeCorreo } from '../../lib/contacto'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -36,7 +38,7 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
   const crearCodigo = async (p: PaseMio) => {
     const viaje = p.viaje?.id
     if (!viaje) {
-      setAviso('Primero guarda un viaje para poder invitar.')
+      setAviso(t('perfil.mis_pases.primero_guarda_un_viaje_para'))
       return
     }
     const r = await crearInvitacion(viaje, { passId: p.id })
@@ -46,20 +48,20 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
   const enlace = async (p: PaseMio) => {
     if (!p.invitacion) return
     const r = await compartirEnlace({ titulo: textoDeCompartirPase(p.destino), texto: textoDeCompartirPase(p.destino), url: enlaceDeInvitacion(window.location.origin, p.invitacion.codigo) })
-    setAviso(r === 'copiado' ? 'Enlace copiado' : r === 'error' ? 'No se ha podido compartir.' : null)
+    setAviso(r === 'copiado' ? t('perfil.mis_pases.enlace_copiado') : r === 'error' ? 'No se ha podido compartir.' : null)
   }
   const recibo = async (p: PaseMio) => setAviso(await verRecibo(p.id))
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Mis pases" data-mis-pases className="fixed inset-0 z-[78] flex flex-col bg-marmol text-text">
+    <div role="dialog" aria-modal="true" aria-label={t('perfil.mis_pases.mis_pases')} data-mis-pases className="fixed inset-0 z-[78] flex flex-col bg-marmol text-text">
       <header className="flex shrink-0 items-center gap-2.5 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+4px)]">
-        <button type="button" onClick={onVolver} aria-label="Volver" className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
+        <button type="button" onClick={onVolver} aria-label={t('perfil.mis_pases.volver')} className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
           <Icono nombre="atras" size={16} grosor={2} />
         </button>
-        <h1 data-titulo-de-hoja="1" className="m-0 titulo-de-hoja text-[26px] leading-none">Mis pases</h1>
+        <h1 data-titulo-de-hoja="1" className="m-0 titulo-de-hoja text-[26px] leading-none">{t('perfil.mis_pases.mis_pases')}</h1>
       </header>
       <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-10 pt-0.5" style={{ scrollbarWidth: 'none' }}>
-        {pases && pases.length === 0 && <p className="m-0 px-1 text-[14px] text-text/60">Todavía no tienes ningún pase.</p>}
+        {pases && pases.length === 0 && <p className="m-0 px-1 text-[14px] text-text/60">{t('perfil.mis_pases.todavia_no_tienes_ningun_pase')}</p>}
         {aviso && (
           <p role="status" className="m-0 px-1 text-[13px] text-text/70">
             {aviso}
@@ -89,7 +91,7 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
               </div>
               {personas.length > 0 && (
                 <div className="mx-3 mb-2.5 mt-1 flex flex-col gap-2.5 rounded-[18px] bg-bg p-3">
-                  <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Lo compartes con</span>
+                  <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>{t('perfil.mis_pases.lo_compartes_con')}</span>
                   {personas.map((m, i) => (
                     <div key={i} data-persona-del-pase={m.libre ? 'libre' : 'dentro'} className="flex items-center gap-2.5">
                       <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full font-display text-[17px] leading-none text-[#FFFDF8]" style={{ background: m.libre ? 'transparent' : m.comprador ? 'oklch(0.3 0.03 250)' : '#F1E3BF', border: m.libre ? '1.5px dashed rgba(28,34,48,.3)' : 'none', color: m.libre ? 'rgba(28,34,48,.45)' : m.comprador ? '#FFFDF8' : '#6F4E37' }}>
@@ -103,7 +105,7 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
                   ))}
                   {p.es_mio && p.estado === 'activo' && (
                     <>
-                      <CodigoDeLaPlaza codigo={p.invitacion?.codigo ?? null} textoBoton={p.invitacion ? 'Compartir la plaza' : 'Crear código'} onCompartir={() => (p.invitacion ? void enlace(p) : void crearCodigo(p))} />
+                      <CodigoDeLaPlaza codigo={p.invitacion?.codigo ?? null} textoBoton={p.invitacion ? t('perfil.mis_pases.compartir_la_plaza') : t('perfil.mis_pases.crear_codigo')} onCompartir={() => (p.invitacion ? void enlace(p) : void crearCodigo(p))} />
                       <DarLaPlaza passId={p.id} alDar={() => void recargar()} />
                     </>
                   )}
@@ -112,13 +114,13 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
               {p.es_mio && p.tiene_recibo && (
                 <button type="button" onClick={() => void recibo(p)} className="mx-3 mb-3 flex h-[44px] w-[calc(100%-24px)] items-center justify-center gap-[7px] rounded-full text-[13px] font-semibold btn-claro">
                   <Icono nombre="portapapeles" size={14} grosor={1.8} />
-                  Ver recibo
+                  {t('perfil.mis_pases.ver_recibo')}
                 </button>
               )}
             </section>
           )
         })}
-        <p data-contacto-pagos className="m-0 px-1.5 text-center text-[12px] leading-[1.4] text-text/55">¿Algún problema con un pago o con un pase? Escribe a <a href={enlaceDeCorreo(CORREO_SOPORTE, 'Mi pase de JUTRIP')} className="underline underline-offset-2">{CORREO_SOPORTE}</a></p>
+        <p data-contacto-pagos className="m-0 px-1.5 text-center text-[12px] leading-[1.4] text-text/55">{t('perfil.mis_pases.algun_problema_con_un_pago')}{' '}<a href={enlaceDeCorreo(CORREO_SOPORTE, 'Mi pase de JUTRIP')} className="underline underline-offset-2">{CORREO_SOPORTE}</a></p>
       </main>
     </div>,
     document.body,

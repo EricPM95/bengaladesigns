@@ -1,3 +1,5 @@
+import '../../../../../shared/textos/idiomas/es/perfil.tarjeta_primer_viaje.js'
+import { t } from '../../../../../shared/textos/index.js'
 import type { ReactNode } from 'react'
 
 /**
@@ -17,8 +19,8 @@ export function TarjetaPrimerViaje({ onCrear }: { onCrear: () => void }): ReactN
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 18px 18px' }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>Tu primer viaje empieza aquí</span>
-          <span style={{ font: "500 14px/1.35 'Geist'", color: '#5F6470' }}>Elige destino y te preparamos la ruta día a día</span>
+          <span style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>{t('perfil.tarjeta_primer_viaje.tu_primer_viaje_empieza_aqui')}</span>
+          <span style={{ font: "500 14px/1.35 'Geist'", color: '#5F6470' }}>{t('perfil.tarjeta_primer_viaje.elige_destino_y_te_preparamos')}</span>
         </span>
         <span aria-hidden="true" style={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', background: '#F3E6C8', border: '1.5px solid #C9A04A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">

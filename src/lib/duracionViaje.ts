@@ -1,3 +1,5 @@
+import '../../shared/textos/idiomas/es/comun.js'
+import { t } from '../../shared/textos/index.js'
 import type { Route } from './types'
 
 /**
@@ -10,12 +12,12 @@ import type { Route } from './types'
 
 /** «1 noche» / «4 noches». */
 export function textoDeNoches(noches: number): string {
-  return `${noches} ${noches === 1 ? 'noche' : 'noches'}`
+  return t('comun.noches', { n: noches })
 }
 
 /** «1 día» / «5 días». */
 export function textoDeDias(dias: number): string {
-  return `${dias} ${dias === 1 ? 'día' : 'días'}`
+  return t('comun.dias', { n: dias })
 }
 
 /**
