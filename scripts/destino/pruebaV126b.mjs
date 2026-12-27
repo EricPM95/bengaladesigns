@@ -109,7 +109,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await cerrarTodo()
         // §3 · La línea de «un solo archivo».
         await abrirHoja()
-        debe(/súbelas todas en un archivo y las repartimos/.test(await texto('[role=dialog]')) && (await hay('[data-un-solo-archivo]')), 'la línea de un solo archivo (2 personas)')
+        debe(!(await hay('[data-un-solo-archivo]')), 'la línea vieja de un solo archivo ya no sale (V129a)')
         // §1 · Una reserva (sin código de tarjeta) donde va la tarjeta.
         debe(await archivoEn('[data-tarjeta-archivo], [data-tarjetas-archivo], [role=dialog] input[type=file]:not([data-subir-en-hoja-archivo])'), 'hay dónde subir la tarjeta')
         await a.esp(3000)

@@ -72,7 +72,7 @@ export interface LadoDeHoja {
   /** (10S5) Ya viene tocado (los datos se han leído de un billete y hay que guardarlos aunque el viajero no toque nada). */
   tocado?: boolean
   /** (10N10, 10S3) Las casillas de Design: el otro lado (casilla en blanco para escribir y su hora, opcionales), referencia y aerolínea. Solo el administrador las lleva. */
-  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ privados?: { codigo?: CodigoDelBillete | null; localizador: string; terminal: string; asiento: string; coche: string; /** (V113q) «Más datos». */ embarque?: string | null; puerta?: string; equipaje?: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
+  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ /** (V129a §5) El equipaje de toda la reserva (sin él, no sale la casilla). */ equipajeReserva?: string; privados?: { codigo?: CodigoDelBillete | null; localizador: string; terminal: string; asiento: string; coche: string; /** (V113q) «Más datos». */ embarque?: string | null; puerta?: string; equipaje?: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
 }
 export interface LadoGuardado {
   hora: string
@@ -92,6 +92,8 @@ export interface LadoGuardado {
   embarque: string | null
   puerta: string
   equipaje: string
+  /** (V129a §5) El de toda la reserva. */
+  equipajeReserva?: string
   /** (V120b §4) La tarjeta puesta, cambiada o quitada en «Tu billete» (`undefined`: no se ha tocado). */
   codigoTarjeta?: CodigoDelBillete | null
   /** (V105a) Los demás vuelos de este lado (vacío = directo), en el orden en que se vuela y con «sale de» ya encadenado. */
@@ -340,11 +342,11 @@ export function HojaDelVuelo({
     // (V105a) Con escala guardada, el «sale de» y la otra hora guardados son de la escala: lo del «Directo» arranca con la ciudad de casa y sin hora.
     const conGuardada = (k: 'ida' | 'vuelta') => (escalas?.[k].length ?? 0) > 0
     // (10S9) Una hora que pone la app es un ejemplo en gris hasta que el viajero la elige: sin hora guardada, el borrador va VACÍO (`null`); el ejemplo (HORA_DE_SERIE) solo se pinta en gris.
-    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '', embarque: lados[k].extras?.privados?.embarque ?? null, puerta: lados[k].extras?.privados?.puerta ?? '', equipaje: lados[k].extras?.privados?.equipaje ?? '' })
+    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '', embarque: lados[k].extras?.privados?.embarque ?? null, puerta: lados[k].extras?.privados?.puerta ?? '', equipaje: lados[k].extras?.privados?.equipaje ?? '', equipajeReserva: lados[k].extras?.equipajeReserva ?? '' })
     return { ida: parte('ida'), vuelta: parte('vuelta') }
   }
   const [borrador, setBorrador] = useState(inicialDe)
-  const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string; embarque: string | null; puerta: string; equipaje: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
+  const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string; embarque: string | null; puerta: string; equipaje: string; equipajeReserva: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
 
   const conDeInicio = (): { ida: LadoCon; vuelta: LadoCon } => {
     const de = (k: 'ida' | 'vuelta') => ladoConInicial(k === 'vuelta', escalas?.[k] ?? [], escalas?.casa ?? '', lados[k].extras?.otroPunto ?? '', lados[k].extras?.otraHora ?? null)
@@ -462,7 +464,7 @@ export function HojaDelVuelo({
     const fila = docs.find((d) => d.tipo === tipo && d.refId === tramoDe(k) && d.clave === id)
     // (V127d) Mi fila: lo de la hoja y, si aquí no hay nada, lo que otra persona subió a mi nombre.
     if (id === titularId) return { asiento: borrador[k].asiento || (fila?.datos?.asiento ?? ''), equipaje: borrador[k].equipaje || (fila?.datos?.equipaje ?? ''), coche: borrador[k].coche || (fila?.datos?.coche ?? ''), codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? fila?.codigo ?? null) }
-    return { asiento: fila?.datos?.asiento ?? '', equipaje: fila?.datos?.equipaje ?? '', coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, ...otros[k][id] }
+    return { asiento: fila?.datos?.asiento ?? '', equipaje: fila?.datos?.equipaje ?? '', coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, enBrazos: Boolean(fila?.datos?.enBrazos), ...otros[k][id] }
   }
   const ponerDe = (k: 'ida' | 'vuelta', id: string, cambios: Partial<DatosDeTarjeta>) => {
     tocar(k)
@@ -492,7 +494,7 @@ export function HojaDelVuelo({
     if (!puedeGuardar) return
     // Antes de guardar: a quién hay que escribirle lo suyo (solo a los marcados).
     const deLosDemas = (['ida', 'vuelta'] as const).flatMap((k) => (puesto(k) ? Object.entries(otros[k]).filter(([id]) => marcadosEn(k).includes(id)).map(([id, cambios]) => ({ k, id, cambios })) : []))
-    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: nombre === 'vuelo' ? borrador[k].codigo.toUpperCase() : borrador[k].codigo, compania: nombre === 'vuelo' ? aerolineaDe(borrador[k].compania, borrador[k].codigo) : borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje, codigoTarjeta: tarjetas[k] })
+    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: nombre === 'vuelo' ? borrador[k].codigo.toUpperCase() : borrador[k].codigo, compania: nombre === 'vuelo' ? aerolineaDe(borrador[k].compania, borrador[k].codigo) : borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje, equipajeReserva: lados[k].extras?.equipajeReserva === undefined ? undefined : borrador[k].equipajeReserva, codigoTarjeta: tarjetas[k] })
     onGuardar(salida('ida'), salida('vuelta'))
     for (const x of deLosDemas) guardarLoDePersona(tramoDe(x.k), x.id, x.cambios)
   }
@@ -844,7 +846,7 @@ export function HojaDelVuelo({
           )}
           <span className="flex min-w-0 flex-1 flex-col">
             <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos</span>
-            {!masAbierto && <span style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Aerolínea, terminal, localizador, embarque y puerta' : 'Andén, nº de reserva'}</span>}
+            {!masAbierto && <span style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Aerolínea, terminal, localizador, equipaje, embarque y puerta' : 'Equipaje, andén, nº de reserva'}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
@@ -872,6 +874,11 @@ export function HojaDelVuelo({
                 <div className="min-w-0 flex-1" data-mas-datos-campo="embarque">
                   <CampoDeHora valor={b.embarque} onChange={(h) => cambia(lado, { embarque: h })} titulo="Hora de embarque" etiqueta="Embarque" ejemplo="17:25" className={CAJA_HORA} datos="embarque" />
                 </div>
+              </div>
+            )}
+            {l.extras?.equipajeReserva !== undefined && (
+              <div className="flex">
+                <Casilla rotulo="Equipaje" valor={b.equipajeReserva} onChange={(v) => cambia(lado, { equipajeReserva: v })} ejemplo="Ej. 1 maleta de 23 kg por persona" max={60} dato={{ 'data-mas-datos-campo': 'equipaje-reserva' }} />
               </div>
             )}
             <div className="flex gap-2.5">
@@ -1073,6 +1080,7 @@ export function HojaDelVuelo({
           poner={(id, cambios) => ponerDe(lado, id, cambios)}
           quitarYa={(id) => quitarTarjetaYa(lado, id)}
           localizadorReserva={borrador[lado].localizador}
+          equipajeReserva={borrador[lado].equipajeReserva}
           alLeerTodo={(d) => {
             const hay = (v: string | null | undefined) => (v ?? '').trim()
             cambia(lado, {

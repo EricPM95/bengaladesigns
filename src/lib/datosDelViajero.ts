@@ -17,6 +17,8 @@ const CAMPOS = [
   'arrivalCodigo',
   'departureCodigo',
   'arrivalCompania',
+  'arrivalEquipaje',
+  'departureEquipaje',
   'departureCompania',
   'arrivalOtroPunto',
   'arrivalOtraHora',

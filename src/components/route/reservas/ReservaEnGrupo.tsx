@@ -93,7 +93,7 @@ export interface FilaDeEntradaDeOtro {
  * (V113x, A) Los de cada uno de una entrada (o excursión) con un QR por persona: los demás (nunca tú), con ✓ si ya tienen la suya o «+ Añadir la de Leo» (V116b: sin texto gris). Toda la fila con ✓ abre su QR en grande.
  * V119b: sin título y sin «Cambiar mi entrada» (la papelera pregunta «¿solo la tuya o para todos?»). Mismo aspecto que los del billete (V113t).
  */
-export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnadir }: { filas: FilaDeEntradaDeOtro[]; palabra: 'entrada' | 'reserva'; datos: string; onAbrir: (personaId: string) => void; onAnadir: () => void }) {
+export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnadir }: { filas: FilaDeEntradaDeOtro[]; palabra: 'entrada' | 'reserva'; datos: string; onAbrir: (personaId: string) => void; onAnadir: (personaId: string) => void }) {
   if (filas.length === 0) return null
   return (
     <div data-los-de-cada-uno={datos} className="flex flex-col">
@@ -117,8 +117,8 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
                 <Check />
               </button>
             ) : f.puedo ? (
-              <button type="button" onClick={onAnadir} data-anadir-la-de={f.persona.id} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
-                {f.yo ? '+ Añadir' : `+ Añadir la de ${pila}`}
+              <button type="button" onClick={() => onAnadir(f.persona.id)} data-anadir-la-de={f.persona.id} aria-label={f.yo ? 'Subir tu entrada' : `Subir la de ${pila}`} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
+                ↥ Subir
               </button>
             ) : null}
           </div>

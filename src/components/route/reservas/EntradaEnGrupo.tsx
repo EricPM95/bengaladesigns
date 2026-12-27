@@ -53,7 +53,7 @@ export function CuerpoEnGrupo({
   datos: string
   palabra: 'entrada' | 'reserva'
   onAbrirQr: (personaId: string) => void
-  onSubirVarias?: () => void
+  onSubirVarias?: (personaId?: string) => void
 }) {
    if (!textos.enGrupo) return <>{lista}</>
   // (V120e) Un papel para todos (o ninguno aún): UN desplegable con los datos; quién va se ve en las caras de la fila.
@@ -62,7 +62,7 @@ export function CuerpoEnGrupo({
   const filas = uso.lista.map((x) => ({ persona: gente.find((p) => p.id === x.personaId) ?? ({ id: x.personaId, nombre: x.nombre, foto: null, esAdmin: false } as Persona), tiene: docConCodigo(x.doc), puedo: uso.puedeSubir(x.personaId), yo: x.esMio }))
   return (
     <>
-      <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={() => onSubirVarias?.()} />
+      <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={(id) => onSubirVarias?.(id)} />
       {lista && (
         <div data-mas-datos-entrada={datos}>
           <MasDatosPlegable resumen={isValidElement<Parameters<typeof datosDeLaEntradaEnFilas>[0]>(lista) ? resumenDeFilas(datosDeLaEntradaEnFilas(lista.props).filas) : 'Nº de reserva, precio…'}>{lista}</MasDatosPlegable>

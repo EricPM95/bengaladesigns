@@ -178,7 +178,7 @@ export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCam
                   {asiento}
                   {puedo && (
                     <button type="button" onClick={() => onAnadirDe(f.persona.id)} data-anadir-el-de={f.persona.id} aria-label={`Añadir el billete de ${pila}`} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
-                      + Añadir
+                      ↥ Subir
                     </button>
                   )}
                 </span>

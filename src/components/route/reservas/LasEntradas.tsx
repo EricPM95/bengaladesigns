@@ -9,7 +9,6 @@ import { ImagenDelCodigo } from './TarjetaBillete'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { inicialDe } from '../../../store/useViajeCompartido'
-import { LINEA_UN_SOLO_ARCHIVO } from '../../../lib/reservaDelVuelo'
 
 /** (V120e; Design «Entradas compartidas») Leer las entradas subidas: los QR se sacan en el móvil, GRATIS (con pase, además, los nombres que lleva cada uno para repartirlos). Sin consultas a Supabase. */
 export interface EntradaSubida {
@@ -50,7 +49,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   nombreDe: (id: string) => string
   codigoDe: (id: string) => CodigoDelBillete | null
   /** El archivo elegido desde la fila de una persona. Devuelve el aviso que haya que enseñar. */
-  onArchivo: (id: string, archivo: File) => Promise<string | null>
+  onArchivo: (id: string, archivo: File[]) => Promise<string | null>
   onQuitar: (id: string) => void
   puedeEditar: (id: string) => boolean
   puedeQuitar: (id: string) => boolean
@@ -66,7 +65,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
     desde.current = id
     archivo.current?.click()
   }
-  const leer = async (f: File) => {
+  const leer = async (f: File[]) => {
     const fila = ids.includes(desde.current) ? desde.current : (ids[0] ?? yoId)
     setLeyendo(fila)
     setAviso(null)
@@ -135,7 +134,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const solo = ids[0] ?? yoId
   return (
     <div className="flex flex-col gap-2.5" data-las-entradas={ids.length}>
-      <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" data-las-entradas-archivo="" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
+      <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-las-entradas-archivo="" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leer(fs) }} />
       {varios && (
         <span data-las-entradas-cuantas style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
           Entradas · {ids.filter((id) => codigoDe(id)).length} de {ids.length}
@@ -144,12 +143,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       {varios || codigoDe(solo) || !puedeEditar(solo) ? (
         ids.map(fila)
       ) : (
-        <BloqueSubirPapel titulo="Tu entrada" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = solo; return true }} onArchivo={(f) => void leer(f)} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
-      )}
-      {varios && (
-        <span data-un-solo-archivo style={{ font: "500 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>
-          {LINEA_UN_SOLO_ARCHIVO}
-        </span>
+        <BloqueSubirPapel titulo="Tu entrada" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = solo; return true }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
       )}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {grande &&

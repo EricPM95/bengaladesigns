@@ -30,8 +30,8 @@ export function rutaConMiVuelo(route: Route, docs: readonly DocumentoGuardado[],
     const miVuelo = { ...(salida.miVuelo ?? {}), [kind]: true }
     salida =
       kind === 'arrival'
-        ? { ...salida, miVuelo, arrivalFlightTime: v?.hora ?? null, arrivalOtraHora: v?.otraHora ?? null, arrivalCompania: v?.compania ?? null, arrivalCodigo: v?.codigo ?? null, arrivalOtroPunto: v?.otroPunto ?? null, arrivalPointId: punto ?? salida.arrivalPointId, arrivalEscalas: null, arrivalRetraso: null, planLlegada: undefined }
-        : { ...salida, miVuelo, departureFlightTime: v?.hora ?? null, departureOtraHora: v?.otraHora ?? null, departureCompania: v?.compania ?? null, departureCodigo: v?.codigo ?? null, departureOtroPunto: v?.otroPunto ?? null, departurePointId: punto ?? salida.departurePointId, departureEscalas: null, departureRetraso: null, planVuelta: undefined }
+        ? { ...salida, miVuelo, arrivalFlightTime: v?.hora ?? null, arrivalOtraHora: v?.otraHora ?? null, arrivalCompania: v?.compania ?? null, arrivalCodigo: v?.codigo ?? null, arrivalOtroPunto: v?.otroPunto ?? null, arrivalPointId: punto ?? salida.arrivalPointId, arrivalEscalas: null, arrivalEquipaje: null, arrivalRetraso: null, planLlegada: undefined }
+        : { ...salida, miVuelo, departureFlightTime: v?.hora ?? null, departureOtraHora: v?.otraHora ?? null, departureCompania: v?.compania ?? null, departureCodigo: v?.codigo ?? null, departureOtroPunto: v?.otroPunto ?? null, departurePointId: punto ?? salida.departurePointId, departureEscalas: null, departureEquipaje: null, departureRetraso: null, planVuelta: undefined }
   }
   return salida
 }

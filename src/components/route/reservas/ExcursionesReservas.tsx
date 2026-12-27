@@ -1,3 +1,4 @@
+import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useMonedaViajero } from '../../../lib/moneda'
@@ -23,7 +24,7 @@ import { ROTULO } from './TarjetasEntradas'
 import { Icono } from '../../ui/Icono'
 import { VolverExcursionARuta } from './VolverExcursionARuta'
 import { TarjetaExcursionDesign } from './ExcursionConBillete'
-import { HojaEntradasDeCadaUno } from './HojaEntradasDeCadaUno'
+import { HojaEntradasDeCadaUno, useSubirEntradasDirecto } from './HojaEntradasDeCadaUno'
 import { esParaVarios } from '../../../lib/entradasPorPersona'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { useBilleteStore } from '../../../store/useBilleteStore'
@@ -114,6 +115,9 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const billetes = useBilletesDeExcursiones()
   // (V65 §2) «Las entradas de cada uno» de una excursión de más de una persona (va exactamente igual que las entradas).
   const [cadaUno, setCadaUno] = useState<Reservation | null>(null)
+  // (V129a §4) Desde la tarjeta, [↥ Subir] va directo al archivo.
+  const rango = useRouteStore((s) => s.route?.answers.dateRange?.start ?? null)
+  const directo = useSubirEntradasDirecto('excursion', rango ? Number(rango.slice(0, 4)) : undefined)
   // (10S10 §4 y §5) Un bloque como «Entradas y Free Tour»: cerrado al entrar, siempre; el viajero lo abre y lo cierra.
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   useEffect(() => setDesplegadoUsuario(null), [abierto])
@@ -271,7 +275,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 onQuitar={quitar}
           onSalir={grupo.esInvitado ? undefined : () => { const yo = grupo.gente.find((p) => p.esYo)?.id; if (yo) salirDeLaVisita(reserva, 'excursion', billetes.tripId, yo, idsIncluidos(reserva, grupo.gente)) }}
                 claveDeAviso={reserva.id}
-                onSubirVarias={esParaVarios(reserva) ? () => setCadaUno(reserva) : undefined}
+                onSubirVarias={esParaVarios(reserva) ? (fila) => directo.pedir(reserva, fila ?? null) : undefined}
                 reserva={reserva}
                 foto={excursion ? fotoDeLaExcursion(excursion, [...actividades, ...todas]) : null}
                 extra={reserva.noMueve ? <VolverExcursionARuta route={route} reserva={reserva} excursion={excursion} /> : undefined}
@@ -317,6 +321,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           }}
         />
       )}
+      {directo.nodos}
       {cadaUno && <HojaEntradasDeCadaUno reserva={cadaUno} tipo="excursion" año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined} onClose={() => setCadaUno(null)} />}
       {hojaDeDia}
       {target && <AddReservationSheet route={route} target={target} onClose={() => setTarget(null)} />}

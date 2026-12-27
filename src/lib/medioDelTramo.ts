@@ -22,8 +22,8 @@ export const mediosDe = (route: Route): Medios => ({ arrival: medioDelTramo(rout
 
 /** Lo guardado de un tramo que era de OTRO vehículo: al cambiar de medio se va (el precio, que es de la ida y la vuelta juntas, se queda). */
 const VACIO: Record<LegKind, Partial<Route>> = {
-  arrival: { arrivalFlightTime: null, arrivalPointId: null, arrivalCodigo: null, arrivalCompania: null, arrivalOtroPunto: null, arrivalOtraHora: null, arrivalEscalas: null },
-  departure: { departureFlightTime: null, departurePointId: null, departureCodigo: null, departureCompania: null, departureOtroPunto: null, departureOtraHora: null, departureEscalas: null, departureFechaVista: null },
+  arrival: { arrivalFlightTime: null, arrivalPointId: null, arrivalCodigo: null, arrivalCompania: null, arrivalOtroPunto: null, arrivalOtraHora: null, arrivalEscalas: null, arrivalEquipaje: null },
+  departure: { departureFlightTime: null, departurePointId: null, departureCodigo: null, departureCompania: null, departureOtroPunto: null, departureOtraHora: null, departureEscalas: null, departureFechaVista: null, departureEquipaje: null },
 }
 
 export function conMedios(route: Route, medios: Medios): Route {

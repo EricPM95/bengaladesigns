@@ -144,7 +144,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await clic(`${T} [data-tarjetas-grupo-fila]`)
         await a.esp(500)
         const abierto = await texto(`${T} [data-tarjetas-grupo]`)
-        debe(/14C/.test(abierto) && (abierto.match(/Añadir/g) ?? []).length === 2, `las tres personas: ${abierto}`)
+        debe(/14C/.test(abierto) && (abierto.match(/Subir/g) ?? []).length === 2, `las tres personas: ${abierto}`)
         if (!aMano) await foto('e_tarjeta')
         // Cerrado cada vez que se vuelve a abrir la tarjeta.
         await clic(`${T} [data-billete-datos-fila]`)
@@ -157,7 +157,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await ver(V)
         await clic(`${V} [data-billete-datos-fila]`)
         await a.esp(700)
-        debe((await hay(`${V} [data-tarjetas-grupo="cerrado"]`)) && /Añadir tarjetas de embarque|Falta la tarjeta de embarque|Faltan \d+ tarjetas de embarque/.test(await texto(V)), `el botón de abajo, a la vista (V127a: dice lo que falta): ${await texto(V)}`)
+        debe((await hay(`${V} [data-tarjetas-grupo="cerrado"]`)) && /Sube todas las tarjetas de embarque|Falta la tarjeta de embarque|Faltan \d+ tarjetas de embarque/.test(await texto(V)), `el botón de abajo, a la vista (V127a: dice lo que falta): ${await texto(V)}`)
         await cerrarTodo()
       }
     } finally {

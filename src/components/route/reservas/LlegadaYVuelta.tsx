@@ -132,6 +132,7 @@ export function HojaVueloDelAdmin({
   const setLegPrecio = useRouteStore((s) => s.setLegPrecio)
   const setLegCodigo = useRouteStore((s) => s.setLegCodigo)
   const setLegCompania = useRouteStore((s) => s.setLegCompania)
+  const setLegEquipaje = useRouteStore((s) => s.setLegEquipaje)
   const setLegOtroPunto = useRouteStore((s) => s.setLegOtroPunto)
   const setLegOtraHora = useRouteStore((s) => s.setLegOtraHora)
   const setEscalas = useRouteStore((s) => s.setEscalas)
@@ -244,7 +245,9 @@ export function HojaVueloDelAdmin({
       otroPuntoEjemplo,
       otroPuntoPorDefecto: otroPuntoEjemplo ? '' : leg.mode === 'avion' ? etiquetaDeCiudadConPunto(ciudadFuera) : leg.mode === 'tren' ? etiquetaDeCiudadConEstacion(ciudadFuera) : ciudadFuera,
       otraHora: (distinta ? null : l?.otraHora) ?? leg.otraHora,
-      privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: (l ? leidoAqui?.datos.horaEmbarque : null) ?? b?.embarque ?? null, puerta: (l ? leidoAqui?.datos.origen.puerta : null) ?? b?.puerta ?? '', equipaje: (l ? leidoAqui?.datos.equipaje : null) ?? b?.equipaje ?? '' },
+      privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: (l ? leidoAqui?.datos.horaEmbarque : null) ?? b?.embarque ?? null, puerta: (l ? leidoAqui?.datos.origen.puerta : null) ?? b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
+      // (V129a §5) El de toda la reserva: lo que dice el papel manda.
+      equipajeReserva: (l ? leidoAqui?.datos.equipaje : null) ?? (leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje) ?? '',
       conCoche: leg.mode === 'tren' || leg.mode === 'bus',
       icono: iconoDeMedio(leg.mode),
     },
@@ -327,7 +330,7 @@ export function HojaVueloDelAdmin({
       const fallo = revisarBilleteDelViaje(datos, { kind: leg.kind, destino: { ciudad: route.destination, puntos: leg.points.map((x) => ({ nombre: puntoCorto(x), codigo: x.codigo ?? null })) }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
       if (fallo) return { hoja: { titulo: TITULO_NO_ES_DE_TU_VIAJE, lineas: fallo.lineas } }
       const l = ladoDesdeBillete(leg, datos, ciudadFuera)
-      const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipaje: datos.equipaje ?? null }
+      const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipajeReserva: datos.equipaje ?? null }
       res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
     }
     aplicarPasajeros(d.pasajeros)
@@ -420,6 +423,7 @@ export function HojaVueloDelAdmin({
           if (leg.mode === 'coche' || !g.puesto) continue
           setLegCodigo(leg.kind, g.codigo)
           setLegCompania(leg.kind, g.compania)
+          if (g.equipajeReserva !== undefined) setLegEquipaje(leg.kind, g.equipajeReserva)
           // (10S5) Si lo único que hay es la ciudad de partida, no se guarda nada (sale igual en el trayecto): solo se guarda lo que el viajero ha cambiado o un aeropuerto.
           setLegOtroPunto(leg.kind, g.otroPunto.trim() === ciudadFuera ? '' : g.otroPunto)
           setLegOtraHora(leg.kind, g.otraHora)
@@ -438,6 +442,7 @@ export function HojaVueloDelAdmin({
               { rotulo: 'llegada', antes: ida_ ? leg.time : leg.otraHora, despues: si(ida_ ? leidoAqui?.hora : leidoAqui?.otraHora, ida_ ? g.hora : g.otraHora) },
               { rotulo: 'vuelo', antes: leg.codigo, despues: si(leidoAqui?.codigo, g.codigo) },
               { rotulo: 'compañía', antes: leg.compania, despues: si(leidoAqui?.compania, g.compania) },
+              { rotulo: 'equipaje', antes: leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje, despues: si(leidoDe(leg.kind)?.datos.equipaje, g.equipajeReserva) },
               { rotulo: 'terminal', antes: previo?.terminal, despues: si(leidoAqui?.terminal ?? g.codigoTarjeta, g.terminal) },
               { rotulo: 'embarque', antes: previo?.embarque, despues: si(nuevo?.horaEmbarque ?? g.codigoTarjeta, g.embarque) },
               { rotulo: 'coche', antes: previo?.coche, despues: si(leidoAqui?.coche, g.coche) },

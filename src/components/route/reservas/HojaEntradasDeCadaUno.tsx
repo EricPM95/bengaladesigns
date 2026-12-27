@@ -1,4 +1,6 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { nombreVisible } from '../../../lib/nombrePersona'
+import { useAddFlowStore } from '../../../store/useAddFlowStore'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Reservation } from '../../../lib/bookings'
 import { leerCodigosEnElMovil, leerEntrada, leerExcursion } from '../../../lib/billeteLeer'
 import { HojaValeParaTodos, leerLasEntradas, type EntradaSubida } from './LasEntradas'
@@ -27,7 +29,28 @@ import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDel
 const ETIQUETA: CSSProperties = { font: "700 14.5px 'Geist'", color: '#1C2230' }
 const PIE: CSSProperties = { margin: 0, padding: '0 6px', textAlign: 'center', font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }
 
-export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose }: { reserva: Reservation; tipo?: TipoDeDocumento; año?: number; onClose: () => void }) {
+/**
+ * (V129a §4) [↥ Subir] y el botón de abajo de una entrada o excursión en grupo: directo a elegir los archivos (uno o varios), sin hoja en medio; solo salen las preguntas que hagan falta.
+ */
+export function useSubirEntradasDirecto(tipo: TipoDeDocumento, año?: number) {
+  const archivo = useRef<HTMLInputElement>(null)
+  const pedido = useRef<{ reserva: Reservation; fila: string | null } | null>(null)
+  const [estado, setEstado] = useState<{ n: number; reserva: Reservation; files: File[]; fila: string | null } | null>(null)
+  // El selector se abre dentro del mismo toque (si no, el iPhone lo bloquea).
+  const pedir = (reserva: Reservation, fila: string | null) => {
+    pedido.current = { reserva, fila }
+    archivo.current?.click()
+  }
+  const nodos = (
+    <>
+      <input ref={archivo} type="file" accept="application/pdf,image/*" multiple hidden data-entradas-directo={tipo} onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; const p = pedido.current; if (files.length && p) setEstado({ n: Date.now(), reserva: p.reserva, files, fila: p.fila }) }} />
+      {estado && <HojaEntradasDeCadaUno key={estado.n} reserva={estado.reserva} tipo={tipo} año={año} directo={{ files: estado.files, fila: estado.fila }} onClose={() => setEstado(null)} />}
+    </>
+  )
+  return { pedir, nodos }
+}
+
+export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose, directo = null }: { reserva: Reservation; tipo?: TipoDeDocumento; año?: number; onClose: () => void; /** (V129a) Ya con los archivos elegidos: no se pinta la hoja, solo sus preguntas. */ directo?: { files: File[]; fila: string | null } | null }) {
   const uso = useDocumentosDeLaEntrada(reserva, tipo)
   const gente = useViajeCompartido((s) => s.gente)
   const archivoUno = useRef<HTMLInputElement>(null)
@@ -116,7 +139,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
       archivoVarios.current.click()
     }
   }
-  const alElegirVarios = async (archivos: FileList | null) => {
+  const alElegirVarios = async (archivos: FileList | File[] | null, fila: string | null = uso.yoId) => {
     if (!archivos || archivos.length === 0) return
     setLeyendo('todas')
     setMensaje(null)
@@ -132,7 +155,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
         setMensaje(aviso ?? 'No hemos encontrado ningún código en los archivos. Súbelas una a una o escribe los datos.')
         return
       }
-      await colocar(leidos, uso.yoId)
+      await colocar(leidos, fila)
     } finally {
       setLeyendo(null)
     }
@@ -165,6 +188,8 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
         const subida = { nombre: null, codigo: reparto.comun.codigo }
         const fila = primero ?? uso.lista[0]?.personaId
         if (reparto.comun.codigo.texto && fila) setUnQr({ subida, fila, guardada: false })
+        // (V129a) Un papel sin código subido en una fila: es de esa persona si otra ya tiene la suya (nunca se le quita a nadie).
+        else if (fila && uso.lista.some((x) => x.personaId !== fila && x.doc)) uso.guardar(fila, { codigo: reparto.comun.codigo, localizador: null, personas: 1, nombre: nombreCompleto(fila) || null })
         else {
           for (const x of uso.lista) if (x.doc && x.doc.clave !== 'comun') uso.quitar(x.personaId)
           uso.guardar('comun', { codigo: reparto.comun.codigo, localizador: null, personas: uso.lista.length, nombre: null })
@@ -202,14 +227,37 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
     if (r.leido && r.codigo?.texto && nadieMas) setUnQr({ subida: { nombre: null, codigo: r.codigo }, fila: r.personaId, guardada: true })
   }
 
+  // (V129a) Directo: se lee nada más abrir; al acabar (sin preguntas pendientes), un aviso arriba con lo guardado y se cierra.
+  const antes = useRef<string[] | null>(null)
+  const [hecho, setHecho] = useState(false)
+  useEffect(() => {
+    if (!directo || antes.current) return
+    antes.current = uso.lista.filter((x) => conCodigo(x.doc)).map((x) => x.personaId)
+    void alElegirVarios(directo.files, directo.fila ?? uso.yoId).finally(() => setHecho(true))
+    // Una vez, con los archivos elegidos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (!directo || !hecho || leyendo || unQr || porNombres || revisando) return
+    const nuevas = uso.lista.filter((x) => conCodigo(x.doc) && !antes.current!.includes(x.personaId)).map((x) => nombreVisible(x.nombre) || 'Alguien')
+    const texto = nuevas.length > 1 ? `${nuevas.length} entradas guardadas: ${nuevas.slice(0, -1).join(', ')} y ${nuevas[nuevas.length - 1]}` : nuevas.length === 1 ? `Entrada guardada: ${nuevas[0]}` : mensaje
+    if (texto) useAddFlowStore.setState({ toast: { message: texto, previous: null, id: Date.now(), arriba: true, z: 200 } })
+    onClose()
+  }, [hecho, leyendo, unQr, porNombres, revisando, uso.lista, mensaje, directo, onClose])
+
   return (
     <>
-      <HojaAbajo titleId="hoja-entradas-de-cada-uno" onClose={onClose} capa={116}>
+      {directo && leyendo && (
+        <div role="status" className="fixed inset-x-0 bottom-24 z-[320] mx-auto w-fit max-w-[88vw] rounded-full px-5 py-3 text-[14px] font-semibold" style={{ background: '#1C2230', color: '#F3D88F' }}>
+          Leyendo las entradas…
+        </div>
+      )}
+      {!directo && <HojaAbajo titleId="hoja-entradas-de-cada-uno" onClose={onClose} capa={116}>
         <div data-hoja-entradas-de-cada-uno={tipo} className="flex flex-col gap-3">
           <h2 data-titulo-de-hoja="1" id="hoja-entradas-de-cada-uno" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text">
             Las entradas de cada uno
           </h2>
-          <input ref={archivoUno} type="file" accept="application/pdf,image/*" hidden data-entradas-archivo="uno" onChange={(e) => void alElegirUno(e.target.files?.[0])} />
+          <input ref={archivoUno} type="file" accept="application/pdf,image/*" hidden data-entradas-archivo="uno" multiple onChange={(e) => { const fs = e.target.files; if (fs && fs.length > 1) void alElegirVarios(Array.from(fs), quien.current); else void alElegirUno(fs?.[0]) }} />
           <input ref={archivoVarios} type="file" accept="application/pdf,image/*" multiple hidden data-entradas-archivo="varios" onChange={(e) => void alElegirVarios(e.target.files)} />
           <button type="button" onClick={pedirVarios} disabled={leyendo !== null} data-entradas-subir-todas className="flex items-center justify-center gap-2.5" style={{ ...BOTON_ORO, border: 'none', height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -263,7 +311,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
           </div>
           {uso.loComun === 'proponer' && <p style={PIE}>El día, la hora y para quién es los cambia quien administra el viaje; tú puedes proponer el cambio.</p>}
         </div>
-      </HojaAbajo>
+      </HojaAbajo>}
       {hojaPara && (
         <HojaAnadirDocumento
           clave={clave}

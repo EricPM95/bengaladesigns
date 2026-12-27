@@ -816,8 +816,13 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       setNotaDePrecio(textoDelPrecioPartido(cuenta.van, cuenta.delDocumento))
     } else setNotaDePrecio(null)
   }
-  const alSubirEntradas = async (fila: string, archivo: File): Promise<string | null> => {
-    const r = await leerLasEntradas(archivo)
+  const alSubirEntradas = async (fila: string, archivo: File | File[]): Promise<string | null> => {
+    // (V129a §3) Varios archivos de golpe: se juntan sus códigos.
+    let r: Awaited<ReturnType<typeof leerLasEntradas>> = null
+    for (const a of Array.isArray(archivo) ? archivo : [archivo]) {
+      const una = await leerLasEntradas(a)
+      if (una) r = r ? { ...r, subidas: [...r.subidas, ...una.subidas], total: r.total ?? una.total, aviso: r.aviso ?? una.aviso } : una
+    }
     if (!r) return 'No hemos podido abrir ese archivo. Prueba con una captura.'
     const s = r.subidas
     const total = (r.total as Importe | null | undefined) ?? null

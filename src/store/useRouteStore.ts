@@ -615,6 +615,8 @@ interface RouteStoreState {
   setLegCodigo: (kind: 'arrival' | 'departure', codigo: string | null) => void
   /** La aerolínea, compañía o naviera de la ida o la vuelta (Tanda 6y5); vacío o null la quita. */
   setLegCompania: (kind: 'arrival' | 'departure', compania: string | null) => void
+  /** (V129a §5) El equipaje de toda la reserva. */
+  setLegEquipaje: (kind: 'arrival' | 'departure', equipaje: string | null) => void
   /** (V76) Las escalas de la ida o de la vuelta (los otros tramos); lista vacía las quita. Ver `src/lib/escalasYUnion.ts`. */
   setEscalas: (kind: 'arrival' | 'departure', escalas: import('../lib/escalasYUnion').TramoDeEscala[]) => void
   /** (V86 §4) Apunta (con la fecha) o borra (null) que la excursión de ese día está cancelada, en el viaje (la cuenta). */
@@ -2133,6 +2135,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
   setLegPrecio: (kind, precio) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalPrecio' : 'departurePrecio']: precio } } : state)),
   setLegCodigo: (kind, codigo) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalCodigo' : 'departureCodigo']: codigo?.trim() ? codigo.trim().slice(0, 20) : null } } : state)),
 
+  setLegEquipaje: (kind, equipaje) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalEquipaje' : 'departureEquipaje']: equipaje?.trim() ? equipaje.trim().slice(0, 60) : null } } : state)),
   setLegCompania: (kind, compania) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalCompania' : 'departureCompania']: compania?.trim() ? compania.trim().slice(0, 40) : null } } : state)),
   setExcursionCancelada: (dayId, dateIso, por) =>
     set((state) => {
@@ -2373,8 +2376,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
                 return { cuentasEntre: sin(entre), quienVaEn: sin(r.quienVaEn), pagadoPorDe: sin(r.pagadoPorDe), enMiCuenta: sin(r.enMiCuenta), tramosBorrados: { ...(r.tramosBorrados ?? {}), [kind]: new Date().toISOString() } }
               })(),
               ...(kind === 'arrival'
-                ? { arrivalFlightTime: null, arrivalPointId: null, arrivalPrecio: null, arrivalCodigo: null, arrivalCompania: null, arrivalOtroPunto: null, arrivalOtraHora: null, arrivalEscalas: null }
-                : { departureFlightTime: null, departurePointId: null, departurePrecio: null, departureCodigo: null, departureCompania: null, departureOtroPunto: null, departureOtraHora: null, departureEscalas: null, departureFechaVista: null }),
+                ? { arrivalFlightTime: null, arrivalPointId: null, arrivalPrecio: null, arrivalCodigo: null, arrivalCompania: null, arrivalOtroPunto: null, arrivalOtraHora: null, arrivalEscalas: null, arrivalEquipaje: null }
+                : { departureFlightTime: null, departurePointId: null, departurePrecio: null, departureCodigo: null, departureCompania: null, departureOtroPunto: null, departureOtraHora: null, departureEscalas: null, departureFechaVista: null, departureEquipaje: null }),
             },
           }
         : state,

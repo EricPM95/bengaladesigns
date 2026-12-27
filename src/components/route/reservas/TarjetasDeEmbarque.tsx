@@ -27,7 +27,6 @@ import { useEsLaReserva } from './EsLaReserva'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { asignarTarjetas } from '../../../lib/asignarTarjetas'
 import { TEXTO_TARJETA_MOVIDA } from './SubirTarjetas'
-import { LINEA_UN_SOLO_ARCHIVO } from '../../../lib/reservaDelVuelo'
 
 export const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
 
@@ -46,9 +45,13 @@ export interface DatosDeTarjeta {
   equipaje: string
   coche: string
   codigo: CodigoDelBillete | null
+  /** Menos de 2 años: «Va en brazos», sin asiento. */
+  enBrazos?: boolean
 }
 
 interface Props {
+  /** (V129a §5) El equipaje de toda la reserva: en la fila, el de cada uno solo si es distinto. */
+  equipajeReserva?: string
   /** Avión: «Tarjeta de embarque» y su código se lee y se comprueba. Si no, «Billete». */
   avion: boolean
   /** «vuelo», «tren», «autobús», «ferry». */
@@ -93,7 +96,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande }: Props) {
+export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande }: Props) {
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -167,6 +170,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
       poner(id, { codigo: x.codigo, ...(asiento ? { asiento } : {}) })
       puestas++
     }
+    if (puestas > 1) avisarPuestas(Object.keys(reparto).filter(puedeEditar))
     if (fuera > 0 || puestas === 0) setAviso(puestas === 0 ? 'No hemos sabido colocar ninguna. Súbelas una a una.' : `Hay ${fuera} que no ${fuera === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
     return true
   }
@@ -200,6 +204,13 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     }
     const sobran = codigos.length - puestas
     if (sobran > 0) setAviso(puestas === 0 ? 'No hemos sabido colocar ninguna. Súbelas una a una.' : `Hay ${sobran} que no ${sobran === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
+    if (puestas > 1) avisarPuestas(r.puestas.filter((p) => puedeEditar(p.id)).map((p) => p.id))
+  }
+  /** (V129a §3) Un solo aviso arriba con el resumen. Se guardan al pulsar [Guardar]. */
+  const avisarPuestas = (ids: readonly string[]) => {
+    const n = ids.map((id) => nombreDe(id))
+    const lista = `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
+    useAddFlowStore.setState({ toast: { message: `${ids.length} ${avion ? 'tarjetas puestas' : 'billetes puestos'}: ${lista}`, previous: null, id: Date.now(), arriba: true, z: 200 } })
   }
   // (V125e §5) Con pase, la tarjeta se lee ENTERA (como [Subir reserva]); sin pase, solo su código.
   const conPase = usePaseParaDocumentos() === 'con'
@@ -257,6 +268,40 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     }, () => pedir(fila), destino)
   }
 
+  /** (V129a §3) Varios archivos de golpe: se juntan sus códigos y cada uno va a su persona. */
+  const leerVarios = async (files: File[]) => {
+    if (files.length === 1) return leer(files[0])
+    const fila = desde.current
+    setLeyendo(fila)
+    setAviso(null)
+    setPendiente(null)
+    const { leerCodigosEnElMovil, leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
+    const codigos: CodigoBillete[] = []
+    for (const f of files) {
+      const entero = await leerCodigosEnElMovil(f)
+      let suyos = (entero?.conCodigo ? entero.codigos : []).filter((c) => !avion || leerBCBP(c.texto))
+      if (suyos.length === 0 && !avion) {
+        const una = await leerTarjetaEnElMovil(f)
+        if (una) suyos = [una.codigo]
+      }
+      codigos.push(...suyos)
+      // Con pase, lo impreso en cada archivo (terminal, puerta, equipaje…).
+      if (suyos.length === 1) {
+        const todo = await leerEntera(f)
+        const nombre = nombreDeBCBP(suyos[0].texto)
+        const id = duenoDeLaTarjeta(nombre, gente, leerApodos(tripId))?.id ?? fila
+        if (todo) alLeerTodo?.(todo, id)
+      }
+    }
+    if (codigos.length === 0) setAviso('No hemos encontrado ningún código en esos archivos. Súbelas una a una.')
+    else if (codigos.length === 1) {
+      setLeyendo(null)
+      return leer(files[0])
+    } else if (avion) await repartirTarjetas(fila, codigos)
+    else await repartirVarios(fila, codigos)
+    setLeyendo(null)
+  }
+
   const objeto = avion ? 'tarjeta de embarque' : 'billete'
   const Objeto = avion ? 'Tarjeta de embarque' : 'Billete'
   const sinNada = avion ? 'Aún sin tarjeta' : 'Aún sin billete'
@@ -284,11 +329,23 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
   const casillas = (id: string) => {
     const x = datosDe(id)
     const fija = !puedeEditar(id)
+    const edad = persona(id)?.edad
+    const bebe = edad != null && edad < 2
     return (
+      <div className="flex flex-col gap-2.5">
+      {bebe && (
+        <button type="button" role="switch" aria-checked={Boolean(x.enBrazos)} disabled={fija} data-va-en-brazos={x.enBrazos ? '1' : '0'} onClick={() => poner(id, { enBrazos: !x.enBrazos, ...(x.enBrazos ? {} : { asiento: '' }) })} className="flex h-12 w-full items-center justify-between rounded-[18px] campo-marmol border-none px-3.5 text-left">
+          <span style={{ font: "600 15px 'Geist'", color: '#1C2230' }}>Va en brazos</span>
+          <span aria-hidden="true" className="relative inline-block h-[28px] w-[48px] flex-none rounded-full" style={{ background: x.enBrazos ? '#1C2230' : 'rgba(28,34,48,.18)' }}>
+            <span className="absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white" style={{ left: x.enBrazos ? 23 : 3 }} />
+          </span>
+        </button>
+      )}
       <div className="flex gap-2.5">
         {conCoche && <Casilla rotulo="Coche" valor={x.coche} fija={fija} onChange={(v) => poner(id, { coche: v })} ejemplo="Ej. 003" max={20} dato={{ 'data-mas-datos-campo': 'coche' }} />}
-        <Casilla rotulo="Asiento" valor={x.asiento} fija={fija} onChange={(v) => poner(id, { asiento: v })} ejemplo={avion ? 'Ej. 14D' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />
+        {!(bebe && x.enBrazos) && <Casilla rotulo="Asiento" valor={x.asiento} fija={fija} onChange={(v) => poner(id, { asiento: v })} ejemplo={avion ? 'Ej. 14D' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />}
         <Casilla rotulo="Equipaje" valor={x.equipaje} fija={fija} onChange={(v) => poner(id, { equipaje: v })} ejemplo="Ej. 1 maleta" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />
+      </div>
       </div>
     )
   }
@@ -331,7 +388,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     const c = x.codigo
     const abiertaYa = abierta === id
     const suyo = c ? localizadorDeLaTarjeta({ codigo: c }) : null
-    const resumen = c ? [x.coche && conCoche ? `Coche ${x.coche}` : '', x.asiento, x.equipaje].filter((t) => t.trim()).join(' · ') || (avion ? 'Con tarjeta' : 'Con billete') : sinNada
+    const resumen = c ? [x.coche && conCoche ? `Coche ${x.coche}` : '', x.asiento, x.equipaje.trim().toLowerCase() === (equipajeReserva ?? '').trim().toLowerCase() ? '' : x.equipaje].filter((t) => t.trim()).join(' · ') || (avion ? 'Con tarjeta' : 'Con billete') : sinNada
     const alternar = () => setAbierta(abiertaYa ? null : id)
     return (
       <div key={id} data-tarjeta-fila={id} data-tarjeta-abierta={abiertaYa ? '1' : '0'} {...(c ? { 'data-tarjeta-puesta': '' } : {})} className="rounded-[20px]" style={{ background: '#FFFDF8', border: esTitular(id) ? '1.5px solid #B58A2E' : '1px solid rgba(181,138,46,.3)' }}>
@@ -379,7 +436,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
         <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820', textTransform: 'uppercase' }}>{varios ? (avion ? 'Tarjetas de embarque' : 'Billetes') : Objeto}</span>
         <span className="h-px flex-1" style={{ background: 'linear-gradient(90deg,rgba(181,138,46,.55),rgba(181,138,46,.1))' }} />
       </div>
-      <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" {...(varios || avion || datosDe(filas[0] ?? titularId).codigo ? { 'data-tarjeta-archivo': '' } : {})} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
+      <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" {...(varios || avion || datosDe(filas[0] ?? titularId).codigo ? { 'data-tarjeta-archivo': '' } : {})} onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leerVarios(fs) }} />
       {varios && (
         <span data-tarjetas-contador style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
           {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => !enBrazos.includes(id) && datosDe(id).codigo).length} de {filas.filter((id) => !enBrazos.includes(id)).length}
@@ -401,7 +458,6 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
           </div>
         </div>
       )}
-      {varios && <span style={GRIS} data-un-solo-archivo>{LINEA_UN_SOLO_ARCHIVO}</span>}
       {reserva.nodos}
       {deTodos && (
         <HojaValeParaTodos

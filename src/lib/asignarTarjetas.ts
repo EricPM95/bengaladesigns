@@ -60,13 +60,21 @@ export function asignarTarjetas<C extends { texto: string | null }>(
   return r
 }
 
-/** El texto del botón de abajo (Design «El botón dice lo que falta»). `null`: no falta ninguna y no sale. `linea2`: de quién es la que falta. */
-export function textoBotonTarjetas(total: number, faltan: readonly { nombre: string; yo: boolean }[], avion: boolean): { texto: string; linea2?: string } | null {
-  const una = avion ? 'tarjeta de embarque' : 'billete'
-  const varias = avion ? 'tarjetas de embarque' : 'billetes'
+export type PapelDelBoton = 'tarjeta' | 'billete' | 'entrada'
+
+/** (V129a §1) Debajo del botón, cuando van 2 personas o más. */
+export const LINEA_DE_GOLPE = 'Desde aquí puedes subirlas todas de golpe.'
+export const LINEA_DE_GOLPE_BILLETES = 'Desde aquí puedes subirlos todos de golpe.'
+
+/** (V129a §1) El texto del botón de abajo: dice lo que falta. `null`: no falta ninguna y no sale. */
+export function textoBotonTarjetas(total: number, faltan: readonly { nombre: string; yo: boolean }[], papel: PapelDelBoton): { texto: string; nota?: string } | null {
+  const una = { tarjeta: 'tarjeta de embarque', billete: 'billete', entrada: 'entrada' }[papel]
+  const varias = { tarjeta: 'tarjetas de embarque', billete: 'billetes', entrada: 'entradas' }[papel]
+  const masculino = papel === 'billete'
   if (faltan.length === 0) return null
-  if (total <= 1) return { texto: avion ? 'Añade tu tarjeta de embarque' : 'Añade tu billete' }
-  if (faltan.length === total) return { texto: `Añadir ${varias}` }
-  if (faltan.length > 1) return { texto: `Faltan ${faltan.length} ${varias}` }
-  return faltan[0].yo ? { texto: avion ? 'Falta tu tarjeta de embarque' : 'Falta tu billete' } : { texto: `Falta ${avion ? 'la' : 'el'} ${una}`, linea2: `de ${faltan[0].nombre}` }
+  if (total <= 1) return { texto: `Añade tu ${una}` }
+  const nota = masculino ? LINEA_DE_GOLPE_BILLETES : LINEA_DE_GOLPE
+  if (faltan.length === total) return { texto: `Sube ${masculino ? 'todos los' : 'todas las'} ${varias}`, nota }
+  if (faltan.length > 1) return { texto: `Faltan ${faltan.length} ${varias}`, nota }
+  return { texto: faltan[0].yo ? `Falta tu ${una}` : `Falta ${masculino ? 'el' : 'la'} ${una} de ${faltan[0].nombre}`, nota }
 }

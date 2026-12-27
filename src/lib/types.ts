@@ -1072,6 +1072,9 @@ export interface Route {
   departureCodigo?: string | null
   /** La aerolínea, compañía o naviera de la ida y de la vuelta, si el viajero la puso (Tanda 6y5). Texto libre y opcional; los viajes guardados antes no la traen. */
   arrivalCompania?: string | null
+  /** (V129a §5) El equipaje que entra en TODA la reserva de la ida / la vuelta («1 maleta de 23 kg por persona»). El de cada persona va en su fila. */
+  arrivalEquipaje?: string | null
+  departureEquipaje?: string | null
   departureCompania?: string | null
   /** La moneda del viajero (Tanda 6z2): sale del país de su ciudad de origen y la puede cambiar. Sin ella, se propone por el origen. */
   monedaViajero?: string | null

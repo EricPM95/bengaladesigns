@@ -113,7 +113,7 @@ if (process.argv[2] === 'app') {
         await clic('[data-blk="entradas"] [data-fila-con-documento]')
         await a.esp(900)
         const filas = await ev(`[...document.querySelectorAll('[data-blk="entradas"] [data-de-cada-uno]')].map((e) => [e.getAttribute('data-de-cada-uno'), e.innerText.replace(/\\s+/g, ' ')])`)
-        debe(filas.length === 3 && filas[0][0] === 'yo' && /TÚ/.test(filas[0][1]) && filas.some((f) => /\+ Añadir la de pepe/i.test(f[1])), `una fila por persona, tú primero: ${JSON.stringify(filas)}`)
+        debe(filas.length === 3 && filas[0][0] === 'yo' && /TÚ/.test(filas[0][1]) && filas.some((f) => /PEPE ↥ Subir/.test(f[1])), `una fila por persona, tú primero: ${JSON.stringify(filas)}`)
         if (!aMano) await foto('1_por_persona')
 
         console.log(' 1b. Un papel para todos')

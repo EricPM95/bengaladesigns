@@ -1,3 +1,4 @@
+import { useRouteStore } from '../../../store/useRouteStore'
 import { copiarLocalizador } from '../../../lib/localizador'
 import { D_QR } from './BotonesDeReserva'
 import { BOTON_CLARO } from '../../ui/botonesOro'
@@ -244,17 +245,25 @@ export function TarjetaBillete({
   const cajasBase = conDatos || enGrupo?.localizador ? cajasDelBillete(leg, billeteVisto, conCodigo ? duracion : null) : []
   // (V116b) Los tres datos grandes salen siempre, con pase o sin él; la lista no los repite.
   const { grandes, usadas } = cajasGrandesDelBillete({ ...leg, codigo: leg.codigo ?? enGrupo?.numero ?? null }, billete)
+  // (V129a §5) El equipaje de toda la reserva; el mío solo aparte si es distinto.
+  const equipajeReserva = useRouteStore((s) => (clave?.startsWith('aparte') ? null : ((leg.kind === 'arrival' ? s.route?.arrivalEquipaje : s.route?.departureEquipaje) ?? null)))
+  const cajasConEquipaje = !equipajeReserva ? cajasBase : [
+    ...cajasBase.filter((c) => c.clave !== 'equipaje' || c.valor.trim().toLowerCase() !== equipajeReserva.trim().toLowerCase()).map((c) => (c.clave === 'equipaje' ? { ...c, rotulo: 'TU EQUIPAJE' } : c)),
+    { clave: 'equipaje-reserva', rotulo: 'EQUIPAJE', valor: equipajeReserva, d: D_CAJAS.compania },
+  ]
   const filasFinas: FilaFina[] = [
-    ...cajasBase.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d, ...(c.clave === 'localizador' ? { onClick: () => copiarLocalizador(c.valor) } : {}) })),
+    ...cajasConEquipaje.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d, ...(c.clave === 'localizador' ? { onClick: () => copiarLocalizador(c.valor) } : {}) })),
     ...(precio ? [{ ...precio, onClick: precio.onClick }] : []),
   ]
   const conLaReserva = leg.mode === 'avion' && !clave?.startsWith('aparte')
   const tipoDoc: TipoDeDocumento = leg.mode === 'avion' ? 'vuelo' : leg.mode === 'tren' ? 'tren' : leg.mode === 'bus' ? 'bus' : 'ferry'
   const botonTexto = textoAnadir(tipoDoc)
-  // (V127a §2) Lo que dice el botón de abajo: cuántas faltan (en solitario, la mía).
-  const botonTarjetas = enGrupo?.billetes?.faltan
-    ? textoBotonTarjetas(enGrupo.billetes.total, enGrupo.billetes.faltan, leg.mode === 'avion')
+  // (V127a §2; V129a §1) Lo que dice el botón de abajo: cuántas faltan (en solitario, la mía).
+  const botonTarjetas: { texto: string; nota?: string } | null = enGrupo?.billetes?.faltan
+    ? textoBotonTarjetas(enGrupo.billetes.total, enGrupo.billetes.faltan, leg.mode === 'avion' ? 'tarjeta' : 'billete')
     : conCodigo ? null : { texto: botonTexto }
+  // (V129a) Elegir el archivo directamente: el avión y, en grupo, también tren, autobús y ferry.
+  const directo = !clave?.startsWith('aparte') && (leg.mode === 'avion' || Boolean(enGrupo?.billetes))
   const subirTarjetas = useSubirTarjetas(leg.kind)
   const detalleCerrado = (() => {
     const asiento = (billete?.asiento ?? '').trim().replace(/^asiento\s*/i, '')
@@ -333,7 +342,7 @@ export function TarjetaBillete({
                   <PlegableDeTarjetas titulo={leg.mode === 'avion' ? 'Tarjetas de embarque' : 'Billetes'} puestos={enGrupo.billetes.puestos} total={enGrupo.billetes.total} abierto={tarjetasAbiertas} onAbrir={setTarjetasAbiertas} nota={notaCheckin}>{enGrupo.lista}</PlegableDeTarjetas>
                 ) : enGrupo.lista)}
                 </div>
-                {botonTarjetas && !(tarjetasAbiertas && enGrupo?.billetes) && (leg.mode === 'avion' && !clave?.startsWith('aparte') ? (
+                {botonTarjetas && (directo ? (
                   <BotonTarjetas {...botonTarjetas} datos={`vuelo-${clave ?? leg.kind}`} onClick={() => subirTarjetas.pedir(null)} />
                 ) : (
                   <BotonAnadirDocumento estilo="fila" texto={botonTarjetas.texto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />

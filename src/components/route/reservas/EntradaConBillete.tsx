@@ -1,3 +1,6 @@
+import { nombreVisible } from '../../../lib/nombrePersona'
+import { textoBotonTarjetas } from '../../../lib/asignarTarjetas'
+import { BotonTarjetas } from './BotonTarjetas'
 import { quitarMiPapel } from '../../../lib/quitarVisita'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { preguntaQuitarMiEntrada } from '../../../lib/queEliminar'
@@ -158,7 +161,7 @@ export function TarjetaEntradaDesign({
   /** (V52 §5b) El id de la reserva: la línea naranja «Esta entrada es del… Revisa que sea la buena» + [Es correcta] sale dentro de la tarjeta. */
   claveDeAviso?: string
   /** (V65) Entrada de más de una persona: [+ Sube tu entrada] abre «Las entradas de cada uno» (`HojaEntradasDeCadaUno`) en vez de subir un solo archivo. */
-  onSubirVarias?: () => void
+  onSubirVarias?: (personaId?: string) => void
   /** (V65 §1) En el móvil de quien NO la compró: el nombre de quien la compró («Tú y Eric · La compró Eric»). */
   compro?: string | null
   /** (V65 §2) Los códigos del bloque oscuro (uno por persona, el tuyo primero). Sin esto, el del billete guardado. */
@@ -199,6 +202,9 @@ export function TarjetaEntradaDesign({
   const localizador = billete?.localizador ? billete.localizador.toUpperCase() : null
   // (V113x) En grupo: «Tu entrada · 3 de 4», «Los de cada uno» o las caras, «Más datos» plegado; quien va a otra hora, su propio bloque. Quien no va no sale (no está en `gente`).
   const textos = useTextosEnGrupo(freeTour ? 'free' : 'entrada', uso, gente, conCodigo)
+  // (V129a §1) En grupo y con un QR por persona, el botón de abajo dice lo que falta.
+  const sinSubir = uso.lista.filter((x) => !docConCodigo(x.doc))
+  const botonDeGrupo = !soloVer && textos.enGrupo && uso.modo === 'porPersona' && onSubirVarias && sinSubir.some((x) => uso.puedeSubir(x.personaId)) ? textoBotonTarjetas(uso.lista.length, sinSubir.map((x) => ({ nombre: nombreVisible(x.nombre) || 'alguien', yo: x.esMio })), 'entrada') : null
   // (V119b §2) Sin «Cambiar mi entrada»: la papelera. Con 2 personas o más y la mía subida, pregunta «solo la mía o para todos»; quien no la puso (no administra) solo puede quitar la suya.
   const miDoc = uso.lista.find((x) => x.esMio) ?? null
   const tengoLaMia = textos.enGrupo && textos.porPersona && Boolean(miDoc && docConCodigo(miDoc.doc))
@@ -265,7 +271,8 @@ export function TarjetaEntradaDesign({
       <div data-entrada-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
         {/* (V113p) Un solo documento: solo el QR de arriba lo abre en grande (nada de [Ampliar] abajo). Con varias personas, el bloque que se desliza se queda. */}
         {!textos.enGrupo && conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="entrada" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
-        {!conCodigo && ((!soloVer && onLeida) || onSubirVarias) && <BotonAnadirEntrada borde onLeida={onLeida} año={año} datos="entrada-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias} />}
+        {botonDeGrupo && <BotonTarjetas {...botonDeGrupo} datos="entrada-grupo" onClick={() => onSubirVarias?.()} />}
+        {!botonDeGrupo && !conCodigo && ((!soloVer && onLeida) || onSubirVarias) && <BotonAnadirEntrada borde onLeida={onLeida} año={año} datos="entrada-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias ? () => onSubirVarias() : undefined} />}
         {extra}
       </div>
     </ReservaPlegable>

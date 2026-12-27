@@ -22,7 +22,7 @@ import { idsIncluidos } from '../../../lib/reservasGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { cuandoDeLaReserva } from './EntradasYFreeTour'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
-import { HojaEntradasDeCadaUno } from './HojaEntradasDeCadaUno'
+import { HojaEntradasDeCadaUno, useSubirEntradasDirecto } from './HojaEntradasDeCadaUno'
 import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 
 /**
@@ -43,6 +43,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const [ampliado, setAmpliado] = useState<DocumentoDelBloque | null>(null)
   const [subir, setSubir] = useState(false)
   const [cadaUno, setCadaUno] = useState(false)
+  const directo = useSubirEntradasDirecto('entrada')
   const [sheet, setSheet] = useState<ReservationTarget | null>(null)
   const [error, setError] = useState<string | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
@@ -95,6 +96,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
       {ampliado && reservation && textos.enGrupo && <CodigoGrande docs={docs} inicio={ampliado.clave} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
       {ampliado && reservation && !textos.enGrupo && <CodigoPantallaCompleta rotulo="Tu entrada" codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
       {subir && <HojaAnadirDocumento clave="documento_entrada" onSubir={() => archivo.current?.click()} onEscribir={() => reservation && target && setSheet({ ...target, existing: reservation, masDatos: true })} onClose={() => setSubir(false)} />}
+      {directo.nodos}
       {cadaUno && reservation && <HojaEntradasDeCadaUno reserva={reservation} tipo="entrada" año={anio} onClose={() => setCadaUno(false)} />}
       {hojaDeDia}
       {sheet && route && <AddReservationSheet route={route} target={sheet} onClose={() => setSheet(null)} />}
@@ -124,7 +126,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const lista = hayDatos ? <DatosDeLaEntrada sinRotulo={textos.enGrupo} conDocumento={docs.length > 0} hora={reservation?.time ?? null} datos="entrada" precio={precioLeido ? precioEnVista(precioLeido) : null} localizador={localizador} personas={personas} quienes={null} compro={compro} acceso={acceso} puntoEncuentro={punto} /> : null
   const datos = reservation && (hayDatos || textos.enGrupo) ? (
     <div className="bloques-del-billete relative" data-seccion-datos="entrada" data-datos-ficha>
-      <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="entrada" palabra="entrada" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={reservation && esParaVarios(reservation) ? () => setCadaUno(true) : undefined} lista={lista} />
+      <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="entrada" palabra="entrada" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={reservation && esParaVarios(reservation) ? (fila) => directo.pedir(reservation, fila ?? null) : undefined} lista={lista} />
     </div>
   ) : null
   const fila = textos.filaConCheck ? <TextoDeFilaConDocumento tipo="entrada" rotulo={textos.rotuloDeFila} sinCheck={textos.enGrupo && !textos.check} caras={textos.conCaras ? <CarasPequenas gente={gente} tam={24} /> : null} detalle={textos.detalle} /> : null

@@ -17,7 +17,6 @@ debe(T.TITULO_RESERVA_ANADIDA === 'Ya hemos añadido los datos de tu reserva' &&
 debe(T.TITULO_ES_LA_RESERVA === 'Esto es la reserva, no la tarjeta de embarque' && T.GRIS_ES_LA_RESERVA === 'La tarjeta te la da la aerolínea al hacer el check-in, normalmente 24 h antes.', 'la reserva en una fila de tarjeta')
 debe(T.TITULO_ES_UNA_TARJETA === 'Esto es una tarjeta de embarque, no la reserva' && T.GRIS_ES_UNA_TARJETA === 'Súbela en Tarjetas de embarque.', '(V127a) la tarjeta donde va la reserva')
 debe(T.LINEA_CHECKIN === 'Súbelas cuando hagas el check-in, normalmente 24 h antes.', 'la línea del desplegable')
-debe(T.LINEA_UN_SOLO_ARCHIVO === 'Cada uno puede subir la suya, o súbelas todas en un archivo y las repartimos.', 'la línea del archivo único')
 
 console.log('B. Cuándo sale la línea del check-in')
 debe(T.tocaLineaDelCheckin('2027-01-20', '2027-01-10', 0, 3), 'faltan 10 días y faltan tarjetas: sale')
@@ -31,16 +30,12 @@ const aviso = lee('src/components/ui/AvisoDeLaReserva.tsx')
 debe(/AvisoArriba/.test(aviso) && /5000/.test(aviso) && !/Deshacer<|onDeshacer/.test(aviso), 'el aviso es AvisoArriba, 5 s, sin Deshacer')
 debe(/<AvisoDeLaReserva \/>/.test(lee('src/components/logros/momentos/MomentosHost.tsx')), 'está montado')
 debe(/useState\(false\)\n\s+const hoy|tarjetasAbiertas, setTarjetasAbiertas\] = useState\(false\)/.test(lee(R + 'TarjetaBillete.tsx').replace(/\r/g, '')), 'el desplegable empieza cerrado')
-debe(/!\(tarjetasAbiertas && enGrupo\?\.billetes\)/.test(lee(R + 'TarjetaBillete.tsx')), 'abierto, el botón de abajo no sale')
+debe(!/!\(tarjetasAbiertas && enGrupo/.test(lee(R + 'TarjetaBillete.tsx')), '(V129a) el botón de abajo sale también con el desplegable abierto')
 for (const f of ['TarjetasDeEmbarque', 'HojaDelVuelo', 'SubirTarjetas', 'TarjetaVueloConEscalas']) debe(/reserva\.parar\(/.test(lee(R + f + '.tsx')), `${f}: la reserva no se guarda como tarjeta`)
 debe(/reserva\.parar\(/.test(lee('src/components/route/vuelo/HojaTarjetasDelVuelo.tsx')), 'HojaTarjetasDelVuelo: igual')
 debe(!/secundario=|guardarReservaDelVuelo\(kind, archivo\)/.test(lee(R + 'EsLaReserva.tsx')), '(V127a) solo [Entendido]: no se guarda nada')
 debe(/ponerFilaDeReserva\('vuelo', kind, 'comun'/.test(lee(R + 'EsLaReserva.tsx')) && /<ReservaDelTramo/.test(lee(R + 'TarjetaBillete.tsx')), '«La reserva» del vuelo se guarda y se ve')
 debe(/duenoDeLaTarjeta/.test(lee(R + 'HojaDelVuelo.tsx')) && /ponerDe\(k, id, \{ codigo/.test(lee(R + 'HojaDelVuelo.tsx')), 'una tarjeta por [Subir reserva] de la hoja va a la fila de su persona')
-for (const f of ['TarjetasDeEmbarque', 'LasEntradas']) {
-  const s = lee(R + f + '.tsx')
-  debe(/\{LINEA_UN_SOLO_ARCHIVO\}/.test(s) && /varios && \(?\s*<span[^>]*data-un-solo-archivo/.test(s) && !/desde su móvil\.<\/span>/.test(s), `${f}: la línea gris, solo con 2 o más`)
-}
 
 console.log(`${n} comprobaciones, ${fallos} fallos`)
 process.exit(fallos ? 1 : 0)
