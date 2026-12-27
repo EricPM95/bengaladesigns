@@ -74,7 +74,7 @@ const nombreDelPunto = (p: { ciudad: string | null; nombre: string | null; codig
   const base = (p.ciudad ?? p.nombre ?? '').trim()
   return p.codigo ? `${base || p.codigo} (${p.codigo})` : base
 }
-const escalaDe = (t: TramoLeido): TramoDeEscala => ({ compania: t.compania ?? '', codigo: t.numero ?? '', salida: t.horaSalida, llegada: t.horaLlegada, de: nombreDelPunto(t.origen), a: nombreDelPunto(t.destino) })
+export const escalaDe = (t: TramoLeido): TramoDeEscala => ({ compania: t.compania ?? '', codigo: t.numero ?? '', salida: t.horaSalida, llegada: t.horaLlegada, de: nombreDelPunto(t.origen), a: nombreDelPunto(t.destino) })
 const datosDeUnTramo = (t: TramoLeido, base: DatosBilleteLeido): DatosBilleteLeido => ({
   ...billeteVacio(), modo: base.modo, numero: t.numero, compania: t.compania, localizador: base.localizador, fecha: t.fecha, fechaLlegada: t.fechaLlegada, horaSalida: t.horaSalida, horaLlegada: t.horaLlegada,
   origen: t.origen, destino: t.destino, asiento: t.asiento, fuentes: ['servidor'],

@@ -91,10 +91,10 @@ const cambiar = (fn: (lista: PersonaSinJutrip[]) => PersonaSinJutrip[]): void =>
 }
 
 /** «Añadir solo su nombre». Devuelve la persona nueva (o null si el nombre está vacío). */
-export function anadirSoloNombre(nombre: string): PersonaSinJutrip | null {
+export function anadirSoloNombre(nombre: string, edad?: number): PersonaSinJutrip | null {
   const limpio = nombreVisible(nombre.trim().replace(/\s+/g, ' '))
   if (!limpio) return null
-  const nueva: PersonaSinJutrip = { id: nuevoId(), nombre: limpio, nombrada: Date.now() }
+  const nueva: PersonaSinJutrip = { id: nuevoId(), nombre: limpio, nombrada: Date.now(), ...(edad !== undefined ? { edad, sinApp: true } : {}) }
   cambiar((l) => [...l, nueva])
   return nueva
 }

@@ -94,7 +94,7 @@ export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (arc
           <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 18v-6M9.500 14l2.5-2.500 2.500 2.500" />
         </svg>
       </button>
-      <input ref={archivo} type="file" accept="application/pdf,image/*" hidden data-subir-en-hoja-archivo={clave} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void procesar(f) }} />
+      <input ref={archivo} type="file" accept="application/pdf,image/*" multiple hidden data-subir-en-hoja-archivo={clave} onChange={(e) => { const elegidos = Array.from(e.target.files ?? []); e.target.value = ''; if (elegidos.length) void import('../../../lib/billeteLeer').then((m) => procesar(m.conCapturas(elegidos as unknown as FileList)!)) }} />
       {leyendo && <LeyendoTuReserva />}
       {linea && sitio && createPortal(
         <p role="status" data-actualizado-en-hoja className="m-0 my-2 text-[13px] leading-snug text-text/60">{linea}</p>,

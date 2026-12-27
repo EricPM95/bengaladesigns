@@ -1,3 +1,4 @@
+import { copiarLocalizador, localizadorDeLaTarjeta } from '../../../lib/localizador'
 import type { DatosBilleteLeido } from '../../../lib/billeteLeer'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { useRef, useState, type ReactNode } from 'react'
@@ -68,6 +69,8 @@ interface Props {
   contexto: ContextoDeTarjeta
   /** (V125e §5) Con pase: todo lo impreso en la tarjeta que se acaba de subir. */
   alLeerTodo?: (datos: DatosBilleteLeido, id: string) => void
+  /** (V127b §1) El localizador de la reserva (el de «Más datos»): el de una tarjeta solo se enseña si es otro. */
+  localizadorReserva?: string
   /** Marcar a alguien en «¿Quién va?» (sin esto, no se pregunta). */
   marcar?: (id: string) => void
   /** Quien ya tiene su propio vuelo de ese tramo. */
@@ -90,7 +93,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande }: Props) {
+export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande }: Props) {
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -327,6 +330,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     const x = datosDe(id)
     const c = x.codigo
     const abiertaYa = abierta === id
+    const suyo = c ? localizadorDeLaTarjeta({ codigo: c }) : null
     const resumen = c ? [x.coche && conCoche ? `Coche ${x.coche}` : '', x.asiento, x.equipaje].filter((t) => t.trim()).join(' · ') || (avion ? 'Con tarjeta' : 'Con billete') : sinNada
     const alternar = () => setAbierta(abiertaYa ? null : id)
     return (
@@ -337,6 +341,11 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
           <button type="button" onClick={alternar} data-tarjeta-abrir aria-expanded={abiertaYa} aria-label={`${Objeto} de ${nombreDe(id)}: ${resumen}`} className="min-w-0 flex-1 truncate border-none bg-transparent p-0 text-left" style={{ font: c ? "600 13.5px 'Geist'" : "500 13px 'Geist'", color: c ? '#1C2230' : 'rgba(28,34,48,.55)' }}>
             {resumen}
           </button>
+          {suyo && suyo !== (localizadorReserva ?? '').trim().toUpperCase() && (
+            <button type="button" onClick={() => copiarLocalizador(suyo)} data-tarjeta-localizador={id} aria-label={`Copiar el localizador ${suyo}`} className="zona-toque flex-none border-none bg-transparent p-0" style={{ font: "600 12.5px 'Geist'", color: '#8E6820' }}>
+              Localizador {suyo}
+            </button>
+          )}
           {c ? papelera(id) : puedeEditar(id) && (
             <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-tarjeta-anadir className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
               {leyendo === id ? 'Leyendo…' : '↥ Subir'}
@@ -353,6 +362,9 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
     )
   }
 
+  // (V127b §4) El bebé en brazos no cuenta en «N de M».
+  const docsDelTramo = useDocumentosDeEntrada((s) => s.docs)
+  const enBrazos = docsDelTramo.filter((d) => d.tipo === tipoDelTramo(contexto?.kind ?? 'arrival') && d.refId === contexto?.kind && d.datos?.enBrazos).map((d) => d.clave)
   const varios = filas.length > 1
   // La tarjeta en grande: las de todos los que la tienen (la mía primero), abierta en la que se ha tocado.
   const paginas = filas.map((id) => {
@@ -370,7 +382,7 @@ export function TarjetasDeEmbarque({ avion, medio, conCoche, marcados, titularId
       <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" {...(varios || avion || datosDe(filas[0] ?? titularId).codigo ? { 'data-tarjeta-archivo': '' } : {})} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
       {varios && (
         <span data-tarjetas-contador style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
-          {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => datosDe(id).codigo).length} de {filas.length}
+          {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => !enBrazos.includes(id) && datosDe(id).codigo).length} de {filas.filter((id) => !enBrazos.includes(id)).length}
         </span>
       )}
       {varios ? filas.map(fila) : filas.map((id) => <div key={id}>{unaSola(id)}</div>)}

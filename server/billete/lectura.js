@@ -19,10 +19,13 @@ export const LEER_BILLETE_SISTEMA = `Lees billetes (tarjetas de embarque, billet
  "asiento": "14C" o null,
  "hora_embarque": "HH:MM" 24 h, la hora de embarque ("Boarding", "Embarque", "Imbarco") si sale impresa, o null,
  "equipaje": el equipaje que incluye el billete tal como lo dice, en pocas palabras ("1 maleta 23 kg"), o null,
+ "pasajeros": los pasajeros tal como salen impresos, [{"nombre": nombre y apellidos, "bebe": false}]; un bebé ("+ bebé", "infant", "neonato") es su propia entrada {"nombre": su nombre si sale o null, "bebe": true}; si no sale ninguno, null,
+ "precio_total": lo que se pagó por TODO el documento, como número, o null si no se ve claro,
+ "moneda": código de 3 letras de ese precio, o null,
  "coche": en tren, el coche o vagón ("003") o null,
  "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean al embarcar: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null,
  "tramos": SOLO si el documento trae MÁS de un viaje (la ida y la vuelta de una confirmación de compra, o un viaje con escala): la lista, en el orden del documento, de TODOS los tramos (el primero también), cada uno {"numero":..., "compania":..., "fecha":..., "fecha_llegada":..., "hora_salida":..., "hora_llegada":..., "origen": {"ciudad","codigo","nombre","terminal","puerta"}, "destino": {...}, "asiento":...} con las mismas reglas de arriba, máximo 8; si trae un solo viaje, null}
-Los campos de arriba (sin "tramos") son los del PRIMER tramo. No inventes nada. No devuelvas el nombre del pasajero.`
+Los campos de arriba (sin "tramos") son los del PRIMER tramo. No inventes nada. Del pasajero SOLO el nombre: nunca su documento de identidad, su fecha de nacimiento ni datos de pago.`
 
 export const LEER_ENTRADA_SISTEMA = `Lees entradas (a museos, monumentos, visitas, Free Tour y excursiones; en PDF, foto o captura de pantalla, casi siempre en español, inglés, italiano, francés o alemán) para una app de viajes. Devuelves SOLO un JSON, sin texto alrededor, con estos campos (lo que no aparezca claro: null):
 {"fecha": "YYYY-MM-DD" del día de la visita o null (si no trae el año, usa el que te indico),
@@ -83,7 +86,7 @@ function punto(p) {
   }
 }
 
-/** Limpia lo que devuelve la IA: solo campos con la forma buena; el resto, null. Sin datos del pasajero aunque la IA los hubiera puesto. */
+/** Limpia lo que devuelve la IA: solo campos con la forma buena; el resto, null. Del pasajero, solo el nombre y si es un bebé. */
 export function limpiarLecturaBillete(crudo) {
   const c = crudo && typeof crudo === 'object' ? crudo : {}
   const hora = (v) => { const t = texto(v, 5); return t && HORA.test(t) ? t.padStart(5, '0') : null }
@@ -107,6 +110,9 @@ export function limpiarLecturaBillete(crudo) {
     coche: texto(c.coche, 8),
     hora_embarque: hora(c.hora_embarque),
     equipaje: texto(c.equipaje, 40),
+    // (V127b) Solo el nombre (y si es un bebé): para saber quién va.
+    pasajeros: Array.isArray(c.pasajeros) ? c.pasajeros.slice(0, 9).map((p) => ({ nombre: texto(p?.nombre, 80), bebe: p?.bebe === true })).filter((p) => p.nombre || p.bebe) : null,
+    total: precioLeido(c),
     codigo_caja: cajaBuena ? { pagina: Number.isInteger(caja.pagina) && caja.pagina >= 1 && caja.pagina <= 20 ? caja.pagina : 1, ...caja4 } : null,
     // (V107b) Ida y vuelta (o escalas) en el mismo documento: todos los tramos, cada uno limpio y sin código. Un solo viaje: null.
     tramos: Array.isArray(c.tramos) && c.tramos.length > 1 ? c.tramos.slice(0, 8).map((t) => limpiarTramo(t, hora, fecha)) : null,
@@ -192,7 +198,7 @@ export function limpiarLecturaExcursion(crudo) {
 export const MAX_LECTURAS_AL_DIA = 10
 /** (V126a §3) Tope invisible de lecturas con IA por viaje, sumando todas las personas. Se cambia SOLO aquí. */
 export const MAX_LECTURAS_POR_VIAJE = 30
-export const TEXTO_LIMITE_VIAJE = 'Hoy ya hemos leído muchos archivos de este viaje. Escribe los datos a mano.'
+export const TEXTO_LIMITE_VIAJE = 'Ya hemos leído muchos archivos de este viaje. Escribe los datos a mano.'
 export const MAX_ARCHIVO_BYTES = 10 * 1024 * 1024
 export const TEXTO_SIN_SESION = 'Entra en tu cuenta para leer documentos. Puedes añadir los datos a mano.'
 export const TEXTO_SIN_PASE = 'Leer documentos es parte del Pase Roma. Puedes añadir los datos a mano.'
@@ -310,7 +316,7 @@ export function registrarLeerBillete(app, deps) {
     const esVarias = tipo === 'entradas_varias' // V65: un documento con varias entradas, una por persona
     const archivoValido = (f) => f && typeof f.data === 'string' && ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(f.media_type)
     // (V75 §5b) Un PDF grande con varias entradas llega como una imagen por página (`files`, hasta 20): UNA sola lectura (la puerta ya apuntó una), con todas las páginas en la misma llamada.
-    const paginasSueltas = esVarias && Array.isArray(files) ? files.slice(0, 20) : null
+    const paginasSueltas = Array.isArray(files) ? files.slice(0, esVarias ? 20 : 4) : null
     const hayArchivo = paginasSueltas ? paginasSueltas.length > 0 && paginasSueltas.every((f) => archivoValido(f) && f.media_type !== 'application/pdf') : archivoValido(file)
     if (!hayArchivo) {
       await devolver()
@@ -340,7 +346,7 @@ export function registrarLeerBillete(app, deps) {
               { type: 'text', text: `Página ${i + 1} de ${paginasSueltas.length}:` },
               { type: 'image', source: { type: 'base64', media_type: f.media_type, data: f.data } },
             ]),
-            { type: 'text', text: `${intro} Las páginas del documento llegan como imágenes separadas, en orden: el número de «pagina» de cada codigo_caja es el de su imagen (1 a ${paginasSueltas.length}).` },
+            { type: 'text', text: `${intro} ${esVarias ? 'Las páginas del documento llegan' : 'Son capturas del MISMO documento (una sola reserva) y llegan'} como imágenes separadas, en orden: el número de «pagina» de cada codigo_caja es el de su imagen (1 a ${paginasSueltas.length}).` },
           ]
         : [
         file.media_type === 'application/pdf'

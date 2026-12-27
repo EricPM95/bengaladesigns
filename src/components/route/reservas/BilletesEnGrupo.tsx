@@ -1,3 +1,4 @@
+import { copiarLocalizador, localizadorDeLaTarjeta } from '../../../lib/localizador'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { usePrecioEditable } from '../../../lib/useMoneda'
 import type { Importe } from '../../../lib/dinero'
@@ -118,7 +119,7 @@ function AvatarDe({ f, tam = 36, yo = false }: { f: FilaDeLosDeCadaUno; tam?: nu
  * (V120b §4, Design «Viaje compartido» 03) El billete: una fila por persona, TÚ primero («TÚ · 14C ✓», sin asiento «— ✓», sin billete «— [+ Añadir]»). Los niños con su etiqueta; quien no está en JUTRIP, con [Invitar]
  * (salvo quien «Va sin la app»). Con el permiso «Recomendar» solo se toca lo suyo.
  */
-export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onInvitar }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
+export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCambiarDe, onInvitar }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; localizador?: string | null; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
   const { puedeEditar } = usePermisosDelViaje()
   const filas = [...(grupo.yo && grupo.losDemas.every((x) => x.persona.id !== grupo.yo!.persona.id) ? [grupo.yo] : []), ...grupo.losDemas]
   if (filas.length === 0) return null
@@ -131,6 +132,7 @@ export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onInv
         const nino = esNino(f.persona)
         const invitable = !yo && Boolean(f.persona.sinJutrip) && !f.persona.sinApp
         const enBrazos = Boolean(f.doc?.datos?.enBrazos)
+        const suyo = localizadorDeLaTarjeta(f.doc)
         const asiento = <span data-de-cada-uno-asiento style={{ font: "400 22px/1 'Instrument Serif',serif", color: f.asiento || enBrazos ? '#1C2230' : 'rgba(28,34,48,.4)' }}>{enBrazos ? 'En brazos' : f.asiento || '—'}</span>
         return (
           <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-yo={yo ? '1' : undefined} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
@@ -147,6 +149,11 @@ export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onInv
                     </span>
                   )}
                 </span>
+                {suyo && suyo !== (localizador ?? '').toUpperCase() && (
+                  <button type="button" onClick={() => copiarLocalizador(suyo)} data-de-cada-uno-localizador={f.persona.id} className="zona-toque self-start border-none bg-transparent p-0 text-left" style={{ font: "600 12.5px 'Geist'", color: '#8E6820' }}>
+                    Localizador {suyo}
+                  </button>
+                )}
                 {invitable && (
                   <span style={{ font: "500 12px/1.3 'Geist'", color: 'rgba(28,34,48,.55)' }} data-aun-no-en-jutrip>
                     Aún no está en JUTRIP

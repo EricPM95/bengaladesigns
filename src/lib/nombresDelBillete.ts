@@ -24,7 +24,8 @@ export function reconocer(nombreDelDocumento: string, personas: readonly Persona
   const a = acertarPersona(nombreDelDocumento, personas, recordados)
   if (a.persona) return { estado: a.como === 'nombre' || a.como === 'recordado' ? 'seguro' : 'parecido', persona: a.persona }
   const casan = personas.filter((p) => empiezaIgual(nombreDelDocumento, p.nombre))
-  return casan.length === 1 ? { estado: 'parecido', persona: casan[0] } : { estado: 'nadie', persona: null }
+  // (V127b §4) Un nombre que solo encaja con una persona del viaje va a ella sin preguntar.
+  return casan.length === 1 ? { estado: 'seguro', persona: casan[0] } : { estado: 'nadie', persona: null }
 }
 
 /** La parte del precio de quienes van (céntimos justos). */

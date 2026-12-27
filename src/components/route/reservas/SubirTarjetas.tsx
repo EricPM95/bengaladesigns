@@ -1,3 +1,5 @@
+import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
+import { aplicarLoLeidoDeLaTarjeta } from '../../../lib/tarjetaLeida'
 import { useRef, useState, type ReactNode } from 'react'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { useBilleteStore } from '../../../store/useBilleteStore'
@@ -131,7 +133,10 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
           })
         } else if (r.puestas.length > 0) avisarGuardadas(r.puestas.map((p) => p.id))
         // Con pase, lo impreso (terminal, embarque, equipaje, localizador) de cada tarjeta.
-        if (alLeerTodo && r.puestas.length === 1) void leerBillete(f, { modo: 'avion', todo: true }).then((d) => alLeerTodo(d, r.puestas[0].id)).catch(() => {})
+        if (r.puestas.length > 0 && estadoDelPaseParaDocumentos() === 'con') {
+          const sola = r.puestas.length === 1 ? r.puestas[0].id : null
+          void leerBillete(f, { modo: 'avion', todo: true }).then((d) => (alLeerTodo ? alLeerTodo(d, sola) : aplicarLoLeidoDeLaTarjeta(kind, d, sola))).catch(() => {})
+        }
         if (r.puestas.length > 0) return
         if (r.noVan.length > 0) return setAviso({ titulo: `Esta tarjeta es de ${nombreDe(r.noVan[0].id)}`, gris: 'No va en este vuelo. No hemos guardado nada.' })
         // En una fila, con un nombre que no conocemos, se puede decir de quién es.

@@ -81,6 +81,10 @@ export interface DatosBilleteLeido {
   /** (V125e §5) La hora de embarque y el equipaje, si salen impresos. */
   horaEmbarque?: string | null
   equipaje?: string | null
+  /** (V127b) Lo pagado por toda la reserva. */
+  total?: { amount: number; currency: string } | null
+  /** (V127b) Los nombres que trae la reserva (y si hay bebé). */
+  pasajeros?: Array<{ nombre: string | null; bebe: boolean }> | null
   /** Minutos del trayecto, calculados con `duracionDelTrayecto` (hora de cada país). `null` si no se sabe. */
   duracionMin: number | null
   codigo: CodigoBillete | null
@@ -340,6 +344,8 @@ interface LecturaServidor {
   parece?: string | null
   hora_embarque?: string | null
   equipaje?: string | null
+  pasajeros?: Array<{ nombre: string | null; bebe: boolean }> | null
+  total?: { amount: number; currency: string } | null
   tramos?: Array<{ numero: string | null; compania: string | null; fecha: string | null; fecha_llegada: string | null; hora_salida: string | null; hora_llegada: string | null; origen: PuntoBillete; destino: PuntoBillete; asiento: string | null }> | null
 }
 
@@ -398,6 +404,17 @@ interface RespuestaServidor<T> {
   aviso: string | null
 }
 
+/** (V127b §3) Las demás capturas que acompañan a la primera. */
+const capturasDe = new WeakMap<File, File[]>()
+
+/** (V127b §3) De lo elegido en el selector: la primera, con las demás capturas detrás (si hay un PDF, solo el primero). */
+export function conCapturas(files: FileList | null | undefined): File | undefined {
+  const todos = Array.from(files ?? [])
+  const primero = todos[0]
+  if (primero && todos.length > 1 && todos.every((f) => f.type.startsWith('image/'))) capturasDe.set(primero, todos.slice(1, 4))
+  return primero
+}
+
 async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLCanvasElement[], opciones: OpcionesLeerBillete, tipo?: 'entrada' | 'alojamiento' | 'excursion' | 'coche' | 'entradas_varias'): Promise<RespuestaServidor<T>> {
   // (10S8) Antes de nada, sin gastar una llamada: el tamaño. La sesión se manda siempre que haya; si no hay (o no vale), el servidor contesta 401 con su texto y sin llamar a Claude.
   if (archivo.size > MAX_ARCHIVO_LECTURA_BYTES) return { datos: null, aviso: AVISO_ARCHIVO_GRANDE }
@@ -405,7 +422,9 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
   const sesion = await import('./supabaseClient').then((m) => m.supabase?.auth.getSession()).then((r) => r?.data.session ?? null).catch(() => null)
   // (V75 §5b) Varias entradas en un PDF grande: todas sus páginas, cada una como su imagen, en la misma lectura (`files`); lo demás, un solo archivo como siempre.
   const esPdfGrande = (archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name)) && archivo.size > 4_500_000
-  const todasLasPaginas = tipo === 'entradas_varias' && esPdfGrande && paginas.length > 1 ? await paginasParaElServidor(paginas) : null
+  // (V127b §3) Varias capturas del mismo correo: van juntas y cuentan como una lectura.
+  const capturas = capturasDe.get(archivo) ?? []
+  const todasLasPaginas = capturas.length ? (await Promise.all([archivo, ...capturas].map(async (f) => paraElServidor(f, await paginasDe(f))))).filter((x): x is NonNullable<typeof x> => Boolean(x)) : tipo === 'entradas_varias' && esPdfGrande && paginas.length > 1 ? await paginasParaElServidor(paginas) : null
   const adjunto = todasLasPaginas ? null : await paraElServidor(archivo, paginas)
   if (!adjunto && !todasLasPaginas?.length) return { datos: null, aviso: null }
   const control = new AbortController()
@@ -485,6 +504,8 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
       datos.coche = servidor.coche
       datos.horaEmbarque = servidor.hora_embarque ?? null
       datos.equipaje = servidor.equipaje ?? null
+      datos.pasajeros = servidor.pasajeros ?? null
+      datos.total = servidor.total ?? null
       datos.parece = servidor.parece ?? null
       datos.tramos = (servidor.tramos ?? []).map((t) => ({ numero: t.numero, compania: t.compania, fecha: t.fecha, fechaLlegada: t.fecha_llegada, horaSalida: t.hora_salida, horaLlegada: t.hora_llegada, origen: { ...t.origen }, destino: { ...t.destino }, asiento: t.asiento }))
     }

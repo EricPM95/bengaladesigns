@@ -1,3 +1,4 @@
+import { localizadorDeLaTarjeta } from '../../../lib/localizador'
 import { faltanDelTramo } from '../../../lib/billetesDelGrupo'
 import { useEffect, useState, type ReactNode } from 'react'
 import { PLURAL_DE_MEDIO } from '../../../lib/medioDelTramo'
@@ -311,7 +312,7 @@ function BloqueAparte({ route, leg, uso, grupo, ciudad, onEditar }: { route: Rou
         papelera={papelera}
         onAmpliar={() => setAmpliado(true)}
         hayQr={Boolean(fila?.codigo && (fila.codigo.dibujo || fila.codigo.imagen))}
-        enGrupo={{ chapita: chapitaDelGrupo(g), plegarDatos: g.hayGrupo, resumenDatos: '', billetes: { puestos: g.conBillete, total: g.total, faltan: faltanDelTramo(g, usoAqui.yoId) }, lista: <LosDeCadaUno grupo={g} uso={usoAqui} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={() => undefined} /> }}
+        enGrupo={{ chapita: chapitaDelGrupo(g), plegarDatos: g.hayGrupo, resumenDatos: '', billetes: { puestos: g.conBillete, total: g.total, faltan: faltanDelTramo(g, usoAqui.yoId) }, localizador: [g.yo, ...g.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={g} uso={usoAqui} localizador={[g.yo, ...g.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={() => undefined} /> }}
       />
       {sub.nodos}
       {ampliado && fila?.codigo && <CodigoPantallaCompleta codigo={fila.codigo} rotulo={voy ? 'Tu billete' : `Billete de ${nombre(uso.gente.find((p) => p.id === titular))}`} titulo={[v.codigo, ciudad].filter(Boolean).join(' · ')} cuando={[diaEntero(leg.dateIso), esIda ? v.otraHora : v.hora].filter(Boolean).join(' · ')} pie="" datos={[]} quienId={titular} onClose={() => setAmpliado(false)} />}

@@ -1,3 +1,4 @@
+import type { HojaDelPapel } from './SubirEnHoja'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { SubirEnHoja } from './SubirEnHoja'
 import { aerolineaDe, companiaDeCodigoDeVuelo, sugerirAerolineas } from '../../../lib/aerolineas'
@@ -169,6 +170,10 @@ function Pastilla({ activa, onClick, children, dato }: { activa: boolean; onClic
 /** (V126a §2) Lo leído de una reserva subida con la hoja abierta. */
 export interface LoLeidoEnHoja {
   aviso?: string | null
+  /** (V127a §3) El papel no vale: su ventana. */
+  hoja?: HojaDelPapel
+  /** (V127b §4) Las escalas que trae el papel, por lado. */
+  escalas?: { ida?: TramoDeEscala[]; vuelta?: TramoDeEscala[] }
   ida?: Record<string, string>
   vuelta?: Record<string, string>
 }
@@ -878,7 +883,7 @@ export function HojaDelVuelo({
     </div>
   )
   /** (V126a §2, V126b §1) Con pase: el papel rellena la hoja. Si trae tarjetas de embarque, cada una va a la fila de su persona; si es la reserva, sale el aviso de arriba. */
-  const rellenarConReserva = async (f: File): Promise<string | null> => {
+  const rellenarConReserva = async (f: File): Promise<string | HojaDelPapel | null> => {
     if (!leerReserva) return null
     const { leerCodigosEnElMovil } = await import('../../../lib/billeteLeer')
     const codigos = (await leerCodigosEnElMovil(f).catch(() => null))?.codigos.filter((x) => leerBCBP(x.texto)) ?? []
@@ -891,6 +896,7 @@ export function HojaDelVuelo({
       if (yo && ajenos.every(Boolean)) return `Esta tarjeta es de ${ajenos[0]}, no de ${(yo.nombre ?? '').trim().toLocaleUpperCase('es-ES') || 'ti'}.`
     }
     const r = await leerReserva(f)
+    if (r.hoja) return r.hoja
     if (r.aviso) return r.aviso
     const activos = (['ida', 'vuelta'] as const).filter((k) => r[k] && lados[k].activo)
     for (const k of activos) {
@@ -898,6 +904,8 @@ export function HojaDelVuelo({
       // (V123f) El localizador que ya hay no se sobrescribe. Con tarjetas, el asiento es el de cada persona.
       cambia(k, { ...resto, ...(asiento && codigos.length === 0 ? { asiento } : {}), ...(localizador && !borrador[k].localizador.trim() ? { localizador } : {}) })
       tocar(k)
+      const lista = r.escalas?.[k]
+      if (escalas && lista?.length) cambiaCon(k, ladoConInicial(k === 'vuelta', lista, escalas.casa, resto.otroPunto ?? borrador[k].otroPunto, resto.otraHora ?? null))
     }
     let aviso: string | null = null
     for (const codigo of codigos) {
@@ -1063,6 +1071,7 @@ export function HojaDelVuelo({
           datosDe={(id) => datosDe(lado, id)}
           poner={(id, cambios) => ponerDe(lado, id, cambios)}
           quitarYa={(id) => quitarTarjetaYa(lado, id)}
+          localizadorReserva={borrador[lado].localizador}
           alLeerTodo={(d) => {
             const hay = (v: string | null | undefined) => (v ?? '').trim()
             cambia(lado, {
@@ -1087,7 +1096,7 @@ export function HojaDelVuelo({
             const loc = leerBCBP(codigo.texto ?? null)?.localizador
             if (loc) setBorrador((p) => (p[lado].localizador.trim() ? p : { ...p, [lado]: { ...p[lado], localizador: loc } }))
           }}
-          contexto={{ kind: tramoDe(lado), fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular, ponerNumero: (n) => { apuntarActualizado(tramoDe(lado), [{ rotulo: 'vuelo', antes: b.codigo, despues: n }]); cambia(lado, { codigo: n }) } }}
+          contexto={{ kind: tramoDe(lado), fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular, ponerNumero: (n) => { apuntarActualizado(`vuelo:${tramoDe(lado)}`, [{ rotulo: 'vuelo', antes: b.codigo, despues: n }]); cambia(lado, { codigo: n }) } }}
           marcar={grupo && !grupo.solo ? grupo.marcar : undefined}
           ocupadas={grupo?.ocupadas(lado)}
         />

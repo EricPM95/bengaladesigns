@@ -95,8 +95,10 @@ export function grupoDelTramo(docs: readonly DocumentoGuardado[], gente: readonl
     if (existente) existente.filas.push(f)
     else bloques.push({ numero, hora, filas: [f], titular: nombreDePila(f.persona) })
   }
-  const total = delGrupo.length
-  const conBillete = delGrupo.filter((f) => f.tiene).length
+  // (V127b §4) Quien va en brazos no cuenta: va con su adulto.
+  const cuentan = delGrupo.filter((f) => !f.doc?.datos?.enBrazos)
+  const total = cuentan.length
+  const conBillete = cuentan.filter((f) => f.tiene).length
   return {
     yo: yo ?? yoEnOtro,
     losDemas,

@@ -1,3 +1,4 @@
+import { copiarLocalizador } from '../../../lib/localizador'
 import { D_QR } from './BotonesDeReserva'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
@@ -203,7 +204,7 @@ export function TarjetaBillete({
   papelera,
 }: {
   /** (V113t) Billetes en grupo: «3 de 4» en la fila cerrada, la lista fina plegada («Más datos») con 2 o más personas y, debajo, «Los de cada uno» y «Cambiar mi billete». */
-  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number; faltan?: { nombre: string; yo: boolean }[] }; /** El número de vuelo que traen las tarjetas del grupo, para quien no lo escribió. */ numero?: string | null; lista: ReactNode }
+  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number; faltan?: { nombre: string; yo: boolean }[] }; localizador?: string | null; /** El número de vuelo que traen las tarjetas del grupo, para quien no lo escribió. */ numero?: string | null; lista: ReactNode }
   /** (V120b §1) Hay algún QR que enseñar (el mío o el de quien va conmigo). */
   hayQr?: boolean
   /** (V119b §2) En grupo: la pregunta «¿solo tu billete o para todos?», quitar solo el mío (quien no administra) o ninguna papelera (no administra y no tiene nada suyo). */
@@ -238,11 +239,13 @@ export function TarjetaBillete({
   // (10S9b §1) Lo escrito a mano en «Datos del vuelo» (localizador, terminal, asiento, coche) ya cuenta igual que lo leído del documento: guarda la misma fila privada y abre el bloque con su lápiz. El número del vuelo solo NO lo abre (viene también de la hoja del vuelo, «Ref. vuelo»).
   const conDatos = conCodigo || Boolean(leg.codigo) || Boolean(leg.compania) || Boolean(billete && (billete.localizador || billete.terminal || billete.asiento || billete.coche || billete.embarque || billete.puerta || billete.equipaje))
   // (V116b) Al abrir: los tres datos grandes SIEMPRE (con «—» el que falte), la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu …».
-  const cajasBase = conDatos ? cajasDelBillete(leg, billete, conCodigo ? duracion : null) : []
+  // (V127b §1) Sin localizador de la reserva, el de la primera tarjeta.
+  const billeteVisto = !billete?.localizador && enGrupo?.localizador ? ({ ...(billete ?? {}), localizador: enGrupo.localizador } as BilleteGuardado) : billete
+  const cajasBase = conDatos || enGrupo?.localizador ? cajasDelBillete(leg, billeteVisto, conCodigo ? duracion : null) : []
   // (V116b) Los tres datos grandes salen siempre, con pase o sin él; la lista no los repite.
   const { grandes, usadas } = cajasGrandesDelBillete({ ...leg, codigo: leg.codigo ?? enGrupo?.numero ?? null }, billete)
   const filasFinas: FilaFina[] = [
-    ...cajasBase.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d })),
+    ...cajasBase.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d, ...(c.clave === 'localizador' ? { onClick: () => copiarLocalizador(c.valor) } : {}) })),
     ...(precio ? [{ ...precio, onClick: precio.onClick }] : []),
   ]
   const conLaReserva = leg.mode === 'avion' && !clave?.startsWith('aparte')

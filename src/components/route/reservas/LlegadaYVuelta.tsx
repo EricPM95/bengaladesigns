@@ -1,3 +1,10 @@
+import { escalaDe } from './FlujoDelBillete'
+import { quienesDelPapel } from '../../../lib/pasajerosDelPapel'
+import { anadirSoloNombre } from '../../../lib/personasSinJutrip'
+import { leerApodos } from '../../../lib/billetesDelGrupo'
+import { guardarLoDePersona } from './ComprobarTarjeta'
+import { BloqueBebe } from './BloqueBebe'
+import { localizadorDeLaTarjeta } from '../../../lib/localizador'
 import { esDelVuelo } from '../../../lib/vuelosDelGrupo'
 import { borrarTramoParaTodos, salirDelTramo } from '../../../lib/borrarTramo'
 import { preguntaQuitarLoMio } from '../../../lib/queEliminar'
@@ -248,6 +255,51 @@ export function HojaVueloDelAdmin({
     const kind: LegKind = l === 'ida' ? 'arrival' : 'departure'
     return leido ? null : <ChipsDeMedio key={kind} kind={kind} medio={medios[kind]} onElegir={(m) => elegirMedio(kind, m)} />
   }
+  // (V127b §2 y §4) Los nombres de la reserva marcan «¿Quién va?»; el bebé que no está en el viaje se pregunta una vez.
+  const [bebe, setBebe] = useState<'preguntar' | 'nombre' | null>(null)
+  const [nombreBebe, setNombreBebe] = useState('')
+  const [bebeIds, setBebeIds] = useState<string[]>([])
+  const claveSinBebe = `jutrip:bebe-no-viaja:${tripId ?? ''}:${leido?.kind ?? ladoInicial}`
+  const aplicarPasajeros = (pasajeros: DatosBilleteLeido['pasajeros']) => {
+    if (!pasajeros?.length || dinero.solo) return
+    const q = quienesDelPapel(pasajeros, useViajeCompartido.getState().gente, leerApodos(tripId))
+    const van = [...q.ids, ...(q.bebeId ? [q.bebeId] : [])]
+    if (van.length) dinero.setPara(q.todos ? van : [...new Set([...dinero.paraIds, ...van])])
+    if (q.bebeId) setBebeIds([q.bebeId])
+    else if (q.hayBebe && !localStorage.getItem(claveSinBebe)) setBebe('preguntar')
+  }
+  /** (V127b §2 y §4) Lo pagado por toda la reserva: un solo precio. */
+  const ponerElPrecio = (total: DatosBilleteLeido['total']) => {
+    if (!total || propuesta) return
+    dinero.precio.setMoneda(total.currency)
+    dinero.precio.setTexto(textoDeImporte(total))
+  }
+  const pasajerosLeidos = leido?.datos.pasajeros
+  const totalLeido = leido?.datos.total
+  useEffect(() => {
+    aplicarPasajeros(pasajerosLeidos)
+    ponerElPrecio(totalLeido)
+    // Solo una vez, con lo leído al abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const anadirElBebe = () => {
+    const p = anadirSoloNombre(nombreBebe, 0)
+    if (!p) return
+    dinero.setPara([...dinero.paraIds, p.id])
+    setBebeIds([p.id])
+    setBebe(null)
+  }
+  const bloqueBebe = bebe && (
+    <BloqueBebe
+      paso={bebe}
+      nombre={nombreBebe}
+      onNombre={setNombreBebe}
+      onAnadirlo={() => setBebe('nombre')}
+      onAnadir={anadirElBebe}
+      onCerrar={() => setBebe('preguntar')}
+      onNoViaja={() => { localStorage.setItem(claveSinBebe, '1'); setBebe(null) }}
+    />
+  )
   /** (V126a §2) La reserva subida desde el botón de junto a la X: lo leído de cada lado, sin cerrar la hoja. (Las escalas del papel no se añaden solas aquí.) */
   const leerReservaEnHoja = async (archivo: File) => {
     const [{ leerBillete }, { repartirTramos }, { revisarBilleteDelViaje }] = await Promise.all([import('../../../lib/billeteLeer'), import('../../../lib/subirReserva'), import('../../../lib/papelDelViaje')])
@@ -258,9 +310,12 @@ export function HojaVueloDelAdmin({
     if ((await import('../../../lib/billeteLeer')).leerBCBP(d.codigo?.texto ?? null)) return { hoja: { titulo: TITULO_ES_UNA_TARJETA, gris: GRIS_ES_UNA_TARJETA } }
     const rango = route.answers.dateRange
     let partes: { leg: LegState; datos: typeof d }[]
+    const escalasDelPapel: { ida?: TramoDeEscala[]; vuelta?: TramoDeEscala[] } = {}
     if (d.tramos.length >= 2) {
       const r = repartirTramos(d.tramos, { inicio: rango?.start ?? null, fin: rango?.end ?? null, destino: route.destination })
       const de = (t: (typeof d.tramos)[number]) => ({ ...d, numero: t.numero, compania: t.compania ?? d.compania, fecha: t.fecha, fechaLlegada: t.fechaLlegada, horaSalida: t.horaSalida, horaLlegada: t.horaLlegada, origen: t.origen, destino: t.destino, asiento: t.asiento, codigo: null })
+      if (r.ida.length > 1) escalasDelPapel.ida = r.ida.slice(0, -1).map(escalaDe)
+      if (r.vuelta.length > 1) escalasDelPapel.vuelta = r.vuelta.slice(1).map(escalaDe)
       partes = [...(r.ida.length ? [{ leg: ida, datos: de(r.ida[r.ida.length - 1]) }] : []), ...(r.vuelta.length ? [{ leg: vuelta, datos: de(r.vuelta[0]) }] : [])]
     } else {
       const lejos = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b))
@@ -275,7 +330,9 @@ export function HojaVueloDelAdmin({
       const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipaje: datos.equipaje ?? null }
       res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
     }
-    return res
+    aplicarPasajeros(d.pasajeros)
+    ponerElPrecio(d.total)
+    return { ...res, escalas: escalasDelPapel }
   }
   const leidoAlgo = leido ? Boolean(leido.datos.numero || leido.datos.horaSalida || leido.datos.horaLlegada || leido.datos.localizador || leido.datos.asiento || leido.datos.fuentes.length > 0) : false
   return (
@@ -316,7 +373,7 @@ export function HojaVueloDelAdmin({
       // (V123f §1) «¿Quién va?» va antes de las tarjetas; el precio y quién lo ha pagado, al final.
       grupo={{
         solo: dinero.solo,
-        quien: (l) => dinero.bloque('vuelo', tipoDeTransporte(principal.mode), undefined, { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` }, 'quien'),
+        quien: (l) => <>{dinero.bloque('vuelo', tipoDeTransporte(principal.mode), undefined, { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` }, 'quien')}{bloqueBebe}</>,
         marcados: (l) => dinero.paraIds.filter((id) => !ocupadas(l === 'ida' ? 'arrival' : 'departure').includes(id)),
         ocupadas: (l) => ocupadas(l === 'ida' ? 'arrival' : 'departure'),
         marcar: (id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) },
@@ -324,6 +381,8 @@ export function HojaVueloDelAdmin({
       extra={(l) => dinero.bloque('vuelo', tipoDeTransporte(principal.mode), propuesta?.nota ?? (leidoOtro ? 'Ida y vuelta' : undefined), { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` }, 'dinero')}
       onClose={onClose}
       onGuardar={(gIda, gVuelta) => {
+        // (V127b §4) El bebé va en brazos en los tramos que se guardan.
+        for (const id of bebeIds) for (const k of [...(gIda.puesto ? ['arrival' as const] : []), ...(gVuelta.puesto ? ['departure' as const] : [])]) guardarLoDePersona(k, id, { enBrazos: true })
         const cambios: Parameters<typeof onGuardar>[0] = { medio: noun }
         const avisos: CambioDeVuelo[] = []
         // (V123g) El medio se guarda en el tramo que se guarda y en el que aún no tenía nada; uno ya puesto que no se ha rellenado de nuevo se queda como estaba.
@@ -498,7 +557,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V45 §2) Cada vuelo guardado se ve ABIERTO (las horas grandes, el trayecto, el lápiz, el QR y, sin tarjeta, [+ Añade tu tarjeta de embarque]): la Ida ya pasada ya no se pliega en una línea.
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
-  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, localizador: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} localizador={billete?.localizador || [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
   // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
   // (V120b §1) El administrador y quien tiene «Editar» mandan en lo común; con «Recomendar», solo lo suyo.
   const { puedeEditar: soyAdmin } = usePermisosDelViaje()

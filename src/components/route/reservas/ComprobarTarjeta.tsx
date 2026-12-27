@@ -39,14 +39,14 @@ export function ponerNumeroDelVuelo(kind: 'arrival' | 'departure', numero: strin
   if (!route) return
   const antes = kind === 'arrival' ? route.arrivalCodigo : route.departureCodigo
   useRouteStore.getState().setLegCodigo(kind, numero)
-  apuntarActualizado(kind, [{ rotulo: 'vuelo', antes, despues: numero }])
+  apuntarActualizado(`vuelo:${kind}`, [{ rotulo: 'vuelo', antes, despues: numero }])
 }
 
 /**
  * (V123e; V123f) Lo de UNA persona del viaje (su tarjeta, su asiento y su equipaje) a su fila compartida y, si soy yo, también a mi billete de siempre. Lo que no viene en `cambios` se queda como estaba.
  * El localizador es uno por reserva: el de la tarjeta NO sobrescribe el que ya hay. Solo al guardar (o al elegir de quién es): 1 `upsert` de la fila (≈ 5 KB).
  */
-export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: string, cambios: { codigo?: CodigoDelBillete | null; asiento?: string; equipaje?: string; coche?: string }) {
+export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: string, cambios: { codigo?: CodigoDelBillete | null; asiento?: string; equipaje?: string; coche?: string; enBrazos?: boolean }) {
   const tripId = useSyncStore.getState().activeTripId
   const tipo = tipoDelTramo(kind)
   if (!tripId || !tipo) return
@@ -55,7 +55,7 @@ export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: str
   const previo = useDocumentosDeEntrada.getState().docs.find((d) => d.tipo === tipo && d.refId === kind && d.clave === personaId) ?? null
   const codigo = cambios.codigo !== undefined ? cambios.codigo : (previo?.codigo ?? null)
   const de = (nuevo: string | undefined, antes: string | null | undefined) => (nuevo !== undefined ? nuevo.trim() || null : (antes ?? null))
-  const marcas = { asiento: de(cambios.asiento, previo?.datos?.asiento), equipaje: de(cambios.equipaje, previo?.datos?.equipaje), coche: de(cambios.coche, previo?.datos?.coche) }
+  const marcas = { asiento: de(cambios.asiento, previo?.datos?.asiento), equipaje: de(cambios.equipaje, previo?.datos?.equipaje), coche: de(cambios.coche, previo?.datos?.coche), ...(cambios.enBrazos !== undefined ? { enBrazos: cambios.enBrazos } : {}) }
   useDocumentosDeEntrada.getState().poner(tripId, {
     tipo, refId: kind, clave: personaId, subidoPor: (cambios.codigo ? yoId : null) ?? previo?.subidoPor ?? yoId ?? personaId, para: previo?.para ?? [], nombre: nombreDeBCBP(cambios.codigo?.texto ?? null) ?? previo?.nombre ?? null,
     localizador: previo?.localizador ?? b?.localizador ?? null, personas: null, codigo,

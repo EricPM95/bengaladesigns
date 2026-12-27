@@ -165,7 +165,7 @@ export function PuertaSubirReserva({
   }
 
   // El input vive fuera de la hoja para que siga montado mientras se lee.
-  const input = <input ref={ref} type="file" accept="application/pdf,image/*" hidden data-subir-reserva-archivo={bloque} onChange={(e) => e.target.files?.[0] && void procesar(e.target.files[0])} />
+  const input = <input ref={ref} type="file" accept="application/pdf,image/*" multiple hidden data-subir-reserva-archivo={bloque} onChange={(e) => { const elegidos = e.target.files; if (elegidos?.[0]) void import('../../../lib/billeteLeer').then((m) => procesar(m.conCapturas(elegidos)!)) }} />
 
   if (noVale) return <>{input}<HojaPapelNoCuadra datos="puerta" titulo={noVale.titulo} gris={noVale.gris} lineas={noVale.lineas} onClose={onClose} /></>
 

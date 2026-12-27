@@ -37,7 +37,7 @@ export function BotonDeSubir({ clave, onSubir, datos, sinPromesa = false }: { cl
       </svg>
       <span className="flex min-w-0 flex-1 flex-col">
         <span style={{ font: "700 17px 'Geist'", color: '#3A2A08' }}>{rotuloDeSubir(clave)}</span>
-        {!sinPromesa && <span style={{ font: "400 13px 'Geist'", color: 'rgba(58,42,8,.72)' }}>Te rellenamos todos los datos.</span>}
+        {!sinPromesa && <span style={{ font: "400 13px 'Geist'", color: 'rgba(58,42,8,.72)' }}>{clave === 'documento_entrada' ? '' : 'Capturas del correo o PDF. '}Te rellenamos todos los datos.</span>}
       </span>
     </button>
   )
@@ -69,11 +69,11 @@ export function BotonesDeAnadir({ clave, sinPase, onSubir, onEscribir, datosSubi
   return (
     <>
       <BotonDeSubir clave={clave} onSubir={onSubir} datos={datosSubir} sinPromesa={sinPromesa} />
-      <button type="button" onClick={onEscribir} {...datosEscribir} className="mt-1 flex w-full items-center justify-center gap-2" style={{ ...BOTON_CLARO, minHeight: 56, borderRadius: 20, padding: '10px 16px' }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+      <button type="button" onClick={onEscribir} {...datosEscribir} className="mt-1 flex w-full items-center gap-3 text-left" style={{ ...BOTON_CLARO, minHeight: 56, borderRadius: 20, padding: '10px 16px' }}>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
           <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
         </svg>
-        <span style={{ font: "700 16px 'Geist'" }}>Escribir los datos a mano</span>
+        <span className="min-w-0 flex-1" style={{ font: "700 16px 'Geist'" }}>Escribir los datos a mano</span>
       </button>
     </>
   )
