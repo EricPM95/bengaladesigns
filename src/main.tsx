@@ -13,6 +13,7 @@ import { precargarBanderas } from './lib/banderas.ts'
 import { instalarFetchConCuenta } from './lib/fetchConCuenta.ts'
 import { instalarTecladoDeHojas } from './lib/tecladoDeHojas.ts'
 import { instalarCapasSeguras } from './lib/capasSeguras.ts'
+import { iniciarEspejoDeBilletes } from './lib/espejoDeBilletes'
 import { iniciarPersonasSinJutrip } from './lib/personasSinJutrip.ts'
 import { iniciarLimpiezaDeTramos } from './lib/borrarTramo.ts'
 import { iniciarUbicacionEnLaCuenta } from './lib/ubicacionEnLaCuenta.ts'
@@ -24,6 +25,7 @@ instalarFetchConCuenta()
 instalarTecladoDeHojas()
 // (P2b) Cuando se cierra la última hoja, la pantalla queda como estaba (nada de restos del teclado ni del bloqueo): una sola red de seguridad para todas las hojas.
 instalarCapasSeguras()
+iniciarEspejoDeBilletes()
 iniciarPersonasSinJutrip()
 iniciarLimpiezaDeTramos()
 iniciarUbicacionEnLaCuenta()

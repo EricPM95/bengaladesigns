@@ -7,7 +7,8 @@ import { tripModes } from './arrivalReturn'
 import { esOtroVuelo, tipoDeTransporte } from './billetesDelGrupo'
 import type { DatosDeUnBillete, DocumentoGuardado, TipoDeTransporteCompartido } from './entradasPorPersona'
 import { espejoDelBillete, useBilleteStore, type BilleteGuardado, type LegDelBillete } from '../store/useBilleteStore'
-import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
+import { sincronizarDocumentosDeEntrada, useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
+import { anteriorAlBorrado } from './borrarTramo'
 import { useRouteStore } from '../store/useRouteStore'
 import { useViajeCompartido } from '../store/useViajeCompartido'
 
@@ -95,42 +96,75 @@ export function marcarFilaDe(tripId: string | null, kind: LegDelBillete, persona
   })
 }
 
-/** (V113t) Lo que otra persona sube a MI nombre llega a mi billete de siempre (HOY, la ficha y el modo sin internet lo leen de ahí). Se llama al cargar las filas. */
+/**
+ * (V113t; V127d) MI FILA COMPARTIDA LLEGA A MI BILLETE de siempre (el que leen la hoja, RESERVAS, DÍAS, HOY y el modo sin internet), la haya subido quien la haya subido.
+ * Campo a campo: lo que me falta se rellena; si las dos cosas tienen algo, manda la más reciente. CONSULTAS A SUPABASE: ninguna (trabaja con lo ya bajado).
+ */
 export function traerLoQueSubieronPorMi(tripId: string | null): void {
   const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)
   const docs = useDocumentosDeEntrada.getState()
   if (!yo || !tripId || docs.tripId !== tripId) return
-  const billetes = useBilleteStore.getState()
-  billetes.cargar(tripId)
+  const route = useRouteStore.getState().route
+  useBilleteStore.getState().cargar(tripId)
+  for (const kind of ['arrival', 'departure'] as const) {
+    const tipo = tipoDelTramo(kind)
+    if (!tipo || !route) continue
+    const d = docs.docs.find((x) => x.tipo === tipo && x.refId === kind && x.clave === yo.id)
+    if (!d || anteriorAlBorrado(route, kind, d.actualizado)) continue
+    const local = useBilleteStore.getState().datos[kind] ?? null
+    const filaManda = !local || Date.parse(d.actualizado) > Date.parse(local.actualizado)
+    const x = d.datos ?? {}
+    const elegir = <T,>(deFila: T | null | undefined, mio: T | null | undefined): T | null => (filaManda ? (deFila ?? mio) : (mio ?? deFila)) ?? null
+    const nuevo = {
+      horaRoma: local?.horaRoma ?? x.horaRoma ?? null,
+      localizador: elegir(d.localizador, local?.localizador),
+      terminal: elegir(x.terminal, local?.terminal),
+      asiento: elegir(x.asiento, local?.asiento),
+      coche: elegir(x.coche, local?.coche),
+      embarque: elegir(x.embarque, local?.embarque),
+      puerta: elegir(x.puerta, local?.puerta),
+      equipaje: elegir(x.equipaje, local?.equipaje),
+      // La copia compartida no lleva imágenes grandes: si es el mismo código, se queda el del móvil, entero.
+      codigo: local?.codigo && d.codigo && local.codigo.texto === d.codigo.texto ? local.codigo : elegir(d.codigo, local?.codigo),
+      codigoFuera: local?.codigoFuera ?? null,
+      dueno: yo.id,
+    }
+    const campos = ['localizador', 'terminal', 'asiento', 'coche', 'embarque', 'puerta', 'equipaje'] as const
+    const algo = Boolean(nuevo.codigo) || campos.some((c) => Boolean(nuevo[c]))
+    const cambia = !local || (nuevo.codigo?.texto ?? null) !== (local.codigo?.texto ?? null) || Boolean(nuevo.codigo) !== Boolean(local.codigo) || campos.some((c) => (nuevo[c] ?? null) !== (local[c] ?? null))
+    if (algo && cambia) useBilleteStore.getState().poner(tripId, kind, nuevo, { sinEspejo: true })
+  }
+}
+
+/** (V127d) Si la tarjeta que había en mi fila deja de estar (la ha quitado otra persona con permiso), también sale de mi móvil. */
+function quitarLoQueMeQuitaron(tripId: string, antes: readonly DocumentoGuardado[], ahora: readonly DocumentoGuardado[]): void {
+  const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)
+  if (!yo) return
   for (const kind of ['arrival', 'departure'] as const) {
     const tipo = tipoDelTramo(kind)
     if (!tipo) continue
-    const d = docs.docs.find((x) => x.tipo === tipo && x.refId === kind && x.clave === yo.id)
-    if (!d || d.subidoPor === yo.id) continue // lo mío ya está en mi billete
+    const mia = (lista: readonly DocumentoGuardado[]) => lista.find((x) => x.tipo === tipo && x.refId === kind && x.clave === yo.id)
+    const texto = mia(antes)?.codigo?.texto
+    if (!texto || mia(ahora)?.codigo) continue
     const local = useBilleteStore.getState().datos[kind] ?? null
-    const hayAlgo = Boolean(d.localizador || d.codigo || d.datos?.asiento || d.datos?.terminal || d.datos?.coche || d.datos?.embarque || d.datos?.puerta || d.datos?.equipaje)
-    if (!hayAlgo) continue
-    if (local && Date.parse(local.actualizado) >= Date.parse(d.actualizado)) continue
-    const x = d.datos ?? {}
-    useBilleteStore.getState().poner(
-      tripId,
-      kind,
-      {
-        horaRoma: local?.horaRoma ?? x.horaRoma ?? null,
-        localizador: d.localizador ?? local?.localizador ?? null,
-        terminal: x.terminal ?? local?.terminal ?? null,
-        asiento: x.asiento ?? local?.asiento ?? null,
-        coche: x.coche ?? local?.coche ?? null,
-        embarque: x.embarque ?? local?.embarque ?? null,
-        puerta: x.puerta ?? local?.puerta ?? null,
-        equipaje: x.equipaje ?? local?.equipaje ?? null,
-        codigo: d.codigo ?? local?.codigo ?? null,
-        codigoFuera: local?.codigoFuera ?? null,
-        dueno: yo.id,
-      },
-      { sinEspejo: true },
-    )
+    if (local?.codigo?.texto === texto) useBilleteStore.getState().poner(tripId, kind, { ...local, codigo: null, asiento: mia(ahora)?.datos?.asiento ?? null }, { sinEspejo: true })
   }
+}
+
+/** (V127d) Desde que se abre la app, con cualquier pantalla: cada vez que llegan las filas (o la gente) del viaje, lo mío va a mi billete. */
+export function iniciarEspejoDeBilletes(): void {
+  useDocumentosDeEntrada.subscribe((s, prev) => {
+    if (!s.tripId || s.docs === prev.docs) return
+    if (prev.tripId === s.tripId) quitarLoQueMeQuitaron(s.tripId, prev.docs, s.docs)
+    traerLoQueSubieronPorMi(s.tripId)
+  })
+  useViajeCompartido.subscribe((s, prev) => {
+    const yo = s.gente.find((p) => p.esYo)?.id
+    if (!yo || !s.tripId || (yo === prev.gente.find((p) => p.esYo)?.id && s.tripId === prev.tripId)) return
+    // Una vez al abrir el viaje: 1 petición de sellos (≈ 3 KB) y solo los cuerpos que hayan cambiado; si ya la pidió otra pieza, no se repite.
+    sincronizarDocumentosDeEntrada(s.tripId)
+    traerLoQueSubieronPorMi(s.tripId)
+  })
 }
 
 /** Primera vez con la función: lo que ya hay en MI billete (de antes de la V113t) se copia a la fila compartida. */

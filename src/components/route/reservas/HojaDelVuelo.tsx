@@ -458,9 +458,10 @@ export function HojaDelVuelo({
   const tramoDe = (k: 'ida' | 'vuelta') => (k === 'ida' ? ('arrival' as const) : ('departure' as const))
   /** Lo de una persona en un lado: la del titular va en el borrador de la hoja; lo de las demás, sobre su fila compartida. */
   const datosDe = (k: 'ida' | 'vuelta', id: string): DatosDeTarjeta => {
-    if (id === titularId) return { asiento: borrador[k].asiento, equipaje: borrador[k].equipaje, coche: borrador[k].coche, codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? null) }
     const tipo = tipoDelTramo(tramoDe(k))
     const fila = docs.find((d) => d.tipo === tipo && d.refId === tramoDe(k) && d.clave === id)
+    // (V127d) Mi fila: lo de la hoja y, si aquí no hay nada, lo que otra persona subió a mi nombre.
+    if (id === titularId) return { asiento: borrador[k].asiento || (fila?.datos?.asiento ?? ''), equipaje: borrador[k].equipaje || (fila?.datos?.equipaje ?? ''), coche: borrador[k].coche || (fila?.datos?.coche ?? ''), codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? fila?.codigo ?? null) }
     return { asiento: fila?.datos?.asiento ?? '', equipaje: fila?.datos?.equipaje ?? '', coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, ...otros[k][id] }
   }
   const ponerDe = (k: 'ida' | 'vuelta', id: string, cambios: Partial<DatosDeTarjeta>) => {
