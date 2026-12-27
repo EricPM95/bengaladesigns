@@ -1,3 +1,4 @@
+import { marcarQueVuelven } from '../../../lib/quienSeFue'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
 import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
@@ -1023,6 +1024,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       // (V49) Con el día de excursión movido, el aviso de abajo con [Deshacer].
       if (movExc && !forzada) withUndo(`Tu ${nombreDeLaExcursion}, el ${fechaCorta(dateOfDay(route, resolvedDay), resolvedDay.dayNumber)}`, () => addReservation(reservation, target.excursion ?? null, freeTourEntry, opciones))
       else addReservation(reservation, target.excursion ?? null, freeTourEntry, opciones)
+      // (V129b §1) Quien se había quitado y vuelve a estar marcado: manda lo último.
+      if (paraQuienVisible) marcarQueVuelven(isExcursion ? 'excursion' : 'entrada', target.refId, marcados)
     } catch (error) {
       // Si algo falla al moverla, la reserva se guarda en su día, sale un aviso y la app sigue.
       console.error('[AddReservationSheet] no se pudo mover', error)

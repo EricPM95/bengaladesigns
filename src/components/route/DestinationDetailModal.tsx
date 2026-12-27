@@ -1,3 +1,4 @@
+import { BloqueJubook } from '../libro/BloqueJubook'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useHuecoAlFinal } from '../propuesta/BotonDePropuesta'
@@ -290,6 +291,7 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
                   {!sinViaje && city && <LineaDelPase datos="destino-logros" destino={city} texto="Los logros vienen con el {pase}: cada sitio que ves suma." abreLaLista className="relative" />}
                 </LoQueTePuedesLlevar>
               )}
+              {city && <BloqueJubook destino={city} />}
             </div>
           </div>
           {sinViaje && (

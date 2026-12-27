@@ -5,6 +5,8 @@ import { useSyncStore } from '../store/useSyncStore'
 import { useMisReservas } from '../store/useMisReservas'
 import { useRouteStore } from '../store/useRouteStore'
 import { useLoSuyo } from '../store/useLoSuyo'
+import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
+import { sinLosQueSeFueron } from '../lib/quienSeFue'
 import type { Reservation } from '../lib/bookings'
 import { esViajeCompartido, incluyeA } from '../lib/reservasGrupo'
 import { meCubre, quienesLaTienen, todasLasEntradas, type EntradaDeAlguien } from '../lib/entradasDelGrupo'
@@ -46,14 +48,22 @@ export function useEntradasDelGrupo(): EntradasDelGrupo {
     if (esInvitado) void useMisReservas.getState().cargar(tripId)
   }, [esInvitado, tripId])
   const yoId = gente.find((p) => p.esYo)?.id ?? null
+  const docs = useDocumentosDeEntrada((s) => s.docs)
+  const route = useRouteStore((s) => s.route)
   const admin = gente.find((p) => p.esAdmin)
   const adminId = admin?.id ?? null
   const mias = esInvitado ? lista : []
   const deOtros = useMemo(() => {
     // Las del dueño solo cuentan como «de otro» si miro como invitado; las de los invitados, las de los demás (las mías están en `mias`).
     const todas = todasLasEntradas({ adminId: esInvitado ? adminId : null, reservasDelDueno, entradasInv: entradasInv.filter((g) => g.userId !== yoId) })
-    return todas.filter((x) => !mias.some((m) => m.id === x.reserva.id))
-  }, [esInvitado, adminId, reservasDelDueno, entradasInv, yoId, mias])
+    // (V129b §1) Quien se ha quitado de una entrada o excursión ya no sale en ella.
+    return todas
+      .filter((x) => !mias.some((m) => m.id === x.reserva.id))
+      .flatMap((x) => {
+        const reserva = sinLosQueSeFueron(x.reserva, gente, docs, route)
+        return reserva ? [{ ...x, reserva }] : []
+      })
+  }, [esInvitado, adminId, reservasDelDueno, entradasInv, yoId, mias, gente, docs, route])
   return {
     esInvitado,
     esAdmin,

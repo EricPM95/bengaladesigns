@@ -1,3 +1,4 @@
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
@@ -99,6 +100,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   // (Tanda 10N §8: las excursiones también son de cada uno; quien mira el viaje de otra persona ve las suyas.)
   const reservations = useReservasParaMi()
   const grupo = useEntradasDelGrupo()
+  const { puedeEditar, soloRecomienda } = usePermisosDelViaje()
   
   const [lista, setLista] = useState(false)
   // (V75) «+ Añadir una reserva» › Excursión o tour: abre «¿Qué excursión tienes?» de siempre.
@@ -242,12 +244,11 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           if (!(grupo.esInvitado ? grupo.mias : grupo.reservasDelDueno).some((m) => m.id === reserva.id) && !vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
           const precio = esTourGratis(reserva) ? null : leerImporte(reserva.precio)
           const fecha = reserva.dateIso && route.answers.dateRange ? diaEnCajas(reserva.dateIso) : { rotulo: 'DÍA', grande: `Día ${reserva.dayNumber ?? ''}`.trim() }
+          const mia = (grupo.esInvitado ? grupo.mias : grupo.reservasDelDueno).some((m) => m.id === reserva.id)
+          const voy = grupo.gente.length >= 2 && Boolean(grupo.yoId) && idsIncluidos(reserva, grupo.gente).includes(grupo.yoId as string)
           const quitar = () => {
-            if (grupo.esInvitado) useMisReservas.getState().quitar(reserva.id)
-            else {
-              quitarParaTodos(reserva, 'excursion', billetes.tripId)
-              
-            }
+            if (grupo.mias.some((m) => m.id === reserva.id)) useMisReservas.getState().quitar(reserva.id)
+            else quitarParaTodos(reserva, 'excursion', billetes.tripId)
             if (billete) useBilleteStore.getState().quitarExcursion(billetes.tripId, reserva.refId)
           }
           return (
@@ -273,7 +274,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 onLapizDatos={() => setTarget({ kind: 'excursion', refId: reserva.refId, name: reserva.name, placeNames: [], excursion, currentDayId: dayOfReservation(route, reserva)?.id ?? null, existing: reserva, masDatos: true })} /* (V114d) UNA hoja y UN lápiz: «Escribir los datos» abre la misma hoja con «Más datos» abierto */
                 onLeida={(leida) => preguntarDia(reserva, { fecha: leida.fecha, hora: leida.hora }, 'reserva', excursionDe(reserva), (existing, usar) => setTarget({ kind: 'excursion', refId: existing.refId, name: existing.name, placeNames: [], excursion: excursionDe(existing), currentDayId: dayOfReservation(route, existing)?.id ?? null, existing, lecturaExcursion: usar ? leida : { ...leida, fecha: null, hora: null } }))}
                 onQuitar={quitar}
-          onSalir={grupo.esInvitado ? undefined : () => { const yo = grupo.gente.find((p) => p.esYo)?.id; if (yo) salirDeLaVisita(reserva, 'excursion', billetes.tripId, yo, idsIncluidos(reserva, grupo.gente)) }}
+          puedeTodos={(mia && (!soloRecomienda || !voy)) || (puedeEditar && grupo.reservasDelDueno.some((r) => r.id === reserva.id))}
+          onSalir={voy ? () => { const yo = grupo.gente.find((p) => p.esYo)?.id; if (yo) salirDeLaVisita(reserva, 'excursion', billetes.tripId, yo, idsIncluidos(reserva, grupo.gente)) } : undefined}
                 claveDeAviso={reserva.id}
                 onSubirVarias={esParaVarios(reserva) ? (fila) => directo.pedir(reserva, fila ?? null) : undefined}
                 reserva={reserva}

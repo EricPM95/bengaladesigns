@@ -37,4 +37,8 @@ export const preguntaQuitarExcursion = (): string => '¿Quitar solo tu reserva o
 export const preguntaQuitarLoMio = (modo: string, esIda: boolean, conTarjeta: boolean): string =>
   modo === 'avion' ? `¿Seguro que quieres quitar tu billete${conTarjeta ? ' y tu tarjeta de embarque' : ''} de la ${esIda ? 'ida' : 'vuelta'}?` : `¿Seguro que quieres quitar tu billete del ${modo === 'bus' ? 'autobús' : modo === 'ferry' ? 'ferry' : 'tren'} de ${esIda ? 'ida' : 'vuelta'}?`
 export const preguntaQuitarMiEntrada = (nombre: string, freeTour = false): string => `¿Seguro que quieres quitar ${freeTour ? 'tu plaza del Free Tour' : queEliminarEntrada(nombre)}?`
+export const preguntaQuitarMiSitio = (): string => '¿Quitar solo tu sitio o el alojamiento para todos?'
+export const preguntaQuitarMiAlojamiento = (): string => '¿Seguro que quieres quitar tu alojamiento?'
+export const preguntaQuitarMiPlazaDelCoche = (): string => '¿Quitar solo tu sitio o el coche para todos?'
+export const preguntaQuitarMiCoche = (): string => '¿Seguro que quieres quitar tu sitio en el coche?'
 export const preguntaQuitarMiExcursion = (nombre: string): string => `¿Seguro que quieres quitar tu reserva ${nombre.trim() ? `de la excursión ${lugarCon('a', nombre.trim())}` : 'de la excursión'}?`

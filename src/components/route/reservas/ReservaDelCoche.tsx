@@ -314,6 +314,8 @@ export function HojaReservaCoche({
   const guardarDeVerdad = () => {
     const id = reserva?.id ?? (reserva ? undefined : refReserva)
     if (hayParaQuien) {
+      // (V129b §1) Quien se había quitado y vuelve a estar marcado: manda lo último.
+      useRouteStore.getState().setQuienVaEn(claveDePara, Object.fromEntries(dinero.paraIds.map((id) => [id, new Date().toISOString()])))
       setCuentasEntre(claveDePara, dinero.paraIds)
       setPagadoPorDe(claveDePara, dinero.paraIds.length > 1 && precio.importe ? dinero.pagadoIds : null)
     }

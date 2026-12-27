@@ -13,12 +13,13 @@ import { anotarResumenVisto } from '../../lib/resumenVisto'
  * (al tocarlo, «Te avisaremos ✨» en azul noche). Sale sola 24 h después del resumen del viaje y desde el botón del libro de «Tu viaje en el mapa».
  */
 const PAPEL = '#F8E9D6'
-export default function VentanaDelLibro({ viaje, destino, onCerrar }: { viaje: string; destino?: string; onCerrar: () => void }): ReactNode {
+export default function VentanaDelLibro({ viaje, destino, onCerrar }: { /** Sin `viaje` (abierta desde la página de un destino, V129b) no se apunta como vista: la de 24 h después del viaje tiene que seguir saliendo. */ viaje?: string; destino?: string; onCerrar: () => void }): ReactNode {
   const abierta = useRouteStore((s) => s.route)
   const guardado = useSyncStore((s) => s.savedTrips?.find((v) => v.route.id === viaje)?.route)
   const lugar = destino ?? (abierta?.id === viaje ? abierta.destination : guardado?.destination) ?? ''
   const [avisado, setAvisado] = useState(() => yaPidioAviso())
   useEffect(() => {
+    if (!viaje) return
     anotarLibroVisto(viaje)
     // Vista en la app: su notificación ya no sale.
     anotarResumenVisto(viaje, 'libro')

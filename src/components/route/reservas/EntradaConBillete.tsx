@@ -1,7 +1,6 @@
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { textoBotonTarjetas } from '../../../lib/asignarTarjetas'
 import { BotonTarjetas } from './BotonTarjetas'
-import { quitarMiPapel } from '../../../lib/quitarVisita'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { preguntaQuitarMiEntrada } from '../../../lib/queEliminar'
 import { D_QR } from './BotonesDeReserva'
@@ -110,6 +109,7 @@ export function TarjetaEntradaDesign({
   soloVer = false,
   onLapizArriba,
   onLapizDatos,
+  puedeTodos,
   onSalir,
   onQuitar,
   onLeida,
@@ -149,6 +149,8 @@ export function TarjetaEntradaDesign({
   soloVer?: boolean
   onLapizArriba?: () => void
   onLapizDatos?: () => void
+  /** (V129b §1) ¿Puede quitarla para todos? (administrador o «Puede editar», o es suya). */
+  puedeTodos?: boolean
   /** (V127c §4) «Solo la mía»: salgo de la visita. */
   onSalir?: () => void
   onQuitar?: () => void
@@ -205,22 +207,15 @@ export function TarjetaEntradaDesign({
   // (V129a §1) En grupo y con un QR por persona, el botón de abajo dice lo que falta.
   const sinSubir = uso.lista.filter((x) => !docConCodigo(x.doc))
   const botonDeGrupo = !soloVer && textos.enGrupo && uso.modo === 'porPersona' && onSubirVarias && sinSubir.some((x) => uso.puedeSubir(x.personaId)) ? textoBotonTarjetas(uso.lista.length, sinSubir.map((x) => ({ nombre: nombreVisible(x.nombre) || 'alguien', yo: x.esMio })), 'entrada') : null
-  // (V119b §2) Sin «Cambiar mi entrada»: la papelera. Con 2 personas o más y la mía subida, pregunta «solo la mía o para todos»; quien no la puso (no administra) solo puede quitar la suya.
-  const miDoc = uso.lista.find((x) => x.esMio) ?? null
-  const tengoLaMia = textos.enGrupo && textos.porPersona && Boolean(miDoc && docConCodigo(miDoc.doc))
   const { soloRecomienda } = usePermisosDelViaje()
-  const quitarLaMia = () => {
-    const yo = uso.yoId
-    if (yo && reserva) quitarMiPapel(reserva.refId, 'entrada', () => uso.quitar(yo))
-  }
-  // (V127c §4) Como los vuelos: con 2 o más y yendo yo, «Solo la mía / Para todos»; se quita al momento, con [Deshacer].
-  const voy = textos.enGrupo && gente.some((p) => p.id === uso.yoId)
-  const salir = onSalir && voy ? onSalir : quitarLaMia
+  // (V129b §1) QUITARSE = quitarse todo lo suyo. `onSalir` llega si voy. Quien puede con todo: «Solo la mía / Para todos»; quien solo recomienda (o no puede), solo la pregunta de lo suyo.
+  const todos = puedeTodos ?? (!soloVer && !soloRecomienda)
+  const enGrupo = Boolean(onSalir) && gente.length >= 2
   const papelera =
-    onQuitar && !soloVer && !soloRecomienda ? (
-      <PapeleraRoja onClick={onQuitar} sinHoja={!(voy && gente.length >= 2)} etiqueta="Quitar la entrada" que={queEliminarEntrada(nombre)} datos="entrada" soloLoMio={voy && gente.length >= 2 ? { pregunta: preguntaQuitarEntrada(freeTour), boton: 'Solo la mía', onSolo: salir, conDeshacer: true } : undefined} />
-    ) : tengoLaMia ? (
-      <PapeleraRoja sinHoja onClick={quitarLaMia} etiqueta="Quitar mi entrada" pregunta={preguntaQuitarMiEntrada(nombre, freeTour)} que="tu entrada" datos="entrada" />
+    onQuitar && todos ? (
+      <PapeleraRoja onClick={onQuitar} sinHoja={!enGrupo} etiqueta="Quitar la entrada" que={queEliminarEntrada(nombre)} datos="entrada" soloLoMio={enGrupo && onSalir ? { pregunta: preguntaQuitarEntrada(freeTour), boton: 'Solo la mía', onSolo: onSalir, conDeshacer: true } : undefined} />
+    ) : onSalir ? (
+      <PapeleraRoja onClick={onSalir} etiqueta="Quitar mi entrada" pregunta={preguntaQuitarMiEntrada(nombre, freeTour)} que="tu entrada" datos="entrada" />
     ) : null
   // (V65 §1) «PERSONAS»: cuántas y quiénes (solo en un viaje en grupo); sin grupo, las que dice el documento.
   const personas = textos.enGrupo ? null : (billete?.personas ?? null)

@@ -1,3 +1,4 @@
+import { preguntaQuitarMiAlojamiento, preguntaQuitarMiSitio } from '../../../lib/queEliminar'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
 import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
@@ -193,9 +194,17 @@ export function AlojamientoReservas({
   // (V122) La papelera de quien no administra ni puso el hotel solo lo quita a él: deja de alojarse ahí; el hotel sigue para los demás. Con «Puede editar», además sale de la cuenta.
   const salirDelAlojamiento = (a: AlojamientoDelViaje) => {
     if (!yoId) return
-    ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: false, en: new Date().toISOString() } })
+    // (V129b §1) Al momento y con [Deshacer], también con «Recomendar»: mi fila dice que no voy.
+    const clave = claveDeAlojamiento(a.clave)
+    const antes = useRouteStore.getState().route?.cuentasEntre?.[clave] ?? null
+    const devolver = ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: false, en: new Date().toISOString() } })
     const quedan = idsDe(a.clave).filter((id) => id !== yoId)
-    if (puedeEditar && quedan.length > 0) useRouteStore.getState().setCuentasEntre(claveDeAlojamiento(a.clave), quedan)
+    const reparte = puedeEditar && quedan.length > 0
+    if (reparte) useRouteStore.getState().setCuentasEntre(clave, quedan)
+    avisarVuelo('Te has quitado del alojamiento', () => {
+      devolver()
+      if (reparte) useRouteStore.getState().setCuentasEntre(clave, antes)
+    })
   }
   const tarjetasDePersonas = (a: AlojamientoDelViaje) =>
     sinHotel.map((id) => (
@@ -363,6 +372,16 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
   const yoId = g.gente.find((p) => p.esYo)?.id ?? null
   const mio = yoId ? datosDeAlojamiento(docs, clave, yoId) : null
   const hayGrupo = g.gente.length >= 2
+  // (V129b §1) La papelera: «Para todos» solo administrador o «Puede editar» (o si el hotel es solo mío); los demás, solo lo suyo.
+  const { puedeEditar: puedoEditarElViaje } = usePermisosDelViaje()
+  const papeleraDelHotel = (borrar: () => void) => {
+    const voy = hayGrupo && Boolean(yoId) && ids.includes(yoId as string)
+    const quedanMas = ids.some((id) => id !== yoId)
+    if (puedoEditarElViaje || (puedoBorrar(hotel?.puestoPor) && (!voy || !quedanMas)))
+      return <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={borrar} soloLoMio={voy && quedanMas ? { pregunta: preguntaQuitarMiSitio(), boton: 'Solo el mío', onSolo: onSalir, conDeshacer: true } : undefined} />
+    // Quitarme es cosa mía: sale aunque el bloque sea de solo mirar.
+    return voy ? <SoloParaMirarLaReserva.Provider value={false}><PapeleraRoja etiqueta="Quitar mi alojamiento" pregunta={preguntaQuitarMiAlojamiento()} que="tu alojamiento" datos="alojamiento" onClick={onSalir} /></SoloParaMirarLaReserva.Provider> : null
+  }
   const textos = textosDeLaReserva({ tipo: 'alojamiento', quienes: quienes.map((p) => ({ id: p.id, nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin })), hayGrupo })
   const precioMostrado = precioDeMiParte(precio, quienes.length, textos.mia, hayGrupo)
   const zonaCorta = elegida ? elegida.nombre.replace(/\s*\(.*\)\s*$/, '').trim() : ''
@@ -391,7 +410,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
                 {puedeCambiar && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
                 <LapizDeReserva onClick={() => abrirTuAlojamiento(clave)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
-                {hotel && <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={() => (puedoBorrar(hotel.puestoPor) ? quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(clave)) : onSalir())} />}
+                {hotel && papeleraDelHotel(() => quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(clave)))}
               </>
             )}
             siempre={<AvisoDeDocumentoDeReserva clave={`aloj:${clave}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}

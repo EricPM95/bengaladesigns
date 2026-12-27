@@ -1,3 +1,7 @@
+import { preguntaQuitarMiCoche, preguntaQuitarMiPlazaDelCoche } from '../../../lib/queEliminar'
+import { vaEnLaClave } from '../../../lib/reservaCompartida'
+import { ponerFilaDeReserva } from './CompartidoAlojCoche'
+import { avisarVuelo } from './VuelosDelGrupo'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import type { ReactNode } from 'react'
 import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
@@ -8,7 +12,7 @@ import { FilaDeArchivo, useDocsDelViaje } from './CompartidoAlojCoche'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
-import { LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
+import { LapizDeReserva, PapeleraRoja, SoloParaMirarLaReserva } from './BotonesDeReserva'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
 import { ReservaPlegable } from './ReservaPlegable'
@@ -71,8 +75,6 @@ export function TarjetaDeCoche({
 }) {
   const route = useRouteStore((state) => state.route)
   const gente = useViajeCompartido((s) => s.gente)
-  // (V113v) «Para quién es» de ESTE coche: el primero, `coche`; los demás, `coche:<id>`.
-  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.[claveDeCoche(coche, indice)] ?? null)
   const docs = useDocsDelViaje()
   const puedoBorrar = usePuedoBorrarLaReserva()
   const { puedeEditar } = usePermisosDelViaje()
@@ -81,8 +83,10 @@ export function TarjetaDeCoche({
   const fin = propio ? (route.answers.dateRange?.end ?? null) : (coche?.endDate ?? null)
   const dias = diasDeCoche(inicio, fin)
   const precio = coche ? precioGuardado(coche) : null
-  // (V113v) Quién va en este coche: los que se marcaron (o todos).
-  const quienes = cuentasEntre && cuentasEntre.length > 0 ? gente.filter((p) => cuentasEntre.includes(p.id)) : gente
+  // (V113v) Quién va en este coche: los que se marcaron (o todos), menos quien ha dicho que no (V129b §1).
+  const claveDelCoche = claveDeCoche(coche, indice)
+  const refDelCoche = coche?.id ?? 'coche'
+  const quienes = gente.filter((p) => vaEnLaClave(route, claveDelCoche, p.id, docs.find((d) => d.tipo === 'coche' && d.refId === refDelCoche && d.clave === p.id)?.datos))
   const hayGrupo = gente.length >= 2 && !propio && !mio
   // (V120d §4) Solo ves un coche si vas en él o lo pusiste tú.
   const yo = gente.find((p) => p.esYo)
@@ -95,12 +99,30 @@ export function TarjetaDeCoche({
   const hayReserva = Boolean(coche?.codigo) || hayArchivo
   // (V122) Quien no administra ni puso el coche solo se quita a sí mismo (con «Puede editar», y si queda alguien en él).
   const quedan = quienes.filter((p) => p.id !== yo?.id).map((p) => p.id)
-  const salirDelCoche = !propio && puedeEditar && yo && quienes.some((p) => p.id === yo.id) && quedan.length > 0 ? () => useRouteStore.getState().setCuentasEntre(claveDeCoche(coche, indice), quedan) : null
-  const papelera = puedoBorrar(coche?.puestoPor) ? onQuitar : salirDelCoche
+  const voy = hayGrupo && Boolean(yo && quienes.some((p) => p.id === yo.id))
+  // (V129b §1) Quitarme: al momento y con [Deshacer], también con «Recomendar».
+  const salirDelCoche = () => {
+    if (!yo) return
+    const antes = route.cuentasEntre?.[claveDelCoche] ?? null
+    const devolver = ponerFilaDeReserva('coche', refDelCoche, yo.id, { respuesta: { va: false, en: new Date().toISOString() } })
+    const reparte = puedeEditar && quedan.length > 0
+    if (reparte) useRouteStore.getState().setCuentasEntre(claveDelCoche, quedan)
+    avisarVuelo('Te has quitado del coche', () => {
+      devolver()
+      if (reparte) useRouteStore.getState().setCuentasEntre(claveDelCoche, antes)
+    })
+  }
+  const paraTodos = Boolean(onQuitar) && (puedeEditar || (puedoBorrar(coche?.puestoPor) && (!voy || quedan.length === 0)))
   const iconos: ReactNode = (
     <>
       <LapizDeReserva onClick={() => onEditar(null)} etiqueta="Cambiar el coche" datos={`coche-${indice + 1}-arriba`} />
-      {papelera && <PapeleraRoja onClick={papelera} etiqueta="Quitar el coche" que={queEliminarCoche()} datos={`coche-${indice + 1}`} />}
+      {paraTodos ? (
+        <PapeleraRoja onClick={onQuitar!} etiqueta="Quitar el coche" que={queEliminarCoche()} datos={`coche-${indice + 1}`} soloLoMio={voy && quedan.length > 0 ? { pregunta: preguntaQuitarMiPlazaDelCoche(), boton: 'Solo el mío', onSolo: salirDelCoche, conDeshacer: true } : undefined} />
+      ) : voy ? (
+        <SoloParaMirarLaReserva.Provider value={false}>
+          <PapeleraRoja onClick={salirDelCoche} etiqueta="Quitar mi sitio en el coche" pregunta={preguntaQuitarMiCoche()} que="tu sitio en el coche" datos={`coche-${indice + 1}`} />
+        </SoloParaMirarLaReserva.Provider>
+      ) : null}
     </>
   )
   return (

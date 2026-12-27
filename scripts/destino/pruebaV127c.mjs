@@ -84,7 +84,7 @@ if (process.argv[2] === 'app') {
           if (!aMano) await foto(nombre)
         }
         const res = () => ev(`${R}.getState().reservations.map((r) => r.paraQuien.join('+') + ' ' + r.precio?.amount).join('|')`)
-        const mios = () => ev(`(async () => (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs.filter((x) => x.tipo === 'entrada').length)()`)
+        const mios = () => ev(`(async () => (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs.filter((x) => x.tipo === 'entrada' && x.codigo).length)()`)
         const deshacer = () => ev(`(async () => { const s = (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState(); const m = s.toast?.message ?? ''; s.undo(); return m })()`)
         const textoHoja = () => ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.innerText.replace(/\\s+/g, ' ') ?? ''`)
         const papelera = '[data-blk="entradas"] [data-papelera="entrada"]'
@@ -93,8 +93,8 @@ if (process.argv[2] === 'app') {
         debe(/Solo la mía/.test(await textoHoja()) && /Para todos/.test(await textoHoja()), `§4: pregunta solo la mía o para todos: ${await textoHoja()}`)
         await clic('[data-boton-hoja="eliminar-solo-lo-mio"]')
         await a.esp(1200)
-        debe((await res()) === 'alicia+p2 24' && (await mios()) === 0, `§4: salgo de la visita con mi parte: ${await res()}`)
-        debe(/Te has salido/.test(await deshacer()), '§4: con [Deshacer]')
+        debe((await res()) === 'alicia+p2 36' && (await mios()) === 0, `§4: salgo de la visita y el precio se reparte: ${await res()}`)
+        debe(/Tu entrada, quitada/.test(await deshacer()), '§4: con [Deshacer]')
         await a.esp(1000)
         debe((await res()) === 'yo+alicia+p2 36' && (await mios()) === 1, `§4: y vuelve todo: ${await res()}`)
         await clic(papelera)

@@ -118,7 +118,7 @@ if (process.argv[2] === 'app') {
         await soy('pepe')
         await clic('[data-pregunta-alojamiento] [data-pregunta-si]')
         await a.esp(1200)
-        debe(/Ya estás en el alojamiento de ERIC/.test(await aviso()) && /Poner lo que te costó/.test(await aviso()) && /Deshacer/.test(await aviso()), `[Sí]: ${await aviso()}`)
+        debe(/Ya estás en el alojamiento de ERIC/.test(await aviso()) && /Poner lo que te costó/.test(await aviso()) && !/Deshacer/.test(await aviso()), `[Sí]: ${await aviso()}`)
         debe((await hay('[data-blk="aloj"] [data-alojamiento-clave]')) && /Tu reserva/.test(await aloj()), 'y ya ve la reserva')
 
         console.log(' 2b. PEPE en otro hotel')
@@ -155,7 +155,7 @@ if (process.argv[2] === 'app') {
         await clic('[data-sin-alojamiento] [data-pregunta-si]')
         await a.esp(1200)
         const se = await aloj()
-        debe(/PEPE se aloja en Hotel Nerva/.test(await aviso()) && /Deshacer/.test(await aviso()) && !(await hay('[data-sin-alojamiento]')), `[Se aloja aquí]: ${await aviso()} ${se.slice(0, 120)}`)
+        debe(/PEPE se aloja en Hotel Nerva/.test(await aviso()) && !/Deshacer/.test(await aviso()) && !(await hay('[data-sin-alojamiento]')), `[Se aloja aquí]: ${await aviso()} ${se.slice(0, 120)}`)
         await docs('[]')
         await ev(`(async () => { ${R}.setState({ route: { ...${R}.getState().route, quienVaEn: {} } }); return true })()`)
         await a.esp(600)

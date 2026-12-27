@@ -110,10 +110,11 @@ if (process.argv[2] === 'app') {
       st.getState().setActiveDayId(null); st.getState().setMode('explore')
       return true })()`)
     const estado = () => ev(`(async () => { const s = ${R}.getState(); return { hotel: Object.values(s.accommodationSelections).map((x) => x.name), coche: s.rentalVehicleBooking?.provider ?? null, enCoche: s.route.cuentasEntre?.coche ?? null } })()`)
-    const quitar = async (sel) => {
+    // (V129b) «Puede editar» también tiene «Para todos»: con más gente sale la pregunta «solo el mío o para todos».
+    const quitar = async (sel, cual = 'eliminar-solo-lo-mio') => {
       await clic(sel)
       await a.esp(900)
-      await clic('[data-eliminar-confirmar]')
+      await clic(`[data-boton-hoja="${cual}"], [data-eliminar-confirmar]`)
       await a.esp(1500)
     }
     try {
@@ -138,14 +139,14 @@ if (process.argv[2] === 'app') {
         await montar('ali', 'ali', aMano)
         await a.esp(1200)
         await reservas()
-        await quitar('[data-papelera="coche-1"]')
+        await quitar('[data-papelera="coche-1"]', 'eliminar-para-todos')
         debe((await estado()).coche === null, 'el coche que puso ella sí lo borra')
 
         console.log(' Papelera: quien administra')
         await montar('yo', 'ali', aMano)
         await a.esp(1200)
         await reservas()
-        await quitar('[data-papelera="alojamiento"]')
+        await quitar('[data-papelera="alojamiento"]', 'eliminar-para-todos')
         debe((await estado()).hotel.length === 0, 'el administrador sí lo quita')
 
         console.log(' §4 y §2: las cuentas')

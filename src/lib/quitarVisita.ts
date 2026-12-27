@@ -6,7 +6,9 @@ import { cambiarConDeshacer, useAddFlowStore } from '../store/useAddFlowStore'
 import { useBilleteStore } from '../store/useBilleteStore'
 import { quitarFilasDeLaReserva, useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { useRouteStore } from '../store/useRouteStore'
-import { useSyncStore } from '../store/useSyncStore'
+import { useMisReservas } from '../store/useMisReservas'
+import { useViajeCompartido } from '../store/useViajeCompartido'
+import { miPermisoAhora } from '../hooks/useModoInvitado'
 import type { Reservation } from './bookings'
 
 type Tipo = 'entrada' | 'excursion'
@@ -37,24 +39,44 @@ export function quitarParaTodos(reserva: Reservation, tipo: Tipo, tripId: string
   alDeshacer(devolver)
 }
 
+/**
+ * (V129b §1) QUITARSE = quitarse TODO lo suyo: su sitio en «¿Quién va?», su entrada o QR, su papel y su parte (el precio es el mismo y se reparte entre quienes quedan).
+ * Vale también con «Recomendar»: el «ya no voy» va en SU fila (`quienSeFue.ts`). Siempre al momento y con [Deshacer].
+ */
 export function salirDeLaVisita(reserva: Reservation, tipo: Tipo, tripId: string | null, yoId: string, van: string[]): void {
   const quedan = van.filter((id) => id !== yoId)
-  if (quedan.length === 0) return quitarParaTodos(reserva, tipo, tripId)
+  const mia = useMisReservas.getState().lista.find((r) => r.id === reserva.id) ?? null
+  const enRuta = useRouteStore.getState().reservations.some((r) => r.id === reserva.id)
+  const rol = miPermisoAhora()
+  if (quedan.length === 0 && enRuta && rol !== 'recomendar') return quitarParaTodos(reserva, tipo, tripId)
   const devolver = fotoDePapeles(tripId, tipo, reserva.refId)
-  const parte = (precio: Reservation['precio']): Reservation['precio'] =>
-    precio && typeof precio === 'object' ? ({ ...precio, amount: Math.round((precio.amount * quedan.length * 100) / van.length) / 100 } as Reservation['precio']) : precio
-  cambiarConDeshacer('Te has salido de la visita', () => {
-    useRouteStore.setState((s) => ({ reservations: s.reservations.map((r) => (r.id === reserva.id ? { ...r, paraQuien: quedan, pagadoPor: r.pagadoPor?.filter((id) => id !== yoId) ?? null, precio: parte(r.precio) } : r)) }))
-    useDocumentosDeEntrada.getState().quitar(tripId, { tipo, refId: reserva.refId, clave: yoId })
+  const previa = useDocumentosDeEntrada.getState().docs.find((d) => d.tipo === tipo && d.refId === reserva.refId && d.clave === yoId) ?? null
+  const cambiada: Reservation = { ...reserva, paraQuien: quedan, pagadoPor: reserva.pagadoPor?.filter((id) => id !== yoId) ?? null }
+  cambiarConDeshacer(tipo === 'entrada' ? 'Tu entrada, quitada' : 'Tu reserva, quitada', () => {
+    useDocumentosDeEntrada.getState().poner(tripId, {
+      tipo,
+      refId: reserva.refId,
+      clave: yoId,
+      subidoPor: yoId,
+      para: useViajeCompartido.getState().gente.filter((p) => !p.sinJutrip).map((p) => p.id),
+      nombre: null,
+      localizador: null,
+      personas: null,
+      codigo: null,
+      datos: { respuesta: { va: false, en: new Date().toISOString() } },
+    })
     if (tipo === 'entrada') useBilleteStore.getState().quitarEntrada(tripId, reserva.refId)
     else useBilleteStore.getState().quitarExcursion(tripId, reserva.refId)
+    if (mia) {
+      if (quedan.length === 0) useMisReservas.getState().quitar(mia.id)
+      else useMisReservas.getState().anadir(cambiada)
+    } else if (enRuta) {
+      useRouteStore.setState((s) => ({ reservations: quedan.length === 0 ? s.reservations.filter((r) => r.id !== reserva.id) : s.reservations.map((r) => (r.id === reserva.id ? cambiada : r)) }))
+    }
   })
-  alDeshacer(devolver)
-}
-
-/** Solo mi papel (quien no puede tocar la reserva del grupo): se quita al momento y se puede deshacer. */
-export function quitarMiPapel(refId: string, tipo: Tipo, quitar: () => void): void {
-  const devolver = fotoDePapeles(useSyncStore.getState().activeTripId, tipo, refId)
-  cambiarConDeshacer(tipo === 'entrada' ? 'Tu entrada, quitada' : 'Tu reserva, quitada', quitar)
-  alDeshacer(devolver)
+  alDeshacer(() => {
+    if (!previa) useDocumentosDeEntrada.getState().quitar(tripId, { tipo, refId: reserva.refId, clave: yoId })
+    devolver()
+    if (mia) useMisReservas.getState().anadir(mia)
+  })
 }

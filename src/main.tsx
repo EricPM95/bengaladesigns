@@ -15,6 +15,7 @@ import { instalarTecladoDeHojas } from './lib/tecladoDeHojas.ts'
 import { instalarCapasSeguras } from './lib/capasSeguras.ts'
 import { iniciarEspejoDeBilletes } from './lib/espejoDeBilletes'
 import { iniciarPersonasSinJutrip } from './lib/personasSinJutrip.ts'
+import { iniciarQuienSeFue } from './lib/quienSeFue.ts'
 import { iniciarLimpiezaDeTramos } from './lib/borrarTramo.ts'
 import { iniciarUbicacionEnLaCuenta } from './lib/ubicacionEnLaCuenta.ts'
 import { iniciarCierreDeDias } from './lib/iniciarCierreDeDias.ts'
@@ -27,6 +28,7 @@ instalarTecladoDeHojas()
 instalarCapasSeguras()
 iniciarEspejoDeBilletes()
 iniciarPersonasSinJutrip()
+iniciarQuienSeFue()
 iniciarLimpiezaDeTramos()
 iniciarUbicacionEnLaCuenta()
 iniciarCierreDeDias()
