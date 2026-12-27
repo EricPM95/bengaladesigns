@@ -3,7 +3,7 @@
 //   npm run pruebaRepaso -- solo=A5,B1   → solo esos puntos
 //   npm run pruebaRepaso -- listar       → qué comprueba cada punto, sin correr nada
 // Junta las pruebas que ya existen (datos de mentira, sin Supabase) y casa cada comprobación con su punto. Un punto falla si una de sus comprobaciones falla o ya no aparece.
-// La lectura con la IA de verdad va aparte (cuesta céntimos): node scripts/destino/pruebaV129c_lector.mjs <carpeta de los archivos de prueba>
+// La lectura con la IA de verdad va aparte (cuesta céntimos): node scripts/destino/lectorReal_V129c.mjs <carpeta de los archivos de prueba>
 import { spawn, spawnSync } from 'node:child_process'
 import net from 'node:net'
 

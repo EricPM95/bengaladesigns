@@ -1,4 +1,4 @@
-// (V129c) LA LECTURA CON EL LECTOR DE VERDAD. Se lanza A MANO (cuesta unos céntimos), nunca en el build:  node scripts/destino/pruebaV129c_lector.mjs [carpeta]
+// (V129c) LA LECTURA CON EL LECTOR DE VERDAD. Se lanza A MANO (cuesta unos céntimos), nunca en el build:  node scripts/destino/lectorReal_V129c.mjs [carpeta]
 // Usa la ruta real del servidor (server/billete/lectura.js) con la IA de verdad y los documentos de PRUEBA de Eric (sin nada real). No toca Supabase.
 import fs from 'node:fs'
 import path from 'node:path'

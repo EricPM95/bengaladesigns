@@ -1,4 +1,4 @@
-// (V129c) Sin IA y sin Supabase: una lectura que falla o sale vacía no cuenta; [Poner a 0] del panel; y el aviso del tope se ve. Con la IA de verdad: pruebaV129c_lector.mjs (a mano).
+// (V129c) Sin IA y sin Supabase: una lectura que falla o sale vacía no cuenta; [Poner a 0] del panel; y el aviso del tope se ve. Con la IA de verdad: lectorReal_V129c.mjs (a mano).
 import fs from 'node:fs'
 import express from 'express'
 const { registrarLeerBillete, lecturaVacia } = await import('../../server/billete/lectura.js')

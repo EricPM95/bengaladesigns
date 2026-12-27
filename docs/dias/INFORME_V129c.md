@@ -25,7 +25,7 @@ No hay migración.
 - Reproducir con el lector real → ✅ Hecho, en el servidor y en el lector de la app, sin tocar Supabase. Ningún documento en el repositorio.
 - Arreglar todos los tipos → ✅ Vuelo, tarjeta, hotel, entradas y bono probados con la IA real. 👀 Coche, excursión, tren, bus y ferry usan el mismo camino, pero no hay archivos de prueba.
 - Lo leído llega a la hoja con «Actualizado con el papel» → ✅ Visto en pantalla en el hotel (con el precio) y en el vuelo, con lector simulado.
-- Prueba con el lector real → ✅ `node scripts/destino/pruebaV129c_lector.mjs <carpeta>` (con `app` al final, también por el lector de la app). Falla en voz alta si no llega nada.
+- Prueba con el lector real → ✅ `node scripts/destino/lectorReal_V129c.mjs <carpeta>` (con `app` al final, también por el lector de la app). Falla en voz alta si no llega nada.
 - Una lectura que falla o sale vacía no cuenta → ✅ Ni para el tope de 30 del viaje ni para el de 10 del día.
 - Botón en /admin → ✅ Ficha de la persona › en cada viaje, **[Poner a 0]**. Borra el contador del viaje y el de hoy de las personas del viaje. 👀 Sin ver en pantalla.
 
@@ -41,7 +41,7 @@ No hay migración.
 | 14 bono | ✅ 20 ene 16:00, 45 €, bono |
 
 ## Pruebas
-- `pruebaV129c_lector`: 21 comprobaciones, 0 fallos.
+- `lectorReal_V129c`: 21 comprobaciones, 0 fallos.
 - `pruebaV129c`: 10, 0 fallos.
 - `pruebaV126a` (con pantalla): 53, 0 fallos.
 - Al día y en 0: `pruebaV75_lectura`, `pruebaTanda10S8_A`, `pruebaTanda10S5_M`.
