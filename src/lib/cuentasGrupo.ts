@@ -14,7 +14,7 @@ import { entreDeLoDelAdmin, esSoloDe, pagadoPorOtro, reservaEsPersonal, reservaE
  *   · Los céntimos que sobran al repartir (100 € entre 3) los asume quien lo pagó: así las cuentas cuadran siempre al céntimo (la suma de los saldos es 0).
  *   · No cuentan: los [Para mí], los pendientes de que los acepten, los rechazados, ni lo que no tiene cambio a la moneda del viajero.
  *   · saldo = lo que ha pagado − lo que le toca + lo que ha enviado en pagos − lo que ha recibido en pagos. Positivo: le deben; negativo: debe.
- *   · «Para quedar en paz»: lo mínimo de pagos entre los saldos que quedan (el que más debe al que más le deben, y así hasta cero).
+ *   · (V129n) Las deudas van de dos en dos y gasto a gasto (`deudasPorParejas`).
  */
 export interface Aportacion {
   id: string
@@ -53,6 +53,55 @@ export interface PagoPendiente {
   deudorId: string
   acreedorId: string
   centimos: number
+  /** (V129n) El porqué, gasto a gasto: en positivo lo que el deudor debe al acreedor; en negativo, lo que se le resta. */
+  porque?: LineaDeDeuda[]
+}
+
+export interface LineaDeDeuda {
+  id: string
+  nombre: string
+  /** El gasto entero. */
+  total: number
+  pagadorId: string
+  parteDeId: string
+  centimos: number
+}
+
+/**
+ * (V129n §1) LAS CUENTAS, DE DOS EN DOS Y GASTO A GASTO: para cada pareja, lo que pagó una y era (en parte) de la otra; si las dos se pagaron cosas, se resta; y los pagos marcados entre ellas.
+ * Cada pareja, sus cuentas: nadie paga dos veces y siempre se puede explicar de dónde sale la cifra. Con «Pago compartido», cada grupo es un solo lado.
+ */
+export function deudasPorParejas(aportaciones: readonly Aportacion[], pagos: readonly PagoMarcado[], todos: readonly string[], grupos: readonly (readonly string[])[] = []): PagoPendiente[] {
+  const lado = new Map(grupos.flatMap((g) => g.map((id) => [id, g[0]] as const)))
+  const de = (id: string) => lado.get(id) ?? id
+  const parejas = new Map<string, { a: string; b: string; neto: number; porque: LineaDeDeuda[] }>()
+  /** `deudor` debe `c` a `acreedor`. */
+  const apuntar = (deudor: string, acreedor: string, c: number, linea?: LineaDeDeuda) => {
+    if (deudor === acreedor || c === 0) return
+    const [a, b] = deudor < acreedor ? [deudor, acreedor] : [acreedor, deudor]
+    const p = parejas.get(`${a}|${b}`) ?? { a, b, neto: 0, porque: [] }
+    p.neto += deudor === a ? c : -c
+    if (linea) p.porque.push(linea)
+    parejas.set(`${a}|${b}`, p)
+  }
+  for (const x of aportaciones) {
+    const r = repartir(x.centimos, x.pagan, x.entre.length > 0 ? x.entre : todos)
+    for (const [quien, toca] of r.toca)
+      for (const [pagador, pagado] of r.pagado) {
+        const c = Math.round((toca * pagado) / x.centimos)
+        apuntar(de(quien), de(pagador), c, { id: x.id, nombre: x.nombre, total: x.centimos, pagadorId: pagador, parteDeId: quien, centimos: c })
+      }
+  }
+  // Un pago marcado resta de lo que esa pareja se debe.
+  for (const p of pagos) apuntar(de(p.acreedorId), de(p.deudorId), p.centimos)
+  return [...parejas.values()]
+    .filter((p) => Math.abs(p.neto) > 1)
+    .map((p) => {
+      const deudorId = p.neto > 0 ? p.a : p.b
+      const acreedorId = p.neto > 0 ? p.b : p.a
+      return { deudorId, acreedorId, centimos: Math.abs(p.neto), porque: p.porque.map((l) => ({ ...l, centimos: de(l.parteDeId) === deudorId ? l.centimos : -l.centimos })) }
+    })
+    .sort((x, y) => y.centimos - x.centimos)
 }
 
 export interface Cuentas {
@@ -62,6 +111,8 @@ export interface Cuentas {
   aPartesIguales: boolean
   porPersona: number | null
   pendientes: PagoPendiente[]
+  /** (V129n) Las deudas como nacen, sin restar lo ya pagado: para enseñar en verde lo que ya está. */
+  originales: PagoPendiente[]
   pagados: PagoMarcado[]
   /** (V124g §2) Los grupos de «Pago compartido» (el primero de cada uno le representa en las deudas). */
   grupos: string[][]
@@ -149,13 +200,10 @@ export function calcularCuentas(entrada: { aportaciones: Aportacion[]; pagos: Pa
   const personas = [...mapa.values()]
     .map((p) => ({ ...p, saldo: p.pagado - p.toca + p.enviado - p.recibido }))
     .filter((p) => todos.includes(p.id) || p.pagado !== 0 || p.toca !== 0 || p.enviado !== 0 || p.recibido !== 0)
-  const sueltos = pagosParaQuedarEnPaz(new Map(personas.map((p) => [p.id, p.saldo])))
-  // (V124g §2) Con «Pago compartido» se salda entre grupos: nunca una deuda dentro de uno.
+  // (V129n §1) De dos en dos y gasto a gasto (antes, el mínimo de pagos entre saldos: no se podía explicar).
+  const sueltos = deudasPorParejas(entrada.aportaciones, entrada.pagos, todos)
   const grupos = entrada.grupos ?? []
-  const lado = new Map(grupos.flatMap((g) => g.map((id) => [id, g[0]] as const)))
-  const saldos = new Map<string, number>()
-  for (const p of personas) saldos.set(lado.get(p.id) ?? p.id, (saldos.get(lado.get(p.id) ?? p.id) ?? 0) + p.saldo)
-  const pendientes = grupos.length > 0 ? pagosParaQuedarEnPaz(saldos) : sueltos
+  const pendientes = grupos.length > 0 ? deudasPorParejas(entrada.aportaciones, entrada.pagos, todos, grupos) : sueltos
   const hayGastos = entrada.aportaciones.length > 0
   return {
     total,
@@ -163,6 +211,7 @@ export function calcularCuentas(entrada: { aportaciones: Aportacion[]; pagos: Pa
     aPartesIguales: iguales,
     porPersona: iguales && todos.length > 0 ? Math.round(total / todos.length) : null,
     pendientes,
+    originales: deudasPorParejas(entrada.aportaciones, [], todos, grupos),
     grupos,
     pendientesSueltos: sueltos,
     pagados: entrada.pagos,
