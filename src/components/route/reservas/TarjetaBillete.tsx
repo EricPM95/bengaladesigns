@@ -428,7 +428,7 @@ export interface PaginaDeCodigo {
   asiento?: string | null
 }
 
-export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'TÚ', rotulo, quienId = null, paraIds, asiento = null, datos, inicial = 0, embarque }: { /** (V125c §4) Tarjetas de embarque: quien no la tiene sale igual, con el botón de subirla. */ embarque?: { avion: boolean; puede: (pagina: number) => boolean; subir: (pagina: number) => void }; /** La página en la que se abre (el QR que se ha tocado). */ inicial?: number; /** (V120b) Mi asiento y la fila VUELO · EMBARQUE · TERMINAL (billetes). */ asiento?: string | null; datos?: { rotulo: string; valor: string }[]; codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
+export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'TÚ', rotulo, quienId = null, paraIds, asiento = null, datos, inicial = 0, embarque, sinCodigo }: { /** (V129o §2) Entradas: quien no tiene la suya sale igual, con «Aún sin entrada» y su botón. */ sinCodigo?: { puede: (pagina: number) => boolean; subir: (pagina: number) => void }; /** (V125c §4) Tarjetas de embarque: quien no la tiene sale igual, con el botón de subirla. */ embarque?: { avion: boolean; puede: (pagina: number) => boolean; subir: (pagina: number) => void }; /** La página en la que se abre (el QR que se ha tocado). */ inicial?: number; /** (V120b) Mi asiento y la fila VUELO · EMBARQUE · TERMINAL (billetes). */ asiento?: string | null; datos?: { rotulo: string; valor: string }[]; codigo: CodigoDelBillete | null; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
   const gente = useViajeCompartido((st) => st.gente)
   const fotos = useFotosDePerfil(gente.map((x) => x.foto))
   const paginas: PaginaDeCodigo[] = [{ nombre: nombreDelPrimero, codigo, pie, personaId: quienId, asiento }, ...(otros ?? [])]
@@ -451,6 +451,11 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
     }
   }, [onClose])
   const varios = paginas.length > 1
+  const falta = sinCodigo
+    ? { texto: 'Aún sin entrada', boton: 'Subir entrada', ...sinCodigo }
+    : embarque
+      ? { texto: embarque.avion ? 'Aún sin tarjeta de embarque' : 'Aún sin billete', boton: embarque.avion ? 'Subir tarjeta de embarque' : 'Subir reserva', puede: embarque.puede, subir: embarque.subir }
+      : undefined
   // Al abrir, el carrusel va a la tarjeta que se ha tocado.
   const irA = useCallback((el: HTMLDivElement | null) => {
     const hijo = el?.children[inicial] as HTMLElement | undefined
@@ -524,13 +529,13 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
             <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-[16px]" style={{ background: '#EDE5D3', color: 'rgba(28,34,48,.35)' }}>
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={D_QR} /></svg>
             </span>
-            <span className="text-center" style={{ font: "600 15px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{embarque?.avion === false ? 'Aún sin billete' : 'Aún sin tarjeta de embarque'}</span>
-            {embarque && (
-              <button type="button" data-codigo-subir disabled={!embarque.puede(i)} onClick={() => embarque.subir(i)} className="zona-toque flex min-h-[46px] items-center justify-center gap-2 rounded-[16px] px-4 text-[14px] font-bold" style={embarque.puede(i) ? BOTON_CLARO : { border: 'none', background: '#EDE7D9', color: 'rgba(28,34,48,.35)' }}>
-                <span aria-hidden="true">↥</span> {embarque.avion ? 'Subir tarjeta de embarque' : 'Subir reserva'}
+            <span className="text-center" style={{ font: "600 15px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{falta?.texto ?? 'Aún sin tarjeta de embarque'}</span>
+            {falta && (
+              <button type="button" data-codigo-subir disabled={!falta.puede(i)} onClick={() => falta.subir(i)} className="zona-toque flex min-h-[46px] items-center justify-center gap-2 rounded-[16px] px-4 text-[14px] font-bold" style={falta.puede(i) ? BOTON_CLARO : { border: 'none', background: '#EDE7D9', color: 'rgba(28,34,48,.35)' }}>
+                <span aria-hidden="true">↥</span> {falta.boton}
               </button>
             )}
-            {embarque && !embarque.puede(i) && (
+            {falta && !falta.puede(i) && (
               <span className="flex items-center gap-1.5 text-center" style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)' }} data-codigo-sin-permiso>
                 <span aria-hidden="true">🔒</span> {TEXTO_SIN_PERMISO}
               </span>

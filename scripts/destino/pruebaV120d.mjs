@@ -94,7 +94,7 @@ if (process.argv[2] === 'app') {
         await clic('[data-blk="aloj"] [data-alojamiento-fila] button')
         await a.esp(900)
         const abierto = await aloj()
-        debe(/Via Nazionale 7/.test(abierto) && /HX48K2/.test(abierto) && /Localizador/i.test(abierto) && /Reserva-Hotel-Nerva\.pdf/.test(abierto) && (await hay('[data-blk="aloj"] [data-ver-reserva]')), `un desplegable con todo: ${abierto}`)
+        debe(/Via Nazionale 7/.test(abierto) && /HX48K2/.test(abierto) && /Localizador/i.test(abierto) && /Reserva-Hotel-Nerva\.pdf/.test(abierto) && (await hay('[data-blk="aloj"] [data-documento-ojo]')), `un desplegable con todo: ${abierto}`)
         debe(!/Más datos|EN ESTE ALOJAMIENTO|Habitación|Entrada · salida/i.test(abierto), 'sin «Más datos», sin «En este alojamiento»')
         debe(/PEPE Aún no tiene alojamiento/.test(abierto) && /Se aloja aquí/.test(abierto) && /Su alojamiento/.test(abierto) && !/\+ Su alojamiento/.test(abierto), 'la tarjeta de PEPE')
         if (!aMano) { await ev(`(() => { document.querySelector('[data-sin-alojamiento]')?.scrollIntoView({ block: 'center' }); return true })()`); await a.esp(400); await foto('1_bloque') }

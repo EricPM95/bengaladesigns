@@ -513,7 +513,13 @@ export function HojaReservaCoche({
                   {dinero.bloque('coche', undefined, undefined, undefined, 'quien')}
                 </div>
               )}
-              <LaReservaEnHoja tipo="coche" refId={refReserva} leer={(f) => leerReservaCoche(f, { anioPorDefecto: fechasDelViaje.start ? Number(fechasDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />
+              <LaReservaEnHoja onQuitar={() => {
+                const antes = archivoNuevo.current
+                archivoNuevo.current = null
+                return () => {
+                  archivoNuevo.current = antes
+                }
+              }} tipo="coche" refId={refReserva} leer={(f) => leerReservaCoche(f, { anioPorDefecto: fechasDelViaje.start ? Number(fechasDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />
               <MasDatosDeHoja abierto={masDatos} onToggle={() => setMasDatos((a) => !a)} resumen="Compañía, coche, nº de reserva, seguro…" datos="coche">
                 <div className="flex gap-2.5">
                   <CasillaDeDatos rotulo="Compañía" valor={c.compania} onChange={(v) => pon({ compania: v })} ejemplo="Hertz, Cicar…" max={60} dato="compania" />

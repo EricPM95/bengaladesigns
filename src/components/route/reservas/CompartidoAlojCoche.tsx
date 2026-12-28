@@ -1,4 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { BotonesDeDocumento, MiniaturaDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
 import { create } from 'zustand'
 import { useDocumentosDeEntrada, sincronizarDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -102,26 +104,27 @@ export function verArchivo(url: string) {
   window.setTimeout(() => URL.revokeObjectURL(enlace), 60_000)
 }
 
-/** La caja «La reserva · Reserva-Hotel-Nerva.pdf [Ver]» del desplegable. Sin archivo, no sale. */
-export function FilaDeArchivo({ docs, tipo, refId, onQuitar }: { docs: readonly DocumentoGuardado[]; tipo: TipoDeReservaComun | 'vuelo'; refId: string; /** (V127a) La papelera (se deshace abajo). */ onQuitar?: () => void }) {
-  const archivo = docs.find((d) => d.tipo === tipo && d.refId === refId && d.clave === 'comun')?.datos?.archivo
-  if (!archivo) return null
+/** La caja «La reserva · Reserva-Hotel-Nerva.pdf» del desplegable (V129o §1): miniatura, ojito y papelera. Sin archivo, no sale. */
+export function FilaDeArchivo({ docs, tipo, refId }: { docs: readonly DocumentoGuardado[]; tipo: TipoDeReservaComun | 'vuelo'; refId: string }) {
+  const [viendo, setViendo] = useState(false)
+  const { puedeEditar } = usePermisosDelViaje()
+  const yo = useViajeCompartido((s) => s.gente.find((p) => p.esYo) ?? null)
+  const fila = docs.find((d) => d.tipo === tipo && d.refId === refId && d.clave === 'comun')
+  const archivo = fila?.datos?.archivo
+  if (!fila || !archivo) return null
+  // La papelera se deshace abajo (`quitarConDeshacer` devuelve los documentos tal cual estaban).
+  const quitar = () => useDocumentosDeEntrada.getState().quitar(useSyncStore.getState().activeTripId, { tipo: fila.tipo, refId, clave: 'comun' })
   return (
-    <div className="my-2 flex items-center gap-3 px-3 py-2.5" data-reserva-archivo={tipo} style={{ ...ESTILO_TARJETA, borderRadius: 16 }}>
+    <div className="my-2 flex items-center gap-2.5 px-3 py-2.5" data-reserva-archivo={tipo} style={{ ...ESTILO_TARJETA, borderRadius: 16 }}>
+      <MiniaturaDeDocumento url={archivo.url} titulo="la reserva" onVer={() => setViendo(true)} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span style={{ font: "700 13.5px 'Geist'", color: '#1C2230' }}>La reserva</span>
         <span className="truncate" style={{ font: "500 12.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
           {archivo.nombre}
         </span>
       </span>
-      <button type="button" data-ver-reserva onClick={() => verArchivo(archivo.url)} className="h-10 flex-none rounded-full px-4 text-[13.5px] font-bold" style={BOTON_CLARO}>
-        Ver
-      </button>
-      {onQuitar && (
-        <button type="button" data-quitar-reserva onClick={onQuitar} aria-label="Quitar la reserva" className="zona-toque flex h-10 w-10 flex-none items-center justify-center rounded-full border-none" style={{ background: '#FBEAEA', color: '#B3383A' }}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
-        </button>
-      )}
+      <BotonesDeDocumento onVer={() => setViendo(true)} quitar={puedeEditar || fila.subidoPor === yo?.id ? { onQuitar: quitar, que: 'la reserva', datos: 'archivo-de-reserva', atributos: { 'data-quitar-reserva': '' } } : null} />
+      {viendo && <VisorDeDocumento url={archivo.url} titulo="La reserva" onClose={() => setViendo(false)} />}
     </div>
   )
 }

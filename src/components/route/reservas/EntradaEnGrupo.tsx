@@ -73,12 +73,20 @@ export function CuerpoEnGrupo({
 }
 
 /** El QR en grande: empieza en el tuyo (o en el que se toca) y se desliza (Tú · Alicia · Luis · Leo); si es un solo QR, «Un solo QR para los 4». */
-export function CodigoGrande({ docs, inicio, titulo, cuando, pieNormal, personas, modo, onClose, rotulo = 'Tu entrada', paraIds }: { docs: DocumentoDelBloque[]; inicio: string | null; titulo: string; cuando: string; pieNormal: string; personas: number; modo: UsoDeDocumentos['modo']; onClose: () => void; /** (V113z) «TU ENTRADA» / «EXCURSIÓN». */ rotulo?: string; /** (V113z) Con un solo QR para todos: quiénes van (sus caras arriba, «Para 4 personas»). */ paraIds?: string[] }) {
+export function CodigoGrande({ docs, inicio, titulo, cuando, pieNormal, personas, modo, onClose, rotulo = 'Tu entrada', paraIds, faltan = [], onSubir, puedeSubir }: { /** (V129o §2) Quienes aún no tienen la suya: salen en el carrusel con [Subir entrada]. */ faltan?: { clave: string; nombre: string }[]; onSubir?: (personaId: string) => void; puedeSubir?: (personaId: string) => boolean; docs: DocumentoDelBloque[]; inicio: string | null; titulo: string; cuando: string; pieNormal: string; personas: number; modo: UsoDeDocumentos['modo']; onClose: () => void; /** (V113z) «TU ENTRADA» / «EXCURSIÓN». */ rotulo?: string; /** (V113z) Con un solo QR para todos: quiénes van (sus caras arriba, «Para 4 personas»). */ paraIds?: string[] }) {
   const primero = docs.find((d) => d.clave === inicio) ?? docs[0]
   if (!primero) return null
   const nombreDe = (d: DocumentoDelBloque) => (d.tuya ? 'TÚ' : d.nombre || 'Alguien')
   const otros = docs.filter((d) => d !== primero).map((d) => ({ nombre: nombreDe(d), codigo: d.codigo, pie: `Entrada de ${d.nombre || 'otra persona'}`, personaId: d.clave === 'comun' ? null : d.clave }))
-  return <CodigoPantallaCompleta codigo={primero.codigo} titulo={tituloDelQrGrande(titulo, personas)} cuando={cuando} pie={pieDelQrGrande(personas, modo, primero.tuya === false && primero.nombre ? `Entrada de ${primero.nombre}` : pieNormal)} nombreDelPrimero={nombreDe(primero)} otros={otros} rotulo={rotulo} quienId={primero.clave === 'comun' ? null : primero.clave} paraIds={modo === 'comun' ? paraIds : undefined} onClose={onClose} />
+  const sinLaSuya = modo === 'porPersona' && onSubir ? faltan.filter((x) => !docs.some((d) => d.clave === x.clave)) : []
+  const claves = [primero.clave, ...docs.filter((d) => d !== primero).map((d) => d.clave), ...sinLaSuya.map((x) => x.clave)]
+  otros.push(...sinLaSuya.map((x) => ({ nombre: x.nombre || 'Alguien', codigo: null as never, pie: `Entrada de ${x.nombre || 'otra persona'}`, personaId: x.clave })))
+  const sinCodigo = sinLaSuya.length > 0 ? { puede: (i: number) => puedeSubir?.(claves[i]) ?? true, subir: (i: number) => {
+    // El selector se abre dentro del mismo toque (el iPhone lo bloquea si no) y la tarjeta grande se cierra.
+    onSubir?.(claves[i])
+    onClose()
+  } } : undefined
+  return <CodigoPantallaCompleta sinCodigo={sinCodigo} codigo={primero.codigo} titulo={tituloDelQrGrande(titulo, personas)} cuando={cuando} pie={pieDelQrGrande(personas, modo, primero.tuya === false && primero.nombre ? `Entrada de ${primero.nombre}` : pieNormal)} nombreDelPrimero={nombreDe(primero)} otros={otros} rotulo={rotulo} quienId={primero.clave === 'comun' ? null : primero.clave} paraIds={modo === 'comun' ? paraIds : undefined} onClose={onClose} />
 }
 
 /** (E) El título pequeño sobre la tarjeta de quien va a otra hora: «ENTRADA DE MARTA» (como «VUELO DE ANA»). Nada si la reserva es mía. */

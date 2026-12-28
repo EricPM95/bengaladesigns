@@ -908,6 +908,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       document.body,
     )}
     <LasEntradas
+      titulo={target.name}
       ids={idsDeEntradas}
       yoId={yoDeEntradas}
       nombreDe={nombreEnEntradas}

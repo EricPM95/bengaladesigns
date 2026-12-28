@@ -1,22 +1,39 @@
 import { useState } from 'react'
 import { usePaseParaDocumentos } from '../../../lib/pago'
-import { BOTON_CLARO } from '../../ui/botonesOro'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
-import { useDocsDelViaje, verArchivo } from './CompartidoAlojCoche'
+import { archivoParaGuardar, useDocsDelViaje } from './CompartidoAlojCoche'
+import { BotonesDeDocumento, MiniaturaDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
+import { PapeleraRoja } from './BotonesDeReserva'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import type { TipoDeReservaComun } from '../../../lib/entradasPorPersona'
 
 /**
  * (V123e §1) «La reserva» dentro de la hoja del hotel y del coche: el mismo bloque que «Las entradas». Leer la reserva es del pase (candado, como siempre); el archivo lo guarda la hoja al pulsar [Guardar].
  * Sin consultas propias: las filas de documentos del viaje, las de siempre.
  */
-export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | null }>({ tipo, refId, leer, onLeida }: { tipo: TipoDeReservaComun; refId: string; leer: (archivo: File) => Promise<T>; onLeida: (leidos: T, archivo: File) => void }) {
+export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | null }>({ tipo, refId, leer, onLeida, onQuitar }: { tipo: TipoDeReservaComun; refId: string; leer: (archivo: File) => Promise<T>; onLeida: (leidos: T, archivo: File) => void; /** (V129o) Olvida el archivo pendiente de guardar; devuelve cómo recuperarlo. */ onQuitar?: () => () => void }) {
   const sinPase = usePaseParaDocumentos() === 'sin'
   const docs = useDocsDelViaje()
   const guardado = docs.find((d) => d.tipo === tipo && d.refId === refId && d.clave === 'comun')?.datos?.archivo ?? null
-  const [nuevo, setNuevo] = useState<string | null>(null)
+  const [nuevo, setNuevo] = useState<{ nombre: string; url: string | null } | null>(null)
+  const [viendo, setViendo] = useState(false)
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
-  const nombre = nuevo ?? guardado?.nombre ?? null
+  const nombre = nuevo?.nombre ?? guardado?.nombre ?? null
+  const url = nuevo ? nuevo.url : (guardado?.url ?? null)
+  /** La papelera quita lo que se ve: el archivo recién elegido y el guardado. [Deshacer] los devuelve. */
+  const quitar = () => {
+    const antes = nuevo
+    const volver = onQuitar?.()
+    setNuevo(null)
+    if (guardado) useDocumentosDeEntrada.getState().quitar(useSyncStore.getState().activeTripId, { tipo, refId, clave: 'comun' })
+    tambienAlDeshacer(() => {
+      setNuevo(antes)
+      volver?.()
+    })
+  }
   const alElegir = async (archivo: File) => {
     setLeyendo(true)
     setAviso(null)
@@ -28,7 +45,7 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
         setAviso(leidos.aviso)
         return
       }
-      setNuevo(archivo.name.slice(0, 80) || 'Reserva')
+      setNuevo({ nombre: archivo.name.slice(0, 80) || 'Reserva', url: (await archivoParaGuardar(archivo))?.url ?? null })
       onLeida(leidos, archivo)
     } finally {
       setLeyendo(false)
@@ -46,20 +63,10 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
         onArchivo={(f: File) => void alElegir(f)}
         puesto={
           nombre
-            ? (pedir: () => void) => ({
+            ? () => ({
+                miniatura: url ? <MiniaturaDeDocumento url={url} titulo="la reserva" onVer={() => setViendo(true)} /> : undefined,
                 texto: nombre,
-                botones: (
-                  <>
-                    {!nuevo && guardado && (
-                      <button type="button" data-ver-reserva onClick={() => verArchivo(guardado.url)} className="h-10 flex-none rounded-full px-4 text-[13.5px] font-bold" style={BOTON_CLARO}>
-                        Ver
-                      </button>
-                    )}
-                    <button type="button" data-cambiar-reserva onClick={pedir} className="h-10 flex-none rounded-full px-4 text-[13.5px] font-bold" style={BOTON_CLARO}>
-                      Cambiar
-                    </button>
-                  </>
-                ),
+                botones: url ? <BotonesDeDocumento onVer={() => setViendo(true)} quitar={{ onQuitar: quitar, que: 'la reserva', datos: 'archivo-de-reserva', atributos: { 'data-quitar-reserva': '' } }} /> : <PapeleraRoja onClick={quitar} etiqueta="Quitar la reserva" que="la reserva" datos="archivo-de-reserva" atributos={{ 'data-quitar-reserva': '' }} />,
               })
             : null
         }
@@ -70,6 +77,7 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
           </p>
         )}
       </BloqueSubirPapel>
+      {viendo && url && <VisorDeDocumento url={url} titulo="La reserva" onClose={() => setViendo(false)} />}
     </div>
   )
 }

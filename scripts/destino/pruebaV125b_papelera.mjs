@@ -15,7 +15,7 @@ const debe = (ok, que) => {
 console.log('A. El código')
 const tarjetas = fs.readFileSync('src/components/route/reservas/TarjetasDeEmbarque.tsx', 'utf8')
 debe(!/Se quita al pulsar Guardar/.test(tarjetas), 'fuera «Se quita al pulsar Guardar.»')
-for (const [f, m] of [['PapelDeLaReserva', 'papel-hoja'], ['HojaSeguro', 'poliza-hoja']]) debe(fs.readFileSync(`src/components/route/reservas/${f}.tsx`, 'utf8').includes(`datos="${m}"`), `${m}: lleva su papelera`)
+for (const [f, m] of [['PapelDeLaReserva', 'papel'], ['HojaSeguro', 'poliza']]) debe(fs.readFileSync(`src/components/route/reservas/${f}.tsx`, 'utf8').includes(`datos: '${m}'`), `${m}: lleva su papelera`)
 
 if (process.argv[2] === 'app') {
   const { abrirViaje, R } = await import('./_montajeV84.mjs')

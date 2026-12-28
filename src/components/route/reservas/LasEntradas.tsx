@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
-import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { HojaAbajo } from './HojaAbajo'
-import { ImagenDelCodigo } from './TarjetaBillete'
+import { CodigoPantallaCompleta, ImagenDelCodigo } from './TarjetaBillete'
+import { OjoDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { inicialDe } from '../../../store/useViajeCompartido'
@@ -39,10 +38,13 @@ function IconoQr({ tam }: { tam: number }) {
 
 /**
  * (V124a §1, Design «Hoja de la entrada · una sola página») «LAS ENTRADAS»: un recuadro plegable por persona marcada en «¿Quién va?», igual que las tarjetas de embarque de la V123f: su cara, el QR pequeño
- * («Toca para ampliar»), la papelera y la flecha; sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
+ * («Toca para ampliar»), el ojito y la papelera (V129o: sin flecha); sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar }: {
+export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '' }: {
+  /** (V129o §2) Para la tarjeta grande: el nombre del sitio y el día. */
+  titulo?: string
+  cuando?: string
   /** Las personas marcadas (yo, la primera). Sin gente en el viaje, solo yo. */
   ids: readonly string[]
   yoId: string
@@ -56,7 +58,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
 }) {
   const [leyendo, setLeyendo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [abierta, setAbierta] = useState<string | null>(null)
+  const [mirando, setMirando] = useState<string | null>(null)
   const [viendo, setViendo] = useState<string | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef(yoId)
@@ -95,42 +97,30 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const varios = ids.length > 1
   const fila = (id: string) => {
     const c = codigoDe(id)
-    const abiertaYa = abierta === id && puedeEditar(id) && Boolean(c)
     const resumen = c ? 'Toca para ampliar' : 'Aún sin entrada'
-    const alternar = () => (c ? (puedeEditar(id) ? setAbierta(abiertaYa ? null : id) : setViendo(id)) : puedeEditar(id) && pedir(id))
     return (
-      <div key={id} data-entrada-fila={id} data-entrada-abierta={abiertaYa ? '1' : '0'} {...(c ? { 'data-entrada-codigo-leido': '' } : {})} className="rounded-[20px]" style={{ background: '#FFFDF8', border: id === yoId ? '1.5px solid #B58A2E' : '1px solid rgba(181,138,46,.3)' }}>
+      <div key={id} data-entrada-fila={id} {...(c ? { 'data-entrada-codigo-leido': '' } : {})} className="rounded-[20px]" style={{ background: '#FFFDF8', border: id === yoId ? '1.5px solid #B58A2E' : '1px solid rgba(181,138,46,.3)' }}>
         <div className="flex min-h-[54px] items-center gap-2 px-2.5 py-1.5">
           {cara(id)}
           {c && qr(id, c, 36)}
-          <button type="button" onClick={c ? () => setViendo(id) : alternar} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${resumen}`} className="min-w-0 flex-1 border-none bg-transparent p-0 text-left" style={{ font: c ? "600 13.5px 'Geist'" : "500 13px 'Geist'", color: c ? '#1C2230' : 'rgba(28,34,48,.55)' }}>
+          <button type="button" onClick={() => (c ? setViendo(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${resumen}`} className="min-w-0 flex-1 border-none bg-transparent p-0 text-left" style={{ font: c ? "600 13.5px 'Geist'" : "500 13px 'Geist'", color: c ? '#1C2230' : 'rgba(28,34,48,.55)' }}>
             {varios && id !== yoId && <span className="block truncate" style={{ font: "700 12px 'Geist'", color: '#1C2230' }}>{nombreDe(id)}</span>}
             <span className="block truncate">{resumen}</span>
           </button>
+          {c && foto(c) && <OjoDeDocumento onVer={() => setMirando(id)} />}
           {c ? papelera(id) : puedeEditar(id) && (
             <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-las-entradas-anadir={id} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
               {leyendo === id ? 'Leyendo…' : '↥ Subir'}
             </button>
           )}
-          {c && puedeEditar(id) && (
-            <button type="button" onClick={() => setAbierta(abiertaYa ? null : id)} aria-expanded={abiertaYa} aria-label={abiertaYa ? 'Plegar' : 'Desplegar'} data-entrada-flecha className="zona-toque flex h-7 w-7 flex-none items-center justify-center rounded-full border-none" style={{ background: '#F1E8D6', color: 'rgba(28,34,48,.6)' }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abiertaYa ? 'rotate(180deg)' : undefined }}>
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </button>
-          )}
         </div>
-        {abiertaYa && (
-          <div className="mx-2.5 pb-2.5 pt-2.5" style={{ borderTop: '1px dashed rgba(181,138,46,.45)' }}>
-            <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-las-entradas-cambiar className="zona-toque h-11 w-full rounded-[15px] text-[14px] font-bold" style={BOTON_CLARO}>
-              {leyendo === id ? 'Leyendo…' : 'Cambiar el archivo'}
-            </button>
-          </div>
-        )}
       </div>
     )
   }
-  const grande = viendo ? foto(codigoDe(viendo)) : null
+  const papel = mirando && codigoDe(mirando) ? foto(codigoDe(mirando)) : null
+  // (V129o §2) La MISMA tarjeta grande que las de embarque: se desliza entre las personas que van.
+  const paginas = ids.map((id) => ({ id, nombre: id === yoId ? 'TÚ' : nombreDe(id) || 'Alguien', codigo: codigoDe(id), pie: id === yoId ? '' : `Entrada de ${nombreDe(id) || 'otra persona'}`, personaId: id }))
+  const tocada = viendo ? paginas.findIndex((p) => p.id === viendo) : -1
   const solo = ids[0] ?? yoId
   return (
     <div className="flex flex-col gap-2.5" data-las-entradas={ids.length}>
@@ -147,14 +137,28 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       )}
       {ids.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
-      {grande &&
-        createPortal(
-          <div role="dialog" aria-modal="true" aria-label="Tu entrada" className="fixed inset-0 flex items-center justify-center p-5" style={{ zIndex: 320, background: 'var(--azul-noche-degradado)' }}>
-            <CruzDeHoja onCerrar={() => setViendo(null)} oscura estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
-            <img src={grande} alt="Tu entrada" className="max-h-full w-full max-w-[420px] rounded-[18px] bg-white object-contain p-4" />
-          </div>,
-          document.body,
-        )}
+      {papel && <VisorDeDocumento url={papel} titulo="La entrada" onClose={() => setMirando(null)} />}
+      {tocada >= 0 && (
+        <CodigoPantallaCompleta
+          rotulo={tocada === 0 ? 'Tu entrada' : 'Entrada'}
+          titulo={titulo || 'Tu entrada'}
+          cuando={cuando}
+          codigo={paginas[0].codigo}
+          nombreDelPrimero={paginas[0].nombre}
+          quienId={paginas[0].personaId}
+          pie={paginas[0].pie}
+          otros={paginas.slice(1)}
+          inicial={tocada}
+          sinCodigo={{
+            puede: (i) => puedeEditar(paginas[i].id),
+            subir: (i) => {
+              pedir(paginas[i].id)
+              setViendo(null)
+            },
+          }}
+          onClose={() => setViendo(null)}
+        />
+      )}
     </div>
   )
 }

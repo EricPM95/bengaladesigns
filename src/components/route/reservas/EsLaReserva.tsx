@@ -3,10 +3,6 @@ import { leerBCBP } from '../../../lib/billeteLeer'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { GRIS_ES_LA_RESERVA, TITULO_ES_LA_RESERVA } from '../../../lib/reservaDelVuelo'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
-import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
-import { useSyncStore } from '../../../store/useSyncStore'
-import { useViajeCompartido } from '../../../store/useViajeCompartido'
-import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { archivoParaGuardar, FilaDeArchivo, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
@@ -26,14 +22,7 @@ export async function guardarReservaDelVuelo(kind: 'arrival' | 'departure', arch
 export function ReservaDelTramo({ kind }: { kind: 'arrival' | 'departure' }) {
   const docs = useDocsDelViaje()
   const { puedeEditar } = usePermisosDelViaje()
-  const yo = useViajeCompartido((s) => s.gente.find((p) => p.esYo) ?? null)
-  const tripId = useSyncStore((s) => s.activeTripId)
   const fila = docs.find((d) => d.tipo === 'vuelo' && d.refId === kind && d.clave === 'comun')
-  const quitar = () => {
-    if (!tripId || !fila) return
-    useDocumentosDeEntrada.getState().quitar(tripId, { tipo: 'vuelo', refId: kind, clave: 'comun' })
-    useAddFlowStore.setState({ toast: { message: 'Reserva quitada', previous: null, id: Date.now(), z: 200, conDeshacer: true, alDeshacer: () => useDocumentosDeEntrada.getState().poner(tripId, fila) } })
-  }
   if (!fila?.datos?.archivo) {
     if (!puedeEditar) return null
     return (
@@ -43,7 +32,7 @@ export function ReservaDelTramo({ kind }: { kind: 'arrival' | 'departure' }) {
       </label>
     )
   }
-  return <FilaDeArchivo docs={docs} tipo="vuelo" refId={kind} onQuitar={puedeEditar || fila.subidoPor === yo?.id ? quitar : undefined} />
+  return <FilaDeArchivo docs={docs} tipo="vuelo" refId={kind} />
 }
 
 /** `parar(archivo, textoDelCodigo)`: true si no trae código de tarjeta de embarque (y sale el aviso). */

@@ -14,7 +14,8 @@ import { HojaAbajo } from './HojaAbajo'
 import { SubirEnHoja } from './SubirEnHoja'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
-import { ConHojaDeEliminar } from './BotonesDeReserva'
+import { BotonesDeDocumento, MiniaturaDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
+import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import { archivoParaGuardar } from './CompartidoAlojCoche'
 
 /**
@@ -41,6 +42,7 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
   const docDePoliza = inicial ? lo.docs.find((d) => d.tipo === 'seguro' && (refDoc ? d.refId === 'suyo' && d.clave === claveDoc : d.refId === inicial.clave && d.clave === 'comun')) : undefined
   const [fichero, setFichero] = useState<{ nombre: string; url: string } | null>(docDePoliza?.datos?.archivo ?? null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [viendoPoliza, setViendoPoliza] = useState(false)
   const dinero = useDineroDeReserva({ para: inicial?.cubre ?? null, precio: previo?.precio ?? null, pagado: pagadoPrevio })
   const falta = !compania.trim() || !desde || !hasta
   const subir = async (f: File) => {
@@ -51,7 +53,9 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
   }
   /** La póliza se borra al confirmar, sin esperar a [Guardar]. */
   const quitarPoliza = () => {
+    const antes = fichero
     setFichero(null)
+    tambienAlDeshacer(() => setFichero(antes))
     if (!docDePoliza) return
     const docs = useDocumentosDeEntrada.getState()
     if (inicial?.origen === 'doc') docs.poner(lo.tripId, { ...docDePoliza, datos: { ...docDePoliza.datos, archivo: null } })
@@ -141,20 +145,15 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
             onArchivo={(f) => void subir(f)}
             atributosArchivo={{ 'data-la-poliza-archivo': '' }}
             atributosAnadir={{ 'data-la-poliza-anadir': '' }}
-            puesto={fichero ? (pedir) => ({
+            puesto={fichero ? () => ({
+              miniatura: <MiniaturaDeDocumento url={fichero.url} titulo="la póliza" onVer={() => setViendoPoliza(true)} />,
               texto: <span data-la-poliza-nombre>{fichero.nombre}</span>,
-              botones: (
-                <>
-                  <button type="button" onClick={pedir} className="zona-toque h-9 flex-none rounded-full px-3 text-[12.5px] font-semibold btn-claro">Cambiar</button>
-                  <ConHojaDeEliminar que="la póliza" datos="poliza-hoja" onEliminar={quitarPoliza}>
-                    {(abrir) => <button type="button" onClick={abrir} data-la-poliza-quitar className="zona-toque flex-none text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>Quitar</button>}
-                  </ConHojaDeEliminar>
-                </>
-              ),
+              botones: <BotonesDeDocumento onVer={() => setViendoPoliza(true)} quitar={{ onQuitar: quitarPoliza, que: 'la póliza', datos: 'poliza', atributos: { 'data-la-poliza-quitar': '' } }} />,
             }) : null}
           >
             {aviso && <p role="status" className="m-0 text-[12.5px] text-text/65">{aviso}</p>}
           </BloqueSubirPapel>
+          {viendoPoliza && fichero && <VisorDeDocumento url={fichero.url} titulo="La póliza" onClose={() => setViendoPoliza(false)} />}
         </div>
         <MasDatosDeHoja abierto={mas} onToggle={() => setMas(!mas)} resumen="Nº de póliza" datos="seguro">
           <CasillaDeDatos rotulo="Nº de póliza" valor={poliza} onChange={setPoliza} ejemplo="ABC123" dato="poliza" mayusculas ancha />

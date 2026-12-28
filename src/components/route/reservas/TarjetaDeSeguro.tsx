@@ -14,14 +14,15 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { claveDeSeguro, segurosDeLaRuta, unirSeguros } from '../../../lib/seguros'
-import { verArchivo } from './CompartidoAlojCoche'
+import { BotonesDeDocumento, MiniaturaDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
 
 /**
  * (V120e §4; Design «Seguro y útil» U4) EL SEGURO YA PUESTO: la compañía, «Seguro de viaje · 24 – 27 dic», «Urgencias 24 h» (al tocarla, llama) y «✓ Tu seguro · caras · precio», que despliega el nº de póliza
- * y «La póliza [Ver]». Sin consultas a Supabase.
+ * y «La póliza» (miniatura, ojito y papelera). Sin consultas a Supabase.
  */
 export function TarjetaDeSeguro({ s, yoId, docs, onEditar, primera }: { s: SeguroDelViaje; yoId: string | null; docs: readonly DocumentoGuardado[]; onEditar: () => void; primera: boolean }) {
   const [abierta, setAbierta] = useState(false)
+  const [viendo, setViendo] = useState(false)
   const gente = useViajeCompartido((st) => st.gente)
   const cubiertos = gente.length >= 2 ? gente.filter((p) => s.cubre.length === 0 || s.cubre.includes(p.id)) : []
   const mio = cubreA(s, yoId)
@@ -40,6 +41,15 @@ export function TarjetaDeSeguro({ s, yoId, docs, onEditar, primera }: { s: Segur
     st.setInsuranceBooking(unirSeguros(segurosDeLaRuta(st.insuranceBooking).filter((x, i) => i !== s.indice && claveDeSeguro(x) !== s.clave)))
     st.setCuentasEntre(s.clave, null)
     st.setPagadoPorDe(s.clave, null)
+  }
+  /** (V129o §1) Solo el archivo: el seguro se queda. */
+  const quitarPoliza = () => {
+    const almacen = useDocumentosDeEntrada.getState()
+    const tripId = useSyncStore.getState().activeTripId
+    const d = almacen.docs.find((x) => x.tipo === 'seguro' && x.datos?.archivo === archivo)
+    if (!d) return
+    if (s.origen === 'doc') almacen.poner(tripId, { ...d, datos: { ...d.datos, archivo: null } })
+    else almacen.quitar(tripId, d)
   }
   const otros = cubiertos.filter((p) => p.id !== yoId)
   const soloElMio = s.origen !== 'doc' && mio && otros.length > 0 ? { pregunta: '¿Quitar solo tu seguro o para todos?', boton: 'Solo el mío' as const, conDeshacer: true, onSolo: () => useRouteStore.getState().setCuentasEntre(s.clave, otros.map((p) => p.id)) } : undefined
@@ -84,12 +94,14 @@ export function TarjetaDeSeguro({ s, yoId, docs, onEditar, primera }: { s: Segur
             </span>
           )}
           {archivo && (
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-2" data-seguro-poliza>
+              <MiniaturaDeDocumento url={archivo.url} titulo="la póliza" onVer={() => setViendo(true)} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-semibold">La póliza</span>
                 <span className="truncate text-[12px] text-text/60">{archivo.nombre}</span>
               </span>
-              <button type="button" data-ver-poliza onClick={() => verArchivo(archivo.url)} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[13px] font-bold btn-claro">Ver</button>
+              <BotonesDeDocumento onVer={() => setViendo(true)} quitar={s.origen === 'doc' || puedeEditar ? { onQuitar: quitarPoliza, que: 'la póliza', datos: 'poliza', atributos: { 'data-la-poliza-quitar': '' } } : null} />
+              {viendo && <VisorDeDocumento url={archivo.url} titulo="La póliza" onClose={() => setViendo(false)} />}
             </span>
           )}
           {!s.seguro.codigo && !archivo && <span className="text-text/55">Sin más datos.</span>}
