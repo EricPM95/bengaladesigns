@@ -3,7 +3,7 @@
  * Safari de iOS no encoge la pantalla al sacar el teclado: solo encoge la «vista visible» (`window.visualViewport`), y una hoja pegada abajo (`position: fixed; bottom: 0`) queda DETRÁS del teclado.
  * Mientras un campo de texto tiene el foco y la vista visible es bastante más baja que la ventana (teclado abierto):
  *   · `<html data-teclado>` + `--vv-top` / `--vv-bottom`: la regla de `src/index.css` coloca la hoja justo en la vista visible (encima del teclado);
- *   · el panel de la hoja se queda con el alto que tenía al ponerse el foco (alto mínimo estable): filtrar una lista no lo encoge (la lista se desliza dentro) y, si no cabe, se limita al 92 % de lo que se ve;
+ *   · (V130e) las hojas de abajo (`.hoja-marmol`) se ESTIRAN hasta casi toda la vista visible, para que se vea lo máximo; las demás ventanas se quedan con el alto que tenían al ponerse el foco, como mucho el 92 %;
  *   · el campo con el foco se desliza hasta verse.
  * Sin `visualViewport` (escritorio antiguo) o sin teclado, no hace nada. Sin consultas a Supabase: solo eventos del navegador (cada cambio de la vista visible; sin bucles).
  */
@@ -149,10 +149,13 @@ export function instalarTecladoDeHojas(): void {
     raiz.style.setProperty('--vv-bottom', `${abajo + BARRA_DE_SAFARI}px`)
     // (V120h) La barra de Safari tampoco es sitio: sin restarla, con poco alto a la vista la hoja se salía por arriba y el título no se veía.
     const tope = Math.floor((vv.height - BARRA_DE_SAFARI) * 0.92)
+    // (V130e) La hoja de abajo sube hasta casi arriba (8 px de aire): con el teclado puesto se queda baja y deja hueco.
+    const lleno = Math.floor(vv.height - BARRA_DE_SAFARI - 8)
     for (const p of paneles()) {
       if (!altos.has(p)) altos.set(p, p.offsetHeight)
-      p.style.setProperty('max-height', `${tope}px`, 'important')
-      p.style.setProperty('min-height', `${Math.min(altos.get(p) ?? 0, tope)}px`, 'important')
+      const estirar = p.classList.contains('hoja-marmol')
+      p.style.setProperty('max-height', `${estirar ? lleno : tope}px`, 'important')
+      p.style.setProperty('min-height', `${estirar ? lleno : Math.min(altos.get(p) ?? 0, tope)}px`, 'important')
     }
     // Solo al sacar el teclado o cambiar su alto: deslizar la hoja no puede pelear con el dedo.
     cabecera()

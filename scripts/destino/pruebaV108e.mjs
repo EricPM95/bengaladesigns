@@ -247,18 +247,21 @@ function cargarPlaywright() {
   }
   throw new Error('No encuentro Playwright (WebKit).')
 }
-const TECLADO = 336
-const FALSO = `(() => { const t = new EventTarget(); const vv = { width: 390, height: 844, offsetTop: 0, offsetLeft: 0, scale: 1, pageTop: 0, pageLeft: 0, addEventListener: t.addEventListener.bind(t), removeEventListener: t.removeEventListener.bind(t), dispatchEvent: t.dispatchEvent.bind(t) }
+const TECLADO = Number(process.env.TECLADO ?? 336)
+const ANCHO = Number(process.env.ANCHO ?? 390)
+const ALTO = Number(process.env.ALTO ?? 844)
+const FALSO = `(() => { const t = new EventTarget(); const vv = { width: ${ANCHO}, height: ${ALTO}, offsetTop: 0, offsetLeft: 0, scale: 1, pageTop: 0, pageLeft: 0, addEventListener: t.addEventListener.bind(t), removeEventListener: t.removeEventListener.bind(t), dispatchEvent: t.dispatchEvent.bind(t) }
   Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true })
   window.__vv = { poner(h, top = 0, escala = 1, evento = 'resize') { vv.height = h; vv.offsetTop = top; vv.scale = escala; t.dispatchEvent(new Event(evento)) } } })();`
 
 async function parteWebkit() {
-  console.log('4. WebKit (iPhone 390×844, teclado simulado)')
+  console.log(`4. WebKit (${ANCHO}×${ALTO}, teclado simulado)`)
   const { webkit, devices } = cargarPlaywright()
   const navegador = await webkit.launch()
-  const contexto = await navegador.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } })
+  const contexto = await navegador.newContext({ ...devices['iPhone 13'], viewport: { width: ANCHO, height: ALTO } })
   await contexto.route(/supabase\.co/, (r) => r.abort())
   await contexto.addInitScript(FALSO)
+  await contexto.addInitScript('window.__sinVentanaDeUbicacion = true')
   const pagina = await contexto.newPage()
   const errores = []
   pagina.on('pageerror', (e) => errores.push(String(e)))
@@ -292,21 +295,21 @@ async function parteWebkit() {
       st.getState().setActiveDayId(null); st.getState().setMode('bookings')
       return true })()`)
     await esp(2500)
-    const VISTA = 844 - TECLADO
+    const VISTA = ALTO - TECLADO
     const medidas = () =>
       ev(`(() => { const ds = [...document.querySelectorAll('[role=dialog][aria-modal=true]')]; const dlg = ds[ds.length - 1]; if (!dlg) return null; const p = dlg.lastElementChild; const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) } }
         const t = dlg.querySelector('[data-titulo-de-hoja], [data-hoja-opciones-titulo], h1, h2, h3'); const x = dlg.querySelector('[data-hoja-cerrar], [aria-label="Cerrar"]'); const cuerpo = [...dlg.querySelectorAll('*')].find((e) => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight)
         const g = [...dlg.querySelectorAll('button')].find((b) => /^Guardar|^Pon la compañía|^Hecho|^Listo/.test((b.textContent || '').trim()))
         return { panel: r(p), titulo: r(t), cruz: r(x), guardar: r(g), teclado: document.documentElement.hasAttribute('data-teclado'), scroll: cuerpo ? cuerpo.scrollTop : null, puedeDeslizar: Boolean(cuerpo) } })()`)
     const sacar = async (selector) => {
-      await ev(`(() => { const dlg = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].pop(); const e = document.querySelector(${JSON.stringify(selector)}) ?? dlg?.querySelector('input:not([type=checkbox]):not([type=file]):not([type=hidden]), textarea'); if (!e) return 'NO:' + (dlg?.outerHTML.slice(0, 600) ?? 'sin dialogo'); e.focus(); return true })()`).then((r) => { if (r !== true) console.log(r) })
+      await ev(`(() => { const dlg = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].pop(); const escribe = (x) => x && x.offsetParent && (x.tagName === 'TEXTAREA' || (x.tagName === 'INPUT' && !['checkbox', 'radio', 'file', 'hidden', 'button', 'submit'].includes(x.type))); const e = [...document.querySelectorAll(${JSON.stringify(selector)})].find(escribe) ?? [...(dlg?.querySelectorAll('input, textarea') ?? [])].find(escribe); if (!e) return 'NO:' + (dlg?.outerHTML.slice(0, 600) ?? 'sin dialogo'); e.focus(); return true })()`).then((r) => { if (r !== true) console.log(r) })
       await esp(150)
       await ev(`window.__vv.poner(${VISTA})`)
       await esp(500)
     }
     const quitar = async () => {
       await ev("(() => { document.activeElement?.blur?.(); return true })()")
-      await ev('window.__vv.poner(844)')
+      await ev(`window.__vv.poner(${ALTO})`)
       await esp(500)
     }
     const cerrar = async () => {
@@ -334,10 +337,11 @@ async function parteWebkit() {
         debe(false, `webkit-${nombre}-abre`, 'la hoja no se abre')
         return
       }
-      debe(sin.panel.bottom === 844, `webkit-${nombre}-sin-teclado`, `sin teclado la hoja está abajo del todo (${sin.panel.bottom})`)
+      debe(sin.panel.bottom === ALTO, `webkit-${nombre}-sin-teclado`, `sin teclado la hoja está abajo del todo (${sin.panel.bottom})`)
       await sacar(campo)
       const a1 = await medidas()
       comprobar(nombre, a1, 'antes-de-deslizar')
+      debe(a1 && a1.panel.top <= 12 && a1.panel.bottom >= VISTA - 52, `webkit-${nombre}-estirada`, `(V130e) con el teclado la hoja llega casi arriba (${a1?.panel.top}-${a1?.panel.bottom} de ${VISTA}; antes medía ${sin.panel.h})`)
       await foto(`${nombre}_1_antes_de_deslizar`)
       // Deslizar los campos por dentro.
       await ev("(() => { const dlg = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].pop(); const c = [...dlg.querySelectorAll('*')].find((e) => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight) ?? dlg.lastElementChild; c.scrollTop = 120; return true })()")
@@ -364,7 +368,7 @@ async function parteWebkit() {
       debe(m3 && (!m3.guardar || (m3.guardar.bottom <= VISTA && m3.guardar.top >= m3.panel.top)), `webkit-${nombre}-guardar-al-final`, `al final de los campos [Guardar] se ve (${m3?.guardar?.top}-${m3?.guardar?.bottom} de ${VISTA})`)
       await cerrar()
       const f = await medidas()
-      debe(f === null || f.panel.bottom === 844, `webkit-${nombre}-cierra`, 'al cerrar el teclado y la hoja, todo vuelve')
+      debe(f === null || f.panel.bottom === ALTO, `webkit-${nombre}-cierra`, `al cerrar el teclado y la hoja, todo vuelve (${JSON.stringify(f?.panel)} teclado=${f?.teclado} ${await ev("[...document.querySelectorAll('[role=dialog][aria-modal=true]')].pop()?.innerText.slice(0, 120) ?? ''")})`)
     }
     const abrirLapiz = (sel, bloque) => async () => {
       await ev(`(async () => { const s = ${R2}.getState(); s.setMode('bookings'); return true })()`)

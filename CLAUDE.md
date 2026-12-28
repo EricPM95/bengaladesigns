@@ -1003,3 +1003,6 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 
 ## V130d (Eric, 27-dic): el último día
 - Con la vuelta puesta, el último día VACÍO y pase en el viaje (propio o de otro: `hayPaseEnElViaje`), se prepara solo (`prepararElUltimoDia`, `adaptarVuelos.ts`). La tarjeta «a tu manera» sale con y sin pase; «Lo que te quedó por ver» (`HojaLoQueQuedo`, `lib/loQueQuedo.ts`). `pruebaV130d` lo vigila.
+
+## V130e (Eric, 27-dic): con el teclado, las hojas hasta arriba
+- Las hojas de abajo (`.hoja-marmol`) se estiran a casi toda la vista visible (`tecladoDeHojas.ts`). `pruebaV108e webkit` lo mira (también `ANCHO=375 ALTO=667 TECLADO=290`).
