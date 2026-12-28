@@ -1,4 +1,5 @@
 import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
+import { PapeleraRoja } from './BotonesDeReserva'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
@@ -295,6 +296,8 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
               <span className="flex h-10 w-10 items-center justify-center rounded-[13px]" style={{ background: '#F6E9CC', color: '#8E6820' }}>
                 <Icono nombre={tarjeta.icono} size={19} />
               </span>
+              {/* (V129h §3) Con datos guardados, la papelera arriba: borra al momento, con [Deshacer] abajo. */}
+              {tarjeta.anadida && tarjeta.id !== 'seguro' && (tarjeta.id !== 'alquiler' || puedoBorrar(rental?.puestoPor)) && <PapeleraRoja etiqueta={`Quitar ${tarjeta.nombre}`} que={tarjeta.nombre} datos={`util-${tarjeta.id}`} onClick={() => quitarTarjeta(tarjeta)} />}
               {tarjeta.etiqueta && !tarjeta.noHaceFalta && <span data-util-descuento className="h-[22px] rounded-full px-2.5 font-mono text-[10.5px] font-bold leading-[22px]" style={{ background: 'linear-gradient(145deg,#F3D88F,#D9B255)', color: '#4A3510' }}>{tarjeta.etiqueta}</span>}
             </span>
             <span className="flex min-w-0 flex-col gap-1">
@@ -363,7 +366,6 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
           sinPrecio={!abierta.conPrecio}
           dondeInicial={dondeDe(abierta)}
           onGuardar={abierta.guardar}
-          onQuitar={abierta.anadida && (abierta.id !== 'alquiler' || puedoBorrar(rental?.puestoPor)) ? () => quitarTarjeta(abierta) : undefined}
           onClose={() => setHojaPrecio(null)}
         />
       )}

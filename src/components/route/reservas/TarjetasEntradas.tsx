@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { ESTILO_ANADELA, BotonAnadirDocumento } from './BotonesDeReserva'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { Icono } from '../../ui/Icono'
+import { usePaseParaDocumentos } from '../../../lib/pago'
 import { BotonCodigoDeEntrada } from './EntradaConBillete'
 import type { Stop } from '../../../lib/types'
 import { useFotoDeLaEntrada } from './ReservaPlegable'
@@ -115,6 +116,8 @@ export function TarjetaPorReservar({
   delGrupo?: boolean
   freeTour?: boolean
 }) {
+  // (V129f) Sin pase, «Ya las tienes» lleva un solo botón: [Añadir entrada], que abre la hoja (día, hora y los QR, gratis).
+  const pase = usePaseParaDocumentos()
   return (
     <div
       data-entrada-color={yaLaTengo ? 'tengo' : delGrupo ? 'grupo' : 'falta'}
@@ -141,7 +144,7 @@ export function TarjetaPorReservar({
             <button type="button" onClick={onAdd} data-anadir-entrada className="zona-toque flex h-[46px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]" style={{ ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" }}>
               Añadir entrada
             </button>
-            {onSubir && <BotonAnadirDocumento texto="Subir entradas" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" sinIcono candadoADerecha />}
+            {onSubir && pase !== 'sin' && <BotonAnadirDocumento texto="Subir entradas" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" sinIcono />}
           </div>
         ) : (
         <div className="flex items-center gap-2.5">

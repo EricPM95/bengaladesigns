@@ -71,7 +71,7 @@ import { registrarRutasCivitatis } from './civitatis/rutas.js'
 import { cargarDatos as cargarDatosLogros, cargarCatalogo as cargarCatalogoLogros } from './logros/datos.js'
 import { crearServicioLogros } from './logros/servicio.js'
 import { repoSupabase } from './logros/repo.js'
-import { registrarRutasLogros, logrosActivos, esAdmin as esAdminLogros } from './logros/rutas.js'
+import { registrarRutasLogros, logrosActivos, esAdmin as esAdminLogros, modoPruebasDe } from './logros/rutas.js'
 import { registrarRutaErrores } from './errores.js'
 import { frenarEnviosEnDesarrollo } from './sinEnvios.js'
 import { registrarLeerBillete } from './billete/lectura.js'
@@ -1149,7 +1149,7 @@ const salesAdmin = supabaseUrl && process.env.SUPABASE_SERVICE_ROLE_KEY ? create
 // (10S5) Leer un billete (tarjeta de embarque o billete de tren, autobús, barco), una entrada o la reserva de un hotel: ver server/billete/lectura.js. No guarda nada. (10S8) Solo con sesión, con el pase y con límite.
 // (10S8 / V128a) Con el cobro apagado para esta cuenta se lee sin pase.
 const cobroParaLeer = async (uid) => cobroListo() && (!cobroSoloAdmins() || Boolean(esAdminLogros((await salesAdmin.auth.admin.getUserById(uid))?.data?.user)))
-registrarLeerBillete(app, { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, express, admin: salesAdmin, quienEs: quienEsCuenta, tokenDe: tokenDeCuenta,
+registrarLeerBillete(app, { sinTope: (usuario) => modoPruebasDe(usuario, process.env), anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, express, admin: salesAdmin, quienEs: quienEsCuenta, tokenDe: tokenDeCuenta,
   // (V103k) Con el cobro apagado para esta cuenta se lee sin pase. La MISMA regla que el estado del pase (cobro listo y, si es «solo administradores», serlo). Solo pregunta por la cuenta con el cobro encendido y solo-admins.
   cobroPara: cobroParaLeer })
 // (V128a) Las reservas que se reenvían por correo (webhook de Resend, firmado): server/correoEntrante.js.

@@ -72,7 +72,7 @@ export function textoBotonTarjetas(total: number, faltan: readonly { nombre: str
   const varias = { tarjeta: 'tarjetas de embarque', billete: 'billetes', entrada: 'entradas' }[papel]
   const masculino = papel === 'billete'
   if (faltan.length === 0) return null
-  if (total <= 1) return { texto: `Añade tu ${una}` }
+  if (total <= 1) return { texto: `Sube tu ${una}` }
   const nota = masculino ? LINEA_DE_GOLPE_BILLETES : LINEA_DE_GOLPE
   if (faltan.length === total) return { texto: `Sube ${masculino ? 'todos los' : 'todas las'} ${varias}`, nota }
   if (faltan.length > 1) return { texto: `Faltan ${faltan.length} ${varias}`, nota }

@@ -150,5 +150,5 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
 
 /** Sin viaje compartido no se calcula nada. */
 function compartidoVacio(compartido: boolean): Cuentas | null {
-  return compartido ? null : { total: 0, personas: [], aPartesIguales: true, porPersona: null, pendientes: [], grupos: [], pendientesSueltos: [], pagados: [], enPaz: false, hayGastos: false }
+  return compartido ? null : { total: 0, personas: [], aPartesIguales: true, porPersona: null, pendientes: [], originales: [], grupos: [], pendientesSueltos: [], pagados: [], enPaz: false, hayGastos: false }
 }

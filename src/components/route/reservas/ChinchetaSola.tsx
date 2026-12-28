@@ -38,7 +38,7 @@ export function useChinchetaSola({ asentada, hayPunto, activa = true, onPuesto }
   return { buscando, noEncontrada }
 }
 
-/** La línea gris de debajo: «Puesto en el mapa · Mover» o «No la encontramos en el mapa · Ponla tú». */
+/** La línea gris de debajo: «Puesto en el mapa · Mover» o «No lo encontramos · Buscar en el mapa» (V129e §2). */
 export function LineaDelMapa({ estado, onMapa }: { estado: 'buscando' | 'puesto' | 'no' | null; onMapa: () => void }) {
   if (!estado) return null
   return (
@@ -46,10 +46,10 @@ export function LineaDelMapa({ estado, onMapa }: { estado: 'buscando' | 'puesto'
       <span aria-hidden="true" className="inline-flex">
         <Icono nombre="ubicacion" size={14} />
       </span>
-      {estado === 'buscando' ? 'Buscando en el mapa…' : estado === 'puesto' ? 'Puesto en el mapa ·' : 'No la encontramos en el mapa ·'}
+      {estado === 'buscando' ? 'Buscando en el mapa…' : estado === 'puesto' ? 'Puesto en el mapa ·' : 'No lo encontramos ·'}
       {estado !== 'buscando' && (
         <button type="button" onClick={onMapa} data-linea-del-mapa-abrir className="zona-toque border-none bg-transparent p-0 font-semibold underline underline-offset-2" style={{ color: '#6E5018' }}>
-          {estado === 'puesto' ? 'Mover' : 'Ponla tú'}
+          {estado === 'puesto' ? 'Mover' : 'Buscar en el mapa'}
         </button>
       )}
     </p>

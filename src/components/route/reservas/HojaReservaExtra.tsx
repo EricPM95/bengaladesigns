@@ -1,6 +1,8 @@
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { esTourGratis } from '../../../lib/tourGratis'
 import { acomodarElDiaALaActividad } from '../../../lib/acomodarActividad'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -34,7 +36,7 @@ import { PapelDeLaReserva } from './PapelDeLaReserva'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
-import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
+import { diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { iconoDeMedio } from './BloqueReservas'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
@@ -168,9 +170,9 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
     // (Quien mira el viaje de otra persona: la reserva es SUYA, va a su lista y no toca el viaje del dueño. Igual que las entradas.)
     if (grupo.esInvitado) useMisReservas.getState().anadir(reserva)
     else {
-      // (V106c, punto 3) Una reserva NUEVA suelta (no unida a una excursión ni a la llegada o la vuelta) lleva a DÍAS: baja hasta su bloque, lo marca y deja «Tren colocado a las 8:30 · Deshacer». Cambiar una guardada (el lápiz) no mueve al viajero.
+      // (V106c, punto 3) Una reserva NUEVA suelta (no unida a una excursión ni a la llegada o la vuelta) puesta desde DÍAS baja hasta su bloque y lo marca; desde RESERVAS se queda en RESERVAS (V129e §5). Sin aviso.
       const dia = !existente && !unirA && !reserva.unidaA && !reserva.unidaALlegada && route ? diaDeLaColocada(route, reserva) : null
-      if (dia) guardarYLlevarAlDia({ mensaje: avisoDeColocada(reserva.kind, reserva.time), dayId: dia.id, focoId: reserva.id, guardar: () => addReservation(reserva, null, null) })
+      if (dia) guardarYLlevarAlDia({ dayId: dia.id, focoId: reserva.id, guardar: () => addReservation(reserva, null, null) })
       else addReservation(reserva, null, null)
       // (V87, 4) Una actividad con la cena o la comida incluida acomoda el día: lo que ya no cabe pasa al mejor día donde quepa, con [Deshacer].
       if (reserva.kind === 'otra') void acomodarElDiaALaActividad(reserva.id)
@@ -212,9 +214,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
     </>
   )
 
-  return (
-    <>
-    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda} junto={<SubirEnHoja clave={tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren'} leer={async (f) => {
+  const leerDelPapel = async (f: File) => {
       const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
       const { leerBillete, leerExcursion } = await import('../../../lib/billeteLeer')
       let leido: LeidoExtra
@@ -230,7 +230,17 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       set(parche)
       setMasAbierto(true)
       return null
-    }} />}>
+  }
+  // (V129j §3) El papel subido en otro sitio y mandado aquí se lee solo, sin volver a pedirlo.
+  useEffect(() => {
+    const llegado = useSubirReservaStore.getState().recoger(tipo as never)
+    if (llegado) void leerDelPapel(llegado).then((r) => r && avisarFallo(typeof r === 'string' ? r : r.titulo))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <>
+    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda} junto={<SubirEnHoja clave={tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren'} leer={leerDelPapel} />}>
       <div data-hoja-reserva-extra={tipo} className="flex flex-col gap-5">
         {/* (V111c, Design R) La cabecera de todo formulario: círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
         <CabeceraDeFormulario

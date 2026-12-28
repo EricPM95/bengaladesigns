@@ -223,7 +223,10 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
         if (r.puestas.length > 0) return
         if (r.noVan.length > 0) return setAviso({ titulo: `Esta tarjeta es de ${nombreDe(r.noVan[0].id)}`, gris: 'No va en este vuelo. No hemos guardado nada.' })
         // En una fila, con un nombre que no conocemos, se puede decir de quién es.
-        if (pedido && validas.length === 1) return void tarjeta.comprobar(validas[0], () => guardar(pedido, { codigo: validas[0] }), () => pedirArchivo(pedido), pedido)
+        // (V129k §2) Un nombre que no está en el viaje: la MISMA pregunta desde la fila y desde el botón de abajo.
+        const van = quienesVan()
+        const filaDe = pedido ?? (yoId && van.includes(yoId) ? yoId : (van[0] ?? null))
+        if (filaDe && validas.length === 1) return void tarjeta.comprobar(validas[0], () => guardar(filaDe, { codigo: validas[0] }), () => pedirArchivo(pedido), filaDe)
         setAviso({ titulo: TITULO_NO_ES_DE_TU_VIAJE, gris: `La tarjeta es de ${r.ajenas[0] || 'otra persona'}, que no está en este viaje.` })
       }
       const buenas = revisadas.filter((x) => !x.mal).map((x) => x.c)

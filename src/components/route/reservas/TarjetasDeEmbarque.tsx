@@ -445,6 +445,8 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
         </span>
       )}
       {varios ? filas.map(fila) : filas.map((id) => <div key={id}>{unaSola(id)}</div>)}
+      {/* (V129l §3) Dentro de la hoja, bajo la última persona. */}
+      {varios && filas.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
       {pendiente && (
         <div data-tarjeta-de-otro={pendiente.id} role="status" className="flex flex-col gap-2.5 rounded-[18px] p-3" style={CAJA}>
           <span style={{ font: "600 14px/1.35 'Geist'", color: '#1C2230' }}>

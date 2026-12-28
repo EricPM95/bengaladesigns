@@ -16,7 +16,7 @@ import { alDia, ElDia, elDia } from '../../../lib/nombreDeDia'
 import { reservasParaMotor } from '../../../lib/engineReservas'
 import { excursionTargetDays } from '../../../lib/excursionOffer'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { removeReservationWithUndo, useAddFlowStore, withUndo } from '../../../store/useAddFlowStore'
+import { removeReservationWithUndo, useAddFlowStore, withUndo, tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import { fechaCorta, movimientoDeExcursion, type FilaDeCambio } from '../../../lib/excursionMove'
 import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { useNoticesStore } from '../../../store/useNoticesStore'
@@ -788,6 +788,12 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     if (mio) useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: mio.personas, localizador: mio.localizador, codigo: null, dueno: mio.dueno })
   }
   const quitarEntradaDe = (id: string) => {
+    const [antesPuestas, antesComun, antesTocado] = [puestas, comunQuitado, billeteTocado]
+    tambienAlDeshacer(() => {
+      setPuestas(antesPuestas)
+      setComunQuitado(antesComun)
+      setBilleteTocado(antesTocado)
+    })
     borrarEntradaGuardada(id)
     setBilleteTocado(true)
     const copias = copiasDelComun()
@@ -1020,6 +1026,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const sitioDeLaParada = (stop: { name: string; isFreeTour?: boolean }) => (reservation.refId === FREE_TOUR_REF ? Boolean(stop.isFreeTour) : reservation.placeNames.includes(stop.name))
     const diaAntes = !llevarA && reservation.kind === 'entrada' && !esLibre ? (useRouteStore.getState().route?.days.find((day) => day.stops.some(sitioDeLaParada))?.id ?? null) : null
     const opciones = stage === 'solo' ? { solo: true } : {}
+    // (V129e §5) Desde RESERVAS no se salta a DÍAS al guardar.
+    const desdeReservas = useRouteStore.getState().mode === 'bookings'
     try {
       // (V49) Con el día de excursión movido, el aviso de abajo con [Deshacer].
       if (movExc && !forzada) withUndo(`Tu ${nombreDeLaExcursion}, el ${fechaCorta(dateOfDay(route, resolvedDay), resolvedDay.dayNumber)}`, () => addReservation(reservation, target.excursion ?? null, freeTourEntry, opciones))
@@ -1039,11 +1047,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     guardarBilleteDeEntrada()
     onClose()
     // (10S4) La app lleva a la parada nueva y la marca un momento.
-    if (llevarA) llevarALaParada(llevarA.dayId, llevarA.stopId)
+    if (llevarA && !desdeReservas) llevarALaParada(llevarA.dayId, llevarA.stopId)
     else if (reservation.kind === 'entrada' && !esLibre) {
       // (10S7b §7) La reserva trae el Free Tour o una entrada de otro día: la parada se ilumina igual. Si no estaba (el Free Tour nuevo) o su día ha cambiado.
       const despues = useRouteStore.getState().route?.days.flatMap((day) => day.stops.filter((stop) => stop.reservedId === reservation.id).map((stop) => ({ dayId: day.id, stopId: stop.id })))[0]
-      if (despues && despues.dayId !== diaAntes) llevarALaParada(despues.dayId, despues.stopId)
+      if (despues && despues.dayId !== diaAntes && !desdeReservas) llevarALaParada(despues.dayId, despues.stopId)
     }
   }
 

@@ -33,7 +33,7 @@ import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { CandadoRedondo } from '../../pase/Candado'
 import { BotonComoLlegarAlojamiento } from './BotonComoLlegarAlojamiento'
 import { LineaDelMapa, useChinchetaSola } from '../reservas/ChinchetaSola'
-import { MapaDelAlojamiento, MapaPequenoDelAlojamiento, ListaDeSugerencias, useBusquedaDeLugares, type PuntoAlojamiento } from '../reservas/MapaDelAlojamiento'
+import { MapaDelAlojamiento, MapaPequenoDelAlojamiento, MapaSinPunto, ListaDeSugerencias, useBusquedaDeLugares, type PuntoAlojamiento } from '../reservas/MapaDelAlojamiento'
 
 export interface ZonaParaElegir {
   id: string
@@ -502,6 +502,8 @@ export function HojaTuAlojamiento({
                 <div data-alojamiento-punto-bloque>
                   {punto ? (
                     <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={!puestoSolo} onCambiar={() => setMapaAbierto(true)} />
+                  ) : conChincheta && !chincheta.buscando && direccionLimpia && chincheta.noEncontrada === direccionLimpia ? (
+                    <MapaSinPunto texto={direccionLimpia} />
                   ) : (
                     <button type="button" onClick={() => setMapaAbierto(true)} data-alojamiento-poner-en-mapa className="flex w-full items-center gap-3 rounded-[18px] bg-white p-2.5 text-left transition-transform active:scale-[.98]" style={{ border: '1px solid rgba(181,138,46,.5)' }}>
                       <MapaEnPequeno />

@@ -38,8 +38,12 @@ export function cubreElSitio(r: Reservation, sitio: { name: string; isFreeTour?:
 }
 
 // ── (V120e) Quien va a otra hora ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-const mismaVisita = (a: Reservation, b: Reservation): boolean =>
-  a.kind === 'entrada' && b.kind === 'entrada' && (a.refId === b.refId || a.placeNames.some((p) => b.placeNames.includes(p))) && (a.dateIso ? a.dateIso === b.dateIso : a.dayNumber === b.dayNumber)
+const mismoSitio = (a: Reservation, b: Reservation): boolean => a.kind === 'entrada' && b.kind === 'entrada' && (a.refId === b.refId || a.placeNames.some((p) => b.placeNames.includes(p)))
+// (V129m §3) Con fecha en las dos se compara la fecha; si a una le falta, el número de día (antes no coincidían nunca y el otro móvil no se enteraba).
+const mismoDia = (a: Reservation, b: Reservation): boolean => (a.dateIso && b.dateIso ? a.dateIso === b.dateIso : a.dayNumber === b.dayNumber)
+const mismaVisita = (a: Reservation, b: Reservation): boolean => mismoSitio(a, b) && mismoDia(a, b)
+/** «mar 19». */
+const diaCorto = (iso: string): string => new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace(/[.,]/g, '')
 
 /** Quienes estaban marcados en esta entrada pero tienen LA SUYA (la compraron ellos) del mismo sitio el mismo día a otra hora: ya no están en esta. */
 export function yaNoEstan(x: EntradaDeAlguien, todas: readonly EntradaDeAlguien[]): string[] {
@@ -47,7 +51,7 @@ export function yaNoEstan(x: EntradaDeAlguien, todas: readonly EntradaDeAlguien[
 }
 
 /** Quienes van al mismo sitio el mismo día a OTRA hora que esta entrada, agrupados por hora. */
-export function aOtraHora(x: EntradaDeAlguien, todas: readonly EntradaDeAlguien[]): { hora: string; ids: string[] }[] {
+export function aOtraHora(x: EntradaDeAlguien, todas: readonly EntradaDeAlguien[]): { hora: string; dia?: string; ids: string[] }[] {
   const aqui = new Set(quienesLaTienen(x).filter((id) => !yaNoEstan(x, todas).includes(id)))
   const porHora = new Map<string, Set<string>>()
   for (const y of todas) {
@@ -58,7 +62,16 @@ export function aOtraHora(x: EntradaDeAlguien, todas: readonly EntradaDeAlguien[
       porHora.set(y.reserva.time, (porHora.get(y.reserva.time) ?? new Set()).add(id))
     }
   }
-  return [...porHora].sort(([a], [b]) => a.localeCompare(b)).map(([hora, ids]) => ({ hora, ids: [...ids] }))
+  const mismoDiaOtraHora = [...porHora].sort(([a], [b]) => a.localeCompare(b)).map(([hora, ids]) => ({ hora, ids: [...ids] }))
+  // (V129m §3) Otro día: «Va otro día · mar 19» (solo quien no está en esta entrada ni va este día a otra hora).
+  const yaDichos = new Set([...aqui, ...mismoDiaOtraHora.flatMap((g) => g.ids)])
+  const porDia = new Map<string, Set<string>>()
+  for (const y of todas) {
+    if (y.reserva.id === x.reserva.id || !mismoSitio(x.reserva, y.reserva) || mismoDia(x.reserva, y.reserva) || !y.reserva.dateIso) continue
+    const fuera = yaNoEstan(y, todas)
+    for (const id of quienesLaTienen(y)) if (!yaDichos.has(id) && !fuera.includes(id)) porDia.set(y.reserva.dateIso, (porDia.get(y.reserva.dateIso) ?? new Set()).add(id))
+  }
+  return [...mismoDiaOtraHora, ...[...porDia].sort(([a], [b]) => a.localeCompare(b)).map(([iso, ids]) => ({ hora: iso, dia: diaCorto(iso), ids: [...ids] }))]
 }
 
 /** «Eric», «Eric y Ana», «Eric, Ana y Laura». */

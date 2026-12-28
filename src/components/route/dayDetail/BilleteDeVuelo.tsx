@@ -8,11 +8,9 @@ import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { ModeIcon } from './ArrivalReturnBar'
 import { Icono } from '../../ui/Icono'
 import { IconoDeDocumento } from '../reservas/BotonesDeReserva'
-import { CandadoRedondo } from '../../pase/Candado'
 import { BilleteMarmol } from '../reservas/BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
-import { usePaseParaDocumentos } from '../../../lib/pago'
-import { AnadirDocumentoDeHoy } from '../reservas/FlujoDelBillete'
+import { useSubirTarjetas } from '../reservas/SubirTarjetas'
 import { PuntosDeEscala } from '../vuelo/PuntosDeEscala'
 import { HojaTarjetasDelVuelo } from '../vuelo/HojaTarjetasDelVuelo'
 import { useTarjetasDelVuelo } from '../../../hooks/useTarjetasDelVuelo'
@@ -82,7 +80,6 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
   const { billete: guardado } = useBillete(llegada ? 'arrival' : 'departure', billete.horaRoma)
   const [ampliado, setAmpliado] = useState(false)
   // (V104c §2, Design «Llegada a Roma» A2/A3) Sin pase: el pie en gris suave con un candado pequeño en vez del «+». Con pase o con el cobro apagado, como siempre.
-  const sinPase = usePaseParaDocumentos() === 'sin'
   const haySola = Boolean(guardado?.codigo && (guardado.codigo.dibujo || guardado.codigo.imagen))
   // (V105b; «Billete QR» Q1) Con escalas, una tarjeta de embarque por vuelo: dorado solo con TODAS; al tocar el QR, la lista.
   const vuelos = billete.vuelos ?? 1
@@ -102,9 +99,9 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
       onOpen()
     }
   }
-  const [vezAnadir, setVezAnadir] = useState(0)
-  // Sin pase y sin nada guardado, el pase (como siempre); con escalas y pase, la lista de tarjetas.
-  const irAReservas = () => (vuelos > 1 && (!sinPase || guardadas > 0) ? setLista(true) : setVezAnadir((v) => v + 1))
+  // (V129f) Sin tarjeta, directo a elegir el archivo (gratis); con escalas, la lista de tarjetas.
+  const tarjetas = useSubirTarjetas(llegada ? 'arrival' : 'departure')
+  const irAReservas = () => (vuelos > 1 ? setLista(true) : tarjetas.pedir(null))
   const fuera = route ? ciudadDeSalida(route) : ''
   const salida = llegada ? route?.arrivalOtraHora : billete.horaRoma
   const pieDelBillete: ReactNode = (<>
@@ -121,7 +118,7 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
             type="button"
             data-billete-pie="falta"
             data-billete-guardadas={vuelos > 1 ? `${guardadas}/${vuelos}` : undefined}
-            data-con-candado={sinPase && !algunaDeVarias ? '1' : '0'}
+            data-con-candado="0"
             onClick={(e) => {
               e.stopPropagation()
               irAReservas()
@@ -129,8 +126,8 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
             className={`flex w-full items-center justify-between gap-2 border-0 py-2.5 text-left ${vuelos > 1 ? 'pl-4 pr-3 text-[11.5px]' : 'px-5 text-[12.5px]'}`}
             style={{ borderColor: 'transparent' }}
           >
-            <span className={`flex min-w-0 items-center gap-1.5 font-bold ${sinPase && !algunaDeVarias ? 'text-text/40' : 'text-text/65'}`}>
-              {algunaDeVarias ? null : sinPase ? <CandadoRedondo diametro={18} datos="billete-pie" /> : <span aria-hidden="true">+</span>}
+            <span className="flex min-w-0 items-center gap-1.5 font-bold text-text/65">
+              {algunaDeVarias ? null : <span aria-hidden="true">+</span>}
               {algunaDeVarias
                 ? `${guardadas} de ${vuelos} guardadas · + Añade ${faltan === 1 ? 'la otra' : 'las otras'}`
                 : vuelos > 1
@@ -169,7 +166,7 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
             <span className="min-w-0 flex-1 font-mono text-[10px] font-bold uppercase leading-[1.35] tracking-[.14em]" style={{ color: '#B58A2E' }}>
               {billete.encabezado}
             </span>
-            <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => (vuelos > 1 ? setLista(true) : setAmpliado(true))} onAnadir={irAReservas} etiqueta={hay ? (vuelos > 1 ? 'Ver tus tarjetas de embarque' : 'Ver el código en grande') : `Añade tu ${palabra}`} datos={`billete-${billete.kind}`} />
+            <IconoDeDocumento directo hay={hay} tipo="qr" onAbrir={() => (vuelos > 1 ? setLista(true) : setAmpliado(true))} onAnadir={irAReservas} etiqueta={hay ? (vuelos > 1 ? 'Ver tus tarjetas de embarque' : 'Ver el código en grande') : `Añade tu ${palabra}`} datos={`billete-${billete.kind}`} />
           </span>
           <span className="grid items-center gap-2.5" style={{ gridTemplateColumns: columnas }}>
             {llegada ? (
@@ -191,7 +188,7 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
       </div>
       {vuelos > 1 && route && <CuantasGuardadas route={route} kind={llegada ? 'arrival' : 'departure'} alContar={setGuardadas} />}
       {lista && route && <HojaTarjetasDelVuelo route={route} kind={llegada ? 'arrival' : 'departure'} destino={route.destination} dia={dia} onCerrar={() => setLista(false)} />}
-      {vezAnadir > 0 && route && <AnadirDocumentoDeHoy key={vezAnadir} route={route} kind={llegada ? 'arrival' : 'departure'} mode={billete.mode} />}
+      {tarjetas.nodos}
       {route && (
         <TarjetaGrandeDelVuelo
           route={route}

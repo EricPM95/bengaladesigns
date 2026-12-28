@@ -1093,6 +1093,8 @@ export interface Route {
   /** (V121a §3) Solo en la VISTA de DÍAS y HOY de quien va en otro vuelo (`lib/miVuelo.ts`): nunca se guarda. */
   miVuelo?: { arrival?: boolean; departure?: boolean }
   /** (V113u) Las personas del viaje que NO usan Jutrip (niños, personas mayores) o que aún están «por completar» (las de «¿Con quién viajas?»): solo con su nombre, para que sus billetes y entradas lleven su nombre. Viven en la ruta, así que las ve todo el viaje. */
+  /** (V129g §3) Tarjetas «Aún no tiene vuelo / alojamiento» que quien administra ha quitado con [Su vuelo] («clave:persona»). Volver a marcar a la persona las olvida. */
+  preguntasQuitadas?: string[]
   personasSinJutrip?: PersonaSinJutrip[]
   /** (V121b §1) Quien se quitó del viaje con gastos: su nombre y la foto de esos gastos (ver `lib/salieron.ts`). Por id. */
   salieron?: Record<string, import('./salieron').SalidaDelViaje>

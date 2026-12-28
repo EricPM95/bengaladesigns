@@ -11,7 +11,7 @@ import type { NombreIcono } from '../../../lib/iconos'
 import { buildDestinationSegments } from '../../../lib/destinationSegments'
 import { adaptarDiasDeCoche } from '../../../lib/adaptarVuelos'
 import { dayOnDate } from '../../../lib/bookings'
-import { avisoDeColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
+import { guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { accionDeVuelo, CASILLAS_DE_ANADIR, esTipoExtra, type CasillaDeAnadir } from '../../../lib/reservasExtra'
 import { ICONOS } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
@@ -317,8 +317,8 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
             setCoche(false)
             // (V113f) Con «Mi coche» puesto, un alquiler nuevo vuelve a ser un viaje con alquiler.
             if (esDestinoDeCoche(route.destination ?? '') && route.answers.coche === 'propio') useRouteStore.getState().setCocheDeViaje('alquiler')
-            // (punto 3) A DÍAS, hasta el día de la recogida, con «Coche colocado a las 10:00 · Deshacer».
-            if (dia) guardarYLlevarAlDia({ mensaje: avisoDeColocada('coche', nuevo.horaRecogida), dayId: dia.id, focoId: `${nuevo.id}-recoge`, guardar: () => anadirCoche(nuevo) })
+            // (V129e §5) Desde RESERVAS se queda en RESERVAS, sin aviso.
+            if (dia) guardarYLlevarAlDia({ dayId: dia.id, focoId: `${nuevo.id}-recoge`, guardar: () => anadirCoche(nuevo) })
             else anadirCoche(nuevo)
             // Con el primer coche y su hora, los días de coche se rehacen como siempre (con pase la recogida y la devolución cuentan).
             if (eraElPrimero && (nuevo.horaRecogida || nuevo.horaDevolucion)) void adaptarDiasDeCoche({ cambioDeCoche: true })

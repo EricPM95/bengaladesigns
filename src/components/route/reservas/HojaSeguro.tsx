@@ -11,6 +11,7 @@ import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { useDineroDeReserva } from './DineroDeReserva'
 import { HojaAbajo } from './HojaAbajo'
+import { SubirEnHoja } from './SubirEnHoja'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
@@ -81,16 +82,6 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
     }
     onClose()
   }
-  const quitar = () => {
-    if (!inicial) return
-    const docs = useDocumentosDeEntrada.getState()
-    if (inicial.origen === 'doc') {
-      if (docDePoliza) docs.quitar(lo.tripId, docDePoliza)
-    } else {
-      useRouteStore.getState().setInsuranceBooking(unirSeguros(segurosDeLaRuta(primero).filter((_s, n) => n !== inicial.indice)))
-    }
-    onClose()
-  }
   const fecha = (rotulo: string, valor: string, poner: (v: string) => void, dato: string) => (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-seguro-campo={dato}>
       <span style={ROTULO_DE_CASILLA}>
@@ -102,6 +93,8 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
   )
   return (
     <HojaAbajo
+      // (V129j §2) El botón junto a la X: sube la póliza (el seguro no tiene lectura con IA).
+      junto={<SubirEnHoja clave="documento_excursion" leer={async (f) => { await subir(f) }} />}
       titleId="hoja-seguro"
       onClose={onClose}
       capa={100}
@@ -168,15 +161,6 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
         </MasDatosDeHoja>
         <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
         {dinero.bloque('coche', 'seguro', undefined, undefined, 'dinero')}
-        {inicial && (
-            <ConHojaDeEliminar que="el seguro" datos="seguro-hoja" onEliminar={quitar}>
-              {(abrir) => (
-                <button type="button" onClick={abrir} data-seguro-quitar className="zona-toque min-h-[40px] text-[13px] font-semibold underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
-                  Quitar el seguro
-                </button>
-              )}
-            </ConHojaDeEliminar>
-        )}
       </div>
     </HojaAbajo>
   )

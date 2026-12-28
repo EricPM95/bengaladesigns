@@ -600,6 +600,8 @@ interface RouteStoreState {
   setEnMiCuenta: (id: string, pagadorId: string | null) => void
   setPagoCompartido: (grupos: string[][]) => void
   setCuentasEntre: (clave: string, ids: string[] | null) => void
+  /** (V129g §3) Quita la tarjeta «Aún no tiene…» de una persona en ese tramo o alojamiento. */
+  quitarPregunta: (clave: string, id: string) => void
   setPagadoPorDe: (clave: string, ids: string[] | null) => void
   /** (V120c) Apunta cuándo se marcó o desmarcó a cada persona en el vuelo de la ida o la vuelta. */
   setQuienVaEn: (clave: string, cambios: Record<string, string>) => void
@@ -1137,10 +1139,6 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         guardar(placeReservedEntrance(withManualFreeTour(unpinned, reservation, freeTour ?? null), reservation))
         // (La foto real del punto de encuentro del Free Tour, Tanda 6y3: solo si la parada acaba de crearse y no tiene foto.)
         if (reservation.refId === FREE_TOUR_REF) void pedirFotoDelFreeTour()
-        // (V103l) Sin pase, el aviso de abajo también en una ruta a mano.
-        if (!sinMoverla && sinPaseParaColocar() && rutaAntesDeGuardar && get().route?.days.some((day) => day.stops.some((stop) => stop.reservedId === reservation.id))) {
-          void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservation))
-        }
         return
       }
       // (V103j, Eric) SIN pase: la reserva va a su día y a su hueco por hora, y nada más. Ni el motor rehace días ni una reserva grande mueve el día entero.
@@ -1241,11 +1239,6 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         }
       } else get().placeExcursion(excursion, { dayId: day.id })
     }
-    // (V103l) Sin pase, la excursión puesta en su día lleva su aviso con [Deshacer] (si moverla ya ha dejado el suyo, se queda ese).
-    const conExcursion = get().route
-    if (reservation.kind === 'excursion' && rutaAntesDeGuardar && conExcursion && conExcursion !== rutaAntesDeGuardar && sinPaseParaColocar() && !sinMoverla) {
-      void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservation))
-    }
   },
   removeReservation: (id) => {
     const removed = get().reservations.find((reservation) => reservation.id === id)
@@ -1296,7 +1289,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     if ('newDay' in target && !sePuedeAnadirUnDia(route, simulada)) return null
     const placed = placeExcursionIn(route, excursion, target, diasIntocables(route, simulada))
     if (!placed) return null
-    set({ route: placed.route, activeDayId: placed.dayId, mode: 'days' })
+    // (V129e §5) Puesta desde RESERVAS, se queda en RESERVAS.
+    set({ route: placed.route, activeDayId: placed.dayId, mode: get().mode === 'bookings' ? 'bookings' : 'days' })
     return placed.dayId
   },
 
@@ -2084,12 +2078,18 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       return { route: { ...state.route, enMiCuenta: Object.keys(marcas).length > 0 ? marcas : undefined } }
     }),
   setPagoCompartido: (grupos) => set((state) => (state.route ? { route: { ...state.route, pagoCompartido: grupos.length > 0 ? grupos : undefined } } : state)),
+  quitarPregunta: (clave, id) =>
+    set((state) => (state.route ? { route: { ...state.route, preguntasQuitadas: [...new Set([...(state.route.preguntasQuitadas ?? []), `${clave}:${id}`])] } } : state)),
+
   setCuentasEntre: (clave, ids) =>
     set((state) => {
       if (!state.route) return state
       const resto = { ...(state.route.cuentasEntre ?? {}) }
       if (ids && ids.length > 0) resto[clave] = ids
       else delete resto[clave]
+      // (V129g §3) Quien vuelve a estar marcado recupera su tarjeta si luego se le desmarca.
+      const quitadas = state.route.preguntasQuitadas?.filter((x) => !(ids ?? []).some((id) => x === `${clave}:${id}`))
+      if (quitadas && quitadas.length !== state.route.preguntasQuitadas?.length) state = { ...state, route: { ...state.route, preguntasQuitadas: quitadas } }
       // (V124g §5) Al decir otra vez quién va, lo que se quedó «entre los de antes» ya no cuenta.
       const antes = { ...(state.route.antesDeEntrar ?? {}) }
       delete antes[clave]
@@ -2294,7 +2294,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       if (indice <= 0) return { rentalVehicleBooking: { ...booking, id: booking.id ?? state.rentalVehicleBooking?.id } }
       return { otrosCoches: state.otrosCoches.map((c, i) => (i === indice - 1 ? { ...booking, id: booking.id ?? c.id } : c)) }
     }),
-  quitarCocheEn: (indice) =>
+  quitarCocheEn: (indice) => {
+    // (V129h §1) Borrar es borrar todo: sus papeles y lo que cada persona puso en él.
+    const coche = [get().rentalVehicleBooking, ...get().otrosCoches][Math.max(0, indice)]
+    if (coche) void Promise.all([import('./useSyncStore'), import('./useDocumentosDeEntrada')]).then(([sync, docs]) => docs.quitarFilasDeLaReserva(sync.useSyncStore.getState().activeTripId, 'coche', coche.id ?? 'coche'))
     set((state) => {
       // (V113z) Al quitar un coche se limpian SU «¿Para quién?» y SU «¿Quién lo ha pagado?» y los de los que le siguen se recolocan (si quitas el primero, el siguiente pasa a ser «coche»).
       const antes = [state.rentalVehicleBooking, ...state.otrosCoches]
@@ -2314,7 +2317,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       const route = state.route ? { ...state.route, cuentasEntre: recolocar(state.route.cuentasEntre), pagadoPorDe: recolocar(state.route.pagadoPorDe) } : state.route
       if (indice <= 0) return state.otrosCoches.length > 0 ? { route, rentalVehicleBooking: state.otrosCoches[0], otrosCoches: state.otrosCoches.slice(1) } : { route, rentalVehicleBooking: null }
       return { route, otrosCoches: state.otrosCoches.filter((_, i) => i !== indice - 1) }
-    }),
+    })
+  },
 
   setEsimSelection: (countryCode, status) =>
     set((state) => {

@@ -42,6 +42,7 @@ const CAMPOS = [
   'tramosBorrados',
   'pagadoPorDe',
   'personasSinJutrip',
+  'preguntasQuitadas',
   'salieron',
   'enMiCuenta',
   'pagoCompartido',

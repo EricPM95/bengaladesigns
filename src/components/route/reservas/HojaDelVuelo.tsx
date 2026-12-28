@@ -1,3 +1,4 @@
+import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import type { HojaDelPapel } from './SubirEnHoja'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { SubirEnHoja } from './SubirEnHoja'
@@ -478,6 +479,11 @@ export function HojaDelVuelo({
     const leg = tramoDe(k)
     const tipo = tipoDelTramo(leg)
     const tripId = useSyncStore.getState().activeTripId
+    const [antes, deOtro] = [tarjetas[k], otros[k][id]]
+    tambienAlDeshacer(() => {
+      if (id === titularId) setTarjetas((t) => ({ ...t, [k]: antes }))
+      else setOtros((o) => { const suyos = { ...o[k] }; if (deOtro) suyos[id] = deOtro; else delete suyos[id]; return { ...o, [k]: suyos } })
+    })
     if (docs.some((d) => d.tipo === tipo && d.refId === leg && d.clave === id)) guardarLoDePersona(leg, id, { codigo: null })
     else if (id === titularId) {
       const mio = useBilleteStore.getState().datos[leg]
@@ -679,7 +685,7 @@ export function HojaDelVuelo({
       </span>
       {papelera && (
         <span className="-mb-1.5 -mr-2 flex-none" data-escala-quitar>
-          <PapeleraRoja onClick={papelera} etiqueta="Quitar la escala" que={`tu escala ${esIda ? 'de la ida' : 'de la vuelta'}`} datos="escala-hoja" />
+          <PapeleraRoja sinHoja onClick={papelera} etiqueta="Quitar la escala" que={`tu escala ${esIda ? 'de la ida' : 'de la vuelta'}`} datos="escala-hoja" />
         </span>
       )}
     </div>

@@ -2,8 +2,6 @@ import { useRef, useState, type ReactNode } from 'react'
 import type { Reservation } from '../../../lib/bookings'
 import type { Route } from '../../../lib/types'
 import { leerEntrada, type DatosEntradaLeida } from '../../../lib/billeteLeer'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { entradaConCodigo } from '../../../store/useBilleteStore'
 import { useBilletesDeEntradas } from '../../../hooks/useBilleteEntrada'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
@@ -65,7 +63,6 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
     if (!reservation || !route) return
     if (docs.length > 0) setAmpliado(docs[0])
     else if (esParaVarios(reservation)) setCadaUno(true)
-    else if (estadoDelPaseParaDocumentos() === 'sin') abrirAvisoPase('documento_entrada', { destino: route.destination })
     else setSubir(true)
   }
 

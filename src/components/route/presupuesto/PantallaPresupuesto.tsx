@@ -1,3 +1,4 @@
+import { EtiquetaPago } from './EtiquetaPago'
 import { useState } from 'react'
 import { useLoSuyoDelViaje } from '../../../hooks/useLoSuyoDelViaje'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
@@ -38,7 +39,7 @@ import type { GastoCompartido } from '../../../lib/gastosCompartidos'
 const caja = { border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 1px 2px rgba(28,34,48,.05),0 12px 30px -22px rgba(28,34,48,.35)' }
 
 /** Una línea del presupuesto (V120g §1): «Categoría · Concepto» y el importe. En «Mi cuenta», además, «tu parte» o «solo tuyo»; en otra moneda, «≈ 41 €» con «800 MXN» (o «Sin cambio a tu moneda»). */
-function Linea({ linea, categoria, titulo, moneda, nota, parte, onClick }: { linea: LineaPresupuesto; categoria: CategoriaDeGasto; titulo: string; moneda: string; nota?: string; /** Mi parte de algo común (en vez del precio entero). */ parte?: Importe; onClick?: () => void }) {
+function Linea({ linea, categoria, titulo, moneda, nota, pago, de, parte, onClick }: { linea: LineaPresupuesto; categoria: CategoriaDeGasto; titulo: string; moneda: string; nota?: string; /** (V129n) «Pagó ALI» y, en «Mi cuenta», lo que costó entero. */ pago?: string; de?: Importe; /** Mi parte de algo común (en vez del precio entero). */ parte?: Importe; onClick?: () => void }) {
   const otraMoneda = !parte && linea.precio.currency !== moneda
   const contenido = (
     <>
@@ -47,8 +48,10 @@ function Linea({ linea, categoria, titulo, moneda, nota, parte, onClick }: { lin
         <TituloDeGasto categoria={categoria} nombre={titulo} />
       </span>
       {nota && <span data-linea-nota className={nota === 'Mi cuenta' ? 'flex-none rounded-full bg-[#EDE8DE] px-2 py-0.5 text-[10.5px] font-semibold text-text/65' : 'flex-none text-[12px] text-text/55'}>{nota}</span>}
+      {pago && <EtiquetaPago texto={pago} />}
       <span className="flex flex-none flex-col items-end gap-px">
         <span style={{ font: "600 13px 'Geist Mono',monospace" }}>{parte ? formatoImporte(parte) : linea.enMonedaViajero && linea.precio.currency !== moneda ? `≈ ${formatoImporte(linea.enMonedaViajero)}` : formatoImporte(linea.precio)}</span>
+        {de && <span data-linea-de className="text-[11px] text-text/55">de {formatoImporte(de)}</span>}
         {otraMoneda && (
           <span className="text-[11px] text-text/55" style={{ font: "500 11px 'Geist Mono',monospace" }}>
             {linea.enMonedaViajero ? formatoImporte(linea.precio) : 'Sin cambio a tu moneda'}
@@ -192,7 +195,7 @@ export function PantallaPresupuesto() {
   const { presupuesto, cambio } = usePresupuesto()
   const [hoja, setHoja] = useState<string | null>(null)
   const [hojaMoneda, setHojaMoneda] = useState(false)
-  const [cuentasAbiertas, setCuentasAbiertas] = useState(false)
+  const [cuentasAbiertas, setCuentasAbiertas] = useState<boolean | string>(false)
   const pestana = usePresupuestoUi((state) => state.pestana)
   const setPestana = usePresupuestoUi((state) => state.ponerPestana)
   const [gastoEditando, setGastoEditando] = useState<GastoCompartido | null>(null)
@@ -220,7 +223,8 @@ export function PantallaPresupuesto() {
   const totalMio = sumar([presupuesto.sumaLoTuyo, miParte, ...enMiCuentaMias.flatMap((l) => (l.enMonedaViajero ? [l.enMonedaViajero] : []))], moneda)
   // (V124g §4) Tu saldo (el de tu grupo, con «Pago compartido»).
   const miLado = ladoDe(cuentas.cuentas, gv.yoId ?? '')
-  const miSaldo = cuentas.cuentas.enPaz ? 0 : cuentas.cuentas.personas.filter((p) => miLado.includes(p.id)).reduce((t, p) => t + p.saldo, 0)
+  const meDeben = cuentas.cuentas.pendientes.filter((x) => miLado.includes(x.acreedorId)).reduce((t, x) => t + x.centimos, 0)
+  const debo = cuentas.cuentas.pendientes.filter((x) => miLado.includes(x.deudorId)).reduce((t, x) => t + x.centimos, 0)
   // (V124g §5) Lo que cuenta en las deudas también tiene su línea en la común: un billete comprado aparte sin línea propia ni la del vuelo del grupo.
   const sinLinea = sinLineaEnLaComun(cuentas.aportaciones, presupuesto.bloques.flatMap((b) => b.lineas), gv.yoId)
   const totalComun = sinLinea.length > 0 ? sumar([presupuesto.total, ...sinLinea.map((a) => aMiMoneda(a.centimos))], moneda) : presupuesto.total
@@ -265,7 +269,18 @@ export function PantallaPresupuesto() {
   const tarjetaExtras = tarjetas.find((t) => t.id === 'extras') ?? null
   const hayGastos = tarjetas.length > 0
   // (V120g §1) Sin «pagó X»: quién pagó y quién debe va en «¿Quién debe a quién?». Solo «Mi cuenta» dice qué es mi parte y qué es solo mío.
-  const notaDe = (l: LineaPresupuesto): string | undefined => (conInterruptor && l.miCuenta ? 'Mi cuenta' : enMia ? (misPartes.has(l.id) ? 'tu parte' : 'solo tuyo') : undefined)
+  const notaDe = (l: LineaPresupuesto): string | undefined => (conInterruptor && l.miCuenta ? 'Mi cuenta' : enMia && !misPartes.has(l.id) ? 'solo tuyo' : undefined)
+  // (V129n §2 y §4) «Pagó ALI» en lo compartido y, en «Mi cuenta», mi parte «de» lo que costó.
+  const pagoDe = (l: LineaPresupuesto): string | undefined => {
+    if (!gv.compartido || l.miCuenta) return undefined
+    const a = parteDe.get(l.id)?.aportacion ?? aportacionDe(l)
+    if (!a || (a.entre.length === 1 && a.pagan.length === 1 && a.entre[0] === a.pagan[0])) return undefined
+    return `Pagó ${a.pagan.map(cuentas.nombreDe).join(' y ')}`
+  }
+  const deCuanto = (l: LineaPresupuesto): Importe | undefined => {
+    const p = enMia ? parteDe.get(l.id) : undefined
+    return p && p.centimos < p.aportacion.centimos ? aMiMoneda(p.aportacion.centimos) : undefined
+  }
   // Si dos líneas se leerían igual (dos coches de la misma compañía), se distinguen por quién la pagó (Design «Coche compartido»).
   const repetidos = new Set(tarjetas.flatMap((t) => t.lineas.map((l) => `${t.id}|${l.nombre}`)).filter((k, i, todas) => todas.indexOf(k) !== i))
   const tituloDe = (l: LineaPresupuesto, categoria: CategoriaDeGasto): string => {
@@ -328,15 +343,21 @@ export function PantallaPresupuesto() {
             {enMia && gv.compartido && cuentas.cuentas.hayGastos && (
               <button
                 type="button"
-                data-tu-saldo={miSaldo > 0 ? 'te-deben' : miSaldo < 0 ? 'debes' : 'en-paz'}
+                data-tu-saldo={meDeben > 0 && debo > 0 ? 'ambos' : meDeben > 0 ? 'te-deben' : debo > 0 ? 'debes' : 'en-paz'}
                 onClick={() => setCuentasAbiertas(true)}
-                className="relative flex w-full items-center gap-2.5 rounded-[14px] border py-2 pl-2 pr-3 text-left text-[13.5px] font-semibold"
-                style={{ background: 'rgba(255,253,248,.06)', borderColor: 'rgba(255,253,248,.14)', color: miSaldo > 0 ? 'oklch(0.86 0.11 150)' : miSaldo < 0 ? 'oklch(0.82 0.11 20)' : '#F3D88F' }}
+                className="relative flex w-full items-center gap-2 rounded-[14px] border py-2 pl-2 pr-3 text-left text-[13.5px] font-semibold"
+                style={{ background: 'rgba(255,253,248,.06)', borderColor: 'rgba(255,253,248,.14)' }}
               >
-                <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[15px] leading-none" style={{ background: 'rgba(255,253,248,.1)' }}>
-                  {miSaldo > 0 ? '+' : miSaldo < 0 ? '−' : '✓'}
-                </span>
-                <span className="min-w-0 flex-1">{miSaldo > 0 ? `Te deben ${cuentas.texto(miSaldo)}` : miSaldo < 0 ? `Debes ${cuentas.texto(-miSaldo)}` : 'Estás en paz'}</span>
+                {[
+                  meDeben > 0 ? { signo: '+', texto: `Te deben ${cuentas.texto(meDeben)}`, color: 'oklch(0.86 0.11 150)' } : null,
+                  debo > 0 ? { signo: '−', texto: `Debes ${cuentas.texto(debo)}`, color: 'oklch(0.82 0.11 20)' } : null,
+                  meDeben === 0 && debo === 0 ? { signo: '✓', texto: 'Estás en paz', color: '#F3D88F' } : null,
+                ].flatMap((x, i) => (x ? [(
+                  <span key={x.signo} className="flex min-w-0 flex-1 items-center gap-2" style={{ color: x.color, borderLeft: i === 1 && meDeben > 0 ? '1px solid rgba(255,253,248,.18)' : undefined, paddingLeft: i === 1 && meDeben > 0 ? 8 : 0 }}>
+                    <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[15px] leading-none" style={{ background: 'rgba(255,253,248,.1)' }}>{x.signo}</span>
+                    <span className="min-w-0 truncate">{x.texto}</span>
+                  </span>
+                )] : []))}
                 <Icono nombre="adelante" size={13} />
               </button>
             )}
@@ -360,14 +381,14 @@ export function PantallaPresupuesto() {
           </div>
 
           {/* (10N10 §5b) «¿Quién debe a quién?»: solo en las pestañas comunes y cuando hay gastos comunes. */}
-          {conInterruptor && !enMia && hayComunes && <TarjetaCuentas onAbrir={() => setCuentasAbiertas(true)} />}
+          {conInterruptor && !enMia && hayComunes && <TarjetaCuentas onAbrir={(deudor) => setCuentasAbiertas(deudor ?? true)} />}
 
           {/* (V123a §3) Dos bloques, siempre los dos: «Ruta» (lo de la ruta y las reservas, sin cruz) y «Extras» (lo apuntado a mano). */}
           <CajaDeBloque grupo="ruta" vacio={deLaRuta.length === 0 ? VACIO_DE_RUTA : null}>
             {deLaRuta.map((t) => (
               <div key={t.id} className="flex flex-none flex-col gap-2" data-blk={t.id}>
                 {t.lineas.map((linea) => (
-                  <Linea key={linea.id} linea={linea} categoria={t.id} titulo={tituloDe(linea, t.id)} moneda={moneda} nota={notaDe(linea)} parte={enMia ? misPartes.get(linea.id) : undefined} onClick={alTocar(linea)} />
+                  <Linea key={linea.id} linea={linea} categoria={t.id} titulo={tituloDe(linea, t.id)} moneda={moneda} nota={notaDe(linea)} pago={pagoDe(linea)} de={deCuanto(linea)} parte={enMia ? misPartes.get(linea.id) : undefined} onClick={alTocar(linea)} />
                 ))}
               </div>
             ))}
@@ -376,6 +397,8 @@ export function PantallaPresupuesto() {
           {gv.compartido ? (
             <ExtrasCompartidos
               partes={enMia ? misPartes : undefined}
+              pagoDe={pagoDe}
+              deCuanto={deCuanto}
               bloque={extrasVisibles}
               gv={gv}
               moneda={moneda}
@@ -414,7 +437,7 @@ export function PantallaPresupuesto() {
       </div>
 
       {lineaAbierta && <PrecioDeLaLinea key={lineaAbierta.id} linea={lineaAbierta} pagan={aportacionDe(lineaAbierta)?.pagan ?? null} onClose={() => setHoja(null)} />}
-      {cuentasAbiertas && gv.compartido && <PantallaCuentas onCerrar={() => setCuentasAbiertas(false)} />}
+      {cuentasAbiertas !== false && gv.compartido && <PantallaCuentas persona={cuentasAbiertas === true ? null : cuentasAbiertas} onCerrar={() => setCuentasAbiertas(false)} />}
       {gastoEditando && <HojaAnadirGasto gv={gv} moneda={moneda} pestana={gastoEditando.ambito === 'mio' ? 'mia' : 'comun'} cuenta={cuentaComun} editar={gastoEditando} onClose={() => setGastoEditando(null)} />}
       {hojaMoneda && <HojaMonedaViajero etiqueta="Presupuesto" onCerrar={() => setHojaMoneda(false)} />}
     </div>,

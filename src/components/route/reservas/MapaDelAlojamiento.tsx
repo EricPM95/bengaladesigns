@@ -268,6 +268,23 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido, titulo = '¿D
   )
 }
 
+/** (V129e §2; Design «Tu coche · en el mapa», 2) No se ha encontrado el sitio: el mapita en gris, sin chincheta, con lo escrito debajo. Sin imagen de fuera: 0 peticiones. */
+export function MapaSinPunto({ texto }: { texto: string }): ReactNode {
+  return (
+    <div data-mapa-sin-punto className="overflow-hidden rounded-[18px]" style={{ border: '1px solid rgba(181,138,46,.45)', background: '#FFFDF8' }}>
+      <div className="relative h-[118px] w-full overflow-hidden" style={{ background: '#EFEDE8' }}>
+        <svg className="h-full w-full" viewBox="0 0 320 118" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none">
+          <path d="M0 74h320M56 0 40 118M150 0l-18 118M0 30 320 14" stroke="#FFFFFF" strokeWidth="5" />
+          <path d="M226 0l70 118" stroke="#DDDAD3" strokeWidth="16" />
+          <path d="M62 22h22v12H62zM72 56h16v10H72z" fill="#E2E0DA" />
+        </svg>
+        <span style={{ position: 'absolute', left: 6, bottom: 3, font: "400 9px 'Geist'", color: 'rgba(28,34,48,.5)', background: 'rgba(255,253,248,.75)', padding: '0 4px', borderRadius: 4 }}>© OpenStreetMap · © Mapbox</span>
+      </div>
+      <div className="px-3.5 py-3" style={{ font: "700 14.5px/1.25 'Geist'" }} data-direccion-tarjeta>{texto}</div>
+    </div>
+  )
+}
+
 /**
  * M3: el mapa pequeño con el pin, la dirección debajo y [Cambiar]. El mapa es una imagen (Mapbox Static Images): sin lienzo, sin segundo mapa vivo. Una petición al dibujarse (la guarda el navegador), ~15-25 KB.
  */

@@ -36,7 +36,12 @@ export function quitarParaTodos(reserva: Reservation, tipo: Tipo, tripId: string
     if (tipo === 'entrada') useBilleteStore.getState().quitarEntrada(tripId, reserva.refId)
     else useBilleteStore.getState().quitarExcursion(tripId, reserva.refId)
   })
-  alDeshacer(devolver)
+  // (V129h §2) Los QR que otras personas subieron solo para sí: los borra la función de la 0116 cuando ya no se puede deshacer. CADA CUÁNTO: 1 vez al quitar para todos; BAJA: un número.
+  const despues = tripId ? setTimeout(() => void borrarLosDeTodos(tripId, tipo, reserva.refId), 12_000) : null
+  alDeshacer(() => {
+    if (despues) clearTimeout(despues)
+    devolver()
+  })
 }
 
 /**
@@ -79,4 +84,14 @@ export function salirDeLaVisita(reserva: Reservation, tipo: Tipo, tripId: string
     devolver()
     if (mia) useMisReservas.getState().anadir(mia)
   })
+}
+
+/** Sin la migración 0116 o sin conexión no pasa nada: se queda como antes. */
+async function borrarLosDeTodos(tripId: string, tipo: Tipo, refId: string): Promise<void> {
+  try {
+    const { supabase } = await import('./supabaseClient')
+    await supabase?.rpc('borrar_papeles_de_reserva', { p_trip: tripId, p_tipo: tipo, p_ref: refId })
+  } catch {
+    /* la nube es un extra */
+  }
 }

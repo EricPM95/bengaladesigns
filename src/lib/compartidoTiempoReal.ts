@@ -32,6 +32,10 @@ export function conectarViaje(nube: ClienteTiempoReal, tripId: string, uid: stri
     .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${tripId}` }, () => escuchas.alGente())
   // (V113t) CADA CUÁNTO: solo cuando alguien cambia un billete (Realtime, sin sondeo). CUÁNTO BAJA: la fila que cambió (≈ 3-8 KB con su QR); después, `sincronizar` pide los sellos (≈ 3 KB) y solo el cuerpo de lo nuevo.
   if (escuchas.alDocumentos) canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: 'documentos_de_entrada', filter: `trip_id=eq.${tripId}` }, () => escuchas.alDocumentos?.())
+  // (V129h §4) Los BORRADOS no pasan por el filtro (Supabase no filtra los DELETE): se escuchan aparte y solo cuentan los de este viaje. CADA CUÁNTO: cuando alguien borra un papel; BAJA: la clave de la fila (~100 bytes).
+  if (escuchas.alDocumentos) canal = canal.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'documentos_de_entrada' }, (carga: { old?: { trip_id?: string } }) => {
+    if (carga.old?.trip_id === tripId) escuchas.alDocumentos?.()
+  })
   if (uid) {
     canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: 'avisos', filter: `user_id=eq.${uid}` }, (carga: { new?: Record<string, unknown> }) => {
       const fila = carga.new ?? {}

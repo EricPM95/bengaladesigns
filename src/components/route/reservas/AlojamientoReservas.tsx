@@ -33,11 +33,9 @@ import { idsConLoSuyo } from '../../../lib/loSuyo'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { TimeListWheel } from '../../ui/TimeListWheel'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
-import { BotonComoLlegarAlojamiento } from '../alojamiento/BotonComoLlegarAlojamiento'
 import { ReservaDelAlojamiento } from './ReservaDelAlojamiento'
-import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
+import { FilaConComoLlegar } from './FilaConComoLlegar'
 import { AvisoDeDocumentoDeReserva } from './BotonesDeReserva'
-import { MapaDelAlojamiento, MapaPequenoDelAlojamiento } from './MapaDelAlojamiento'
 import { reservaConDatos } from '../../../lib/reservaAlojamiento'
 import { ajustesDeNoches, alojamientosDelViaje, avisosDeAlojamiento, cuentaDeNoches, fechasCortas, fechasDelHotel, fechasParaUnoNuevo, lugarDelHotel, nochesDeFechas, nuevaClaveExtra, type AlojamientoDelViaje } from '../../../lib/alojamientosDelViaje'
 import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
@@ -102,6 +100,7 @@ export function AlojamientoReservas({
   // (V107b) La puerta «Subir reserva» del alojamiento: se abre con [Añadir mi alojamiento] o con «+ Añadir otra reserva › Alojamiento» (cuando aún no hay ninguno). [Añadir a mano] abre la hoja «Tu alojamiento» de siempre.
   // (V109b) Con un alojamiento ya puesto, «+ Añadir otra reserva › Alojamiento» abre una ficha VACÍA de otro alojamiento (con las noches que faltan).
   const [puertaAloj, setPuertaAloj] = useState(false)
+  const [claveDePuerta, setClaveDePuerta] = useState<string | null>(null)
   const puertaPedida = useSubirReservaStore((state) => state.puertaPedida)
   const estancia = estanciasDelViaje(route)[0] ?? null
   const segmentDayId = estancia?.segmentDayId ?? route.days[0]?.id ?? ''
@@ -147,7 +146,10 @@ export function AlojamientoReservas({
     if (puertaPedida?.bloque !== 'alojamiento') return
     useSubirReservaStore.getState().limpiarPuerta()
     setDesplegadoUsuario(true)
-    if (lista.length > 0) {
+    // (V129j §3) Un papel que llega de otro bloque se lee SIEMPRE: con un hotel ya puesto, su lectura rellena una ficha nueva (antes se abría vacía).
+    if (useSubirReservaStore.getState().pendiente?.bloque === 'alojamiento' && lista.length > 0) {
+      setClaveDePuerta(nuevaClaveExtra())
+    } else if (lista.length > 0) {
       // (V109b) Ya hay un alojamiento: «Añadir otra reserva › Alojamiento» abre uno NUEVO, vacío, con las noches que faltan (o todo el viaje).
       abrirTuAlojamiento(nuevaClaveExtra(), fechasParaUnoNuevo(route, lista))
     } else setPuertaAloj(true)
@@ -172,7 +174,7 @@ export function AlojamientoReservas({
   // (§2) «¿Te alojas en el mismo sitio que ERIC?»: quien no está en ninguno, como mucho 2 hoteles.
   const preguntas = yoId && sinSitio.includes(yoId) ? lista.filter((a) => idsDe(a.clave).length > 0 && !dijoQueNo(yoId, a.clave)).slice(0, 2) : []
   // (§2) «PEPE · Aún no tiene alojamiento», solo para quien administra; tras su [No], nada.
-  const sinHotel = soyAdmin ? sinSitio.filter((id) => id !== yoId && !lista.some((a) => dijoQueNo(id, a.clave))) : []
+  const sinHotel = soyAdmin ? sinSitio.filter((id) => id !== yoId && !lista.some((a) => dijoQueNo(id, a.clave) || route.preguntasQuitadas?.includes(`${claveDeAlojamiento(a.clave)}:${id}`))) : []
   const meUno = (a: AlojamientoDelViaje) => {
     if (!yoId) return
     ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: true, en: new Date().toISOString() } })
@@ -214,7 +216,8 @@ export function AlojamientoReservas({
         titulo={mayus(id)}
         linea="Aún no tiene alojamiento"
         si={{ texto: 'Se aloja aquí', hacer: () => seAlojaAqui(a, id) }}
-        no={{ texto: '+ Su alojamiento', hacer: () => abrirTuAlojamiento(nuevaClaveExtra(), { entrada: a.entrada, salida: a.salida }, false, null, [id]) }}
+        // (V129g §3) Con la app, lo pondrá ella: la tarjeta se va. Sin la app, se abre la hoja.
+        no={{ texto: 'Su alojamiento', hacer: () => (persona(id)?.sinJutrip ? abrirTuAlojamiento(nuevaClaveExtra(), { entrada: a.entrada, salida: a.salida }, false, null, [id]) : useRouteStore.getState().quitarPregunta(claveDeAlojamiento(a.clave), id)) }}
       />
     ))
   const tarjetasDeLaPregunta = preguntas.map((a) => {
@@ -340,6 +343,7 @@ export function AlojamientoReservas({
           </>
         )}
       </BloqueClaro>
+      {claveDePuerta && <ReservaDelAlojamiento puerta={{ onTerminado: () => setClaveDePuerta(null), onMano: () => abrirTuAlojamiento(claveDePuerta) }} hotel={{ name: '', precio: null }} segmentDayId={claveDePuerta} nombreMostrado={null} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>{() => null}</ReservaDelAlojamiento>}
     </>
   )
 }
@@ -353,10 +357,6 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
   const esExtra = a.esExtra
   const hotelGuardado = useRouteStore((state) => state.accommodationSelections[clave]) ?? null
   const hotel = hotelGuardado
-  const setPunto = useRouteStore((state) => state.setAccommodationPoint)
-  const setDireccionRuta = useRouteStore((state) => state.setAccommodationAddress)
-  const setHotel = useRouteStore((state) => state.setAccommodationHotel)
-  const [cambiandoPunto, setCambiandoPunto] = useState(false)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
   const g = useEntradasDelGrupo()
   const puedoBorrar = usePuedoBorrarLaReserva()
@@ -408,7 +408,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
-                {puedeCambiar && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
+                {puedeCambiar && hotel && (reserva || pago) && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
                 <LapizDeReserva onClick={() => abrirTuAlojamiento(clave)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
                 {hotel && papeleraDelHotel(() => quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(clave)))}
               </>
@@ -420,14 +420,23 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
               <div className="bloques-del-billete">
               {(() => {
                 const filas: (FilaFina | null)[] = [
-                  dirTexto ? { clave: 'direccion', rotulo: 'Dirección', valor: dirTexto, d: D_FILAS.estacion } : null,
-                  localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
+                                    localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
                   reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
                   zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
                   precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
                 ]
-                if (!filas.some(Boolean)) return null
-                return <div data-rejilla-datos="aloj"><ListaFinaDeDatos datos="aloj" filas={filas} /></div>
+                if (!filas.some(Boolean) && !dirTexto) return null
+                return (
+                  <div data-rejilla-datos="aloj">
+                    {/* (V129e §4) La dirección con su «cómo llegar». El mapa y cambiarla, dentro de la hoja (el lápiz). */}
+                    {dirTexto && <FilaConComoLlegar clave="direccion" rotulo="Dirección" lugar={dirTexto} punto={esExtra || punto?.direccion === dirTexto ? punto : undefined} sinRaya />}
+                    {filas.some(Boolean) && (
+                      <div style={{ borderTop: dirTexto ? '1px dotted rgba(181,138,46,.35)' : undefined }}>
+                        <ListaFinaDeDatos datos="aloj" filas={filas} />
+                      </div>
+                    )}
+                  </div>
+                )
               })()}
               <FilaDeArchivo docs={docs} tipo="alojamiento" refId={clave} />
               </div>
@@ -437,37 +446,14 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
                   {mio.precio ? `Lo que te costó · ${precioEnVista(mio.precio)}` : 'Poner lo que te costó'}
                 </button>
               )}
-              {/* (V109b §1) El mapa pequeño y la dirección, gratis: con o sin pase. */}
-              {punto && (
-                <div data-alojamiento-mapa-tarjeta>
-                  <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={puedeCambiar} onCambiar={() => setCambiandoPunto(true)} />
-                </div>
-              )}
               {/* (V105a) Con pase y sin dirección ni zona no se sabe desde dónde se sale. */}
               {pago && hotel && !esExtra && !direccionDelViaje && !punto && !zonaHecha && !reserva?.direccion && (
                 <button type="button" onClick={() => abrirTuAlojamiento(clave)} data-alojamiento-falta-direccion className="zona-toque border-none bg-transparent p-0 text-left text-[13px] leading-snug text-text/65">
                   Añade la dirección y te diremos a qué hora salir cada día
                 </button>
               )}
-              {(esExtra ? lugar.direccion : direccionDelViaje) && <BotonComoLlegarAlojamiento direccion={esExtra ? lugar.direccion : direccionDelViaje} punto={esExtra ? punto : undefined} variante="design" />}
               {hotel && botonAnadir}
             </div>
-            {cambiandoPunto && (
-              <MapaDelAlojamiento
-                inicial={punto}
-                onVolver={() => setCambiandoPunto(false)}
-                onElegido={(p) => {
-                  if (esExtra) setHotel(clave, hotel ? { ...hotel, lugar: { lat: p.lat, lng: p.lng, direccion: p.direccion } } : null)
-                  else {
-                    setPunto(p)
-                    setDireccionRuta(p.direccion)
-                    // (V64 §6) ¿Cae en otra zona que la elegida?
-                    void revisarLaZonaDelAlojamiento({ direccion: p.direccion, punto: p })
-                  }
-                  setCambiandoPunto(false)
-                }}
-              />
-            )}
           </ReservaPlegable>
           <LineaActualizadoConPapel clave={`alojamiento:${clave}`} />
           </>

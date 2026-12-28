@@ -201,7 +201,7 @@ export function lecturaVacia(limpio) {
 // ── Quién puede leer, cuánto y de qué tamaño (10S8 §1) ───────────────────────────────────────────────────────────────────────────────────
 // Cada lectura cuesta dinero (una llamada a Claude). Antes de leer el cuerpo —que puede pesar decenas de MB— se mira, solo con la cabecera: sesión de una cuenta (no anónima),
 // pase (de esa persona o el de grupo del viaje, que `pases_de` ya cuenta) y el límite del día. Sin sesión o sin pase se responde con error y NO se llama a Claude.
-export const MAX_LECTURAS_AL_DIA = 10
+export const MAX_LECTURAS_AL_DIA = 15
 /** (V126a §3) Tope invisible de lecturas con IA por viaje, sumando todas las personas. Se cambia SOLO aquí. */
 export const MAX_LECTURAS_POR_VIAJE = 30
 export const TEXTO_LIMITE_VIAJE = 'Ya hemos leído muchos archivos de este viaje. Escribe los datos a mano.'
@@ -233,7 +233,7 @@ export async function tienePaseVigente(admin, uid, hoy) {
  * Sin `cobroPara` o sin la clave de servicio, se cierra (no se abre).
  */
 export function registrarLeerBillete(app, deps) {
-  const { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, admin = null, quienEs, tokenDe, ahora = () => new Date(), lecturas = new Map(), express, cobroPara = async () => true } = deps
+  const { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, admin = null, quienEs, tokenDe, ahora = () => new Date(), lecturas = new Map(), express, cobroPara = async () => true, sinTope = () => false } = deps
   const modeloLectura = deps.modeloLectura ?? MODELO_LECTURA ?? MODEL
   const clave = (uid) => `${uid}|${hoyUtc(ahora)}`
   // El contador del día: en la tabla `lecturas_de_documentos` (migración 0073; vale en Vercel y tras reinicios) y, si la 0073 aún no está aplicada (o la base falla), en memoria del servidor SIN romper nada.
@@ -288,7 +288,9 @@ export function registrarLeerBillete(app, deps) {
       const usuario = await quienEs(admin, tokenDe(req))
       if (!usuario || usuario.is_anonymous === true) return res.status(401).json({ error: TEXTO_SIN_SESION, codigo: 'sin_sesion' })
       if ((await cobroPara(usuario.id)) && !(await tienePaseVigente(admin, usuario.id, hoyUtc(ahora)))) return res.status(403).json({ error: TEXTO_SIN_PASE, codigo: 'sin_pase' })
-      const { puede, tabla } = await reservar(usuario.id) // se apunta ya (atómico: dos peticiones a la vez no se cuelan); se devuelve si al final no se llama a Claude
+      // (V129j §1) El administrador con el «Modo viajes de prueba» no tiene topes (ni el del día ni el del viaje).
+      req.sinTope = Boolean(sinTope(usuario))
+      const { puede, tabla } = req.sinTope ? { puede: true, tabla: false } : await reservar(usuario.id) // se apunta ya (atómico: dos peticiones a la vez no se cuelan); se devuelve si al final no se llama a Claude
       if (!puede) return res.status(429).json({ error: TEXTO_LIMITE, codigo: 'limite' })
       req.usuarioLectura = usuario
       req.lecturaEnTabla = tabla
@@ -335,7 +337,7 @@ export function registrarLeerBillete(app, deps) {
       return
     }
     const trip = typeof req.body?.trip_id === 'string' && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(req.body.trip_id) ? req.body.trip_id : null
-    if (trip) {
+    if (trip && !req.sinTope) {
       const r = await reservarViaje(trip)
       if (!r.puede) {
         await devolver()

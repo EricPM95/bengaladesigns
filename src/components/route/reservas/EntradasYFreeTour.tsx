@@ -218,7 +218,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   const sinReservar = enRuta.filter((item) => !item.reservation && item.marca !== 'tengo')
   // (V113g) La línea «Solo la veré por fuera»: no sale en lo que solo se ve por dentro (dato `solo_por_dentro` del sitio) ni en el Free Tour ni a quien mira el viaje de otra persona.
   const alPorFuera = (item: BloqueEntrada) => (puedeEditar && admitePorFuera(item.placeNames, info.porFuera.soloDentro, item.isFreeTour) ? () => marcarSoloPorFuera(item.placeNames.filter((lugar) => !info.porFuera.soloDentro.includes(lugar)), item.name) : undefined)
-  const [porFueraAbierto, setPorFueraAbierto] = useState(false)
+  // (V129m §4) Sale abierta; se pliega solo si la persona la cierra (al cerrar el bloque se cierra todo).
+  const [porFueraAbierto, setPorFueraAbierto] = useState(true)
   const conReserva = enRuta.filter((item) => item.reservation)
 
   /** (10S8 §4) Una reservada como Design E1/E2: tarjeta crema con «En tu ruta», el sitio, el día y la hora, para quién, el precio, el localizador, el código, [Añadir tu entrada] y la papelera. */
@@ -289,7 +290,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
             <div key={g.hora} data-va-a-otra-hora={g.hora} className="flex items-center gap-2 px-2">
               <CarasPequenas gente={quienes} tam={22} />
               <span className="text-[12.5px] text-text/65">
-                {quienes.length > 1 ? 'Van' : 'Va'} a otra hora · {g.hora}
+                {quienes.length > 1 ? 'Van' : 'Va'} {g.dia ? `otro día · ${g.dia}` : `a otra hora · ${g.hora}`}
               </span>
             </div>
           )
