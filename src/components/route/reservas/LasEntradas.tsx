@@ -8,6 +8,7 @@ import { OjoDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { inicialDe } from '../../../store/useViajeCompartido'
+import { FilaTicket } from './FilaTicket'
 
 /** (V120e; Design «Entradas compartidas») Leer las entradas subidas: los QR se sacan en el móvil, GRATIS (con pase, además, los nombres que lleva cada uno para repartirlos). Sin consultas a Supabase. */
 export interface EntradaSubida {
@@ -97,24 +98,31 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const varios = ids.length > 1
   const fila = (id: string) => {
     const c = codigoDe(id)
-    const resumen = c ? 'Toca para ampliar' : 'Aún sin entrada'
+    const nombre = id === yoId || !nombreDe(id) ? 'TÚ' : nombreDe(id)
     return (
-      <div key={id} data-entrada-fila={id} {...(c ? { 'data-entrada-codigo-leido': '' } : {})} className="rounded-[20px]" style={{ background: '#FFFDF8', border: id === yoId ? '1.5px solid #B58A2E' : '1px solid rgba(181,138,46,.3)' }}>
-        <div className="flex min-h-[54px] items-center gap-2 px-2.5 py-1.5">
-          {cara(id)}
-          {c && qr(id, c, 36)}
-          <button type="button" onClick={() => (c ? setViendo(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${resumen}`} className="min-w-0 flex-1 border-none bg-transparent p-0 text-left" style={{ font: c ? "600 13.5px 'Geist'" : "500 13px 'Geist'", color: c ? '#1C2230' : 'rgba(28,34,48,.55)' }}>
-            {varios && id !== yoId && <span className="block truncate" style={{ font: "700 12px 'Geist'", color: '#1C2230' }}>{nombreDe(id)}</span>}
-            <span className="block truncate">{resumen}</span>
-          </button>
-          {c && foto(c) && <OjoDeDocumento onVer={() => setMirando(id)} />}
-          {c ? papelera(id) : puedeEditar(id) && (
-            <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-las-entradas-anadir={id} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
-              {leyendo === id ? 'Leyendo…' : '↥ Subir'}
+      <FilaTicket
+        key={id}
+        forma="entrada"
+        propia={id === yoId}
+        data-entrada-fila={id}
+        {...(c ? { 'data-entrada-codigo-leido': '' } : {})}
+        fila={
+          <div className="flex min-w-0 flex-1 items-center gap-2 px-3.5 py-1.5">
+            {cara(id)}
+            <button type="button" onClick={() => (c ? setViendo(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${c ? 'Ampliar' : 'Aún sin entrada'}`} className="flex min-w-0 flex-1 flex-col gap-0.5 border-none bg-transparent p-0 text-left">
+              <span className="block truncate" data-entrada-nombre style={{ font: "700 13.5px 'Geist'", color: '#1C2230' }}>{nombre}</span>
+              {!c && <span className="block truncate" style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Aún sin entrada</span>}
             </button>
-          )}
-        </div>
-      </div>
+            {c && qr(id, c, 40)}
+            {c && foto(c) && <OjoDeDocumento onVer={() => setMirando(id)} />}
+            {c ? papelera(id) : puedeEditar(id) && (
+              <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-las-entradas-anadir={id} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
+                {leyendo === id ? 'Leyendo…' : '↥ Subir'}
+              </button>
+            )}
+          </div>
+        }
+      />
     )
   }
   const papel = mirando && codigoDe(mirando) ? foto(codigoDe(mirando)) : null
@@ -133,7 +141,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       {varios || codigoDe(solo) || !puedeEditar(solo) ? (
         ids.map(fila)
       ) : (
-        <BloqueSubirPapel titulo="Tu entrada" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = solo; return true }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
+        <BloqueSubirPapel titulo="Tu entrada" icono="qr" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = solo; return true }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
       )}
       {ids.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}

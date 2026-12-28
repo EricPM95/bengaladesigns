@@ -1368,17 +1368,18 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               </>)}
 
               {/* (V124a §3) El orden de todas las hojas: los datos, quién va, los papeles, «Más datos» y el precio con quién lo ha pagado. */}
-              {igual?.modo !== 'comprar' && (
-                <div className="mt-5 flex flex-col gap-3">
-                  <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
-                  {lasEntradas}
-                </div>
-              )}
-
               {paraQuienVisible && (
                 <div className="mt-5 flex flex-col gap-3" data-para-quien>
                   <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
                   {dineroDeLaHoja('quien')}
+                </div>
+              )}
+
+              {/* (V129t §3) «Las entradas» va DESPUÉS de «Quién va»: sus filas dependen de quién va. */}
+              {igual?.modo !== 'comprar' && (
+                <div className="mt-5 flex flex-col gap-3">
+                  <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
+                  {lasEntradas}
                 </div>
               )}
 

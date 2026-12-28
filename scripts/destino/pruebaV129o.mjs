@@ -96,7 +96,7 @@ if (process.argv[2] === 'app') {
         debe(await ev(`Boolean(document.querySelector('[data-blk="entradas"] [data-de-cada-uno="ali"] [data-qr-de-cada-uno]'))`), 'fuera, el QR pequeño de ALI en vez del ✓')
         await clic('[data-blk="entradas"] [data-lapiz]')
         debe(await esperar('[data-las-entradas]'), 'la hoja de la entrada')
-        debe(await antesQue('[data-las-entradas]', '[data-para-quien]'), 'orden en la entrada: las entradas, antes de «Quién va»')
+        debe(await antesQue('[data-para-quien]', '[data-las-entradas]'), '(V129t §3) orden en la entrada: «Quién va», antes de las entradas')
         await sinPapel('la hoja de la entrada')
         debe(await ev(`(() => { const f = document.querySelector('[data-entrada-fila="ali"]'); return Boolean(f?.querySelector('[data-las-entradas-ver]') && f.querySelector('[data-documento-ojo]') && f.querySelector('[data-entrada-quitar-codigo="ali"]') && !f.querySelector('[data-entrada-flecha]')) })()`), 'fila: QR, ojito, papelera y sin flecha')
         await clic('[data-entrada-fila="ali"] [data-las-entradas-ver]')

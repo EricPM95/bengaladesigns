@@ -1,6 +1,6 @@
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { esTourGratis } from '../../../lib/tourGratis'
@@ -119,6 +119,15 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const grupo = useEntradasDelGrupo()
   const dinero = useDineroDeReserva({ para: existente?.paraQuien ?? null, precio: existente?.precio ?? null, pagado: existente?.pagadoPor ?? null, marcarTodos: !existente })
   const dias = useMemo(() => (route ? diasParaElegir(route) : []), [route])
+  // (V129j §3) El papel subido en otro sitio y mandado aquí se lee solo, sin volver a pedirlo. (V129t §4) El efecto va ANTES del `return`: los hooks no pueden depender de que haya ruta.
+  const leerPendiente = useRef<((f: File) => Promise<unknown>) | null>(null)
+  useEffect(() => {
+    const leer = leerPendiente.current
+    if (!leer) return
+    const llegado = useSubirReservaStore.getState().recoger(tipo as never)
+    if (llegado) void leer(llegado).then((r) => r && avisarFallo(typeof r === 'string' ? r : (r as { titulo: string }).titulo))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   if (!route) return null
   const conFechas = Boolean(route.answers.dateRange)
   const set = (parche: Partial<BorradorExtra>) => setB((antes) => ({ ...antes, ...parche }))
@@ -231,12 +240,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       setMasAbierto(true)
       return null
   }
-  // (V129j §3) El papel subido en otro sitio y mandado aquí se lee solo, sin volver a pedirlo.
-  useEffect(() => {
-    const llegado = useSubirReservaStore.getState().recoger(tipo as never)
-    if (llegado) void leerDelPapel(llegado).then((r) => r && avisarFallo(typeof r === 'string' ? r : r.titulo))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  leerPendiente.current = leerDelPapel
 
   return (
     <>

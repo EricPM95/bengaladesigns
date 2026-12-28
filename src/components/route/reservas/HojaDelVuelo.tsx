@@ -1,7 +1,7 @@
 import { LaReservaEnHoja } from './LaReservaEnHoja'
 import { guardarReservaDelVuelo } from './EsLaReserva'
 import { usePaseParaDocumentos } from '../../../lib/pago'
-import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
+import { quitarConDeshacer, tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import type { HojaDelPapel } from './SubirEnHoja'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { SubirEnHoja } from './SubirEnHoja'
@@ -672,11 +672,25 @@ export function HojaDelVuelo({
     </div>
   ) : casillasVuelo({ compania: b.compania, codigo: b.codigo }, (x) => cambia(lado, x), 'principal')
   const cambiaOtro = (i: number, x: Partial<TramoDeEscala>) => cambiaCon(lado, { otros: c.otros.map((e, j) => (j === i ? { ...e, ...x } : e)) })
+  // (V129t §4) Quitar una escala no pregunta: lleva [Deshacer], que devuelve la escala a la hoja, a la ruta y sus billetes a su sitio.
   const quitarOtro = (i: number) => {
     const origen = c.otros[i]?.origen
-    if (origen != null) escalas?.quitarYa?.(lado, origen)
-    const otros = c.otros.filter((_, j) => j !== i).map((e) => (origen != null && e.origen != null && e.origen > origen ? { ...e, origen: e.origen - 1 } : e))
-    cambiaCon(lado, otros.length ? { otros } : { otros, con: false })
+    const antes = c
+    const deEscala = (todos: ReturnType<typeof useBilleteStore.getState>['datos']) => Object.entries(todos.excursiones ?? {}).filter(([k]) => k.startsWith(`escala:${tramoDe(lado)}:`))
+    const billetesAntes = deEscala(useBilleteStore.getState().datos)
+    quitarConDeshacer('Eliminado: la escala', () => {
+      if (origen != null) escalas?.quitarYa?.(lado, origen)
+      const otros = c.otros.filter((_, j) => j !== i).map((e) => (origen != null && e.origen != null && e.origen > origen ? { ...e, origen: e.origen - 1 } : e))
+      cambiaCon(lado, otros.length ? { otros } : { otros, con: false })
+    })
+    tambienAlDeshacer(() => {
+      setCon((previo) => ({ ...previo, [lado]: antes }))
+      // Los billetes de las escalas cambian de número al quitar una: se dejan exactamente como estaban.
+      const st = useBilleteStore.getState()
+      const tripId = useSyncStore.getState().activeTripId
+      for (const [k] of deEscala(st.datos)) st.quitarExcursion(tripId, k)
+      for (const [k, b] of billetesAntes) useBilleteStore.getState().ponerExcursion(tripId, k, b)
+    })
   }
   // La cadena: de dónde sale cada vuelo si no se escribe.
   const salePorDefecto = (i: number): string => (i > 0 ? c.otros[i - 1].a.trim() : esIda ? (escalas?.casaEtiqueta ?? '') : c.ciudad.trim())

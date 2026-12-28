@@ -111,7 +111,7 @@ if (process.argv[2] === 'app') {
           await a.esp(4000)
           await ev(`(() => { document.querySelector('[role=dialog] [data-entrada-fila]')?.scrollIntoView({ block: 'center' }); return true })()`)
           const puesta = await ev(`document.querySelectorAll('[role=dialog] [data-entrada-codigo-leido]').length`)
-          debe(puesta === 1 && /Entradas · 1 de 3/.test(await hoja()) && /Toca para ampliar/.test(await hoja()), `la mía puesta (${puesta}): ${(await hoja()).match(/Entradas · \d de \d/)}`)
+          debe(puesta === 1 && /Entradas · 1 de 3/.test(await hoja()) && /TÚ/.test(await hoja()), `la mía puesta (${puesta}): ${(await hoja()).match(/Entradas · \d de \d/)}`)
           await S('2_entrada_con_la_mia')
           await ev(`(() => { const i = document.querySelector('[role=dialog] input[aria-label="Precio"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '70'); i.dispatchEvent(new Event('input', { bubbles: true })); i.scrollIntoView({ block: 'center' }); return true })()`)
           await a.esp(500)

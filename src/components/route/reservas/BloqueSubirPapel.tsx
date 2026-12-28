@@ -5,7 +5,7 @@ import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 
 /**
  * (V123e §1, Design «Las entradas») EL BLOQUE PARA SUBIR UN PAPEL, uno solo: «Las entradas», «Tu billete de tren» (bus, ferry), «La póliza» y «La reserva» (hotel y coche). Solo cambia el título.
- * Sin papel: la tarjeta con el QR enmarcado, «Foto o archivo», «La tendrás también sin conexión» y el [+] redondo dorado. Con papel: su miniatura y lo que se puede hacer con él.
+ * (V129t §1) Sin papel: la tarjeta con su icono enmarcado, «Sube tu reserva», «Foto o archivo» y el [+] redondo dorado. Con papel: su miniatura y lo que se puede hacer con él.
  */
 const D_DOCUMENTO = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
 const ESQUINAS = ['left-0 top-0 rounded-tl-[9px] border-l-2 border-t-2', 'right-0 top-0 rounded-tr-[9px] border-r-2 border-t-2', 'bottom-0 left-0 rounded-bl-[9px] border-b-2 border-l-2', 'bottom-0 right-0 rounded-br-[9px] border-b-2 border-r-2']
@@ -26,7 +26,7 @@ function Marco({ children }: { children: ReactNode }) {
 export function BloqueSubirPapel({
   titulo,
   seccion = false,
-  icono = 'qr',
+  icono = 'documento',
   datos,
   accept = 'image/*,application/pdf',
   leyendo = false,
@@ -41,7 +41,7 @@ export function BloqueSubirPapel({
   titulo: string
   /** (V124a §3) En una hoja, el título va como los de sección: en dorado con su línea fina. */
   seccion?: boolean
-  /** (V129o ampliación §2) «La reserva» de un vuelo, tren, bus o ferry lleva un DOCUMENTO, para no confundirla con la tarjeta de embarque. */
+  /** (V129t §1) DOCUMENTO en todas las reservas (vuelo, tren, bus, ferry, hotel, coche, seguro y «otra»); QR solo en entradas y excursiones. */
   icono?: 'qr' | 'documento'
   /** Para `data-bloque-papel`. */
   datos: string
@@ -85,8 +85,8 @@ export function BloqueSubirPapel({
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icono === 'qr' ? D_QR : D_DOCUMENTO} /></svg>
           </Marco>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>{leyendo ? textoLeyendo : 'Foto o archivo'}</span>
-            <span style={{ font: "500 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>La tendrás también sin conexión</span>
+            <span style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>{leyendo ? textoLeyendo : 'Sube tu reserva'}</span>
+            <span style={{ font: "500 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Foto o archivo</span>
           </span>
           <span aria-hidden="true" data-papel-mas className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: DORADO, color: '#4A3510', boxShadow: '0 8px 16px -10px rgba(110,80,24,.8),inset 0 1px 0 rgba(255,255,255,.55)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>

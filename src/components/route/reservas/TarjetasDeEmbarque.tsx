@@ -24,6 +24,7 @@ import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
 import { useEsLaReserva } from './EsLaReserva'
+import { DERECHA_DEL_CORTE, FilaTicket } from './FilaTicket'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { asignarTarjetas } from '../../../lib/asignarTarjetas'
 import { TEXTO_TARJETA_MOVIDA } from './SubirTarjetas'
@@ -390,34 +391,61 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
     const c = x.codigo
     const abiertaYa = abierta === id
     const suyo = c ? localizadorDeLaTarjeta({ codigo: c }) : null
-    const resumen = c ? [x.coche && conCoche ? `Coche ${x.coche}` : '', x.asiento, x.equipaje.trim().toLowerCase() === (equipajeReserva ?? '').trim().toLowerCase() ? '' : x.equipaje].filter((t) => t.trim()).join(' · ') || (avion ? 'Con tarjeta' : 'Con billete') : sinNada
+    const edad = persona(id)?.edad
+    const enBrazosYa = edad != null && edad < 2 && Boolean(x.enBrazos)
+    // (V129t §2) El asiento, en su pastilla junto al nombre; debajo, la ruta y el equipaje solo si es distinto del de la reserva.
+    const asiento = enBrazosYa ? 'En brazos' : [conCoche && x.coche.trim() ? `Coche ${x.coche.trim()}` : '', x.asiento.trim()].filter(Boolean).join(' · ')
+    const leida = avion && c ? leerBCBP(c.texto ?? null) : null
+    const ruta = leida ? `${leida.origen} → ${leida.destino}` : grande.titulo.includes('→') ? grande.titulo : ''
+    const equipaje = x.equipaje.trim().toLowerCase() === (equipajeReserva ?? '').trim().toLowerCase() ? '' : x.equipaje.trim()
+    const resumen = c ? [ruta, equipaje].filter(Boolean).join(' · ') || (avion ? 'Con tarjeta' : 'Con billete') : sinNada
+    const nombre = id === yo?.id || !nombreDe(id) ? 'TÚ' : nombreDe(id)
     const alternar = () => setAbierta(abiertaYa ? null : id)
     return (
-      <div key={id} data-tarjeta-fila={id} data-tarjeta-abierta={abiertaYa ? '1' : '0'} {...(c ? { 'data-tarjeta-puesta': '' } : {})} className="rounded-[20px]" style={{ background: '#FFFDF8', border: esTitular(id) ? '1.5px solid #B58A2E' : '1px solid rgba(181,138,46,.3)' }}>
-        <div className="flex min-h-[54px] items-center gap-2 px-2.5 py-1.5">
-          {cara(id)}
-          {c && qr(id, c, 36)}
-          <button type="button" onClick={alternar} data-tarjeta-abrir aria-expanded={abiertaYa} aria-label={`${Objeto} de ${nombreDe(id)}: ${resumen}`} className="min-w-0 flex-1 truncate border-none bg-transparent p-0 text-left" style={{ font: c ? "600 13.5px 'Geist'" : "500 13px 'Geist'", color: c ? '#1C2230' : 'rgba(28,34,48,.55)' }}>
-            {resumen}
-          </button>
-          {suyo && suyo !== (localizadorReserva ?? '').trim().toUpperCase() && (
-            <button type="button" onClick={() => copiarLocalizador(suyo)} data-tarjeta-localizador={id} aria-label={`Copiar el localizador ${suyo}`} className="zona-toque flex-none border-none bg-transparent p-0" style={{ font: "600 12.5px 'Geist'", color: '#8E6820' }}>
-              Localizador {suyo}
-            </button>
-          )}
-          {c ? papelera(id) : puedeEditar(id) && (
-            <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-tarjeta-anadir className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
-              {leyendo === id ? 'Leyendo…' : '↥ Subir'}
-            </button>
-          )}
-          <button type="button" onClick={alternar} aria-label={abiertaYa ? 'Plegar' : 'Desplegar'} data-tarjeta-flecha className="zona-toque flex h-7 w-7 flex-none items-center justify-center rounded-full border-none" style={{ background: '#F1E8D6', color: 'rgba(28,34,48,.6)' }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abiertaYa ? 'rotate(180deg)' : undefined }}>
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </button>
-        </div>
-        {abiertaYa && <div className="mx-2.5 pb-2.5 pt-2.5" style={{ borderTop: '1px dashed rgba(181,138,46,.45)' }}>{casillas(id)}</div>}
-      </div>
+      <FilaTicket
+        key={id}
+        forma="embarque"
+        propia={esTitular(id)}
+        abierta={abiertaYa}
+        data-tarjeta-fila={id}
+        data-tarjeta-abierta={abiertaYa ? '1' : '0'}
+        {...(c ? { 'data-tarjeta-puesta': '' } : {})}
+        fila={
+          <>
+            <div className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2.5 pr-1.5">
+              {cara(id)}
+              <span className="flex min-w-0 flex-1 flex-col items-start">
+                <button type="button" onClick={alternar} data-tarjeta-abrir aria-expanded={abiertaYa} aria-label={`${Objeto} de ${nombreDe(id) || 'ti'}: ${[asiento, resumen].filter(Boolean).join(' · ')}`} className="flex w-full min-w-0 flex-col gap-0.5 border-none bg-transparent p-0 text-left">
+                  <span className="flex w-full min-w-0 items-center gap-1.5">
+                    <span className="truncate" data-tarjeta-nombre style={{ font: "700 13.5px 'Geist'", color: '#1C2230' }}>{nombre}</span>
+                    {asiento && <span data-tarjeta-asiento className="max-w-full flex-none truncate rounded-full px-1.5 py-px" style={{ font: "700 10.5px 'Geist'", background: '#F6EEDD', color: '#8E6820' }}>{asiento}</span>}
+                  </span>
+                  <span className="block w-full truncate" data-tarjeta-resumen style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{resumen}</span>
+                </button>
+                {suyo && suyo !== (localizadorReserva ?? '').trim().toUpperCase() && (
+                  <button type="button" onClick={() => copiarLocalizador(suyo)} data-tarjeta-localizador={id} aria-label={`Copiar el localizador ${suyo}`} className="zona-toque max-w-full truncate border-none bg-transparent p-0" style={{ font: "600 11.5px 'Geist'", color: '#8E6820' }}>
+                    Localizador {suyo}
+                  </button>
+                )}
+              </span>
+            </div>
+            <div data-tarjeta-corte className="flex flex-none items-center justify-end gap-1 px-1.5" style={{ width: DERECHA_DEL_CORTE, borderLeft: '1px dashed rgba(181,138,46,.45)' }}>
+              {c && qr(id, c, 36)}
+              {c ? papelera(id) : puedeEditar(id) && (
+                <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-tarjeta-anadir className="zona-toque h-9 flex-none rounded-full px-3 text-[12.5px] font-bold" style={BOTON_CLARO}>
+                  {leyendo === id ? 'Leyendo…' : '↥ Subir'}
+                </button>
+              )}
+              <button type="button" onClick={alternar} aria-label={abiertaYa ? 'Plegar' : 'Desplegar'} data-tarjeta-flecha className="zona-toque flex h-7 w-7 flex-none items-center justify-center rounded-full border-none" style={{ background: '#F1E8D6', color: 'rgba(28,34,48,.6)' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abiertaYa ? 'rotate(180deg)' : undefined }}>
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </div>
+          </>
+        }
+        debajo={abiertaYa && <div className="relative mx-2.5 pb-2.5 pt-2.5" style={{ borderTop: '1px dashed rgba(181,138,46,.45)' }}>{casillas(id)}</div>}
+      />
     )
   }
 
@@ -446,7 +474,7 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
       )}
       {varios ? filas.map(fila) : filas.map((id) => <div key={id}>{unaSola(id)}</div>)}
       {/* (V129l §3) Dentro de la hoja, bajo la última persona. */}
-      {varios && filas.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
+      {varios && filas.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">{avion ? 'Súbelas al hacer el check-in, unas 24 h antes. Si tienes un PDF con todas, súbelo desde cualquier fila.' : 'Si tienes un PDF con todos, súbelo desde cualquier fila.'}</p>}
       {pendiente && (
         <div data-tarjeta-de-otro={pendiente.id} role="status" className="flex flex-col gap-2.5 rounded-[18px] p-3" style={CAJA}>
           <span style={{ font: "600 14px/1.35 'Geist'", color: '#1C2230' }}>

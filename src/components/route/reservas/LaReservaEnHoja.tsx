@@ -57,7 +57,6 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
       <BloqueSubirPapel
         titulo="La reserva"
         seccion
-        icono={tipo === 'vuelo' ? 'documento' : 'qr'}
         datos={`reserva-${tipo}`}
         accept="application/pdf,image/*"
         leyendo={leyendo}
