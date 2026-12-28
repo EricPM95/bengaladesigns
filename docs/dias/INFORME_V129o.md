@@ -61,4 +61,5 @@ Marcas: ✅ hecho · 👀 hecho sin verlo en pantalla · ❌ no hecho · ❓ dud
 Ninguna.
 
 ## Pruebas pasadas
-(se completa al acabar)
+- `tsc`, `npm run build`, `pruebaDestinos` (215, 0 fallos) y `pruebaV129o` (187, 0 fallos).
+- `pruebaRepaso`: 31 de 32 puntos a la primera (39 min). Los dos fallos: uno de `pruebaV126b_tarjetas` (buscaba el nombre viejo de una función; puesta al día, 21 y 0 fallos) y el punto F3 de personas, que pasa después de unir lo del otro Code (V130f).
