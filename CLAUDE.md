@@ -1006,3 +1006,6 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 
 ## V130e (Eric, 27-dic): con el teclado, las hojas hasta arriba
 - Las hojas de abajo (`.hoja-marmol`) se estiran a casi toda la vista visible (`tecladoDeHojas.ts`). `pruebaV108e webkit` lo mira (también `ANCHO=375 ALTO=667 TECLADO=290`).
+
+## V130f (Eric, 28-dic): niños en verde, «N1, N2» y «Va sin la app»
+- Todos los niños, UN color (verde pastel; la app no pregunta niño o niña) y los adultos nunca verde; dos niños sin nombre, «N1», «N2» (`lib/ninos.ts`). «Va sin la app» está en el menú de una persona «por completar».

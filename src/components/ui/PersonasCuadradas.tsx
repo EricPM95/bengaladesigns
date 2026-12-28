@@ -107,7 +107,7 @@ export function PersonasCuadradas({
               </span>
             )}
             <span aria-hidden="true" style={{ flex: 'none', width: 32, height: 32, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 16px/1 'Instrument Serif',serif", border: conOro ? `1.5px solid ${BORDE_ORO}` : '1.5px solid transparent', background: bloqueada ? '#DEDAD1' : deNino ? deNino.fondo : conOro ? '#FBF1DC' : '#F1EEE7', color: bloqueada ? GRIS : deNino ? deNino.texto : conOro ? '#6E5018' : 'rgba(28,34,48,.55)' }}>
-              {inicialDe({ nombre, inicial: null })}
+              {inicialDe({ id: p.id, nombre, inicial: null })}
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>
               <span style={{ font: "600 13px/1.15 'Geist'", overflowWrap: 'anywhere' }}>{nombre}</span>

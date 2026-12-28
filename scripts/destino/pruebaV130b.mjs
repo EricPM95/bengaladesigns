@@ -13,7 +13,7 @@ const debe = (ok, que) => {
 console.log('A. Quién ocupa cada sitio')
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })
 const { unionesDe, seUneSola, esInvitable } = await vite.ssrLoadModule('/src/lib/quienOcupa.ts')
-const { tonoDePersona, AZUL_DE_NINO, ROSA_DE_NINA } = await vite.ssrLoadModule('/src/lib/ninos.ts')
+const { tonoDePersona, VERDE_DE_NINO, inicialDeNinoSinNombre } = await vite.ssrLoadModule('/src/lib/ninos.ts')
 const adulto = (n) => ({ id: 'ad' + n, nombre: 'Adulto ' + n, porCompletar: true, generica: true })
 const nino = { id: 'nino', nombre: 'Niño (4 años)', porCompletar: true, generica: true, edad: 4, sinApp: true }
 const nina = { id: 'nina', nombre: 'Niña (5 años)', porCompletar: true, generica: true, edad: 5, sinApp: true }
@@ -30,9 +30,11 @@ debe(seUneSola([nino, adulto(2)])?.id === 'ad2', 'un solo adulto libre: sin preg
 
 console.log('B. Los colores')
 const color = (p) => tonoDePersona(p).fondo
-debe(color(nino) === AZUL_DE_NINO.fondo && color(nina) === ROSA_DE_NINA.fondo, 'niño azul, niña rosa')
-debe(color({ ...nina, nombre: 'MARTA', genero: 'f' }) === ROSA_DE_NINA.fondo && color({ ...nino, nombre: 'LEO' }) === AZUL_DE_NINO.fondo, 'con su nombre puesto, igual')
-debe(![AZUL_DE_NINO.fondo, ROSA_DE_NINA.fondo].some((c) => ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => color({ id, nombre: 'Luis' })).includes(c)), 'un adulto nunca lleva el azul ni el rosa de niños')
+debe(color(nino) === VERDE_DE_NINO.fondo && color(nina) === VERDE_DE_NINO.fondo, 'niños y niñas, el mismo verde pastel')
+debe(color({ ...nina, nombre: 'MARTA', genero: 'f' }) === VERDE_DE_NINO.fondo && color({ ...nino, nombre: 'LEO' }) === VERDE_DE_NINO.fondo, 'con su nombre puesto, igual')
+debe(!['a', 'b', 'c', 'd', 'e', 'f'].map((id) => color({ id, nombre: 'Luis' })).includes(VERDE_DE_NINO.fondo), 'un adulto nunca lleva el verde')
+const dos = [{ id: 'n1', nombre: 'Niño (4 años)' }, { id: 'x', nombre: 'Nuria' }, { id: 'n2', nombre: 'NIÑO (4 AÑOS)' }]
+debe(dos.map((p) => inicialDeNinoSinNombre(p, dos)).join() === 'N1,,N2' && inicialDeNinoSinNombre(dos[0], [dos[0], dos[1]]) === null, '«N1» y «N2» con dos niños sin nombre')
 await vite.close()
 
 console.log('C. La base de datos con la 0117: el dueño y Ali')

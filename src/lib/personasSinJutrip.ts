@@ -131,6 +131,11 @@ export function quitarSinJutrip(id: string): void {
   cambiar((l) => l.filter((p) => p.id !== id))
 }
 
+/** (V120b §6; vuelve en la V130f) [Va sin la app]: se deja de pedir que se una; sus billetes y entradas los llevan los demás. */
+export function marcarSinApp(id: string): void {
+  cambiar((l) => l.map((p) => (p.id === id ? { ...p, edad: edadDe(p), sinApp: true, invitada: undefined } : p)))
+}
+
 /** [Invitar]: queda apuntado que esta persona está invitada; al entrar alguien nuevo con su cuenta, ocupa su sitio. */
 export function marcarInvitada(id: string): void {
   cambiar((l) => l.map((p) => (p.id === id ? { ...p, invitada: Date.now(), edad: edadDe(p), sinApp: false } : p)))

@@ -7,6 +7,7 @@ import { leerEncuadre, type Encuadre } from '../lib/encuadreFoto'
 import { useSyncStore } from './useSyncStore'
 import { nombreVisible } from '../lib/nombrePersona'
 import { inicialEntre } from '../lib/iniciales'
+import { inicialDeNinoSinNombre } from '../lib/ninos'
 
 /**
  * LO SOCIAL DEL VIAJE ABIERTO (cuentas parte 3): quién está en el viaje (el administrador y sus invitados, con el nombre de pila y la foto) y las recomendaciones que hay.
@@ -137,10 +138,11 @@ export const nombreDe = (p: Pick<Persona, 'nombre'> | null | undefined): string 
 
 /** La inicial para el círculo cuando no hay foto: la del nombre o, sin nombre, la de su email. */
 // (V120b §3) Si dos personas del viaje empiezan por la misma letra, dos letras («LE» / «LU»).
-export const inicialDe = (p: Pick<Persona, 'nombre' | 'inicial'> | null | undefined): string => {
+export const inicialDe = (p: (Pick<Persona, 'nombre' | 'inicial'> & { id?: string }) | null | undefined): string => {
   const nombre = nombreDe(p)
   if (!nombre) return (p?.inicial?.trim()?.[0] ?? '·').toUpperCase()
-  return inicialEntre(nombre, useViajeCompartido.getState().gente.map((x) => x.nombre))
+  const { gente } = useViajeCompartido.getState()
+  return inicialDeNinoSinNombre({ id: p?.id, nombre }, gente) ?? inicialEntre(nombre, gente.map((x) => x.nombre))
 }
 
 // Solo desarrollo: window.__viaje.getState().poner({ gente: [...] }) para probar las pantallas sin servidor.
