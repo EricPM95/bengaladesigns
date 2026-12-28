@@ -1,6 +1,6 @@
 import { tonoDePersona } from '../../../lib/ninos'
 import { localizadorDeLaTarjeta } from '../../../lib/localizador'
-import { leerReservaParaLaHoja } from './LlegadaYVuelta'
+import { leerReservaParaLaHoja, volverSiEsLaMisma } from './LlegadaYVuelta'
 import { textoDelAviso } from '../../../../shared/avisos/textos.js'
 import { faltanDelTramo } from '../../../lib/billetesDelGrupo'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -17,6 +17,7 @@ import { inicialDe, nombreDe, useViajeCompartido, type Persona } from '../../../
 import { useSyncStore } from '../../../store/useSyncStore'
 import type { BilleteGuardado } from '../../../store/useBilleteStore'
 import { alGuardarQuienVa, claveDeLeg, conOtroVuelo, esDelVuelo, haDichoQueNo, listaDelVuelo, mandaEnElAparte, mismoVuelo, otrosVuelosDe, vaAparte, type Leg, type OtroVuelo } from '../../../lib/vuelosDelGrupo'
+import { quienLoCompro } from '../../../lib/vuelosDelGrupo'
 import { preguntaQuitarLoMio, preguntaQuitarTramo } from '../../../lib/queEliminar'
 import { vaEnLaClave } from '../../../lib/reservaCompartida'
 import { grupoDelTramo, chapitaDelGrupo } from '../../../lib/billetesDelGrupo'
@@ -240,7 +241,12 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
       titular={aparte.personaId}
       conVuelo
       // (V129j §2) El botón junto a la X, también en el vuelo de una persona.
-      leerReserva={async (archivo) => (await leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }, archivo)).res}
+      leerReserva={async (archivo) => {
+        const r = await leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }, archivo)
+        // (V129v) Es la reserva del grupo y yo me había quitado: vuelvo a entrar.
+        if (r.d && mia && (await volverSiEsLaMisma(route, r.res, yoId, archivo, onClose))) return {}
+        return r.res
+      }}
       ladoInicial={aparte.leg === 'arrival' ? 'ida' : 'vuelta'}
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
       grupo={{
@@ -401,9 +407,11 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     for (const o of otros) opciones.push({ ...o, otro: o })
     return opciones.filter((o) => !ocultas.includes(`${kind}|${o.clave}`))
   }
-  const quienes = (o: Opcion): string => {
+  const quienes = (o: Opcion, kind: LegState['kind']): string => {
     const jefe = gente.find((p) => o.ids.includes(p.id) && p.esAdmin) ?? gente.find((p) => p.id === o.ids[0])
-    return o.ids.length > 1 ? o.ids.map((id) => nombre(gente.find((p) => p.id === id))).join(' y ') : nombre(jefe)
+    // (V129v §3) Solo quien compró la reserva del grupo; en un vuelo aparte, quien manda en él.
+    const compro = o.otro ? jefe?.id : quienLoCompro(route, claveDeLeg(kind), o.ids, gente.find((p) => p.esAdmin)?.id ?? null)
+    return nombre(gente.find((p) => p.id === compro) ?? jefe)
   }
   const noQuiero = (leg: LegState, o: Opcion) => (o.otro ? setOcultas((a) => [...a, `${leg.kind}|${o.clave}`]) : decirNo(leg))
 
@@ -422,7 +430,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
         <TarjetaDePregunta
           key={a.clave}
           datos={{ 'data-mismos-vuelos': '' }}
-          titulo={`¿Vas en los mismos ${plural} que ${quienes(a)}?`}
+          titulo={`¿Vas en los mismos ${plural} que ${quienes(a, ida.kind)}?`}
           linea={<><span className="block">Ida · {textoDelVuelo(ida, a.vuelo)}</span><span className="block">Vuelta · {textoDelVuelo(vuelta, b.vuelo)}</span></>}
           si={{ texto: 'Sí', hacer: () => unirseALosDos([[ida, a], [vuelta, b]]) }}
           no={{ texto: 'No', hacer: () => { noQuiero(ida, a); noQuiero(vuelta, b) } }}
@@ -459,7 +467,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
               <TarjetaDePregunta
                 key={o.clave}
                 datos={{ 'data-mismo-vuelo': kind }}
-                titulo={`¿Vas en el mismo ${noun} que ${quienes(o)}?`}
+                titulo={`¿Vas en el mismo ${noun} que ${quienes(o, leg.kind)}?`}
                 linea={textoDelVuelo(leg, o.vuelo)}
                 si={{ texto: 'Sí', hacer: () => unirse(leg, yoId!, o.otro) }}
                 no={{ texto: 'No', hacer: () => noQuiero(leg, o) }}

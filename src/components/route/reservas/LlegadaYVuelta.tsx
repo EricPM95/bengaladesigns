@@ -1,4 +1,5 @@
 import { escalaDe } from './FlujoDelBillete'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { quienesDelPapel } from '../../../lib/pasajerosDelPapel'
 import { anadirSoloNombre } from '../../../lib/personasSinJutrip'
 import { leerApodos } from '../../../lib/billetesDelGrupo'
@@ -51,7 +52,7 @@ import { alCambiarElVuelo } from '../../../lib/adaptarVuelos'
 import { preguntaQuitarTramo } from '../../../lib/queEliminar'
 import { LapizDeReserva, SoloParaMirarLaReserva } from './BotonesDeReserva'
 import { useArrivalInfo } from '../../../lib/arrivalReturn'
-import { useFlujoDelBillete } from './FlujoDelBillete'
+import { useFlujoDelBillete, volverAEsaReserva } from './FlujoDelBillete'
 import type { HojaDelPapel } from './SubirEnHoja'
 import { TITULO_NO_ES_DE_TU_VIAJE } from '../../../lib/papelDelViaje'
 import { GRIS_ES_UNA_TARJETA, TITULO_ES_UNA_TARJETA } from '../../../lib/reservaDelVuelo'
@@ -115,6 +116,24 @@ export async function leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }:
     res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
   }
   return { res: { ...res, escalas: escalasDelPapel }, d }
+}
+
+/** (V129v) La misma reserva que ya está y yo no voy: no hay nada que rellenar, se cierra la hoja y vuelvo a entrar en ella. */
+export async function volverSiEsLaMisma(route: Route, res: object, yoId: string | null, archivo: File, cerrar: () => void): Promise<boolean> {
+  const leido = res as { ida?: Record<string, string>; vuelta?: Record<string, string> }
+  const limpio = (x: string | null | undefined) => String(x ?? '').replace(/\s+/g, '').toUpperCase()
+  const lados = ([['arrival', leido.ida, route.arrivalCodigo, route.arrivalFlightTime], ['departure', leido.vuelta, route.departureCodigo, route.departureFlightTime]] as const).filter(([, l]) => l)
+  if (!yoId || lados.length === 0 || !lados.every(([, l, numero, hora]) => limpio(l?.codigo) && limpio(l?.codigo) === limpio(numero) && l?.hora === hora)) return false
+  const { docs } = useDocumentosDeEntrada.getState()
+  // Si ya voy y la reserva ya está guardada, se dice y la hoja se queda como estaba.
+  if (!lados.some(([k]) => !esDelVuelo(route, k, yoId, docs.find((d) => d.refId === k && d.clave === yoId)?.datos))) {
+    if (!lados.every(([k]) => docs.some((d) => d.tipo === 'vuelo' && d.refId === k && d.clave === 'comun' && d.datos?.archivo))) return false
+    avisarFallo('Esta reserva ya estaba en tu viaje.')
+    return true
+  }
+  cerrar()
+  await volverAEsaReserva(useSyncStore.getState().activeTripId, yoId, lados.map(([k]) => k), archivo)
+  return true
 }
 
 /**
@@ -339,6 +358,7 @@ export function HojaVueloDelAdmin({
   /** (V126a §2) La reserva subida desde el botón de junto a la X: lo leído de cada lado, sin cerrar la hoja. */
   const leerReservaEnHoja = async (archivo: File) => {
     const r = await leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }, archivo)
+    if (r.d && (await volverSiEsLaMisma(route, r.res, gente.find((p) => p.esYo)?.id ?? null, archivo, onClose))) return {}
     if (r.d) {
       aplicarPasajeros(r.d.pasajeros)
       ponerElPrecio(r.d.total)

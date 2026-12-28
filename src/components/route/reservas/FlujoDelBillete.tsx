@@ -23,7 +23,14 @@ import { precioDeLosQueVan, recordadosDelViaje, textoDelPrecioPartido, tramoDelC
 import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
-import { mismoVuelo } from '../../../lib/vuelosDelGrupo'
+import { claveDeLeg, esDelVuelo, listaDelVuelo, mismoVuelo, quienLoCompro } from '../../../lib/vuelosDelGrupo'
+import { avisarDeOtro } from './VuelosDelGrupo'
+import { PLURAL_DE_MEDIO } from '../../../lib/medioDelTramo'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { legWord } from '../../../lib/reservasLegs'
+import { tripModes } from '../../../lib/arrivalReturn'
+import { nombreDe } from '../../../store/useViajeCompartido'
+import { miPermisoAhora } from '../../../hooks/useModoInvitado'
 import { marcarMiFila } from '../../../lib/espejoDeBilletes'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -289,8 +296,13 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       if (!noEsBillete && (await noCuadraElPapel(kindPedido, revisiones, datos, archivo))) return
       // (V128b §3) El mismo vuelo a la misma hora: se avisa (no se duplica: va al mismo hueco).
       const limpio = (t: string | null | undefined) => String(t ?? '').replace(/\s+/g, '').toUpperCase()
-      const [numeroDeAntes, horaDeAntes] = kindPedido === 'arrival' ? [route.arrivalCodigo, route.arrivalFlightTime] : [route.departureCodigo, route.departureFlightTime]
-      if (limpio(datos.numero) && limpio(datos.numero) === limpio(numeroDeAntes) && horaDeAntes === (kindPedido === 'arrival' ? datos.horaLlegada : datos.horaSalida)) avisarFallo('Esta reserva ya estaba en tu viaje.')
+      // (V129v) ¿Es la misma reserva que ya está en el viaje (todos sus trayectos, mismo número y hora)? Si yo no iba, vuelvo a entrar en ella; si ya iba, se dice y no se toca nada.
+      const leidos = revisiones.flatMap((r) => [r, ...(r.otra ? [r.otra] : [])])
+      const yaEsta = leidos.length > 0 && leidos.every((r) => {
+        const [numero, hora] = r.kind === 'arrival' ? [route.arrivalCodigo, route.arrivalFlightTime] : [route.departureCodigo, route.departureFlightTime]
+        return Boolean(limpio(r.datos.numero)) && limpio(r.datos.numero) === limpio(numero) && hora === (r.kind === 'arrival' ? r.datos.horaLlegada : r.datos.horaSalida)
+      })
+      if (yaEsta && !noEsBillete) return void (await volverAEsaReserva(tripId, yoId, [...new Set(leidos.map((r) => r.kind))], archivo))
       // (V129o ampliación §2) La reserva, además, se guarda en su bloque.
       if (!noEsBillete) for (const k of new Set(revisiones.map((r) => r.kind))) void guardarReservaDelVuelo(k, archivo)
       if (onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) return
@@ -387,6 +399,35 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
   /** (V128a) Un documento que ya llega leído (del correo reenviado): el mismo camino que [Subir reserva]. */
   const conArchivo = (kind: LegKind, archivo: File) => void leerReserva(kind, archivo).then((r) => r.aplicar())
   return { conArchivo, pedirArchivo, abrirHoja: setHoja, abrirPuerta: setPuerta, escribir: setEscribiendo, nodos }
+}
+
+/**
+ * (V129v) SUBIR OTRA VEZ LA MISMA RESERVA. Si yo me había quitado (o no iba), vuelvo a entrar: mi fila dice que voy y, si puedo cambiar el viaje, entro otra vez en el reparto.
+ * Si ya iba, se dice y nada más. Lo usan la puerta «Subir reserva» y el botón de dentro de la hoja del vuelo.
+ */
+export async function volverAEsaReserva(tripId: string | null, yoId: string | null, kinds: ('arrival' | 'departure')[], archivo: File): Promise<void> {
+  const { docs } = useDocumentosDeEntrada.getState()
+  const suyo = (kind: 'arrival' | 'departure') => docs.find((d) => d.refId === kind && d.clave === yoId && d.tipo === tipoDelTramo(kind))?.datos
+  const fuera = yoId ? kinds.filter((k) => !esDelVuelo(useRouteStore.getState().route, k, yoId, suyo(k))) : []
+  for (const k of kinds) if (!docs.some((d) => d.tipo === 'vuelo' && d.refId === k && d.clave === 'comun' && d.datos?.archivo)) await guardarReservaDelVuelo(k, archivo)
+  if (!yoId || fuera.length === 0) return avisarFallo('Esta reserva ya estaba en tu viaje.')
+  for (const k of fuera) {
+    marcarMiFila(tripId, k, { respuesta: { va: true, en: new Date().toISOString() }, vuelo: null, otroVuelo: false })
+    if (miPermisoAhora() === 'recomendar') continue
+    const st = useRouteStore.getState()
+    const lista = listaDelVuelo(st.route, k)
+    if (!lista || lista.includes(yoId)) continue
+    // La vuelta sin lista propia hereda la de la ida: se le pone la suya para que no cambie sola.
+    if (k === 'arrival' && !st.route?.cuentasEntre?.vuelta) st.setCuentasEntre('vuelta', lista)
+    useRouteStore.getState().setCuentasEntre(claveDeLeg(k), [...lista, yoId])
+  }
+  const route = useRouteStore.getState().route
+  if (!route) return
+  const gente = useViajeCompartido.getState().gente
+  const jefe = quienLoCompro(route, claveDeLeg(fuera[0]), gente.filter((p) => p.id !== yoId).map((p) => p.id), gente.find((p) => p.esAdmin)?.id ?? null)
+  const medio = tripModes(route)[fuera[0]]
+  const que = medio === 'coche' ? 'ese viaje' : fuera.length > 1 ? 'los ' + PLURAL_DE_MEDIO[medio] : 'el ' + legWord(medio).noun
+  avisarDeOtro(`Ya vas en ${que} de ${(nombreDe(gente.find((p) => p.id === jefe)) || 'el grupo').toUpperCase()}`)
 }
 
 /**

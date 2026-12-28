@@ -6,12 +6,14 @@
  */
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { useRouteStore } from '../store/useRouteStore'
+import { useSyncStore } from '../store/useSyncStore'
 import { useViajeCompartido } from '../store/useViajeCompartido'
 import type { Reservation } from './bookings'
 import type { DocumentoGuardado } from './entradasPorPersona'
 import { idsIncluidos } from './reservasGrupo'
 import { claveDeCoche } from './reservaEnGrupo'
-import { vaEnLaClave } from './reservaCompartida'
+import { claveDeAlojamiento, haDichoQueNoA, vaEnLaClave } from './reservaCompartida'
+import { haDichoQueNo } from './vuelosDelGrupo'
 import type { Persona } from '../store/useViajeCompartido'
 import type { Route } from './types'
 
@@ -47,6 +49,31 @@ export function marcarQueVuelven(tipo: TipoDeVisita, refId: string, ids: readonl
   useRouteStore.getState().setQuienVaEn(claveDeVisita(tipo, refId), Object.fromEntries(vuelven.map((id) => [id, en])))
 }
 
+const DE_TRANSPORTE = ['vuelo', 'tren', 'bus', 'ferry']
+
+/** (V129v) Vuelo (tren, autobús, ferry) y alojamiento: quien ha dicho en SU fila que ya no va sale también de la cuenta, en todos los móviles (como si la hubieran desmarcado en «¿Quién va?»). */
+function aplicarVuelosYHoteles(todas: string[]): void {
+  const { route } = useRouteStore.getState()
+  const { docs, tripId } = useDocumentosDeEntrada.getState()
+  // Las filas que hay en memoria pueden ser todavía las del viaje de antes.
+  if (!route || (tripId !== route.id && tripId !== useSyncStore.getState().activeTripId)) return
+  const sigue = (kind: 'arrival' | 'departure') => (id: string) => !haDichoQueNo(route, kind, id, docs.find((d) => DE_TRANSPORTE.includes(d.tipo) && d.refId === kind && d.clave === id)?.datos)
+  const ida = route.cuentasEntre?.llegada ?? todas
+  const vuelta = route.cuentasEntre?.vuelta ?? ida
+  const enIda = ida.filter(sigue('arrival'))
+  const enVuelta = vuelta.filter(sigue('departure'))
+  const { setCuentasEntre } = useRouteStore.getState()
+  // La vuelta sin lista propia hereda la de la ida: se le pone la suya para que no cambie sola.
+  if (enVuelta.length > 0 && (enVuelta.length < vuelta.length || (enIda.length < ida.length && !route.cuentasEntre?.vuelta))) setCuentasEntre('vuelta', enVuelta)
+  if (enIda.length > 0 && enIda.length < ida.length) setCuentasEntre('llegada', enIda)
+  for (const ref of new Set(docs.filter((d) => d.tipo === 'alojamiento' && d.datos?.respuesta?.va === false).map((d) => d.refId))) {
+    const clave = claveDeAlojamiento(ref)
+    const lista = useRouteStore.getState().route?.cuentasEntre?.[clave] ?? todas
+    const quedan = lista.filter((id) => !haDichoQueNoA(route, clave, id, docs.find((d) => d.tipo === 'alojamiento' && d.refId === ref && d.clave === id)?.datos))
+    if (quedan.length > 0 && quedan.length < lista.length) setCuentasEntre(clave, quedan)
+  }
+}
+
 function aplicar(): void {
   const gente = useViajeCompartido.getState().gente
   const { docs } = useDocumentosDeEntrada.getState()
@@ -55,6 +82,7 @@ function aplicar(): void {
   // El coche: quien ha dicho que no sale también de la cuenta (el dinero se reparte entre quienes quedan).
   const { rentalVehicleBooking, otrosCoches } = useRouteStore.getState()
   const todas = gente.map((p) => p.id)
+  aplicarVuelosYHoteles(todas)
   for (const [i, coche] of [rentalVehicleBooking, ...otrosCoches].entries()) {
     if (!coche) continue
     const clave = claveDeCoche(coche, i)
@@ -87,7 +115,7 @@ export function iniciarQuienSeFue(): void {
     if (s.docs !== a.docs) pedir()
   })
   useRouteStore.subscribe((s, a) => {
-    if (s.reservations !== a.reservations) pedir()
+    if (s.reservations !== a.reservations || s.route?.cuentasEntre !== a.route?.cuentasEntre) pedir()
   })
   useViajeCompartido.subscribe((s, a) => {
     if (s.gente !== a.gente) pedir()

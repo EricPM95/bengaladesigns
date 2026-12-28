@@ -1,4 +1,5 @@
 import { MasDatosPlegable } from './BilletesEnGrupo'
+import { quienLoCompro } from '../../../lib/vuelosDelGrupo'
 import { preguntaQuitarMiAlojamiento, preguntaQuitarMiSitio } from '../../../lib/queEliminar'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
@@ -222,7 +223,8 @@ export function AlojamientoReservas({
       />
     ))
   const tarjetasDeLaPregunta = preguntas.map((a) => {
-    const dueno = persona(idsDe(a.clave).includes(adminId ?? '') ? (adminId as string) : idsDe(a.clave)[0])
+    // (V129v §3) Solo quien compró la reserva.
+    const dueno = persona(quienLoCompro(route, claveDeAlojamiento(a.clave), idsDe(a.clave), adminId ?? null) ?? idsDe(a.clave)[0])
     return (
       <TarjetaDePregunta
         key={a.clave}

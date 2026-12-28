@@ -61,6 +61,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
       await ev(`(async () => {
         if (!window.__base || window.__base === 'null') throw new Error('sin base ' + window.__base)
         const st = ${R}; const r = JSON.parse(window.__base)
+        ;(await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.setState({ docs: [] })
         try {
         const { supabase } = await import('/src/lib/supabaseClient.ts')
         const vacio = { select: () => vacio, eq: () => vacio, in: () => vacio, order: () => Promise.resolve({ data: [], error: null }), delete: () => vacio, upsert: () => vacio, then: (ok) => ok({ data: [], error: null }) }

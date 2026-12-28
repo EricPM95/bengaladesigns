@@ -231,7 +231,7 @@ function PreguntaDelCoche({ ajeno }: { ajeno: CocheAjeno }) {
   const gente = useViajeCompartido((st) => st.gente)
   const { puedeEditar } = usePermisosDelViaje()
   const yoId = gente.find((p) => p.esYo)?.id ?? null
-  const nombre = nombreVisible(nombreDe(gente.find((p) => p.id === ajeno.duenoId) ?? null) || '') || 'otra persona'
+  const nombre = nombreVisible(nombreDe(gente.find((p) => p.id === (useRouteStore.getState().route?.pagadoPorDe?.[ajeno.clave]?.[0] ?? ajeno.duenoId)) ?? null) || '') || 'otra persona'
   if (!yoId) return null
   const responder = (va: boolean) => ponerFilaDeReserva('coche', ajeno.ref, yoId, { respuesta: { va, en: new Date().toISOString() } })
   return (

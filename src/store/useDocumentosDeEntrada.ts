@@ -57,6 +57,19 @@ const escribirPend = (tripId: string | null, docs: DocumentoGuardado[]) => {
 
 const mismo = (a: Pick<DocumentoGuardado, 'tipo' | 'refId' | 'clave'>, b: Pick<DocumentoGuardado, 'tipo' | 'refId' | 'clave'>) => a.tipo === b.tipo && a.refId === b.refId && a.clave === b.clave
 
+/**
+ * (V129v) LO DE UNA MISMA FILA, EN ORDEN. Al salir de un vuelo el móvil borraba su fila y la volvía a escribir («ya no voy») casi a la vez: si el borrado llegaba el último,
+ * la fila desaparecía de la nube y los demás nunca se enteraban. Cada escritura espera a la anterior de esa fila.
+ */
+const colas = new Map<string, Promise<void>>()
+const claveDeFila = (tripId: string | null, d: Pick<DocumentoGuardado, 'tipo' | 'refId' | 'clave'>) => `${tripId}|${d.tipo}|${d.refId}|${d.clave}`
+function enOrden(clave: string, hacer: () => Promise<void>): Promise<void> {
+  const siguiente = (colas.get(clave) ?? Promise.resolve()).then(hacer, hacer)
+  colas.set(clave, siguiente)
+  void siguiente.finally(() => { if (colas.get(clave) === siguiente) colas.delete(clave) })
+  return siguiente
+}
+
 /** El código que se comparte: sin recortes enormes (el dibujo SVG basta; el recorte solo si no hay dibujo y no es grande). */
 const codigoCompartible = (c: CodigoDelBillete | null): CodigoDelBillete | null => {
   if (!c) return null
@@ -129,7 +142,7 @@ export const useDocumentosDeEntrada = create<Estado>((set, get) => ({
       const pend = leerPend(tripId)
       const cambiados = (sellos as { tipo: TipoDeDocumento; ref_id: string; clave: string; actualizado_en: string }[]).filter((s) => {
         const l = locales.find((d) => mismo(d, { tipo: s.tipo, refId: s.ref_id, clave: s.clave }))
-        return !pend.some((d) => mismo(d, { tipo: s.tipo, refId: s.ref_id, clave: s.clave })) && (!l || Date.parse(s.actualizado_en) > Date.parse(l.actualizado))
+        return !colas.has(claveDeFila(tripId, { tipo: s.tipo, refId: s.ref_id, clave: s.clave })) && !pend.some((d) => mismo(d, { tipo: s.tipo, refId: s.ref_id, clave: s.clave })) && (!l || Date.parse(s.actualizado_en) > Date.parse(l.actualizado))
       })
       let docs = locales
       for (const s of cambiados) {
@@ -144,7 +157,7 @@ export const useDocumentosDeEntrada = create<Estado>((set, get) => ({
       }
       // Lo que ya no está en la nube (se quitó en otro móvil o la persona ya no lo ve) sale del móvil, salvo lo pendiente.
       const enNube = sellos as { tipo: TipoDeDocumento; ref_id: string; clave: string }[]
-      docs = docs.filter((d) => enNube.some((s) => s.tipo === d.tipo && s.ref_id === d.refId && s.clave === d.clave) || pend.some((p) => mismo(p, d)))
+      docs = docs.filter((d) => enNube.some((s) => s.tipo === d.tipo && s.ref_id === d.refId && s.clave === d.clave) || pend.some((p) => mismo(p, d)) || colas.has(claveDeFila(tripId, d)))
       if (JSON.stringify(docs) !== JSON.stringify(locales)) {
         useDocumentosDeEntrada.setState({ tripId, docs })
         escribirLocal(tripId, docs)
@@ -164,7 +177,11 @@ export function quitarFilasDeLaReserva(tripId: string | null, tipo: TipoDeDocume
 }
 
 /** Sube una fila (1 `upsert`, ≈ 5 KB). Si falla (sin la 0095, sin conexión), queda pendiente y se reintenta al volver la conexión. */
-async function subirUno(tripId: string | null, d: DocumentoGuardado) {
+function subirUno(tripId: string | null, d: DocumentoGuardado) {
+  return enOrden(claveDeFila(tripId, d), () => subirYa(tripId, d))
+}
+
+async function subirYa(tripId: string | null, d: DocumentoGuardado) {
   const pendiente = () => escribirPend(tripId, [...leerPend(tripId).filter((p) => !mismo(p, d)), d])
   try {
     if (!supabase || !tripId) return
@@ -204,7 +221,11 @@ function olvidar(tripId: string | null, d: DocumentoGuardado) {
   if (st.tripId === tripId) useDocumentosDeEntrada.setState({ docs })
 }
 
-async function borrarUno(tripId: string | null, r: Pick<DocumentoGuardado, 'tipo' | 'refId' | 'clave'>) {
+function borrarUno(tripId: string | null, r: Pick<DocumentoGuardado, 'tipo' | 'refId' | 'clave'>) {
+  return enOrden(claveDeFila(tripId, r), () => borrarYa(tripId, r))
+}
+
+async function borrarYa(tripId: string | null, r: Pick<DocumentoGuardado, 'tipo' | 'refId' | 'clave'>) {
   try {
     if (!supabase || !tripId) return
     await supabase.from('documentos_de_entrada').delete().eq('trip_id', tripId).eq('tipo', r.tipo).eq('ref_id', r.refId).eq('clave', r.clave)

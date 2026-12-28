@@ -19,6 +19,11 @@ export function listaDelVuelo(route: RutaDeVuelos, leg: Leg): string[] | null {
   return l && l.length > 0 ? l : null
 }
 
+/** (V129v §3) Quién compró la reserva: quien la pagó; sin eso, quien administra (si va en ella) o la primera persona que va. */
+export function quienLoCompro(route: Pick<Route, 'pagadoPorDe'> | null | undefined, clave: string, van: readonly string[], adminId: string | null): string | null {
+  return route?.pagadoPorDe?.[clave]?.[0] ?? (adminId && van.includes(adminId) ? adminId : (van[0] ?? null))
+}
+
 const cambioDe = (route: RutaDeVuelos, leg: Leg, id: string): string => route?.quienVaEn?.[claveDeLeg(leg)]?.[id] ?? ''
 
 /** ¿Vale todavía lo que contestó ella? (nadie la ha marcado o desmarcado después). */
