@@ -112,7 +112,6 @@ function PersonasAbiertas() {
   const grupos = gruposDePago(route, deAmigos, gente.map((p) => p.id))
   const agrupados = new Set(grupos.flat())
 
-  const pagaSolo = (p: Persona) => (deAmigos && !agrupados.has(p.id) ? <span data-paga-solo style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Paga solo</span> : null)
   const filaCon = (p: Persona, i: number) => {
     const mio = p.esYo === true
     // (V124g §2) En un viaje de amigos, quien administra también entra en la suya (para «Pago compartido»).
@@ -133,7 +132,6 @@ function PersonasAbiertas() {
             {nombreOInicial(p)}
             {mio && <span style={{ fontWeight: 400, color: 'rgba(28,34,48,.5)' }}> · TÚ</span>}
           </span>
-          {pagaSolo(p)}
         </span>
         <EtiquetaPermiso permiso={permisoDe(p)} />
         {puedeTocar && (
@@ -144,12 +142,7 @@ function PersonasAbiertas() {
       </button>
     )
   }
-  const filaSin = (p: Persona, i: number) => (
-    <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <FilaPorCompletar persona={p} tono={i} puede={esAdmin} alAbrir={() => setSinAbierta(p)} alInvitar={() => invitarA(p)} />
-      {pagaSolo(p) && <span style={{ paddingLeft: 14 }}>{pagaSolo(p)}</span>}
-    </div>
-  )
+  const filaSin = (p: Persona, i: number) => <FilaPorCompletar key={p.id} persona={p} tono={i} puede={esAdmin} alAbrir={() => setSinAbierta(p)} alInvitar={() => invitarA(p)} />
 
   /** (V124g §6) A los demás, «ERIC ha quitado a PEPE del viaje»: 1 llamada de ~0,2 KB al quitar a alguien. Sin la migración 0110 falla y no pasa nada. */
   const avisarQueSalio = (quien: string) => {

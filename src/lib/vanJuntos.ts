@@ -3,7 +3,7 @@
  * (`van_juntos` en sus datos; llega en `catalogoEnMemoria(destino).colocacion.juntos`). La regla es SOLO para lo que la app hace sola (Reorganizar): a mano, cada parada se mueve donde se quiera.
  *   · Solo se cuida lo que YA estaba junto: la app no junta por su cuenta lo que el viajero tenía separado.
  *   · Si el grupo cabe en un día, va entero; si hace falta, sale de ese día lo que no es imprescindible. Solo si no cabe en ningún día se parte (se intenta mantener junto su `nucleo`) y la hoja lo dice.
- * Todo es puro (los horarios y el catálogo, los que ya están en memoria). En coche no se mueven paradas sueltas (cada día es una zona).
+ * Todo es puro (los horarios y el catálogo, los que ya están en memoria). (V130g §4) También en coche (Teguise y su Castillo se separaban); allí, lo que sale para hacer sitio va a «Lugares pendientes», no a otro día (cada día es una zona).
  */
 import type { DayPlan, Route, Stop } from './types'
 import { aplicarOpADia, conMeal, limiteDelDia, minDe, viajeMin } from './hoyCambiarPlan'
@@ -140,7 +140,6 @@ const MAX_FUERA = 4
  */
 export function juntarGrupos(route: Route, trabajo: Map<string, DayPlan>, grupos: GrupoJunto[], opciones: OpcionesDeGrupos): Map<string, string[]> {
   const movidas = new Map<string, string[]>()
-  if (opciones.enCoche) return movidas
   const dias = () => route.days.map((d) => trabajo.get(d.id) as DayPlan)
   for (const grupo of grupos) {
     const claves = grupo.sitios.map(claveDeSitio)
@@ -173,7 +172,7 @@ export function juntarGrupos(route: Route, trabajo: Map<string, DayPlan>, grupos
     for (const s of fuera) {
       if (s.passThrough) continue
       let puesta = false
-      for (const d of route.days) {
+      for (const d of opciones.enCoche ? [] : route.days) {
         if (d.id === diaId || d.isReturnLeg || diaBloqueado(route, d, opciones.hoy) || !opciones.recibe(trabajo.get(d.id) as DayPlan)) continue
         const hecho = meterBloque(route, trabajo.get(d.id) as DayPlan, [s], opciones.horarios, opciones.enCoche)
         if (!hecho) continue

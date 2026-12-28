@@ -4,7 +4,7 @@ import { inicialDe, type Persona } from '../../store/useViajeCompartido'
 import { tonoDePersona } from '../../lib/ninos'
 
 /** El círculo de una persona: su foto, o su inicial (Tanda 10N §4a: «E A L M»). */
-// (V130b) El color sale de la persona (niño azul, niña rosa, adultos fijo), no de `tono` (su posición en la lista), que ya no se usa.
+// (V130g §1) El color sale de la persona (`tonoDePersona`), no de `tono` (su posición en la lista), que ya no se usa.
 export function CaraDePersona({ persona, tam = 28, foto = null, borde = '#FFFDF8' }: { persona: Persona; tam?: number; tono?: number; foto?: string | null; borde?: string }) {
   const t = tonoDePersona(persona)
   return (

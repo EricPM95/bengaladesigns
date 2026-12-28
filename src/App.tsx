@@ -11,20 +11,15 @@ import { Layout } from './components/layout/Layout'
 import { PrimeraVezArranque } from './components/primeraVez/PrimeraVezArranque'
 import { decodeTripFromUrl } from './lib/shareUrl'
 import { TripSync } from './components/sync/TripSync'
-import { PuertaDeCuenta } from './components/cuenta/PuertaDeCuenta'
 import { useInvitacionEnMarcha } from './hooks/useInvitacionEnMarcha'
 import { useSinPasePrueba } from './store/useSinPasePrueba'
 import { encenderLaCola, instalarRegistroDeErrores } from './lib/cuentanos/envio'
 import { VistosPorPersona } from './components/cuenta/VistosPorPersona'
-import { LogrosPorVisto } from './components/logros/LogrosPorVisto'
-import { MomentosHost } from './components/logros/momentos/MomentosHost'
 import { AvisoDeCierreAlAnadir } from './components/route/addStop/AvisoDeCierreAlAnadir'
 import { PantallasHost } from './components/logros/pantallas/PantallasHost'
 import { MapaDeLogrosHost } from './components/logros/mapa/MapaDeLogrosHost'
 import { CampaignLinks } from './components/sync/CampaignLinks'
-import { PrecioVuela } from './components/route/presupuesto/PrecioVuela'
 import { PiezaSegura } from './components/PiezaSegura'
-import { FotoVuela } from './components/perfil/FotoVuela'
 import { AvisosDeVueloWatcher } from './components/route/AvisosDeVueloWatcher'
 
 // Lo que no es de la primera pantalla se carga cuando se abre (Tanda 8A3): la ruta con todas sus pestañas y mapas, Mis viajes, «Preparando tu viaje…» y la pantalla de desarrollo.
@@ -45,13 +40,21 @@ const SinPasePrueba = hostPerezoso(() => import('./components/pase/SinPasePrueba
 const AvisoInstalar = hostPerezoso(() => import('./components/logros/AvisoInstalar'), 'AvisoInstalar')
 const UnirseHost = hostPerezoso(() => import('./components/cuenta/HojaUnirse'), 'UnirseHost')
 
+// (V130g §4) Los logros ([Visto] y sus momentos) y lo que vuela (el dinero, la foto) no hacen falta para pintar la primera pantalla: se bajan aparte (peso de arranque). La ruta no se da por lista hasta tener los dos primeros, que escuchan los toques.
+const cargarLogrosPorVisto = () => import('./components/logros/LogrosPorVisto')
+const cargarMomentos = () => import('./components/logros/momentos/MomentosHost')
+const LogrosPorVisto = hostPerezoso(cargarLogrosPorVisto, 'LogrosPorVisto')
+const MomentosHost = hostPerezoso(cargarMomentos, 'MomentosHost')
+const PuertaDeCuenta = hostPerezoso(() => import('./components/cuenta/PuertaDeCuenta'), 'PuertaDeCuenta')
+const PrecioVuela = hostPerezoso(() => import('./components/route/presupuesto/PrecioVuela'), 'PrecioVuela')
+const FotoVuela = hostPerezoso(() => import('./components/perfil/FotoVuela'), 'FotoVuela')
+
 const cargarTrazoFlow = () => import('./components/trazo/TrazoFlow').then((m) => ({ default: m.TrazoFlow }))
 const TrazoFlow = pantallaPerezosa(cargarTrazoFlow)
 const cargarRouteScreen = () => import('./components/route/RouteScreen')
 const RouteScreen = pantallaPerezosa(cargarRouteScreen)
 const PreparandoViaje = pantallaPerezosa(() => import('./components/loading/PreparandoViaje').then((m) => ({ default: m.PreparandoViaje })))
 const DevQuickRouteScreen = pantallaPerezosa(() => import('./components/dev/DevQuickRouteScreen').then((m) => ({ default: m.DevQuickRouteScreen })))
-
 
 function PreparandoViajeContainer() {
   const destination = useRouteStore((state) => state.destination)
@@ -118,7 +121,7 @@ function App() {
     const ponerla = () => {
       document.documentElement.dataset.appLista = '1'
     }
-    const bajar = screen === 'route' ? cargarRouteScreen() : screen === 'destination' || screen === 'questionnaire' ? cargarTrazoFlow() : Promise.resolve()
+    const bajar = screen === 'route' ? Promise.all([cargarRouteScreen(), cargarLogrosPorVisto(), cargarMomentos()]) : screen === 'destination' || screen === 'questionnaire' ? cargarTrazoFlow() : Promise.resolve()
     void bajar.then(ponerla, ponerla)
   }, [cargaHecha, screen])
 

@@ -12,7 +12,7 @@ import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { esInvitadoAhora } from '../hooks/useModoInvitado'
 import { nombreVisible } from './nombrePersona'
 import { unionesDe, type Union } from './quienOcupa'
-import { generoDeNombre } from './ninos'
+import { generoDeNombre, ponerTurnosGuardados, sinRepetirNinos, turnosDeColor } from './ninos'
 import type { PersonaSinJutrip, QuestionnaireAnswers, Route } from './types'
 
 const nuevoId = (): string => globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`
@@ -218,12 +218,25 @@ export function iniciarPersonasSinJutrip(): void {
   const aplicar = () => {
     // Quien ya ha entrado no sale en «POR COMPLETAR» en ningún móvil, aunque el administrador aún no lo haya guardado.
     const ocupadas = new Set(unionesDeAhora().map((u) => u.persona))
-    const lista = sinJutripDe(useRouteStore.getState().route).filter((p) => !ocupadas.has(p.id))
-    const firma = JSON.stringify(lista)
+    const route = useRouteStore.getState().route
+    const lista = sinRepetirNinos(sinJutripDe(route).filter((p) => !ocupadas.has(p.id)))
+    ponerTurnosGuardados(route?.turnosDeColor)
+    const firma = JSON.stringify([lista, route?.turnosDeColor ?? null])
     if (firma !== ultima) {
       ultima = firma
       useViajeCompartido.getState().ponerSinJutrip(lista.map(comoPersona))
     }
+    guardarTurnos()
+  }
+  /** (V130g §1) Quien guarda la ruta apunta el turno de color de cada adulto nuevo (una escritura por persona nueva; sin consultas). */
+  const guardarTurnos = () => {
+    const route = useRouteStore.getState().route
+    const { gente, gentePura, tripId } = useViajeCompartido.getState()
+    if (!route || esInvitadoAhora() || (gentePura.length > 0 && (!tripId || !rutaDeLaGente(tripId)) && useSyncStore.getState().activeTripId !== null)) return
+    const antes = route.turnosDeColor ?? {}
+    const ahora = turnosDeColor(gente, antes)
+    if (Object.keys(ahora).length === Object.keys(antes).length) return
+    useRouteStore.setState((s) => (s.route ? { route: { ...s.route, turnosDeColor: ahora } } : s))
   }
   let ruta: unknown
   useRouteStore.subscribe((s) => {

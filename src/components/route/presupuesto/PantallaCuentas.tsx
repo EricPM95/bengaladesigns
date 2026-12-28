@@ -259,7 +259,7 @@ export function PantallaCuentas({ onCerrar, persona = null }: { onCerrar: () => 
       </div>
       {pagando && (
         <HojaCuantoPagado
-          caras={[nombreDe(lados, pagando.deudorId).charAt(0), nombreDe(lados, pagando.acreedorId).charAt(0)]}
+          caras={[<CarasDeLado key="a" c={c} lados={lados} id={pagando.deudorId} tam={32} borde="#fff" />, <CarasDeLado key="b" c={c} lados={lados} id={pagando.acreedorId} tam={32} borde="#fff" />]}
           titulo={esMiLado(lados, pagando.acreedorId) ? '¿Cuánto te ha pagado?' : `¿Cuánto le ha pagado a ${nombreDe(lados, pagando.acreedorId)}?`}
           debia={deCentimos(pagando.centimos, moneda)}
           frase={`${esMiLado(lados, pagando.acreedorId) ? `Te debía ${c.texto(pagando.centimos)}` : `Le debía ${c.texto(pagando.centimos)}`}. Si ${esMiLado(lados, pagando.acreedorId) ? 'te paga' : 'le paga'} menos, el resto queda pendiente.`}

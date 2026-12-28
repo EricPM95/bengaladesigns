@@ -4,6 +4,11 @@ export const COMPANIAS: Record<string, string> = {
   TP: 'TAP Air Portugal', W6: 'Wizz Air', LX: 'Swiss', OS: 'Austrian', SN: 'Brussels Airlines', TK: 'Turkish Airlines', EK: 'Emirates', QR: 'Qatar Airways', DL: 'Delta', UA: 'United',
   AA: 'American Airlines', V7: 'Volotea', EW: 'Eurowings', DY: 'Norwegian', SK: 'SAS', AY: 'Finnair', LO: 'LOT', EI: 'Aer Lingus', TO: 'Transavia', HV: 'Transavia', AV: 'Avianca', LA: 'LATAM',
   AR: 'Aerolíneas Argentinas', AM: 'Aeroméxico', IT: 'Tigerair', KM: 'Air Malta', A3: 'Aegean', JU: 'Air Serbia', RO: 'Tarom', OU: 'Croatia Airlines', FI: 'Icelandair', BT: 'airBaltic',
+  // (V130g §3) Las que faltaban a Roma, Lanzarote, Madrid y Tenerife desde España, Europa y Latinoamérica.
+  NT: 'Binter', YW: 'Air Nostrum', LS: 'Jet2', W4: 'Wizz Air Malta', W9: 'Wizz Air UK', PC: 'Pegasus', DE: 'Condor', X3: 'TUIfly', BY: 'TUI Airways', OR: 'TUI fly Netherlands', TB: 'TUI fly Belgium',
+  '3O': 'Air Arabia', AT: 'Royal Air Maroc', PU: 'Plus Ultra', '2W': 'World2Fly', E9: 'Iberojet', EB: 'Wamos Air', WK: 'Edelweiss', LG: 'Luxair', EN: 'Air Dolomiti', XZ: 'Aeroitalia', NO: 'Neos',
+  QS: 'Smartwings', XR: 'Corendon', CY: 'Cyprus Airways', RK: 'Ryanair', EC: 'easyJet', DS: 'easyJet', D8: 'Norwegian', CM: 'Copa Airlines', AD: 'Azul', G3: 'GOL', H2: 'Sky Airline', JA: 'JetSMART',
+  DM: 'Arajet', OB: 'Boliviana de Aviación', CU: 'Cubana', V0: 'Conviasa',
   // El código de pruebas.
   ZZ: 'Aerolínea de Prueba',
 }

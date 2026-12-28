@@ -1009,3 +1009,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 
 ## V130f (Eric, 28-dic): niños en verde, «N1, N2» y «Va sin la app»
 - Todos los niños, UN color (verde pastel; la app no pregunta niño o niña) y los adultos nunca verde; dos niños sin nombre, «N1», «N2» (`lib/ninos.ts`). «Va sin la app» está en el menú de una persona «por completar».
+
+## V130g (Eric, 28-dic): colores de las caras, «Solo por fuera» con su botón y la hora de salir
+- **Colores (cambia la V130b/f):** administrador azul noche, niños verde pastel, demás adultos por turnos lila · naranja · rosa (guardados en `route.turnosDeColor`). Todo círculo de persona usa `tonoDePersona` (`lib/ninos.ts`); nunca un color por posición ni escrito a mano.
+- **«Solo por fuera» conserva su botón de la entrada** (cambia la V113g): hoja con Reservar entrada · Ya la tengo · Quiero entrar.
+- **Nada acaba después de la hora de salir** el último día, ni lo que se junta después del motor. «Van juntos» vale también en coche. `pruebaV130g` lo vigila.

@@ -235,7 +235,7 @@ if (process.argv[2] === 'app') {
         await foto(`${M2}_2_hoja`)
         await toca(`document.querySelector('[data-boton-hoja="guardar-pago-compartido"]')`)
         const gentes = await hoja()
-        debe(/(ALI y ERIC|ERIC y ALI) Pago compartido/i.test(gentes) && /Paga solo/.test(gentes), `las personas en bloques: ${gentes}`)
+        debe(/(ALI y ERIC|ERIC y ALI) Pago compartido/i.test(gentes) && !/Paga solo/.test(gentes), `las personas en bloques (V130g: sin «Paga solo»): ${gentes}`)
         await foto(`${M2}_2_personas`)
         await ev(`(async () => { (await import('/src/store/usePersonasStore.ts')).usePersonasStore.getState().cerrar(); const ui = (await import('/src/store/usePresupuestoUi.ts')).usePresupuestoUi.getState(); ui.abrir(); ui.ponerPestana('mia'); return true })()`)
         await a.esp(1500)

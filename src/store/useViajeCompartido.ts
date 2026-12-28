@@ -7,7 +7,7 @@ import { leerEncuadre, type Encuadre } from '../lib/encuadreFoto'
 import { useSyncStore } from './useSyncStore'
 import { nombreVisible } from '../lib/nombrePersona'
 import { inicialEntre } from '../lib/iniciales'
-import { inicialDeNinoSinNombre } from '../lib/ninos'
+import { inicialDeNinoSinNombre, repartirColores } from '../lib/ninos'
 
 /**
  * LO SOCIAL DEL VIAJE ABIERTO (cuentas parte 3): quién está en el viaje (el administrador y sus invitados, con el nombre de pila y la foto) y las recomendaciones que hay.
@@ -68,7 +68,12 @@ interface ViajeCompartidoState {
 
 /** (V113u) Con Jutrip primero; las sin Jutrip detrás (y nunca repetidas). */
 // (V120b §1) `gente` es lo que se ENSEÑA: los nombres, en mayúsculas (lo guardado, tal cual, sigue en `gentePura` y en la ruta).
-const juntar = (pura: Persona[], sin: Persona[]): Persona[] => [...pura, ...sin.filter((x) => !pura.some((p) => p.id === x.id))].map((p) => (p.nombre ? { ...p, nombre: nombreVisible(p.nombre) } : p))
+const juntar = (pura: Persona[], sin: Persona[]): Persona[] => {
+  const todas = [...pura, ...sin.filter((x) => !pura.some((p) => p.id === x.id))].map((p) => (p.nombre ? { ...p, nombre: nombreVisible(p.nombre) } : p))
+  // (V130g §1) El color de cada cara se reparte aquí, con la lista entera.
+  repartirColores(todas)
+  return todas
+}
 
 export const useViajeCompartido = create<ViajeCompartidoState>((set, get) => ({
   tripId: null,
