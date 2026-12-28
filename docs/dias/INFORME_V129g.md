@@ -22,7 +22,7 @@ Sin migración. No he tocado el servidor.
 - ✅ HECHO — El aviso propio dice lo mismo que la campana («ERIC te ha añadido al vuelo de ida a Roma»), desde el mismo sitio de textos.
 
 ## 4. Pruebas
-- RESULTADO_PRUEBA
+- en pantalla, 21 comprobaciones, 0 fallos; también pasan pruebaV120c, pruebaV120d y pruebaRetoquesReservas
 - Pruebas viejas puestas al día porque cambia lo que comprueban: V120c, V120d, RetoquesReservas, LZ2b1_B.
 
 ## Para volver a mirar en el repaso

@@ -1,7 +1,7 @@
 # V129h · Borrar es borrar todo, y la papelera igual en todas
 
 ## 1. BORRAR ES BORRAR TODO
-- ✅ HECHO — Al quitar una reserva se van sus datos, papeles, QR, localizador, quién va y gasto; [Deshacer] lo devuelve. (Hotel y seguro, vistos en la prueba de la app: RESULTADO_PRUEBA.)
+- ✅ HECHO — Al quitar una reserva se van sus datos, papeles, QR, localizador, quién va y gasto; [Deshacer] lo devuelve. (Hotel y seguro, vistos en la prueba de la app: en pantalla, 34 comprobaciones, 0 fallos.)
 - ✅ HECHO — El fallo «La dirección de la reserva no es la que tenías»: al quitar el último hotel, la dirección y el punto del mapa del viaje también se borran.
 - 👀 HECHO SIN VER EN PANTALLA — Coche: sus papeles se borran con él.
 

@@ -30,7 +30,7 @@ Sitios que tenían candado o pedían el pase para guardar, y qué he hecho:
 - ✅ HECHO — Revisados coche, excursiones, tren, bus, ferry, seguro, «otra», ficha y cámara. Los candados que quedan no son de guardar (zona del alojamiento, adaptar días, escuchar, recompensas).
 
 ## 2. Pruebas
-- RESULTADO_PRUEBA
+- en pantalla, 26 comprobaciones, 0 fallos
 
 ## Para volver a mirar en el repaso
 - El QR de la tarjeta de vuelo en RESERVAS, DÍAS y HOY; «Ya las tienes»; la tarjeta del hotel sin pase.

@@ -51,6 +51,7 @@ if (process.argv[2] === 'app') {
       await ev(`(${R}.setState((q) => ({ route: { ...q.route, cuentasEntre: { llegada: ['yo'], vuelta: ['yo'] }, preguntasQuitadas: [] } })), true)`)
       await ev("(await import('/src/store/useReservasFocusStore.ts')).useReservasFocusStore.getState().pedir('llegada') ?? true")
       await a.esp(1600)
+      await clic('[role=dialog] [aria-label=Cerrar]', 900)
       if (await hay('[data-sin-vuelo="arrival"]')) {
         await clic('[data-sin-vuelo="arrival"] [data-pregunta-no]')
         debe(!(await hay('[data-sin-vuelo="arrival"]')) && !(await hay('[role=dialog]')), '[Su vuelo] con la app: la tarjeta se va, sin hoja')
