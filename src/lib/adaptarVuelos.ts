@@ -29,6 +29,8 @@ import { parseTimeToMinutes } from './time'
 import { isManualRoute } from './manualPlan'
 import { isFreeDay } from './freeDays'
 import { pagoActivo } from './pago'
+import { hayPaseEnElViaje } from './paseDelViaje'
+import { avisarArriba } from './avisoDeFallo'
 import { guardianDeSitios } from './sinSitiosRepetidos'
 import { conUltimoCambio } from './accionDeCambio'
 import { fechaDelDia } from './nombreDeDia'
@@ -532,6 +534,42 @@ export function ponerDiasAdaptados(dias: DiaAdaptado[], mensaje = 'Hemos adaptad
   return vigentes.length
 }
 
+// ── (V130d §1) El último día vacío se prepara solo ──────────────────────────────────────────────────────────────────
+
+/**
+ * Con la vuelta puesta, el último día VACÍO y pase en el viaje (el mío o el de otro que vaya), se prepara solo: el motor monta ESE día y no se mueve nada de los demás (lo repetido no entra).
+ * No pregunta ni lleva [Deshacer]: un aviso arriba. Con paradas ya puestas no hace nada (se pregunta como siempre). Devuelve el id del día preparado, o null.
+ */
+async function prepararElUltimoDia(): Promise<string | null> {
+  const { route, reservations } = useRouteStore.getState()
+  if (!route || !route.departureFlightTime) return null
+  const ultimo = route.days.find((day) => day.isReturnLeg) ?? route.days[route.days.length - 1]
+  const vacio = (day: DayPlan) => !day.stops.some((stop) => !stop.isArrival && !stop.isBreak)
+  if (!ultimo || !vacio(ultimo) || ultimo.userAdded || ultimo.ownDay || ultimo.dayType === 'excursion' || diaBloqueado(route, ultimo)) return null
+  if (!(await hayPaseEnElViaje())) return null
+  const { vuelo } = await datosDelVuelo(route, reservations)
+  if (!vuelo.vuelta) return null
+  const montado = await enFilaDeAdaptar(() => adaptarUnDiaDeCoche(route, ultimo, vuelo, reservations))
+  if (!montado) return null
+  const next = sinRepetirLoDeOtrosDias(route, ultimo, montado.next)
+  // Si mientras tanto el viajero ha puesto algo ahí, no se pisa.
+  const ahora = useRouteStore.getState().route
+  const actual = ahora?.days.find((day) => day.id === ultimo.id)
+  if (!ahora || ahora.id !== route.id || !actual || !vacio(actual) || vacio(next)) return null
+  useRouteStore.getState().replaceDayRebuilt(ultimo.id, next)
+  const queda = useRouteStore.getState().route?.days.find((day) => day.id === ultimo.id)
+  if (queda) marcarDiaReorganizado(queda)
+  avisarArriba('Hemos preparado tu último día')
+  return ultimo.id
+}
+
+/** Lo preparado no se vuelve a ofrecer (salvo que la propuesta traiga ahí algo que sale de otro día: entonces se pregunta, para no perderlo). */
+function sinElPreparado(route: Route, dias: DiaAdaptado[], preparado: string | null): DiaAdaptado[] {
+  if (!preparado) return dias
+  const deOtros = new Set(route.days.filter((day) => day.id !== preparado).flatMap((day) => day.stops.filter((stop) => !stop.isArrival && !stop.isBreak).map((stop) => claveDeSitio(stop.name))))
+  return dias.filter((dia) => dia.dayId !== preparado || dia.next.stops.some((stop) => deOtros.has(claveDeSitio(stop.name))))
+}
+
 // ── El enganche ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 let ultimaPeticion = 0
@@ -553,6 +591,8 @@ export async function alCambiarElVuelo(cambio: CambioDeVuelo): Promise<void> {
   // (V86h) En fila: primero la zona y DESPUÉS los vuelos, sobre la ruta ya adaptada (se lee cuando le toca).
   if (esDestinoDeCoche(inicial.destination) && cambios.some((otro) => otro.que === 'zona')) await adaptarDiasDeCoche()
   if (mia !== ultimaPeticion) return
+  const preparado = cambios.some((otro) => otro.que !== 'zona' && otro.mitad !== 'arrival') ? await prepararElUltimoDia().catch(() => null) : null
+  if (mia !== ultimaPeticion) return
   const propuesta = await enFilaDeAdaptar(async () => {
     const { route, reservations } = useRouteStore.getState()
     return route ? propuestaDeVuelos(route, reservations) : null
@@ -564,7 +604,7 @@ export async function alCambiarElVuelo(cambio: CambioDeVuelo): Promise<void> {
   // Lo que solo informa (plan de la llegada y de la vuelta) se queda callado en DÍAS. Con pase, tras [Sí, adaptarlos] sale solo la franja con [Deshacer] (`ponerDiasAdaptados`), y solo si algo se ha movido.
   // La zona del alojamiento no es un vuelo: solo repone los planes (sus días los ofrece el botón «Reorganizar», que mira todos).
   const soloZona = cambios.every((otro) => otro.que === 'zona')
-  const dias = soloZona ? [] : propuesta.dias
+  const dias = soloZona ? [] : sinElPreparado(useRouteStore.getState().route ?? inicial, propuesta.dias, preparado)
   // 2. Lo que mueve paradas: solo con pase y preguntando.
   if (pagoActivo() && dias.length > 0) useReorganizarStore.getState().proponerVuelos({ ...propuesta, dias })
   else useReorganizarStore.getState().cerrarVuelos()

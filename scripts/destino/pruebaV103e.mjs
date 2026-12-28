@@ -54,7 +54,7 @@ const LEER = `(() => {
     yCab: y(panel), yVuelo: y(vuelo), ySal: y(sal), yManana: y(manana),
     vueloTexto: vuelo ? vuelo.textContent : null,
     sal: sal ? { hora: sal.getAttribute('data-sal-del-alojamiento'), frase: frase?.textContent.trim(), unaLinea: frase ? frase.getBoundingClientRect().height < parseFloat(getComputedStyle(frase).fontSize) * 1.9 && frase.scrollWidth <= frase.clientWidth + 1 : false, sub: txt('[data-sal-sub]') } : null,
-    falta: q('[data-falta-vuelo]') ? { titulo: txt('[data-ultimo-dia-titulo]'), texto: txt('[data-ultimo-dia-texto]'), boton: txt('[data-ultimo-dia="anadir-vuelo"]'), invitacion: txt('[data-ultimo-dia-invitacion]'), lugares: txt('[data-ultimo-dia="lugares"]'), explorar: txt('[data-ultimo-dia="explorar"]'), pase: txt('[data-ultimo-dia-pase="sin-pase"]') } : null,
+    falta: q('[data-falta-vuelo]') ? { titulo: txt('[data-ultimo-dia-titulo]'), texto: txt('[data-ultimo-dia-texto]'), boton: txt('[data-ultimo-dia="anadir-vuelo"]'), invitacion: txt('[data-ultimo-dia-invitacion]'), lugares: txt('[data-ultimo-dia="lugares"]'), explorar: txt('[data-ultimo-dia="quedo"]'), pase: txt('[data-ultimo-dia-pase="sin-pase"]') } : null,
     viejo: /Aún no sabemos a qué hora sale/.test(tarjeta.textContent),
     finDelViaje: /Fin del viaje/.test(tarjeta.textContent),
     oros,
@@ -141,7 +141,7 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       const tres = (x) => x?.cifras.map((c) => `${c.valor} ${c.etiqueta}`).join(' · ')
       debe(l?.titulo === 'Vuelves a casa' && l.cifras.length === 3 && l.cifras[1].etiqueta === 'vuelo' && l.cifras[1].valor === '—' && l.cifras[2].etiqueta === 'libre hasta' && l.cifras[2].valor === '—', `${de}-vuelta-cifras`, `«${l?.titulo}»: ${tres(l)}`)
       debe(l?.falta?.titulo === 'Falta tu vuelo de vuelta' && l.falta.texto === 'Con él te diremos a qué hora salir hacia el aeropuerto y, si te da tiempo, te llenamos el día con lo que te queda por ver.' && !l.falta.pase, `${de}-vuelta-con-pase`, `«${l?.falta?.titulo}» · «${l?.falta?.texto}» · tarjeta del pase: ${l?.falta?.pase ?? 'no'}`)
-      debe(l?.falta?.boton === 'Añadir tu vuelo' && l.falta.invitacion === '¿Aún te queda algo por ver? Añádelo a tu último día.' && l.falta.lugares === '+ Añadir lugares' && l.falta.explorar === 'Explorar', `${de}-vuelta-botones`, `[${l?.falta?.boton}] · «${l?.falta?.invitacion}» · [${l?.falta?.lugares}] [${l?.falta?.explorar}]`)
+      debe(l?.falta?.boton === 'Añadir tu vuelo' && l.falta.invitacion === '¿Aún te queda algo por ver? Añádelo a tu último día.' && /Añadir lugares/.test(l.falta.lugares ?? '') && l.falta.explorar.includes('Lo que te quedó por ver'), `${de}-vuelta-botones`, `[${l?.falta?.boton}] · «${l?.falta?.invitacion}» · [${l?.falta?.lugares}] [${l?.falta?.explorar}]`)
       debe(l && !l.viejo && !l.finDelViaje && l.oros.length === 1 && l.oros[0] === 'Añadir tu vuelo', `${de}-vuelta-un-dorado`, `sin el bloque de antes; dorados: ${l?.oros.join(' | ')}`)
       await foto('4_vuelta_sin_vuelo_con_pase', ancho)
       // ── Sin pase ──

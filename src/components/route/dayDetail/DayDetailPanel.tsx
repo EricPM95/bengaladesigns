@@ -71,6 +71,7 @@ import { ArrivalReturnSheet } from './ArrivalReturnSheet'
 import { VueloDeReservasEnDias } from '../reservas/LlegadaYVuelta'
 import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { TarjetaTuUltimoDia } from './TarjetaTuUltimoDia'
+import { HojaLoQueQuedo } from './HojaLoQueQuedo'
 import { datosDelDiaDeVuelta, textosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
 import { TarjetaHoyVuelves } from './TarjetaHoyVuelves'
 import { tarjetaHoyVuelvesDelDia } from '../../../lib/planLlegadaVuelta'
@@ -317,6 +318,7 @@ export function DayDetailPanel({
   const [flujo, setFlujo] = useState<{ hueco: HuecoDeDescanso; cambiando?: string } | null>(null)
   const convertDayType = useRouteStore((state) => state.convertDayType)
   const openAddFlow = useAddFlowStore((state) => state.openAddFlow)
+  const [loQueQuedoAbierto, setLoQueQuedoAbierto] = useState(false)
   // Modo recomendación (cuentas parte 3): las paradas cambiadas por otra se pintan como una pareja.
   const parejasDePropuesta = useParejasDeLaPropuesta(day.id)
   const marcasDePropuesta = useMarcasDePropuesta(day.id)
@@ -1471,7 +1473,7 @@ export function DayDetailPanel({
       modo={datosDeVuelta.modo}
       onAnadirVuelo={() => goToBooking('vuelta')}
       onAnadirLugares={() => openAddFlow(day.id)}
-      onExplorar={() => abrirExplorar({ categoria: 'atracciones', origen: null })}
+      onLoQueQuedo={() => setLoQueQuedoAbierto(true)}
       onVerPase={pedirPago}
     />
   )
@@ -1505,6 +1507,7 @@ export function DayDetailPanel({
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} /></div>
           ))}
         {faltaElVuelo && <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}>{tarjetaDelUltimoDia}</div>}
+        {loQueQuedoAbierto && route && <HojaLoQueQuedo route={route} day={day} hasta={datosDeVuelta?.hasta ?? null} onCerrar={() => setLoQueQuedoAbierto(false)} />}
         {/* (V103b, V103e) «Sal de tu alojamiento a las…»: en DÍAS, el bloque suave; el día de vuelta con su vuelo dice hasta cuándo está libre. */}
         {/* (V113g) Con pase, tras poner un sitio «solo por fuera»: «Tu día se ha recolocado · ganas N min». */}
         <BandaRecolocada dayId={day.id} />

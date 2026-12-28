@@ -1000,3 +1000,6 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 ## V130c (Eric, 27-dic): DÍAS sin la hora de salir
 - «Sal de tu alojamiento a las…» ya NO sale en DÍAS (cambia la V103e); en HOY sí.
 - Los tres puntos de una parada llevan «Solo lo veré por fuera» / «Quiero entrar». Una parada del Free Tour abierta desde fuera de la ruta se monta con `freeTourStopFrom`. `pruebaV130c` lo vigila.
+
+## V130d (Eric, 27-dic): el último día
+- Con la vuelta puesta, el último día VACÍO y pase en el viaje (propio o de otro: `hayPaseEnElViaje`), se prepara solo (`prepararElUltimoDia`, `adaptarVuelos.ts`). La tarjeta «a tu manera» sale con y sin pase; «Lo que te quedó por ver» (`HojaLoQueQuedo`, `lib/loQueQuedo.ts`). `pruebaV130d` lo vigila.

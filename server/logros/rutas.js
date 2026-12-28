@@ -208,6 +208,8 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
 
   /* ── El pase y la prueba de HOY ── */
   app.get('/api/pase/estado', conUsuario(async (req, res, u) => res.json(await servicio.estadoDelPase(u.id, req.query.trip_id ? String(req.query.trip_id) : null))))
+  // (V130d) ¿Alguien del viaje tiene el pase? (server/logros/servicio.js › paseDelViaje)
+  app.get('/api/pase/del-viaje', conUsuario(async (req, res, u) => res.json(await servicio.paseDelViaje(u.id, String(req.query.trip_id ?? '')))))
   // «Verme como viajero sin pase» (Tanda 10B): el móvil solo LEE si está encendido (y solo para el administrador); quien lo enciende es la ruta de administrador, y solo su propia cuenta.
   app.get('/api/pase/sin-pase', conUsuario(async (_req, res, u) => {
     const eraAdmin = esAdmin(u, env)

@@ -19,6 +19,9 @@ export function avisarFallo(texto = 'No se ha podido guardar. Vuelve a probar.')
   reloj = setTimeout(() => useAvisoDeFallo.setState({ texto: null }), 5000)
 }
 
+/** (V130d) La misma pieza de arriba para lo que solo informa («Hemos preparado tu último día»). */
+export const avisarArriba = (texto: string): void => avisarFallo(texto)
+
 /** Los guardados van de uno en uno y en el orden en que se tocó (así dos toques seguidos no llegan cruzados). */
 let cola: Promise<unknown> = Promise.resolve()
 let pendientes = 0
