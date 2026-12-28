@@ -1,3 +1,4 @@
+import { tonoDePersona } from '../../../lib/ninos'
 import { D_QR } from './BotonesDeReserva'
 import { copiarLocalizador, localizadorDeLaTarjeta } from '../../../lib/localizador'
 import { CampoPrecio } from '../../ui/CampoPrecio'
@@ -121,8 +122,8 @@ export function PlegableDeTarjetas({ titulo, puestos, total, children, abierto, 
   )
 }
 
-function AvatarDe({ f, tam = 36, yo = false }: { f: FilaDeLosDeCadaUno; tam?: number; yo?: boolean }) {
-  return <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona as never) || '·'} tam={tam} fondo={yo ? '#1C2230' : '#F3E7CF'} color={yo ? '#F3D88F' : '#6E5018'} />
+function AvatarDe({ f, tam = 36 }: { f: FilaDeLosDeCadaUno; tam?: number }) {
+  return <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona as never) || '·'} tam={tam} fondo={tonoDePersona(f.persona).fondo} color={tonoDePersona(f.persona).texto} />
 }
 
 /**
@@ -147,7 +148,7 @@ export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCam
         return (
           <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-yo={yo ? '1' : undefined} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
             <div className="flex items-center gap-3">
-              <AvatarDe f={f} yo={yo} />
+              <AvatarDe f={f} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>

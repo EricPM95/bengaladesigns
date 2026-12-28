@@ -1,3 +1,4 @@
+import { tonoDePersona } from '../../../lib/ninos'
 import { localizadorDeLaTarjeta } from '../../../lib/localizador'
 import { leerReservaParaLaHoja } from './LlegadaYVuelta'
 import { textoDelAviso } from '../../../../shared/avisos/textos.js'
@@ -88,7 +89,7 @@ export function avisarDeOtro(mensaje: string): void {
   useAddFlowStore.setState({ toast: { message: mensaje, previous: null, id: Date.now(), plazoMs: 5000, arriba: true } })
 }
 
-export const Cara = ({ p, tam = 36 }: { p: Persona | undefined; tam?: number }) => <Avatar foto={p?.foto ?? null} inicial={inicialDe(p as never) || '·'} tam={tam} fondo={p?.esYo ? AZUL : '#F3E7CF'} color={p?.esYo ? '#F3D88F' : '#6E5018'} />
+export const Cara = ({ p, tam = 36 }: { p: Persona | undefined; tam?: number }) => <Avatar foto={p?.foto ?? null} inicial={inicialDe(p as never) || '·'} tam={tam} fondo={p ? tonoDePersona(p).fondo : '#F3E7CF'} color={p ? tonoDePersona(p).texto : '#6E5018'} />
 export const nombre = (p: Persona | undefined): string => (nombreDe(p) || 'Alguien del viaje').toUpperCase()
 
 /** La tarjeta de las dos preguntas: la misma forma y el mismo estilo. */

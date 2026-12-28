@@ -247,7 +247,7 @@ export async function tienePaseVigente(admin, uid, hoy) {
  * Sin `cobroPara` o sin la clave de servicio, se cierra (no se abre).
  */
 export function registrarLeerBillete(app, deps) {
-  const { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, admin = null, quienEs, tokenDe, ahora = () => new Date(), lecturas = new Map(), express, cobroPara = async () => true, sinTope = () => false } = deps
+  const { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, admin = null, quienEs, tokenDe, ahora = () => new Date(), lecturas = new Map(), express, cobroPara = async () => true, sinTope = () => false, sinPaseDePrueba = async () => false } = deps
   const modeloLectura = deps.modeloLectura ?? MODELO_LECTURA ?? MODEL
   const clave = (uid) => `${uid}|${hoyUtc(ahora)}`
   // El contador del día: en la tabla `lecturas_de_documentos` (migración 0073; vale en Vercel y tras reinicios) y, si la 0073 aún no está aplicada (o la base falla), en memoria del servidor SIN romper nada.
@@ -301,6 +301,8 @@ export function registrarLeerBillete(app, deps) {
       if (!admin || !quienEs || !tokenDe) return res.status(503).json({ error: TEXTO_NO_DISPONIBLE, codigo: 'no_disponible' })
       const usuario = await quienEs(admin, tokenDe(req))
       if (!usuario || usuario.is_anonymous === true) return res.status(401).json({ error: TEXTO_SIN_SESION, codigo: 'sin_sesion' })
+      // (V129r §1) El administrador en «Sin pase (prueba)» tampoco lee, aunque su cuenta tenga pase. 1 fila (<0,1 KB) por lectura.
+      if (await sinPaseDePrueba(usuario.id)) return res.status(403).json({ error: TEXTO_SIN_PASE, codigo: 'sin_pase' })
       if ((await cobroPara(usuario.id)) && !(await tienePaseVigente(admin, usuario.id, hoyUtc(ahora)))) return res.status(403).json({ error: TEXTO_SIN_PASE, codigo: 'sin_pase' })
       // (V129j §1) El administrador con el «Modo viajes de prueba» no tiene topes (ni el del día ni el del viaje).
       req.sinTope = Boolean(sinTope(usuario))

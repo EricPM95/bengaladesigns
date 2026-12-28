@@ -297,19 +297,19 @@ async function cargarLector() {
 }
 
 /** Recorte del código con margen, hasta ~420 px de lado, en png. */
-function recortar(c: HTMLCanvasElement, caja: { x0: number; y0: number; x1: number; y1: number }): string | null {
+function recortar(c: HTMLCanvasElement, caja: { x0: number; y0: number; x1: number; y1: number }, lado = 520, tipo = 'image/png'): string | null {
   const w = (caja.x1 - caja.x0) * c.width, h = (caja.y1 - caja.y0) * c.height
   const margen = Math.max(w, h) * 0.12 + 6
   const x = Math.max(0, caja.x0 * c.width - margen), y = Math.max(0, caja.y0 * c.height - margen)
   const ancho = Math.min(c.width - x, w + margen * 2), alto = Math.min(c.height - y, h + margen * 2)
   if (ancho < 20 || alto < 20) return null
-  const e = Math.min(1, 520 / Math.max(ancho, alto))
+  const e = Math.min(1, lado / Math.max(ancho, alto))
   const sal = lienzo(ancho * e, alto * e)
   const ctx = sal.getContext('2d')
   if (!ctx) return null
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(c, x, y, ancho, alto, 0, 0, sal.width, sal.height)
-  return sal.toDataURL('image/png')
+  return sal.toDataURL(tipo, 0.85)
 }
 
 async function aSvgDataUrl(texto: string, formato: CodigoBillete['formato']): Promise<string | null> {
@@ -685,11 +685,11 @@ async function mirarElArchivoEntero(archivo: File, datos: { codigo: CodigoBillet
   datos.codigo ??= todo.codigos[0] ?? null
 }
 
-/** (V129f) Sin pase, una foto sin QR también se guarda: la primera página, reducida (≤ 520 px). */
+/** (V129f; V129r) Sin pase, una foto sin QR también se guarda: la primera página, a 1.200 px como la `_vista` de las fotos. */
 async function guardarLaPaginaSiNoHayCodigo(paginas: HTMLCanvasElement[], datos: { codigo: CodigoBillete | null }): Promise<void> {
   if (datos.codigo || !paginas[0]) return
   if ((await import('./pago').then((m) => m.estadoDelPaseParaDocumentos()).catch(() => null)) !== 'sin') return
-  const imagen = recortar(paginas[0], { x0: 0, y0: 0, x1: 1, y1: 1 })
+  const imagen = recortar(paginas[0], { x0: 0, y0: 0, x1: 1, y1: 1 }, 1200, 'image/jpeg')
   if (imagen) datos.codigo = { formato: 'otro', texto: null, dibujo: null, imagen }
 }
 

@@ -1,3 +1,4 @@
+import { tonoDePersona } from '../../../lib/ninos'
 import { Avatar } from '../../ajustes/Avatar'
 import { HojaAbajo } from './HojaAbajo'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
@@ -24,7 +25,7 @@ export function CarasDeLaReserva({ gente, titulo, datos }: { gente: Persona[]; t
       <div className="flex flex-wrap gap-x-4 gap-y-3">
         {gente.map((p) => (
           <span key={p.id} data-cara-de={p.id} data-cara-sin-jutrip={p.sinJutrip ? '' : undefined} className="flex w-[58px] flex-col items-center gap-1">
-            <Avatar foto={p.foto ?? null} inicial={inicialDe(p) || '·'} tam={50} encuadre={p.encuadre ?? null} fondo={p.sinJutrip ? '#F3E7CF' : '#1C2230'} color={p.sinJutrip ? '#6E5018' : '#FFFDF8'} />
+            <Avatar foto={p.foto ?? null} inicial={inicialDe(p) || '·'} tam={50} encuadre={p.encuadre ?? null} fondo={tonoDePersona(p).fondo} color={tonoDePersona(p).texto} />
             <span className="max-w-full truncate" style={{ font: "600 13px 'Geist'", color: '#1C2230' }}>
               {p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien'}
             </span>
@@ -73,7 +74,7 @@ export function CarasPequenas({ gente, tam = 20 }: { gente: Persona[]; tam?: num
     <span className="flex items-center" data-caras-pequenas={gente.length} aria-label={gente.map((p) => (p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien')).join(', ')}>
       {gente.map((p, i) => (
         <span key={p.id} data-cara-pequena={p.id} className="flex rounded-full" style={{ marginLeft: i === 0 ? 0 : -6, boxShadow: '0 0 0 1.5px #FFFDF8' }}>
-          <Avatar foto={p.foto ?? null} inicial={inicialDe(p) || '·'} tam={tam} encuadre={p.encuadre ?? null} fondo={p.sinJutrip ? '#F3E7CF' : '#1C2230'} color={p.sinJutrip ? '#6E5018' : '#FFFDF8'} />
+          <Avatar foto={p.foto ?? null} inicial={inicialDe(p) || '·'} tam={tam} encuadre={p.encuadre ?? null} fondo={tonoDePersona(p).fondo} color={tonoDePersona(p).texto} />
         </span>
       ))}
     </span>
@@ -101,7 +102,7 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
         const pila = f.yo ? 'TÚ' : nombreDe(f.persona).trim().split(/\s+/)[0] || 'esa persona'
         return (
           <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-yo={f.yo ? '1' : undefined} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="flex items-center gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
-            <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona) || '·'} tam={36} encuadre={f.persona.encuadre ?? null} fondo={f.yo ? 'var(--azul-noche)' : '#F3E7CF'} color={f.yo ? '#F3D88F' : '#6E5018'} />
+            <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona) || '·'} tam={36} encuadre={f.persona.encuadre ?? null} fondo={tonoDePersona(f.persona).fondo} color={tonoDePersona(f.persona).texto} />
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
                 {pila}

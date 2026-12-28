@@ -1,3 +1,4 @@
+import { tonoDePersona } from '../../../lib/ninos'
 import { useState } from 'react'
 import { inicialDe, nombreDe, type Persona } from '../../../store/useViajeCompartido'
 import { normalizarNombre } from '../../../lib/entradasPorPersona'
@@ -118,7 +119,7 @@ export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordado
               return (
                 <div key={i} data-nombre-fila={i} data-nombre-estado={d.estado} className="rounded-[16px] px-3.5 py-2.5" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.3)' }}>
                   <div className="flex items-center gap-3">
-                    <Avatar foto={d.estado === 'seguro' ? (p?.foto ?? null) : null} inicial={d.estado === 'seguro' && p ? inicialDe(p as never) || '·' : (f.nombre[0] ?? '·').toUpperCase()} tam={38} fondo={p?.id === yoId && d.estado === 'seguro' ? '#1C2230' : '#F3E7CF'} color={p?.id === yoId && d.estado === 'seguro' ? '#F3D88F' : '#6E5018'} />
+                    <Avatar foto={d.estado === 'seguro' ? (p?.foto ?? null) : null} inicial={d.estado === 'seguro' && p ? inicialDe(p as never) || '·' : (f.nombre[0] ?? '·').toUpperCase()} tam={38} fondo={p && d.estado === 'seguro' ? tonoDePersona(p).fondo : '#F3E7CF'} color={p && d.estado === 'seguro' ? tonoDePersona(p).texto : '#6E5018'} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       {dato && <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#8E6820' }} data-nombre-dato>{dato}</span>}
                       <span className="truncate" style={{ font: "700 15px 'Geist'", color: d.estado === 'no_viene' ? 'rgba(28,34,48,.45)' : '#1C2230' }}>{d.estado === 'seguro' && p ? (nombreVisible(p.nombre) || 'Alguien') : f.nombre}</span>

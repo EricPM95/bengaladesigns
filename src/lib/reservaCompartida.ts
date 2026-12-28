@@ -5,6 +5,7 @@
  *   · Una reserva se ve si VAS en ella o si la PUSISTE tú (`puestoPor`; sin él, quien administra).
  * Vale para todos los destinos: todo sale del viaje.
  */
+import { claveDeCoche } from './reservaEnGrupo'
 import type { Route } from './types'
 import type { DatosDeUnBillete, DocumentoGuardado, HotelPropio } from './entradasPorPersona'
 import { precioSuyo } from './vuelosDelGrupo'
@@ -126,4 +127,23 @@ export function laQueSeAcorta(nueva: ReservaConFechas, viejas: readonly ReservaC
       return Boolean(yoId) && v.ids.includes(yoId!) && nueva.ids.includes(yoId!) && v.ids.every((id) => nueva.ids.includes(id))
     }) ?? null
   )
+}
+
+/**
+ * (V129r §2, respuesta a V129g) Quien dijo [Sí, voy en el coche] paga el coche SIEMPRE, tenga el permiso que tenga (también «Recomendar», que no puede cambiar la lista del viaje: su «sí» está en SU fila).
+ * Se añaden a «entre quién» del coche, sin tocar lo guardado. Quien lo compró aparte (su fila lleva precio) no entra en el reparto del grupo. Los niños no pagan (eso ya lo hace el reparto).
+ */
+export function conLosDelCoche(cuentasEntre: Record<string, string[]> | undefined, docs: readonly DocumentoGuardado[] | null | undefined, coches: readonly ({ id?: string } | null | undefined)[]): Record<string, string[]> | undefined {
+  if (!cuentasEntre || !docs?.length) return cuentasEntre
+  let out = cuentasEntre
+  coches.forEach((coche, i) => {
+    if (!coche) return
+    const clave = claveDeCoche(coche, i)
+    const lista = out[clave]
+    if (!lista?.length) return
+    const ref = coche.id ?? 'coche'
+    const mas = docs.filter((d) => d.tipo === 'coche' && d.refId === ref && d.datos?.respuesta?.va === true && !d.datos?.precio && !lista.includes(d.clave)).map((d) => d.clave)
+    if (mas.length > 0) out = { ...out, [clave]: [...lista, ...mas] }
+  })
+  return out
 }

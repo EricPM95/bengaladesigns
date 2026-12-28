@@ -1,3 +1,4 @@
+import { tonoDePersona } from '../../../lib/ninos'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useEffect, useState } from 'react'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
@@ -150,7 +151,7 @@ export function LineaDeOtroSitio({ gente, sitio }: { gente: Persona[]; sitio: st
   )
 }
 
-export const CaraDe = ({ p, tam = 36 }: { p: Persona; tam?: number }) => <Avatar foto={p.foto ?? null} inicial={(p.inicial ?? p.nombre ?? '·').slice(0, 1)} tam={tam} fondo="#F3E7CF" color="#6E5018" />
+export const CaraDe = ({ p, tam = 36 }: { p: Persona; tam?: number }) => <Avatar foto={p.foto ?? null} inicial={(p.inicial ?? p.nombre ?? '·').slice(0, 1)} tam={tam} fondo={tonoDePersona(p).fondo} color={tonoDePersona(p).texto} />
 
 export interface PreguntaDeAcortar {
   titulo: '¿Te fuiste antes?' | '¿Lo devolviste antes?'

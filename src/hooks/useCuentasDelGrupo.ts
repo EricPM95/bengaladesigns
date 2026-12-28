@@ -1,3 +1,4 @@
+import { conLosDelCoche } from '../lib/reservaCompartida'
 import { conLoCongelado, precioDeAhora } from '../lib/salieron'
 import { esNino, repartenEntre } from '../lib/quienVa'
 import { useMemo } from 'react'
@@ -98,7 +99,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       // (Tanda 10N5 §6c) Los vuelos del administrador ahora SÍ entran (cambia lo de la 10N3): se reparten entre para quién son, sin quien ha puesto el suyo.
       else if (l.abrir.tipo === 'llegada' || l.abrir.tipo === 'vuelta') entran.push({ clave: l.id, nombre: l.nombre, precio: l.sumado ? { ...l.precio, amount: l.precio.amount - l.sumado.amount } : l.precio, tipo: 'vuelo' })
     }
-    const entradaAportaciones = { gastos: gv.gastos, reservas: reservations, adminId: admin, todos: ids, porDefecto, modo, pagadoPorDe: route?.pagadoPorDe ?? null, cambio, entran, entreDe: entreDeLosVuelos(route?.cuentasEntre ?? null, modo === 'conjunta', vuelos, porDefecto) ?? null, conVueloPropio: idsConLoSuyo(grupoLoSuyo, 'vuelo'), conAlojamientoPropio: idsConLoSuyo(grupoLoSuyo, 'alojamiento'), entradasDeInvitados: entradasInv }
+    const entradaAportaciones = { gastos: gv.gastos, reservas: reservations, adminId: admin, todos: ids, porDefecto, modo, pagadoPorDe: route?.pagadoPorDe ?? null, cambio, entran, entreDe: entreDeLosVuelos(conLosDelCoche(route?.cuentasEntre, docsDelViaje, [useRouteStore.getState().rentalVehicleBooking, ...(useRouteStore.getState().otrosCoches ?? [])]) ?? null, modo === 'conjunta', vuelos, porDefecto) ?? null, conVueloPropio: idsConLoSuyo(grupoLoSuyo, 'vuelo'), conAlojamientoPropio: idsConLoSuyo(grupoLoSuyo, 'alojamiento'), entradasDeInvitados: entradasInv }
     // (V120b §3) El precio se reparte entre los ADULTOS que van: los niños no cuentan.
     const ninos = new Set(gv.personas.filter(esNino).map((p) => p.id))
     const adultos = ids.filter((id) => !ninos.has(id))

@@ -36,7 +36,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
   const [unQr, setUnQr] = useState<{ codigo: CodigoConNombre; kind: LegKind; personas: string[] } | null>(null)
   const usoIda = useBilletesDelTramo(route, 'arrival')
   const usoVuelta = useBilletesDelTramo(route, 'departure')
-  const sinPase = usePaseParaDocumentos() === 'sin'
+  const sinPase = usePaseParaDocumentos() !== 'con'
 
   const pedirVarios = () => {
     if (archivosRef.current) {

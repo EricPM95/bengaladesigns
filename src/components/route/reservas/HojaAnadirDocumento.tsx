@@ -46,6 +46,14 @@ export function BotonDeSubir({ clave, onSubir, datos, sinPromesa = false }: { cl
 
 export function BotonesDeAnadir({ clave, sinPase, onSubir, onEscribir, datosSubir, datosEscribir, sinPromesa = false }: { sinPromesa?: boolean; clave: ClaveDocumento; sinPase: boolean; onSubir: () => void; onEscribir: () => void; datosSubir: Record<string, string>; datosEscribir: Record<string, string> }) {
   const destino = useRouteStore((s) => s.route?.destination) ?? ''
+  // (V129r §1) Mientras no se sabe si hay pase, NUNCA las opciones del pase (ni el candado): solo escribir a mano; en cuanto contesta el servidor, se repinta.
+  const pendiente = usePaseParaDocumentos() === 'pendiente'
+  if (pendiente && !sinPromesa)
+    return (
+      <button type="button" onClick={onEscribir} {...datosEscribir} data-anadir-sin-saber className="flex w-full items-center justify-center gap-2" style={{ ...BOTON_CLARO, minHeight: 56, borderRadius: 20, padding: '10px 16px' }}>
+        <span style={{ font: "700 16px 'Geist'" }}>{rotuloDeAnadir(clave)}</span>
+      </button>
+    )
   // (V126a §1) SIN pase: un solo botón, que abre la hoja para escribir los datos, y debajo el bloque del pase.
   if (sinPase)
     return (
