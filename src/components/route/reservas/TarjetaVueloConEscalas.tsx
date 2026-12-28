@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CajasGrandes, ListaFinaDeDatos, cajasDelBilleteGrandes, textoAnadir } from './FilasDeDatos'
+import { CajasGrandes, ListaFinaDeDatos, cajasDelBilleteGrandes } from './FilasDeDatos'
 import { etiquetaDeTerminal } from '../../../lib/etiquetaDeTerminal'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
@@ -21,7 +21,7 @@ import { queEliminarTramo } from '../../../lib/queEliminar'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
-import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, LineaNaranjaDeDocumento, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva, LineaNaranjaDeDocumento, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
 import { cajasDelBillete, CodigoPantallaCompleta } from './TarjetaBillete'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { ReservaDelTramo, useEsLaReserva } from './EsLaReserva'
@@ -215,7 +215,11 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
           </button>
         </div>
       ) : (
-        <BotonAnadirDocumento estilo="fila" texto={leyendo ? 'Leyendo tu billete…' : textoAnadir(leg.mode === 'avion' ? 'vuelo' : 'tren')} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={pedir} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} aMano={v.principal ? onEscribir : undefined} />
+        <div className="flex items-center gap-1.5">
+          {/* (V129s §1) Fuera, sin botón grande: el icono gris con «+» abre el selector. */}
+          <IconoDeDocumento hay={false} directo onAnadir={pedir} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} />
+          {leyendo && <span role="status" className="text-[13px] text-text/65">Leyendo tu billete…</span>}
+        </div>
       )}
       {error && (
         <span role="status" data-escala-error className="block text-center text-[12.5px] leading-snug text-accent-red">

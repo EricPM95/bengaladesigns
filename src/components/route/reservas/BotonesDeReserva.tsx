@@ -51,7 +51,7 @@ export function BotonAnadirDocumento({
 }) {
   // (V129o ampliación §3) Guardar es GRATIS y va DIRECTO: el botón abre el selector de archivos, sin ninguna hoja por medio. Escribir a mano, con el lápiz de la tarjeta.
   return (
-    <div className="relative flex flex-col" data-anadir-doc-envoltorio>
+    <div className="relative flex flex-col" data-anadir-doc-envoltorio data-leyendo={texto.startsWith('Leyendo') ? '' : undefined}>
       <button
         type="button"
         onClick={onAnadir}

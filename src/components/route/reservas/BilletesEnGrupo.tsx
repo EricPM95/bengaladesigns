@@ -130,7 +130,7 @@ function AvatarDe({ f, tam = 36 }: { f: FilaDeLosDeCadaUno; tam?: number }) {
  * (V120b §4, Design «Viaje compartido» 03) El billete: una fila por persona, TÚ primero («TÚ · 14C ✓», sin asiento «— ✓», sin billete «— [+ Añadir]»). Los niños con su etiqueta; quien no está en JUTRIP, con [Invitar]
  * (salvo quien «Va sin la app»). Con el permiso «Recomendar» solo se toca lo suyo.
  */
-export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCambiarDe, onInvitar, onVerQr }: { /** (V129o 4b) Abre en grande el billete de esa persona. */ onVerQr?: (personaId: string) => void; grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; localizador?: string | null; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
+export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onInvitar, onVerQr }: { /** (V129o 4b) Abre en grande el billete de esa persona. */ onVerQr?: (personaId: string) => void; grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; localizador?: string | null; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
   const { puedeEditar } = usePermisosDelViaje()
   const filas = [...(grupo.yo && grupo.losDemas.every((x) => x.persona.id !== grupo.yo!.persona.id) ? [grupo.yo] : []), ...grupo.losDemas]
   if (filas.length === 0) return null
@@ -180,10 +180,10 @@ export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCam
                 )}
               </span>
               {f.tiene ? (
-                <button type="button" onClick={puedo ? () => onCambiarDe(f.persona.id) : undefined} disabled={!puedo} className="order-1 flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>
+                <span className="order-1 flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>
                   {asiento}
                   {!(onVerQr && (f.doc?.codigo?.dibujo || f.doc?.codigo?.imagen)) && <Check />}
-                </button>
+                </span>
               ) : null}
               {f.tiene && onVerQr && (f.doc?.codigo?.dibujo || f.doc?.codigo?.imagen) ? (
                 <button type="button" onClick={() => onVerQr(f.persona.id)} data-de-cada-uno-qr={f.persona.id} aria-label={`Ver el código de ${pila}`} className="zona-toque order-2 flex flex-none items-center border-none bg-transparent p-0">

@@ -597,7 +597,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
           <CabeceraDeMitad leg={leg} fecha={diaEntero(leg.dateIso) || fecha} resto={[leg.time, leg.point ? puntoCorto(leg.point) : ''].filter(Boolean).join(' · ')} onCambiar={onCambiar} onToggle={() => setPlegadaAbierta(true)} pasada />
         </div>
       ) : (
-        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={tocar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={escribir} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} papelera={papelera} hayQr={billetesConQr.length > 0} />
+        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={tocar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={escribir} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} papelera={papelera} />
       )}
       {/* (V113z) CADA UNO VE SOLO LO SUYO: el vuelo de quien va en otro ya no sale en ningún bloque. */}
       {grupoActivo && sub.nodos}

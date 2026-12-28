@@ -316,7 +316,7 @@ function BloqueAparte({ route, leg, uso, grupo, ciudad, onEditar }: { route: Rou
         onQuitar={() => quitarA(grupo.ids)}
         papelera={papelera}
         onAmpliar={() => setAmpliado(true)}
-        hayQr={Boolean(fila?.codigo && (fila.codigo.dibujo || fila.codigo.imagen))}
+        miQr={docs.some((d) => d.clave === yoId && d.refId === leg.kind && Boolean(d.codigo?.dibujo || d.codigo?.imagen))}
         enGrupo={{ chapita: chapitaDelGrupo(g), plegarDatos: g.hayGrupo, resumenDatos: '', billetes: { puestos: g.conBillete, total: g.total, faltan: faltanDelTramo(g, usoAqui.yoId) }, localizador: [g.yo, ...g.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={g} uso={usoAqui} localizador={[g.yo, ...g.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={() => undefined} /> }}
       />
       {sub.nodos}

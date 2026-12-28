@@ -63,7 +63,7 @@ export function CuerpoEnGrupo({
   return (
     <>
       <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={(id) => onSubirVarias?.(id)} />
-      {lista && (
+      {lista && !(isValidElement<Parameters<typeof datosDeLaEntradaEnFilas>[0]>(lista) && datosDeLaEntradaEnFilas(lista.props).filas.length === 0) && (
         <div data-mas-datos-entrada={datos}>
           <MasDatosPlegable resumen={isValidElement<Parameters<typeof datosDeLaEntradaEnFilas>[0]>(lista) ? resumenDeFilas(datosDeLaEntradaEnFilas(lista.props).filas) : 'Nº de reserva, precio…'}>{lista}</MasDatosPlegable>
         </div>

@@ -1,7 +1,6 @@
 import { tonoDePersona } from '../../../lib/ninos'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useEffect, useState } from 'react'
-import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { BotonesDeDocumento, MiniaturaDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
 import { create } from 'zustand'
 import { useDocumentosDeEntrada, sincronizarDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
@@ -116,13 +115,9 @@ export function verArchivo(url: string) {
 /** La caja «La reserva · Reserva-Hotel-Nerva.pdf» del desplegable (V129o §1): miniatura, ojito y papelera. Sin archivo, no sale. */
 export function FilaDeArchivo({ docs, tipo, refId }: { docs: readonly DocumentoGuardado[]; tipo: TipoDeReservaComun | 'vuelo'; refId: string }) {
   const [viendo, setViendo] = useState(false)
-  const { puedeEditar } = usePermisosDelViaje()
-  const yo = useViajeCompartido((s) => s.gente.find((p) => p.esYo) ?? null)
   const fila = docs.find((d) => d.tipo === tipo && d.refId === refId && d.clave === 'comun')
   const archivo = fila?.datos?.archivo
   if (!fila || !archivo) return null
-  // La papelera se deshace abajo (`quitarConDeshacer` devuelve los documentos tal cual estaban).
-  const quitar = () => useDocumentosDeEntrada.getState().quitar(useSyncStore.getState().activeTripId, { tipo: fila.tipo, refId, clave: 'comun' })
   return (
     <div className="my-2 flex items-center gap-2.5 px-3 py-2.5" data-reserva-archivo={tipo} style={{ ...ESTILO_TARJETA, borderRadius: 16 }}>
       <MiniaturaDeDocumento url={archivo.url} titulo="la reserva" onVer={() => setViendo(true)} />
@@ -132,7 +127,8 @@ export function FilaDeArchivo({ docs, tipo, refId }: { docs: readonly DocumentoG
           {archivo.nombre}
         </span>
       </span>
-      <BotonesDeDocumento onVer={() => setViendo(true)} quitar={puedeEditar || fila.subidoPor === yo?.id ? { onQuitar: quitar, que: 'la reserva', datos: 'archivo-de-reserva', atributos: { 'data-quitar-reserva': '' } } : null} />
+      {/* (V129s §3) Fuera, solo para ver: el ojito. La papelera está dentro, en el lápiz. */}
+      <BotonesDeDocumento onVer={() => setViendo(true)} />
       {viendo && <VisorDeDocumento url={archivo.url} titulo="La reserva" onClose={() => setViendo(false)} />}
     </div>
   )

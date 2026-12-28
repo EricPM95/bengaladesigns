@@ -158,6 +158,9 @@ export function TarjetaExcursionDesign({
   }
   const docs: DocumentoDelBloque[] = documentos ?? deLaLista ?? (excursionConCodigo(billete) ? [{ clave: 'mio', codigo: billete.codigo, tuya: true }] : [])
   const conCodigo = docs.length > 0
+  // (V129s §5) El icono de arriba es de QUIEN MIRA: mi código (o el único para todos); el de otra persona no lo pone en blanco.
+  const miDoc = docs.find((x) => x.tuya) ?? null
+  const subirLaMia = Boolean(onSubirVarias && uso.modo === 'porPersona' && uso.yoId)
   const faltanLista = uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []
   const localizador = billete?.localizador ? billete.localizador.toUpperCase() : null
   // (10S9b §1) Lo escrito a mano cuenta como datos: el localizador o las personas (igual que si vinieran del documento) abren el bloque con su lápiz.
@@ -192,7 +195,7 @@ export function TarjetaExcursionDesign({
       iconos={(abrir) =>
         onLapizArriba ? (
           <>
-            <IconoDeDocumento hay={conCodigo} tipo="reserva" onAbrir={() => setAmpliado(docs[0] ?? null)} onAnadir={abrir} datos="excursion" />
+            <IconoDeDocumento hay={Boolean(miDoc)} tipo="reserva" onAbrir={() => setAmpliado(miDoc ?? null)} directo={subirLaMia} onAnadir={() => (subirLaMia ? onSubirVarias?.(uso.yoId ?? undefined) : abrir())} datos="excursion" />
             <LapizDeReserva onClick={onLapizArriba} etiqueta="Cambiar la excursión, el día y la hora" datos="excursion-arriba" />
             {papelera}
           </>

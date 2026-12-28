@@ -408,7 +408,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
-                {puedeCambiar && hotel && (reserva || pago) && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
+                {puedeCambiar && hotel && <IconoDeDocumento hay={Boolean(reserva) || docs.some((d) => d.tipo === 'alojamiento' && d.refId === clave && d.datos?.archivo)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
                 <LapizDeReserva onClick={() => abrirTuAlojamiento(clave)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
                 {hotel && papeleraDelHotel(() => quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(clave)))}
               </>
@@ -418,6 +418,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
             <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida && !esExtra ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
               {/* (V113v) Las fechas, las horas y las noches ya se ven en grande: la lista NO las repite. Dirección, localizador, teléfono y, la última, el precio («Tu parte · 120 €» en grupo). Con 2 o más personas va plegada en «Más datos»; solo, abierta. */}
               <div className="bloques-del-billete">
+              <FilaDeArchivo docs={docs} tipo="alojamiento" refId={clave} />
               {(() => {
                 const filas: (FilaFina | null)[] = [
                                     localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
@@ -438,7 +439,6 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
                   </div>
                 )
               })()}
-              <FilaDeArchivo docs={docs} tipo="alojamiento" refId={clave} />
               </div>
               {/* (V120d, caso 3) Quien se une después pone aquí lo que le costó, sin mezclar dinero. */}
               {hayGrupo && mio?.respuesta?.va && !mio.sumado && (
@@ -493,8 +493,8 @@ function FichaPropia({ hotel, docs, datos, otros, persona, yoId }: { hotel: Hote
         }
       >
         <div className="bloques-del-billete" data-alojamiento-caja data-hotel-puesto="">
-          {filas.some(Boolean) && <ListaFinaDeDatos datos="aloj" filas={filas} />}
           <FilaDeArchivo docs={docs} tipo="alojamiento" refId={REF_HOTEL_PROPIO} />
+          {filas.some(Boolean) && <ListaFinaDeDatos datos="aloj" filas={filas} />}
         </div>
       </ReservaPlegable>
       {otros.map((o) => (

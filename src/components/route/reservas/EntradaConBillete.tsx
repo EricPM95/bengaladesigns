@@ -197,6 +197,9 @@ export function TarjetaEntradaDesign({
   }
   const docs: DocumentoDelBloque[] = documentos ?? deLaLista ?? (entradaConCodigo(billete) ? [{ clave: 'mio', codigo: billete.codigo, tuya: true }] : [])
   const conCodigo = docs.length > 0
+  // (V129s §5) El icono de arriba es de QUIEN MIRA: mi código (o el único para todos); el de otra persona no lo pone en blanco.
+  const miDoc = docs.find((x) => x.tuya) ?? null
+  const subirLaMia = Boolean(onSubirVarias && uso.modo === 'porPersona' && uso.yoId)
   const faltanLista = uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []
   const localizador = billete?.localizador ? billete.localizador.toUpperCase() : null
   // (V113x) En grupo: «Tu entrada · 3 de 4», «Los de cada uno» o las caras, «Más datos» plegado; quien va a otra hora, su propio bloque. Quien no va no sale (no está en `gente`).
@@ -233,7 +236,7 @@ export function TarjetaEntradaDesign({
         !soloVer && onLapizArriba ? (
           <>
             {/* (V45 §1) El icono del documento junto al lápiz: el QR gris con «+» si falta, dorado si está (al tocarlo, en grande, directamente). */}
-            <IconoDeDocumento hay={conCodigo} onAbrir={() => setAmpliado(docs[0] ?? null)} onAnadir={abrir} datos="entrada" />
+            <IconoDeDocumento hay={Boolean(miDoc)} onAbrir={() => setAmpliado(miDoc ?? null)} directo={subirLaMia} onAnadir={() => (subirLaMia ? onSubirVarias?.(uso.yoId ?? undefined) : abrir())} datos="entrada" />
             <LapizDeReserva onClick={onLapizArriba} etiqueta="Cambiar el sitio, el día y la hora" datos="entrada-arriba" />
             {papelera}
           </>

@@ -196,18 +196,19 @@ export function TarjetaBillete({
   onAnadirTarjeta,
   onAmpliar,
   onDatos,
+  miQr,
   avisoDeFecha,
   rotulo,
   clave,
   precio,
   enGrupo,
-  hayQr,
   papelera,
 }: {
   /** (V113t) Billetes en grupo: «3 de 4» en la fila cerrada, la lista fina plegada («Más datos») con 2 o más personas y, debajo, «Los de cada uno» y «Cambiar mi billete». */
   enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number; faltan?: { nombre: string; yo: boolean }[] }; localizador?: string | null; /** El número de vuelo que traen las tarjetas del grupo, para quien no lo escribió. */ numero?: string | null; lista: ReactNode }
   /** (V120b §1) Hay algún QR que enseñar (el mío o el de quien va conmigo). */
-  hayQr?: boolean
+  /** (V129s §5) En el vuelo de otro grupo: ¿tengo YO mi código? (el icono de arriba es de quien mira). */
+  miQr?: boolean
   /** (V119b §2) En grupo: la pregunta «¿solo tu billete o para todos?», quitar solo el mío (quien no administra) o ninguna papelera (no administra y no tiene nada suyo). */
   papelera?: { oculta?: boolean; onClick?: () => void; que?: string; pregunta?: string; soloLoMio?: SoloLoMio }
   /** (V113p) La fila del PRECIO (siempre la última de la lista fina): solo la lleva la mitad que guarda el precio. */
@@ -326,24 +327,22 @@ export function TarjetaBillete({
                 {/* (V119b §1) Cada bloque entre su raya de arriba y la de abajo: las 3 cajas · «Más datos» · los de cada uno. El botón de añadir, fuera. */}
                 <div className="bloques-del-billete" data-bloques-del-billete>
                 <div><CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} /></div>
-                {(filasFinas.length > 0 || conLaReserva) && (
+                {/* (V129s §3) «La reserva», su bloque, justo debajo de las cajas; «Más datos», el último y solo si tiene algo. */}
+                {conLaReserva && <div><ReservaDelTramo kind={leg.kind} /></div>}
+                {enGrupo?.lista && (enGrupo.billetes ? (
+                  <PlegableDeTarjetas titulo={leg.mode === 'avion' ? 'Tarjetas de embarque' : 'Billetes'} puestos={enGrupo.billetes.puestos} total={enGrupo.billetes.total} abierto={tarjetasAbiertas} onAbrir={setTarjetasAbiertas} nota={notaCheckin}>{enGrupo.lista}</PlegableDeTarjetas>
+                ) : enGrupo.lista)}
+                {filasFinas.length > 0 && (
                   <div data-billete-datos>
                     {enGrupo?.plegarDatos ? (
                       <MasDatosPlegable resumen={enGrupo.resumenDatos || resumenDeFilas(filasFinas)}>
                         <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
-                        {conLaReserva && <ReservaDelTramo kind={leg.kind} />}
                       </MasDatosPlegable>
                     ) : (
-                      <>
-                        <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
-                        {conLaReserva && <ReservaDelTramo kind={leg.kind} />}
-                      </>
+                      <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
                     )}
                   </div>
                 )}
-                {enGrupo?.lista && (enGrupo.billetes ? (
-                  <PlegableDeTarjetas titulo={leg.mode === 'avion' ? 'Tarjetas de embarque' : 'Billetes'} puestos={enGrupo.billetes.puestos} total={enGrupo.billetes.total} abierto={tarjetasAbiertas} onAbrir={setTarjetasAbiertas} nota={notaCheckin}>{enGrupo.lista}</PlegableDeTarjetas>
-                ) : enGrupo.lista)}
                 </div>
                 {botonTarjetas && (directo ? (
                   <BotonTarjetas {...botonTarjetas} datos={`vuelo-${clave ?? leg.kind}`} onClick={() => subirTarjetas.pedir(null)} />
@@ -360,7 +359,7 @@ export function TarjetaBillete({
             {rotulo ?? (esIda ? 'IDA' : 'VUELTA')}
           </RotuloDeBillete>
           <span className="-mr-3 -mt-2 flex flex-none items-center">
-            <IconoDeDocumento hay={conCodigo || Boolean(hayQr)} onAbrir={onAmpliar} directo onAnadir={() => subirTarjetas.pedir(null)} datos={`vuelo-${clave ?? leg.kind}`} />
+            <IconoDeDocumento hay={miQr ?? conCodigo} onAbrir={onAmpliar} directo onAnadir={() => subirTarjetas.pedir(null)} datos={`vuelo-${clave ?? leg.kind}`} />
             <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
             {!papelera?.oculta && <PapeleraRoja onClick={papelera?.onClick ?? onQuitar} soloLoMio={papelera?.soloLoMio} pregunta={papelera?.pregunta} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={papelera?.que ?? (rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda))} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />}
           </span>

@@ -6,7 +6,7 @@ export const GRIS_ES_LA_RESERVA = 'La tarjeta te la da la aerolínea al hacer el
 /** (V127a §4) La misma regla al revés: en la reserva no entra una tarjeta. */
 export const TITULO_ES_UNA_TARJETA = 'Esto es una tarjeta de embarque, no la reserva'
 export const GRIS_ES_UNA_TARJETA = 'Súbela en Tarjetas de embarque.'
-export const LINEA_CHECKIN = 'Súbelas cuando hagas el check-in, normalmente 24 h antes.'
+export const LINEA_CHECKIN = 'Súbelas al hacer el check-in, unas 24 h antes. Si tienes un PDF con todas, súbelo desde cualquier fila.'
 
 /** «Súbelas cuando hagas el check-in…» sale solo si falta alguna tarjeta y queda más de 1 día para el vuelo. */
 export function tocaLineaDelCheckin(vuelo: string | null | undefined, hoy: string, puestas: number, total: number): boolean {

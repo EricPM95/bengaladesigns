@@ -14,7 +14,7 @@ import { FilaDeArchivo, useDocsDelViaje } from './CompartidoAlojCoche'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
-import { LapizDeReserva, PapeleraRoja, SoloParaMirarLaReserva } from './BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva, PapeleraRoja, SoloParaMirarLaReserva } from './BotonesDeReserva'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
 import { ReservaPlegable } from './ReservaPlegable'
@@ -115,8 +115,10 @@ export function TarjetaDeCoche({
     })
   }
   const paraTodos = Boolean(onQuitar) && (puedeEditar || (puedoBorrar(coche?.puestoPor) && (!voy || quedan.length === 0)))
-  const iconos: ReactNode = (
+  const iconos = (abrir: () => void): ReactNode => (
     <>
+      {/* (V129s §5) Fuera no hay botón grande: se sube desde este icono (blanco si el papel está, gris con «+» si no). */}
+      {!propio && coche && <IconoDeDocumento hay={hayReserva} tipo="reserva" onAbrir={() => onEditar(null)} onAnadir={abrir} datos={`coche-${indice + 1}`} />}
       <LapizDeReserva onClick={() => onEditar(null)} etiqueta="Cambiar el coche" datos={`coche-${indice + 1}-arriba`} />
       {paraTodos ? (
         <PapeleraRoja onClick={onQuitar!} etiqueta="Quitar el coche" que={queEliminarCoche()} datos={`coche-${indice + 1}`} soloLoMio={voy && quedan.length > 0 ? { pregunta: preguntaQuitarMiPlazaDelCoche(), boton: 'Solo el mío', onSolo: salirDelCoche, conDeshacer: true } : undefined} />
@@ -145,6 +147,7 @@ export function TarjetaDeCoche({
         <>
           {/* (V120d §4) Un solo desplegable: recogida, devolución, localizador, «La reserva», y el seguro y el precio si los hay. Las fechas y las horas ya se ven en grande. */}
           <div className="bloques-del-billete">
+          <FilaDeArchivo docs={docs} tipo="coche" refId={coche.id ?? 'coche'} />
           {(() => {
             const filas: (FilaFina | null)[] = [
               coche.codigo ? { clave: 'localizador', rotulo: 'Localizador', valor: coche.codigo.toUpperCase(), d: D_LOCALIZADOR } : null,
@@ -169,7 +172,6 @@ export function TarjetaDeCoche({
               </div>
             )
           })()}
-          <FilaDeArchivo docs={docs} tipo="coche" refId={coche.id ?? 'coche'} />
           </div>
           {!hayReserva && (
             <BotonAnadirReservaCoche
