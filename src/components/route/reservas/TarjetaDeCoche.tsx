@@ -1,3 +1,4 @@
+import { MasDatosPlegable } from './BilletesEnGrupo'
 import { guardarArchivoDeReserva } from './CompartidoAlojCoche'
 import { preguntaQuitarMiCoche, preguntaQuitarMiPlazaDelCoche } from '../../../lib/queEliminar'
 import { vaEnLaClave } from '../../../lib/reservaCompartida'
@@ -160,6 +161,7 @@ export function TarjetaDeCoche({
             ].filter((x) => x.lugar?.trim())
             if (!filas.some(Boolean) && sitios.length === 0) return null
             return (
+              <MasDatosPlegable resumen={[...sitios.map((x) => x.palabra), ...filas.flatMap((f) => (f ? [f.rotulo] : []))].join(', ')}>
               <div data-coche-tu-reserva data-rejilla-datos="coche">
                 {sitios.map((x, i) => (
                   <FilaConComoLlegar key={x.clave} clave={x.clave} rotulo={[x.palabra, x.iso && /^\d{4}-\d{2}-\d{2}$/.test(x.iso) ? `${fechaCorta(x.iso).slice(0, 3).toLowerCase()} ${Number(x.iso.slice(8, 10))}` : null, x.hora].filter(Boolean).join(' · ')} lugar={x.lugar as string} punto={x.punto} modo={x.modo} sinRaya={i === 0} />
@@ -170,6 +172,7 @@ export function TarjetaDeCoche({
                   </div>
                 )}
               </div>
+              </MasDatosPlegable>
             )
           })()}
           </div>

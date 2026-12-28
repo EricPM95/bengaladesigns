@@ -14,6 +14,8 @@ import { seVe, unaSolaVez } from '../lib/sondeo'
 export type LegDelBillete = 'arrival' | 'departure'
 
 export interface CodigoDelBillete {
+  /** (V129u §5) El nombre del archivo subido (se enseña junto a la miniatura). */
+  archivo?: string
   /** El texto que lleva el código (si la app lo ha podido leer), para volver a dibujarlo grande y nítido. */
   texto: string | null
   /** 'qr' | 'aztec' | 'pdf417' | 'datamatrix' | 'code128'... */

@@ -4,7 +4,7 @@ import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { HojaAbajo } from './HojaAbajo'
 import { CodigoPantallaCompleta, ImagenDelCodigo } from './TarjetaBillete'
-import { OjoDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
+import { VisorDeDocumento } from './DocumentoDeReserva'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { inicialDe } from '../../../store/useViajeCompartido'
@@ -114,7 +114,6 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
               {!c && <span className="block truncate" style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Aún sin entrada</span>}
             </button>
             {c && qr(id, c, 40)}
-            {c && foto(c) && <OjoDeDocumento onVer={() => setMirando(id)} />}
             {c ? papelera(id) : puedeEditar(id) && (
               <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-las-entradas-anadir={id} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
                 {leyendo === id ? 'Leyendo…' : '↥ Subir'}

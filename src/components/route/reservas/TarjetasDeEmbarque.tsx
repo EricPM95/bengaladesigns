@@ -19,7 +19,6 @@ import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { Asterisco } from '../../ui/MarcaDeCampo'
-import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { useComprobarTarjeta, type ContextoDeTarjeta } from './ComprobarTarjeta'
@@ -83,7 +82,6 @@ interface Props {
 
 const ORO_SUAVE = 'rgba(181,138,46,.55)'
 const CAJA = { background: '#FFFDF8', border: `1px solid ${ORO_SUAVE}` } as const
-const GRIS = { font: "500 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' } as const
 
 function IconoQr({ tam }: { tam: number }) {
   return (
@@ -353,39 +351,6 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
     )
   }
 
-  const unaSola = (id: string): ReactNode => {
-    const c = datosDe(id).codigo
-    const titulo = nombreDe(id) ? `${Objeto} · ${nombreDe(id)}` : Objeto
-    return (
-      <div data-tarjeta-fila={id} data-tarjeta-abierta="1" className="flex flex-col gap-2.5 rounded-[22px] p-3" style={{ background: '#FFFDF8', border: '1.5px solid rgba(181,138,46,.6)' }}>
-        {c ? (
-          <div className="flex items-center gap-3" data-tarjeta-puesta>
-            {qr(id, c, 52)}
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate" style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{titulo}</span>
-              <span style={GRIS}>Toca para ampliar</span>
-            </span>
-            {papelera(id)}
-          </div>
-        ) : !puedeEditar(id) ? (
-          <span style={GRIS}>{sinNada}</span>
-        ) : avion ? (
-          <div className="flex flex-col gap-1.5">
-            <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{titulo}</span>
-            <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-tarjeta-anadir className="zona-toque flex h-[50px] w-full items-center justify-center gap-2 rounded-[15px] text-[15px] font-bold" style={BOTON_CLARO}>
-              <IconoQr tam={19} />
-              {leyendo ? 'Leyendo el código…' : 'Subir tarjeta de embarque'}
-            </button>
-            <span className="text-center" style={GRIS}>Para embarcar: tendrás el QR a mano, también sin internet.</span>
-          </div>
-        ) : (
-          <BloqueSubirPapel titulo={`Tu billete de ${medio}`} datos="tu-billete" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = id; return true }} onArchivo={(f) => void leer(f)} atributosArchivo={{ 'data-tarjeta-archivo': '' }} atributosAnadir={{ 'data-tarjeta-anadir': '' }} />
-        )}
-        {casillas(id)}
-      </div>
-    )
-  }
-
   const fila = (id: string): ReactNode => {
     const x = datosDe(id)
     const c = x.codigo
@@ -466,13 +431,14 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
         <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820', textTransform: 'uppercase' }}>{varios ? (avion ? 'Tarjetas de embarque' : 'Billetes') : Objeto}</span>
         <span className="h-px flex-1" style={{ background: 'linear-gradient(90deg,rgba(181,138,46,.55),rgba(181,138,46,.1))' }} />
       </div>
-      <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" {...(varios || avion || datosDe(filas[0] ?? titularId).codigo ? { 'data-tarjeta-archivo': '' } : {})} onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leerVarios(fs) }} />
+      <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-tarjeta-archivo="" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leerVarios(fs) }} />
       {varios && (
         <span data-tarjetas-contador style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
           {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => !enBrazos.includes(id) && datosDe(id).codigo).length} de {filas.filter((id) => !enBrazos.includes(id)).length}
         </span>
       )}
-      {varios ? filas.map(fila) : filas.map((id) => <div key={id}>{unaSola(id)}</div>)}
+      {/* (V129u §6) Viajando solo, la misma fila que en grupo. */}
+      {filas.map(fila)}
       {/* (V129l §3) Dentro de la hoja, bajo la última persona. */}
       {varios && filas.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">{avion ? 'Súbelas al hacer el check-in, unas 24 h antes. Si tienes un PDF con todas, súbelo desde cualquier fila.' : 'Si tienes un PDF con todos, súbelo desde cualquier fila.'}</p>}
       {pendiente && (

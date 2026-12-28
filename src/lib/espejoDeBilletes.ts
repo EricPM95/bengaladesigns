@@ -3,8 +3,9 @@
  * y lo que otra persona sube a MI nombre llega a mi billete de siempre (el que leen HOY, la ficha y el modo sin internet). Sin internet todo sigue en el móvil.
  * CONSULTAS A SUPABASE: ninguna propia; solo el `upsert` de la fila de `subirUno` (1 fila, ≈ 5 KB, al guardar) y el borrado al quitar.
  */
+import { esDelVuelo } from './vuelosDelGrupo'
 import { tripModes } from './arrivalReturn'
-import { esOtroVuelo, tipoDeTransporte } from './billetesDelGrupo'
+import { esOtroVuelo, tipoDeTransporte, loDelVueloEnLasFilas } from './billetesDelGrupo'
 import type { DatosDeUnBillete, DocumentoGuardado, TipoDeTransporteCompartido } from './entradasPorPersona'
 import { espejoDelBillete, useBilleteStore, type BilleteGuardado, type LegDelBillete } from '../store/useBilleteStore'
 import { sincronizarDocumentosDeEntrada, useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
@@ -136,6 +137,34 @@ export function traerLoQueSubieronPorMi(tripId: string | null): void {
   }
 }
 
+/**
+ * (V129u §2) La terminal, la hora de embarque y la puerta que haya puesto CUALQUIERA de mi vuelo llegan a mi billete (RESERVAS, DÍAS, HOY y la hoja los leen de ahí). Manda lo más reciente.
+ * CONSULTAS A SUPABASE: ninguna (las filas ya están bajadas).
+ */
+export function traerLoDelVuelo(tripId: string | null): void {
+  const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)
+  const docs = useDocumentosDeEntrada.getState()
+  const route = useRouteStore.getState().route
+  if (!yo || !tripId || !route || docs.tripId !== tripId) return
+  useBilleteStore.getState().cargar(tripId)
+  for (const kind of ['arrival', 'departure'] as const) {
+    const tipo = tipoDelTramo(kind)
+    if (!tipo || !esDelVuelo(route, kind, yo.id, null)) continue
+    const filas = docs.docs.filter((d) => d.tipo === tipo && d.refId === kind && !anteriorAlBorrado(route, kind, d.actualizado))
+    if (filas.some((d) => d.clave === yo.id && (d.datos?.otroVuelo || d.datos?.vuelo))) continue
+    const comun = loDelVueloEnLasFilas(filas)
+    if (!comun.actualizado) continue
+    const local = useBilleteStore.getState().datos[kind] ?? null
+    const manda = !local || Date.parse(comun.actualizado) > Date.parse(local.actualizado)
+    const elegir = (deTodos: string | null, mio: string | null | undefined) => (manda ? (deTodos ?? mio) : (mio ?? deTodos)) ?? null
+    const terminal = elegir(comun.terminal, local?.terminal)
+    const embarque = elegir(comun.embarque, local?.embarque)
+    const puerta = elegir(comun.puerta, local?.puerta)
+    if (terminal === (local?.terminal ?? null) && embarque === (local?.embarque ?? null) && puerta === (local?.puerta ?? null)) continue
+    useBilleteStore.getState().poner(tripId, kind, { horaRoma: null, localizador: null, asiento: null, coche: null, equipaje: null, codigo: null, codigoFuera: null, dueno: yo.id, ...(local ?? {}), terminal, embarque, puerta }, { sinEspejo: true })
+  }
+}
+
 /** (V127d) Si la tarjeta que había en mi fila deja de estar (la ha quitado otra persona con permiso), también sale de mi móvil. */
 function quitarLoQueMeQuitaron(tripId: string, antes: readonly DocumentoGuardado[], ahora: readonly DocumentoGuardado[]): void {
   const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)
@@ -157,6 +186,7 @@ export function iniciarEspejoDeBilletes(): void {
     if (!s.tripId || s.docs === prev.docs) return
     if (prev.tripId === s.tripId) quitarLoQueMeQuitaron(s.tripId, prev.docs, s.docs)
     traerLoQueSubieronPorMi(s.tripId)
+    traerLoDelVuelo(s.tripId)
   })
   useViajeCompartido.subscribe((s, prev) => {
     const yo = s.gente.find((p) => p.esYo)?.id
@@ -164,6 +194,7 @@ export function iniciarEspejoDeBilletes(): void {
     // Una vez al abrir el viaje: 1 petición de sellos (≈ 3 KB) y solo los cuerpos que hayan cambiado; si ya la pidió otra pieza, no se repite.
     sincronizarDocumentosDeEntrada(s.tripId)
     traerLoQueSubieronPorMi(s.tripId)
+    traerLoDelVuelo(s.tripId)
   })
 }
 

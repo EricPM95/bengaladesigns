@@ -98,7 +98,7 @@ if (process.argv[2] === 'app') {
         debe(await esperar('[data-las-entradas]'), 'la hoja de la entrada')
         debe(await antesQue('[data-para-quien]', '[data-las-entradas]'), '(V129t §3) orden en la entrada: «Quién va», antes de las entradas')
         await sinPapel('la hoja de la entrada')
-        debe(await ev(`(() => { const f = document.querySelector('[data-entrada-fila="ali"]'); return Boolean(f?.querySelector('[data-las-entradas-ver]') && f.querySelector('[data-documento-ojo]') && f.querySelector('[data-entrada-quitar-codigo="ali"]') && !f.querySelector('[data-entrada-flecha]')) })()`), 'fila: QR, ojito, papelera y sin flecha')
+        debe(await ev(`(() => { const f = document.querySelector('[data-entrada-fila="ali"]'); return Boolean(f?.querySelector('[data-las-entradas-ver]') && !f.querySelector('[data-documento-ojo]') && f.querySelector('[data-entrada-quitar-codigo="ali"]') && !f.querySelector('[data-entrada-flecha]')) })()`), 'fila: QR y papelera, sin ojito (V129u) ni flecha')
         await clic('[data-entrada-fila="ali"] [data-las-entradas-ver]')
         debe(await esperar('[data-codigo-varios="3"]'), 'la tarjeta grande con las 3 personas')
         const nombres = await ev(`[...document.querySelectorAll('[data-codigo-tarjeta]')].map((x) => x.innerText.replace(/\\s+/g, ' ')).join(' | ')`)

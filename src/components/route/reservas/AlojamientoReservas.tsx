@@ -1,3 +1,4 @@
+import { MasDatosPlegable } from './BilletesEnGrupo'
 import { preguntaQuitarMiAlojamiento, preguntaQuitarMiSitio } from '../../../lib/queEliminar'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
@@ -419,26 +420,6 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
               {/* (V113v) Las fechas, las horas y las noches ya se ven en grande: la lista NO las repite. Dirección, localizador, teléfono y, la última, el precio («Tu parte · 120 €» en grupo). Con 2 o más personas va plegada en «Más datos»; solo, abierta. */}
               <div className="bloques-del-billete">
               <FilaDeArchivo docs={docs} tipo="alojamiento" refId={clave} />
-              {(() => {
-                const filas: (FilaFina | null)[] = [
-                                    localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
-                  reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
-                  zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
-                  precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
-                ]
-                if (!filas.some(Boolean) && !dirTexto) return null
-                return (
-                  <div data-rejilla-datos="aloj">
-                    {/* (V129e §4) La dirección con su «cómo llegar». El mapa y cambiarla, dentro de la hoja (el lápiz). */}
-                    {dirTexto && <FilaConComoLlegar clave="direccion" rotulo="Dirección" lugar={dirTexto} punto={esExtra || punto?.direccion === dirTexto ? punto : undefined} sinRaya />}
-                    {filas.some(Boolean) && (
-                      <div style={{ borderTop: dirTexto ? '1px dotted rgba(181,138,46,.35)' : undefined }}>
-                        <ListaFinaDeDatos datos="aloj" filas={filas} />
-                      </div>
-                    )}
-                  </div>
-                )
-              })()}
               </div>
               {/* (V120d, caso 3) Quien se une después pone aquí lo que le costó, sin mezclar dinero. */}
               {hayGrupo && mio?.respuesta?.va && !mio.sumado && (
@@ -454,6 +435,31 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
               )}
               {/* (V129o ampliación §3) Ya subida, la reserva sale en su sitio y el botón no. */}
               {hotel && !docs.some((d) => d.tipo === 'alojamiento' && d.refId === clave && d.datos?.archivo) && botonAnadir}
+              {/* (V129u §4) «Más datos», plegado y el último; sin ningún dato, no sale. */}
+              <div className="bloques-del-billete">
+              {(() => {
+                const filas: (FilaFina | null)[] = [
+                                    localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
+                  reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
+                  zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
+                  precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
+                ]
+                if (!filas.some(Boolean) && !dirTexto) return null
+                return (
+                  <MasDatosPlegable resumen={[...(dirTexto ? ['Dirección'] : []), ...filas.flatMap((f) => (f ? [f.rotulo] : []))].join(', ')}>
+                  <div data-rejilla-datos="aloj">
+                    {/* (V129e §4) La dirección con su «cómo llegar». El mapa y cambiarla, dentro de la hoja (el lápiz). */}
+                    {dirTexto && <FilaConComoLlegar clave="direccion" rotulo="Dirección" lugar={dirTexto} punto={esExtra || punto?.direccion === dirTexto ? punto : undefined} sinRaya />}
+                    {filas.some(Boolean) && (
+                      <div style={{ borderTop: dirTexto ? '1px dotted rgba(181,138,46,.35)' : undefined }}>
+                        <ListaFinaDeDatos datos="aloj" filas={filas} />
+                      </div>
+                    )}
+                  </div>
+                  </MasDatosPlegable>
+                )
+              })()}
+              </div>
             </div>
           </ReservaPlegable>
           <LineaActualizadoConPapel clave={`alojamiento:${clave}`} />
@@ -494,7 +500,11 @@ function FichaPropia({ hotel, docs, datos, otros, persona, yoId }: { hotel: Hote
       >
         <div className="bloques-del-billete" data-alojamiento-caja data-hotel-puesto="">
           <FilaDeArchivo docs={docs} tipo="alojamiento" refId={REF_HOTEL_PROPIO} />
-          {filas.some(Boolean) && <ListaFinaDeDatos datos="aloj" filas={filas} />}
+          {filas.some(Boolean) && (
+            <MasDatosPlegable resumen={filas.flatMap((f) => (f ? [f.rotulo] : [])).join(', ')}>
+              <ListaFinaDeDatos datos="aloj" filas={filas} />
+            </MasDatosPlegable>
+          )}
         </div>
       </ReservaPlegable>
       {otros.map((o) => (

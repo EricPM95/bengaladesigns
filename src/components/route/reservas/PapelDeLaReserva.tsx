@@ -22,7 +22,7 @@ export function PapelDeLaReserva({ titulo, codigo, onPoner, datos }: { titulo: s
     setLeyendo(false)
     if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
     if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el archivo entero.')
-    onPoner(r.codigo)
+    onPoner({ ...r.codigo, archivo: f.name.slice(0, 80) })
   }
   const que = titulo === 'La reserva' ? 'la reserva' : titulo.charAt(0).toLowerCase() + titulo.slice(1)
   const quitar = () => {
@@ -44,7 +44,7 @@ export function PapelDeLaReserva({ titulo, codigo, onPoner, datos }: { titulo: s
         atributosAnadir={{ 'data-papel-anadir': '' }}
         puesto={codigo ? () => ({
           miniatura: foto ? <MiniaturaDeDocumento url={foto} titulo={que} onVer={() => setViendo(true)} /> : undefined,
-          texto: <span>Guardado</span>,
+          texto: <span className="truncate">{codigo.archivo || 'Guardado'}</span>,
           botones: foto ? <BotonesDeDocumento onVer={() => setViendo(true)} quitar={{ onQuitar: quitar, que, datos: 'papel', atributos }} /> : <PapeleraRoja onClick={quitar} etiqueta={`Quitar ${que}`} que={que} datos="papel" atributos={atributos} />,
         }) : null}
       >

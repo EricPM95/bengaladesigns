@@ -16,7 +16,7 @@ import { segunGrupo } from '../../../../lib/viajaEnGrupo'
 import { Icono } from '../../../ui/Icono'
 import { ImagenConFundido } from '../../../ui/ImagenConFundido'
 import { BOTON_ORO } from '../../../ui/botonesOro'
-import { BotonAnadirDocumento, claveDocumentoDeExtra, IconoDeDocumento, LapizDeReserva, type ClaveDocumento } from '../../reservas/BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva } from '../../reservas/BotonesDeReserva'
 import { FilaQueDespliega, LINEA_PUNTOS } from '../../reservas/BilleteMarmol'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, type CajaGrande, type FilaFina, type TipoDeDocumento } from '../../reservas/FilasDeDatos'
@@ -93,7 +93,7 @@ export function FilaDeBilleteHoy({ reserva, titulo, sub, sencilla = false }: { r
  * Abierta: «+ Añade tu billete» (entradas: «tu entrada»; lo demás: «tu reserva») con el QR a la derecha (candado sin pase); si el documento ya está, «Ver tu billete» con el QR dorado. Sin franja blanca: va dentro de la tarjeta.
  * Sin consultas a Supabase (todo sale de lo guardado).
  */
-export function FilaDatosDeTuReserva({ datos, texto, clave, hay, tipoQr = 'qr', onAbrir, onAnadir, onEscribir, tipoDoc, detalle, filas, cajas }: { /** (V116b) Los tres datos grandes del billete (tren, autobús, ferry), siempre. */ cajas?: CajaGrande[]; /** (V113p) Qué documento es (para «✓ Tu billete · …» con él subido) y lo que dice la fila cerrada. */ tipoDoc?: TipoDeDocumento; detalle?: string | null; /** (V113p) La lista fina de lo que haya (el precio, el último); la misma que en RESERVAS. */ filas?: FilaFina[]; datos: string; /** «Añade tu billete» / «Añade tu reserva» / «Añade tu entrada». */ texto: string; clave: ClaveDocumento; hay: boolean; tipoQr?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir: () => void; onEscribir?: () => void }) {
+export function FilaDatosDeTuReserva({ datos, texto, hay, tipoQr = 'qr', onAbrir, tipoDoc, detalle, filas, cajas }: { /** (V116b) Los tres datos grandes del billete (tren, autobús, ferry), siempre. */ cajas?: CajaGrande[]; /** (V113p) Qué documento es (para «✓ Tu billete · …» con él subido) y lo que dice la fila cerrada. */ tipoDoc?: TipoDeDocumento; detalle?: string | null; /** (V113p) La lista fina de lo que haya (el precio, el último); la misma que en RESERVAS. */ filas?: FilaFina[]; datos: string; /** «Añade tu billete» / «Añade tu reserva» / «Añade tu entrada». */ texto: string; hay: boolean; tipoQr?: 'qr' | 'reserva'; onAbrir?: () => void; }) {
   const [abierta, setAbierta] = useState(false)
   return (
     <div data-datos-de-tu-reserva={datos} data-datos-estado={abierta ? 'abierta' : 'cerrada'} className="-mx-1.5">
@@ -105,13 +105,12 @@ export function FilaDatosDeTuReserva({ datos, texto, clave, hay, tipoQr = 'qr', 
         <div data-datos-abiertos={datos} className="flex flex-col gap-2 px-1.5 pb-1 pt-1">
           {cajas && <CajasGrandes cajas={cajas} datos={datos} />}
           {filas && filas.length > 0 && <ListaFinaDeDatos filas={filas} datos={datos} />}
-          {hay ? (
+          {/* (V129u §3) En DÍAS, solo para ver: se sube con el icono gris de arriba. */}
+          {hay && (
             <div className="flex h-[50px] items-center justify-between rounded-[15px] pl-4 pr-1" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.45)' }}>
               <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{texto.replace(/^Añade/, 'Ver')}</span>
               <IconoDeDocumento hay tipo={tipoQr} onAbrir={onAbrir} datos={datos} etiqueta="Ver el código en grande" />
             </div>
-          ) : (
-            <BotonAnadirDocumento estilo="fila" texto={texto} clave={clave} datos={datos} onAnadir={onAnadir} aMano={onEscribir} />
           )}
         </div>
       )}
@@ -181,8 +180,31 @@ function filasDeUnaExtra(r: ReservaExtra, localizadorDelBillete: string | null):
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
 }
 
+/** (V129u §3) El icono del documento de una reserva suelta en DÍAS: blanco si está; gris con «+» si falta (lleva a RESERVAS a subirlo). */
+function IconoDeLaExtra({ reserva }: { reserva: ReservaExtra }) {
+  const billete = useBilletesDeExcursiones().de(reserva.id)
+  const hay = Boolean(excursionConCodigo(billete)) && Boolean(billete?.codigo)
+  const [ampliado, setAmpliado] = useState(false)
+  return (
+    <>
+      <IconoDeDocumento
+        hay={hay}
+        tipo={reserva.kind === 'otra' ? 'reserva' : 'qr'}
+        directo
+        onAbrir={() => setAmpliado(true)}
+        onAnadir={() => {
+          useRouteStore.getState().setMode('bookings')
+          useReservasFocusStore.getState().pedir(bloqueDe(reserva))
+        }}
+        datos={`dias-${reserva.kind}`}
+      />
+      {ampliado && hay && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${reserva.dateIso ? fechaCorta(reserva.dateIso) : ''} · ${reserva.time}`.replace(/^ · /, '')} pie={trayectoDeLaReservaExtra(reserva)} onClose={() => setAmpliado(false)} />}
+    </>
+  )
+}
+
 /** (V113n) La fila «Datos de tu reserva» de una reserva suelta, con su documento leído de RESERVAS (la clave es el id de la reserva). */
-function FilaDeDatosDeUnaExtra({ reserva, onEditar }: { reserva: ReservaExtra; onEditar?: () => void }) {
+function FilaDeDatosDeUnaExtra({ reserva }: { reserva: ReservaExtra }) {
   const billetes = useBilletesDeExcursiones()
   const billete = billetes.de(reserva.id)
   const hay = Boolean(excursionConCodigo(billete)) && Boolean(billete?.codigo)
@@ -193,15 +215,9 @@ function FilaDeDatosDeUnaExtra({ reserva, onEditar }: { reserva: ReservaExtra; o
       <FilaDatosDeTuReserva
         datos={`dias-${reserva.kind}`}
         texto={esOtra ? 'Sube tu reserva' : 'Sube tu billete'}
-        clave={claveDocumentoDeExtra(reserva.kind)}
         hay={hay}
         tipoQr={esOtra ? 'reserva' : 'qr'}
         onAbrir={() => setAmpliado(true)}
-        onAnadir={() => {
-          useRouteStore.getState().setMode('bookings')
-          useReservasFocusStore.getState().pedir(bloqueDe(reserva))
-        }}
-        onEscribir={onEditar}
         tipoDoc={esOtra ? 'otra' : reserva.kind === 'bus' ? 'bus' : reserva.kind === 'ferry' ? 'ferry' : 'tren'}
         detalle={[reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(', ') || null}
         filas={filasDeUnaExtra(reserva, billete?.localizador ?? null)}
@@ -242,6 +258,7 @@ export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false, onEditar, c
           <span data-hoy-transporte-titulo className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ font: "400 24px/1.1 'Instrument Serif',serif" }}>
             {titulo}
           </span>
+          <span className="-my-2 -mr-1 flex flex-none items-center"><IconoDeLaExtra reserva={r} /></span>
           {onEditar && <span className="-my-2 -mr-2.5 flex flex-none items-center"><LapizDeReserva onClick={onEditar} etiqueta={`Cambiar ${esOtra ? 'la reserva' : palabraDelMedio(r).toLowerCase()}`} datos={`dias-${r.kind}`} /></span>}
         </div>
       ) : (
@@ -254,7 +271,7 @@ export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false, onEditar, c
             <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} compacta={sinFoto} />
           ))}
         </div>
-        {sinFoto ? <FilaDeDatosDeUnaExtra reserva={r} onEditar={onEditar} /> : <FilaDeBilleteHoy reserva={r} titulo="Tu reserva" sub="" sencilla />}
+        {sinFoto ? <FilaDeDatosDeUnaExtra reserva={r} /> : <FilaDeBilleteHoy reserva={r} titulo="Tu reserva" sub="" sencilla />}
         {/* (V87, 4) Una actividad con la cena o la comida incluida y su hora de fin: al acabar, la vuelta al alojamiento (sin hora de fin, ocupa el resto del día y no se dice nada). */}
         {esOtra && hasta && (comidaIncluidaDeLaReserva(r).cena || comidaIncluidaDeLaReserva(r).comida) && (
           <p data-hoy-vuelta-alojamiento className="m-0 text-[13px] font-medium text-[#1C2230]/65">
