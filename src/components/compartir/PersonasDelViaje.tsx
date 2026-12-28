@@ -18,7 +18,7 @@ import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
 import { prepararCodigos } from '../../lib/codigosDeInvitacion'
 import { cuentasActivas } from '../../lib/cuentas'
-import { anadirSoloNombre, marcarInvitada, ordenarPorCompletar, ponerNombreCompleto, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
+import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, ponerNombreCompleto, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
 import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, HojaNombreYApellidos, TituloDeParte } from './PersonasSinJutrip'
 import { esDeNino } from '../../lib/ninos'
 import { HojaPagoCompartido } from './HojaPagoCompartido'
@@ -247,8 +247,9 @@ function PersonasAbiertas() {
       )}
       {sinAbierta && esAdmin && (
         <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta={sinAbierta.sinApp ? 'Va sin la app' : 'Por completar'} titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
-          {/* (V130b; Design) TRES filas: «Invitar a la app» (nunca a un niño), «Nombre y apellidos» y «Quitar del viaje». */}
+          {/* (V130b, V130f) «Invitar a la app» (nunca a un niño), «Va sin la app» (a quien aún no lo está), «Nombre y apellidos» y «Quitar del viaje». */}
           {!esDeNino(sinAbierta) && <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.mas} titulo="Invitar a la app" linea="Tendrá el viaje en su móvil" flecha onClick={() => { const p = sinAbierta; setSinAbierta(null); invitarA(p) }} atributos={{ 'data-invitar-sin-jutrip': '' }} />}
+          {!sinAbierta.sinApp && <OpcionTarjeta tono="arena" icono="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" titulo="Va sin la app" linea="Sus billetes los lleváis vosotros" flecha onClick={() => { marcarSinApp(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-va-sin-la-app': '' }} />}
           <OpcionTarjeta tono="arena" icono={ICONO_IDENTIDAD} titulo="Nombre y apellidos" linea="Para reconocer sus billetes y entradas" flecha onClick={() => setCompletando(sinAbierta)} atributos={{ 'data-completo-sin-jutrip': '' }} />
           {deAmigos && <OpcionTarjeta tono="arena" icono={ICONO_PAGO} titulo="Pago compartido" flecha onClick={() => setCompartiendo(sinAbierta)} atributos={{ 'data-pago-compartido': '' }} />}
           <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" onClick={() => { setQuitando({ id: sinAbierta.id, nombre: sinAbierta.nombre, sinJutrip: true } as Persona); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />

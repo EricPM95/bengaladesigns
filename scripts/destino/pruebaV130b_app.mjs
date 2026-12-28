@@ -8,15 +8,14 @@ const debe = (ok, que) => {
   console.log(`  ${ok ? 'bien' : 'MAL '} ${String(que).replace(/\s+/g, ' ').slice(0, 300)}`)
 }
 const CAPTURAS = process.env.CAPTURAS
-const AZUL = 'rgb(201, 214, 234)'
-const ROSA = 'rgb(233, 210, 221)'
+const VERDE = 'rgb(191, 227, 198)'
 
 for (const lanza of [false, true]) {
-  const { a, ev } = await abrirViaje(lanza)
+  const { a, ev } = await abrirViaje(lanza, process.env.SIN_PASE ? { rutaApp: '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=gratis' } : {})
   const foto = async (n) => CAPTURAS && (await a.captura(`${CAPTURAS}/${lanza ? 'Lanzarote' : 'Roma'}_${n}.jpg`, 85))
   const clic = (sel) => a.evaluar(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); if (!e) return false; e.click(); return true })()`)
   const escribe = (sel, v) => a.evaluar(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, ${JSON.stringify(v)}); e.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
-  const hoja = () => ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.innerText ?? ''`)
+  const hoja = () => ev(`[...document.querySelectorAll('[role=dialog]')].map((d) => d.innerText.trim()).filter(Boolean).pop() ?? ''`)
   const fondo = (id) => ev(`(() => { const e = document.querySelector('[data-cara-persona="${id}"]'); return e ? getComputedStyle(e).backgroundColor : null })()`)
   const cerrarTodo = async () => { for (let i = 0; i < 3; i++) { await ev(`(() => { const c = [...document.querySelectorAll('[role=dialog] [aria-label=Cerrar]')].pop(); c?.click(); return true })()`); await a.esp(500) } }
   try {
@@ -38,7 +37,7 @@ for (const lanza of [false, true]) {
       let t = await hoja()
       debe(/CON JUTRIP/i.test(t) && /POR COMPLETAR/i.test(t) && !/SIN JUTRIP/i.test(t), `dos partes: ${t}`)
       debe(!/Niño · 4 años|Niño · 5 años/.test(t) && /Va sin la app/.test(t) && /Sus billetes los lleváis vosotros/.test(t), `fila de niño sin el gris repetido: ${t}`)
-      debe((await fondo('nino')) === AZUL && (await fondo('nina')) === ROSA, `niño azul y niña rosa: ${await fondo('nino')} / ${await fondo('nina')}`)
+      debe((await fondo('nino')) === VERDE && (await fondo('nina')) === VERDE, `niños en verde: ${await fondo('nino')} / ${await fondo('nina')}`)
       debe(!(await ev(`Boolean(document.querySelector('[data-invitar-persona="nino"], [data-invitar-persona="nina"]'))`)) && (await ev(`Boolean(document.querySelector('[data-invitar-persona="ad2"]'))`)), '[Invitar] en el adulto, no en los niños')
       await foto(manual ? 'personas_amano' : 'personas')
 
@@ -50,7 +49,10 @@ for (const lanza of [false, true]) {
       await a.esp(2500)
       const quedan = await ev(`${R}.getState().route.personasSinJutrip.map((p) => p.id).join()`)
       debe(quedan === 'nino,nina', `ocupa «Adulto 2» y los niños siguen: ${quedan}`)
-      debe((await fondo('nino')) === AZUL && (await fondo('nina')) === ROSA, 'sin «Adulto 2», los niños no cambian de color')
+      debe((await fondo('nino')) === VERDE && (await fondo('nina')) === VERDE, 'sin «Adulto 2», los niños no cambian de color')
+
+      const letras = await ev(`['nino', 'nina'].map((id) => document.querySelector('[data-cara-persona="' + id + '"]')?.innerText).join()`)
+      debe(letras === 'N1,N2', `dos niños sin nombre: ${letras}`)
 
       // «Nombre y apellidos».
       await clic('[data-abrir-persona="nina"]')
@@ -69,19 +71,28 @@ for (const lanza of [false, true]) {
       await a.esp(1200)
       const marta = await ev(`${R}.getState().route.personasSinJutrip.find((p) => p.id === 'nina')`)
       debe(marta?.nombre === 'MARTA' && marta?.completo === 'Marta López' && marta?.genero === 'f', `mismos datos de siempre: ${JSON.stringify(marta)}`)
-      debe((await fondo('nina')) === ROSA, 'con su nombre sigue rosa')
+      debe((await fondo('nina')) === VERDE, 'con su nombre sigue verde')
       await cerrarTodo()
       await a.esp(600)
 
-      // Un adulto por completar: tres filas.
+      // Un adulto (el abuelo) por completar: cuatro filas, con «Va sin la app».
       await ev(`(async () => { const st = ${R}; const r = st.getState().route; st.setState({ route: { ...r, personasSinJutrip: [...r.personasSinJutrip, { id: 'ad3', nombre: 'Adulto 3', porCompletar: true, generica: true }] } }); (await import('/src/store/usePersonasStore.ts')).usePersonasStore.setState({ abierta: true }); return true })()`)
       await a.esp(1200)
       await clic('[data-abrir-persona="ad3"]')
       await a.esp(900)
       t = await hoja()
-      const filas = await ev(`[...document.querySelectorAll('[role=dialog]')].pop().querySelectorAll('[data-invitar-sin-jutrip], [data-completo-sin-jutrip], [data-quitar-sin-jutrip]').length`)
-      debe(filas === 3 && /Invitar a la app/.test(t) && !/Renombrar|Va sin la app/.test(t), `las tres filas: ${t}`)
+      const filas = await ev(`[...document.querySelectorAll('[role=dialog]')].pop().querySelectorAll('[data-invitar-sin-jutrip], [data-va-sin-la-app], [data-completo-sin-jutrip], [data-quitar-sin-jutrip]').length`)
+      debe(filas === 4 && /Invitar a la app/.test(t) && /Va sin la app/.test(t) && !/Renombrar/.test(t), `las cuatro filas: ${t}`)
       await foto(manual ? 'menu_amano' : 'menu')
+      await clic('[data-va-sin-la-app]')
+      await a.esp(900)
+      const abuelo = await ev(`(async () => { const p = ${R}.getState().route.personasSinJutrip.find((x) => x.id === 'ad3'); const f = document.querySelector('[data-persona-fila="ad3"]'); return { sinApp: p?.sinApp, texto: f?.innerText ?? '', invitar: Boolean(f?.querySelector('[data-invitar-persona]')) } })()`)
+      debe(abuelo.sinApp === true && /Va sin la app/.test(abuelo.texto) && !abuelo.invitar, `el abuelo va sin la app: ${JSON.stringify(abuelo)}`)
+      await foto(manual ? 'abuelo_amano' : 'abuelo')
+      // La otra cuenta no puede ocupar su sitio.
+      await ev(`(async () => { const v = (await import('/src/store/useViajeCompartido.ts')).useViajeCompartido; v.getState().poner({ tripId: ${R}.getState().route.id, gente: [...v.getState().gentePura, { id: 'bea', nombre: 'Bea', inicial: 'B', foto: null, esAdmin: false, permiso: 'editar', esYo: false, personaId: null }] }); return true })()`)
+      await a.esp(2500)
+      debe(await ev(`${R}.getState().route.personasSinJutrip.some((p) => p.id === 'ad3')`), 'quien entra no ocupa el sitio de quien va sin la app')
       await cerrarTodo()
       await ev(`(async () => { (await import('/src/store/usePersonasStore.ts')).usePersonasStore.setState({ abierta: false }); return true })()`)
       await a.esp(600)

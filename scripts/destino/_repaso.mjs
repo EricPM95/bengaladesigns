@@ -38,8 +38,8 @@ const PUNTOS = [
   ['V129e', 'Coche y hotel: mapa en las dos, «Buscar en el mapa», «cómo llegar», y desde RESERVAS no se salta a DÍAS', [['V129e', 'recogida en el mapa'], ['V129e', 'en gris'], ['V129e', 'se queda en RESERVAS'], ['V129e', 'las dos con «cómo llegar»'], ['V129e', 'la dirección con «cómo llegar»']]],
   ['Pase', 'Sin pase, sin candados al subir; botón redondo y [Subir reserva] solo con pase', [['V126a', 'el botón junto a la X, solo con pase \\(true\\)'], ['V126a', 'sin pase, un botón'], ['V125f', 'se guarda sin candado']]],
   ['F1', 'Nadie ocupa el sitio de un niño: con el código general se ocupa un adulto y los niños siguen', [['V130b', 'ocupa «Adulto 2», aunque los niños'], ['V130b', 'familia con 3 adultos: se pregunta'], ['V130b', 'sin adultos libres'], ['V130b', 'ocupa «Adulto 2» y los niños siguen']]],
-  ['F2', 'Niño azul y niña rosa, sin cambiar al quitar a otra persona', [['V130b', 'niño azul y niña rosa:'], ['V130b', 'los niños no cambian de color']]],
-  ['F3', '«Personas del viaje»: CON JUTRIP y POR COMPLETAR; «Nombre y apellidos» en una hoja', [['V130b', 'dos partes:'], ['V130b', 'las tres filas'], ['V130b', 'mismos datos de siempre']]],
+  ['F2', 'Los niños en verde pastel (V130f), sin cambiar al quitar a otra persona', [['V130b', 'niños en verde:'], ['V130b', 'los niños no cambian de color']]],
+  ['F3', '«Personas del viaje»: CON JUTRIP y POR COMPLETAR; «Nombre y apellidos» en una hoja', [['V130b', 'dos partes:'], ['V130b', 'las cuatro filas:'], ['V130b', 'mismos datos de siempre']]],
   ['Permisos', '«Puede editar» manda en las reservas; «Recomendar», solo en lo suyo', [['V125d', 'como el administrador'], ['V123d', 'lo suyo lo cambia con «Recomendar»']]],
 ]
 const SIN_APP = new Set(['V129c', 'V126b_mapa', 'V126b_tarjetas'])
