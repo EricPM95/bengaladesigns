@@ -131,12 +131,6 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
           <input value={urgencias} onChange={(e) => setUrgencias(e.target.value)} maxLength={30} inputMode="tel" placeholder="Ej.: +34 91 000 00 00" autoComplete="off" data-seguro-dato="urgencias" className="w-full min-w-0 bg-transparent text-[15.5px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text/35" />
         </label>
         {/* (V124a §3) El orden de todas las hojas: los datos, a quién cubre, la póliza, «Más datos» y el precio. */}
-        {!dinero.solo && (
-          <>
-            <TituloDeSeccionDeHoja datos="quien-va">A quién cubre</TituloDeSeccionDeHoja>
-            {dinero.bloque('coche', 'seguro', undefined, undefined, 'quien')}
-          </>
-        )}
         <div data-la-poliza>
           <BloqueSubirPapel
             titulo="La póliza"
@@ -155,6 +149,12 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
           </BloqueSubirPapel>
           {viendoPoliza && fichero && <VisorDeDocumento url={fichero.url} titulo="La póliza" onClose={() => setViendoPoliza(false)} />}
         </div>
+        {!dinero.solo && (
+          <>
+            <TituloDeSeccionDeHoja datos="quien-va">A quién cubre</TituloDeSeccionDeHoja>
+            {dinero.bloque('coche', 'seguro', undefined, undefined, 'quien')}
+          </>
+        )}
         <MasDatosDeHoja abierto={mas} onToggle={() => setMas(!mas)} resumen="Nº de póliza" datos="seguro">
           <CasillaDeDatos rotulo="Nº de póliza" valor={poliza} onChange={setPoliza} ejemplo="ABC123" dato="poliza" mayusculas ancha />
         </MasDatosDeHoja>

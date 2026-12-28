@@ -1,3 +1,6 @@
+import { LaReservaEnHoja } from './LaReservaEnHoja'
+import { guardarReservaDelVuelo } from './EsLaReserva'
+import { usePaseParaDocumentos } from '../../../lib/pago'
 import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import type { HojaDelPapel } from './SubirEnHoja'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
@@ -896,6 +899,8 @@ export function HojaDelVuelo({
       </div>
     </div>
   )
+  const conPase = usePaseParaDocumentos() === 'con'
+  const subirALaHoja = useRef<((archivo: File) => void) | null>(null)
   /** (V126a §2, V126b §1) Con pase: el papel rellena la hoja. Si trae tarjetas de embarque, cada una va a la fila de su persona; si es la reserva, sale el aviso de arriba. */
   const rellenarConReserva = async (f: File): Promise<string | HojaDelPapel | null> => {
     if (!leerReserva) return null
@@ -933,11 +938,13 @@ export function HojaDelVuelo({
       const asiento = leerBCBP(codigo.texto)?.asiento
       ponerDe(k, id, { codigo, ...(asiento ? { asiento } : {}) })
     }
+    // (V129o ampliación §2) Si es la reserva (sin tarjetas de embarque), además se guarda en su bloque.
+    if (codigos.length === 0) for (const k of activos) void guardarReservaDelVuelo(tramoDe(k), f)
     if (codigos.length === 0 && activos.length > 0) useAvisoDeLaReserva.getState().mostrar()
     return aviso
   }
   return (
-    <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie} junto={leerReserva && <SubirEnHoja clave={claveDocumentoDeMedio(lados[lado].extras?.nombre === 'tren' ? 'tren' : lados[lado].extras?.nombre === 'autobús' ? 'bus' : lados[lado].extras?.nombre === 'ferry' ? 'ferry' : 'avion')} leer={rellenarConReserva} />}>
+    <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie} junto={leerReserva && <SubirEnHoja alProcesar={subirALaHoja} clave={claveDocumentoDeMedio(lados[lado].extras?.nombre === 'tren' ? 'tren' : lados[lado].extras?.nombre === 'autobús' ? 'bus' : lados[lado].extras?.nombre === 'ferry' ? 'ferry' : 'avion')} leer={rellenarConReserva} />}>
       <CabeceraDeFormulario icono={l.cabecera?.icono ?? (nombre === 'vuelo' ? 'avion' : (l.extras?.icono ?? 'avion'))} kicker={l.cabecera?.kicker ?? (nombre === 'vuelo' ? 'Llegada y vuelta' : `${lado === 'ida' ? 'IDA' : 'VUELTA'} · ${nombre.toUpperCase()}`)} titulo={l.cabecera?.titulo ?? titulo} id="hoja-mi-vuelo" tamano={28} />
       {aviso}
       {pestanas.length > 1 && (
@@ -1067,6 +1074,16 @@ export function HojaDelVuelo({
           <CampoDeHora valor={b.hora} onChange={(h) => h && cambia(lado, { hora: h })} titulo={l.llega ? 'Hora de llegada' : 'Hora de salida'} etiqueta={l.llega ? 'Llega' : 'Sale'} ejemplo={HORA_DE_SERIE[lado]} quitable={false} datos="roma" />
         </div>
         </>
+      )}
+      {l.extras && !l.coche && (
+        <LaReservaEnHoja
+          key={`reserva-${lado}`}
+          tipo="vuelo"
+          refId={tramoDe(lado)}
+          leer={async () => ({ leida: false })}
+          onLeida={() => undefined}
+          subirYa={(f) => (conPase && subirALaHoja.current ? subirALaHoja.current(f) : void guardarReservaDelVuelo(tramoDe(lado), f))}
+        />
       )}
       {grupo && !grupo.solo && !l.coche && (
         <div className="mt-5" data-mi-vuelo-quien>

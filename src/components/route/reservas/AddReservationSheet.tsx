@@ -234,7 +234,7 @@ export function AddReservationSheet({ route, target, onClose }: { route: Route; 
           const lectura: DatosEntradaLeida | DatosExcursionLeida = esExcursion ? await leerExcursion(archivo, { anioPorDefecto: año }) : await leerEntrada(archivo, { anioPorDefecto: año })
           return {
             parece: lectura.parece,
-            noVale: revisarFechasDelPapel([lectura.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination),
+            noVale: revisarFechasDelPapel([lectura.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination, 'Esta entrada'),
             aplicar: () => {
               // Sin repetir: si ese sitio ya está reservado ese día (a mano o con otro documento), se completa esa reserva y no se crea otra.
               const igual = useRouteStore.getState().reservations.find((x) => x.kind === target.kind && mismaEntrada({ refId: x.refId, fecha: x.dateIso ?? null, hora: x.time ?? null }, { refId: target.refId, fecha: lectura.fecha, hora: lectura.hora })) ?? null
@@ -869,7 +869,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
     const l: DatosEntradaLeida | DatosExcursionLeida = isExcursion ? await leerExcursion(archivo, { anioPorDefecto: anio }) : await leerEntrada(archivo, { anioPorDefecto: anio })
     if (!l.fecha && !l.hora && !l.localizador && !l.personas && !l.codigo && !l.archivoConVarios) return l.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
-    const noVale = revisarFechasDelPapel([l.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination)
+    const noVale = revisarFechasDelPapel([l.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination, 'Esta entrada')
     if (noVale) return noVale
     const punto = (l as Partial<DatosExcursionLeida>).puntoEncuentro ?? null
     setFields((previo) => ({ ...previo, dateIso: hasDates && l.fecha ? l.fecha : previo.dateIso, time: l.hora ?? previo.time, meetingPoint: punto ?? previo.meetingPoint }))
@@ -1341,6 +1341,13 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               </>)}
 
               {/* (V124a §3) El orden de todas las hojas: los datos, quién va, los papeles, «Más datos» y el precio con quién lo ha pagado. */}
+              {igual?.modo !== 'comprar' && (
+                <div className="mt-5 flex flex-col gap-3">
+                  <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
+                  {lasEntradas}
+                </div>
+              )}
+
               {paraQuienVisible && (
                 <div className="mt-5 flex flex-col gap-3" data-para-quien>
                   <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
@@ -1348,12 +1355,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 </div>
               )}
 
-              {igual?.modo !== 'comprar' && (
-                <div className="mt-5 flex flex-col gap-3">
-                  <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
-                  {lasEntradas}
-                </div>
-              )}
 
               {isExcursion && !soloDatos && (
                 <div className="mt-5" data-excursion-mas-datos>

@@ -2,9 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { GRIS_ES_LA_RESERVA, TITULO_ES_LA_RESERVA } from '../../../lib/reservaDelVuelo'
-import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
-import { BOTON_CLARO } from '../../ui/botonesOro'
-import { archivoParaGuardar, FilaDeArchivo, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
+import { archivoParaGuardar, FilaDeArchivo, ponerLaReservaSola, useDocsDelViaje } from './CompartidoAlojCoche'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 
 /**
@@ -15,23 +13,13 @@ import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 export async function guardarReservaDelVuelo(kind: 'arrival' | 'departure', archivo: File): Promise<void> {
   const guardado = await archivoParaGuardar(archivo)
   if (!guardado) return avisarFallo('No hemos podido guardar ese archivo. Prueba con una captura.')
-  ponerFilaDeReserva('vuelo', kind, 'comun', { archivo: guardado })
+  ponerLaReservaSola('vuelo', kind, guardado)
 }
 
-/** «La reserva · archivo.pdf [Ver] 🗑» de un vuelo, dentro de «Más datos»; sin archivo, el botón para subirla. La papelera (quien la subió, el administrador y «Puede editar») se deshace abajo. */
+/** (V129o ampliación §2) En la tarjeta de fuera, la reserva de un vuelo solo sale si está guardada: miniatura, ojito y papelera. Se sube desde la hoja. */
 export function ReservaDelTramo({ kind }: { kind: 'arrival' | 'departure' }) {
   const docs = useDocsDelViaje()
-  const { puedeEditar } = usePermisosDelViaje()
-  const fila = docs.find((d) => d.tipo === 'vuelo' && d.refId === kind && d.clave === 'comun')
-  if (!fila?.datos?.archivo) {
-    if (!puedeEditar) return null
-    return (
-      <label className="zona-toque my-2 flex h-11 cursor-pointer items-center justify-center rounded-[15px] text-[13.5px] font-bold" style={BOTON_CLARO} data-reserva-subir={kind}>
-        + Guardar el papel de la reserva
-        <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void guardarReservaDelVuelo(kind, f) }} />
-      </label>
-    )
-  }
+  if (!docs.some((d) => d.tipo === 'vuelo' && d.refId === kind && d.clave === 'comun' && d.datos?.archivo)) return null
   return <FilaDeArchivo docs={docs} tipo="vuelo" refId={kind} />
 }
 

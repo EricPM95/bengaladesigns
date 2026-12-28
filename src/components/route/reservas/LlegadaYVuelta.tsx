@@ -555,6 +555,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   const { rol: rolDelViaje } = usePermisosDelViaje()
   const grupoActivo = !rotulo && Boolean(uso.tipo)
   const [ampliado, setAmpliado] = useState(false)
+  const [verDe, setVerDe] = useState<string | null>(null)
   const [plegadaAbierta, setPlegadaAbierta] = useState(false)
   const tripIdAviso = useSyncStore((s) => s.activeTripId)
   const avisoDeFecha = useAvisoDeDocumento(tripIdAviso, leg.kind)
@@ -570,7 +571,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V45 §2) Cada vuelo guardado se ve ABIERTO (las horas grandes, el trayecto, el lápiz, el QR y, sin tarjeta, [+ Añade tu tarjeta de embarque]): la Ida ya pasada ya no se pliega en una línea.
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
-  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, localizador: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} localizador={billete?.localizador || [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, localizador: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} localizador={billete?.localizador || [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onVerQr={(id) => { setVerDe(id); setAmpliado(true) }} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
   // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
   // (V120b §1) El administrador y quien tiene «Editar» mandan en lo común; con «Recomendar», solo lo suyo.
   const { puedeEditar: soyAdmin } = usePermisosDelViaje()
@@ -605,7 +606,11 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
         kind={leg.kind}
         avion={leg.mode === 'avion'}
         abierta={ampliado && billetesConQr.length > 0}
-        onClose={() => setAmpliado(false)}
+        persona={verDe}
+        onClose={() => {
+          setAmpliado(false)
+          setVerDe(null)
+        }}
         titulo={esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`}
         cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')}
         datos={[leg.codigo ? { rotulo: leg.mode === 'avion' ? 'VUELO' : 'TREN', valor: leg.codigo } : null, billete?.embarque ? { rotulo: 'EMBARQUE', valor: billete.embarque } : null, billete?.terminal ? { rotulo: 'TERMINAL', valor: billete.terminal } : null].filter((x): x is { rotulo: string; valor: string } => Boolean(x))}

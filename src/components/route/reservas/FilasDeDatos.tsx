@@ -143,7 +143,7 @@ export function nombreDelDocumento(tipo: TipoDeDocumento): string {
   return 'entrada'
 }
 /** «Añade tu tarjeta de embarque» / «Añade tu billete» / «Añade tu reserva» / «Añade tu entrada». */
-export const textoAnadir = (tipo: TipoDeDocumento) => `Añade tu ${nombreDelDocumento(tipo)}`
+export const textoAnadir = (tipo: TipoDeDocumento) => (tipo === 'entrada' || tipo === 'excursion' ? 'Sube tus entradas' : `Sube tu ${nombreDelDocumento(tipo)}`)
 /** «Tarjeta de embarque» (vuelo; como Design) o «Tu billete» / «Tu reserva» / «Tu entrada»: lo que dice la fila cerrada con el documento subido. */
 export const rotuloDeFilaCerrada = (tipo: TipoDeDocumento) => (tipo === 'vuelo' || tipo === 'tren' || tipo === 'bus' || tipo === 'ferry' ? 'Tu billete' : `Tu ${nombreDelDocumento(tipo)}`)
 

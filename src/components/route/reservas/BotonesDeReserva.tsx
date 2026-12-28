@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
@@ -29,11 +30,9 @@ export const claveDocumentoDeMedio = (mode: string): ClaveDocumento => (mode ===
 
 export function BotonAnadirDocumento({
   texto,
-  clave,
   onAnadir,
   datos = 'anadir-documento',
   icono,
-  aMano,
   estilo = 'dorado',
   sinIcono = false,
 }: {
@@ -50,14 +49,12 @@ export function BotonAnadirDocumento({
   /** (V113y §4) Sin icono delante del texto (los botones de «Ya las tienes»). */
   sinIcono?: boolean
 }) {
-  // (V129f) Guardar un papel es GRATIS para todo el mundo: aquí nunca hay candado. Del pase solo es leerlo (lo decide la hoja).
-  const [hoja, setHoja] = useState(false)
+  // (V129o ampliación §3) Guardar es GRATIS y va DIRECTO: el botón abre el selector de archivos, sin ninguna hoja por medio. Escribir a mano, con el lápiz de la tarjeta.
   return (
     <div className="relative flex flex-col" data-anadir-doc-envoltorio>
       <button
         type="button"
-        // (V113p) Con la hoja pequeña (hay [Escribir los datos]) se abre SIEMPRE, con o sin pase: escribir es gratis; el candado va solo en [Subir…]. Sin ella (el billete del invitado), el pase manda como siempre.
-        onClick={() => (aMano ? setHoja(true) : onAnadir())}
+        onClick={onAnadir}
         data-billete-anadir={datos}
         data-anadir-doc={datos}
         data-con-candado="0"
@@ -83,7 +80,6 @@ export function BotonAnadirDocumento({
         )}
         {estilo !== 'fila' && texto}
       </button>
-      {hoja && aMano && <HojaAnadirDocumento clave={clave} onSubir={onAnadir} onEscribir={aMano} onClose={() => setHoja(false)} />}
     </div>
   )
 }
@@ -250,6 +246,7 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
         event.stopPropagation()
         if (hay) return onAbrir?.()
         if (directo) return onAnadir?.()
+        const tarjeta = (event.currentTarget as HTMLElement).closest('[data-billete-marmol]')
         let p = (event.currentTarget as HTMLElement).parentElement
         while (p) {
           const boton = p.querySelector<HTMLElement>('[data-anadir-doc]')
@@ -258,7 +255,9 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
           if (p.matches('[data-billete-marmol]')) break
           p = p.parentElement
         }
-        onAnadir?.()
+        // `flushSync`: la tarjeta se despliega dentro del mismo toque, así el navegador deja abrir el selector de archivos.
+        flushSync(() => onAnadir?.())
+        tarjeta?.querySelector<HTMLElement>('[data-anadir-doc]')?.click()
       }}
       aria-label={nombre}
       data-icono-documento={hay ? 'si' : 'falta'}
@@ -271,7 +270,7 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
         </svg>
       </span>
       {!hay && (
-        <span aria-hidden="true" className={`absolute flex items-center justify-center rounded-full font-bold leading-none ${grande ? '-bottom-1 -right-1 h-5 w-5 text-[14px]' : 'bottom-[5px] right-[5px] h-[15px] w-[15px] text-[12px]'}`} style={grande ? { background: '#8E6820', color: '#fff', border: '2px solid #fff' } : { background: '#1C2230', color: '#F3D88F' }}>
+        <span aria-hidden="true" className={`absolute flex items-center justify-center rounded-full font-bold leading-none ${grande ? '-bottom-1 -right-1 h-5 w-5 text-[14px]' : 'bottom-[5px] right-[5px] h-[15px] w-[15px] text-[12px]'}`} style={grande ? { background: '#8E6820', color: '#fff', border: '2px solid #fff' } : { background: '#B58A2E', color: '#fff' }}>
           +
         </span>
       )}

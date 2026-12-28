@@ -1,3 +1,4 @@
+import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
 import { useRef, useState, type ReactNode } from 'react'
@@ -41,12 +42,17 @@ import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
 const CAJA = 'flex h-[54px] min-w-0 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5'
 
 /** Lo leído → lo que ya hay: lo leído manda si se ha leído algo; si no, lo que ya estaba guardado. */
-export function BotonAnadirReservaCoche({ onLeida, año, onAMano }: { onLeida: (datos: DatosReservaCocheLeida) => void; año?: number; /** «o escribe los datos a mano» (solo con pase): abre la hoja vacía. */ onAMano?: () => void }) {
+export function BotonAnadirReservaCoche({ onLeida, año, onAMano, soloGuardar }: { /** (V129o ampliación §3) Sin pase el archivo solo se guarda: no se abre ningún formulario. */ soloGuardar?: (archivo: File) => void; onLeida: (datos: DatosReservaCocheLeida) => void; año?: number; /** «o escribe los datos a mano» (solo con pase): abre la hoja vacía. */ onAMano?: () => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const alElegir = async (archivo: File | undefined) => {
     if (!archivo) return
+    if (soloGuardar && estadoDelPaseParaDocumentos() === 'sin') {
+      soloGuardar(archivo)
+      if (ref.current) ref.current.value = ''
+      return
+    }
     setLeyendo(true)
     try {
       setAviso(null)
@@ -63,7 +69,7 @@ export function BotonAnadirReservaCoche({ onLeida, año, onAMano }: { onLeida: (
     <div className="flex flex-col gap-2.5" data-reserva-coche-anadir-envoltorio>
       <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-coche-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
       <BotonAnadirDocumento
-        texto={leyendo ? 'Leyendo tu reserva…' : 'Añade tu reserva'}
+        texto={leyendo ? 'Leyendo tu reserva…' : 'Sube tu reserva'}
         clave="documento_coche"
         datos="reserva-coche-anadir"
         estilo="fila"
@@ -507,12 +513,6 @@ export function HojaReservaCoche({
               {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
               {mapita('lugarDevolucion')}
               {/* (V124a §3) El orden de todas las hojas: los datos, quién va, el papel, «Más datos» y el precio. */}
-              {hayParaQuien && (
-                <div className="flex flex-col gap-3" data-coche-fila="para-quien">
-                  <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
-                  {dinero.bloque('coche', undefined, undefined, undefined, 'quien')}
-                </div>
-              )}
               <LaReservaEnHoja onQuitar={() => {
                 const antes = archivoNuevo.current
                 archivoNuevo.current = null
@@ -520,6 +520,12 @@ export function HojaReservaCoche({
                   archivoNuevo.current = antes
                 }
               }} tipo="coche" refId={refReserva} leer={(f) => leerReservaCoche(f, { anioPorDefecto: fechasDelViaje.start ? Number(fechasDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />
+              {hayParaQuien && (
+                <div className="flex flex-col gap-3" data-coche-fila="para-quien">
+                  <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
+                  {dinero.bloque('coche', undefined, undefined, undefined, 'quien')}
+                </div>
+              )}
               <MasDatosDeHoja abierto={masDatos} onToggle={() => setMasDatos((a) => !a)} resumen="Compañía, coche, nº de reserva, seguro…" datos="coche">
                 <div className="flex gap-2.5">
                   <CasillaDeDatos rotulo="Compañía" valor={c.compania} onChange={(v) => pon({ compania: v })} ejemplo="Hertz, Cicar…" max={60} dato="compania" />

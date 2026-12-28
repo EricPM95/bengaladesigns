@@ -21,10 +21,10 @@ export function PapelDeLaReserva({ titulo, codigo, onPoner, datos }: { titulo: s
     const r = await leerTarjetaEnElMovil(f)
     setLeyendo(false)
     if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
-    if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el papel entero.')
+    if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el archivo entero.')
     onPoner(r.codigo)
   }
-  const que = titulo === 'La reserva' ? 'el papel de la reserva' : titulo.charAt(0).toLowerCase() + titulo.slice(1)
+  const que = titulo === 'La reserva' ? 'la reserva' : titulo.charAt(0).toLowerCase() + titulo.slice(1)
   const quitar = () => {
     const antes = codigo
     onPoner(null)

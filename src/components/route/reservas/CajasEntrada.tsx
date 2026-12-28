@@ -70,7 +70,7 @@ export function TuEntrada({
   freeTour = false,
   onCambiarHora,
   onVerEntrada,
-  textoVerEntrada = 'Añade tu entrada',
+  textoVerEntrada = 'Sube tus entradas',
   datos,
   fila,
   codigo,

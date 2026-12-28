@@ -11,7 +11,7 @@ import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { leerBCBP, type DatosBilleteLeido } from '../../../lib/billeteLeer'
 import { leerApodos, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { asignarTarjetas } from '../../../lib/asignarTarjetas'
-import { revisarBilleteDelViaje, revisarTarjetaDelVuelo, TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
+import { revisarBilleteDelViaje, revisarTarjetaDelVuelo, TITULO_TARJETA_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { mediosDe } from '../../../lib/medioDelTramo'
@@ -122,7 +122,7 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
       }
       for (const codigo of codigos) items.push({ nombre: null, codigo, marcas: codigos.length === 1 ? marcas : {} })
     }
-    if (items.length === 0) return setAviso(noVale ? { titulo: TITULO_NO_ES_DE_TU_VIAJE, lineas: noVale } : { titulo: 'No hemos podido abrir ese archivo', gris: 'Prueba con una captura.' })
+    if (items.length === 0) return setAviso(noVale ? { titulo: TITULO_TARJETA_NO_ES_DE_TU_VIAJE, lineas: noVale } : { titulo: 'No hemos podido abrir ese archivo', gris: 'Prueba con una captura.' })
     const gente = useViajeCompartido.getState().gente
     const van = quienesVan()
     const yoId = gente.find((p) => p.esYo)?.id ?? null
@@ -227,14 +227,14 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
         const van = quienesVan()
         const filaDe = pedido ?? (yoId && van.includes(yoId) ? yoId : (van[0] ?? null))
         if (filaDe && validas.length === 1) return void tarjeta.comprobar(validas[0], () => guardar(filaDe, { codigo: validas[0] }), () => pedirArchivo(pedido), filaDe)
-        setAviso({ titulo: TITULO_NO_ES_DE_TU_VIAJE, gris: `La tarjeta es de ${r.ajenas[0] || 'otra persona'}, que no está en este viaje.` })
+        setAviso({ titulo: TITULO_TARJETA_NO_ES_DE_TU_VIAJE, gris: `La tarjeta es de ${r.ajenas[0] || 'otra persona'}, que no está en este viaje.` })
       }
       const buenas = revisadas.filter((x) => !x.mal).map((x) => x.c)
       const porNumero = revisadas.filter((x) => x.mal?.soloNumero).map((x) => x.c)
       // Sin ninguna tarjeta que leer en lo elegido.
       if (codigos.length === 0) return
       if (otroNumero?.soloNumero) return setNumero({ numero: otroNumero.soloNumero, lineas: otroNumero.lineas, seguir: () => { ponerNumeroDelVuelo(kind, otroNumero.soloNumero!); void colocar([...buenas, ...porNumero]) } })
-      if (buenas.length === 0) return setAviso({ titulo: TITULO_NO_ES_DE_TU_VIAJE, lineas: revisadas[0].mal!.lineas })
+      if (buenas.length === 0) return setAviso({ titulo: TITULO_TARJETA_NO_ES_DE_TU_VIAJE, lineas: revisadas[0].mal!.lineas })
       await colocar(buenas)
     } finally {
       setLeyendo(false)

@@ -452,7 +452,8 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
                   Añade la dirección y te diremos a qué hora salir cada día
                 </button>
               )}
-              {hotel && botonAnadir}
+              {/* (V129o ampliación §3) Ya subida, la reserva sale en su sitio y el botón no. */}
+              {hotel && !docs.some((d) => d.tipo === 'alojamiento' && d.refId === clave && d.datos?.archivo) && botonAnadir}
             </div>
           </ReservaPlegable>
           <LineaActualizadoConPapel clave={`alojamiento:${clave}`} />

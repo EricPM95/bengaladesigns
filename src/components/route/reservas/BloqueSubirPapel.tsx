@@ -7,6 +7,7 @@ import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
  * (V123e §1, Design «Las entradas») EL BLOQUE PARA SUBIR UN PAPEL, uno solo: «Las entradas», «Tu billete de tren» (bus, ferry), «La póliza» y «La reserva» (hotel y coche). Solo cambia el título.
  * Sin papel: la tarjeta con el QR enmarcado, «Foto o archivo», «La tendrás también sin conexión» y el [+] redondo dorado. Con papel: su miniatura y lo que se puede hacer con él.
  */
+const D_DOCUMENTO = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
 const ESQUINAS = ['left-0 top-0 rounded-tl-[9px] border-l-2 border-t-2', 'right-0 top-0 rounded-tr-[9px] border-r-2 border-t-2', 'bottom-0 left-0 rounded-bl-[9px] border-b-2 border-l-2', 'bottom-0 right-0 rounded-br-[9px] border-b-2 border-r-2']
 
 function Marco({ children }: { children: ReactNode }) {
@@ -25,6 +26,7 @@ function Marco({ children }: { children: ReactNode }) {
 export function BloqueSubirPapel({
   titulo,
   seccion = false,
+  icono = 'qr',
   datos,
   accept = 'image/*,application/pdf',
   leyendo = false,
@@ -39,6 +41,8 @@ export function BloqueSubirPapel({
   titulo: string
   /** (V124a §3) En una hoja, el título va como los de sección: en dorado con su línea fina. */
   seccion?: boolean
+  /** (V129o ampliación §2) «La reserva» de un vuelo, tren, bus o ferry lleva un DOCUMENTO, para no confundirla con la tarjeta de embarque. */
+  icono?: 'qr' | 'documento'
   /** Para `data-bloque-papel`. */
   datos: string
   accept?: string
@@ -69,7 +73,7 @@ export function BloqueSubirPapel({
         <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-papel-puesto style={caja}>
           {lleno.miniatura ?? (
             <Marco>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={D_QR} /></svg>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icono === 'qr' ? D_QR : D_DOCUMENTO} /></svg>
             </Marco>
           )}
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-text/70">{lleno.texto}</span>
@@ -78,7 +82,7 @@ export function BloqueSubirPapel({
       ) : (
         <button type="button" onClick={pedir} disabled={leyendo} {...atributosAnadir} data-con-candado="0" className="relative flex w-full items-center gap-3 rounded-[18px] px-3 py-3 text-left" style={{ ...caja, boxShadow: '0 10px 24px -18px rgba(110,80,24,.55)' }}>
           <Marco>
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={D_QR} /></svg>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icono === 'qr' ? D_QR : D_DOCUMENTO} /></svg>
           </Marco>
           <span className="flex min-w-0 flex-1 flex-col">
             <span style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>{leyendo ? textoLeyendo : 'Foto o archivo'}</span>

@@ -52,13 +52,15 @@ export interface LineaDeNoCuadra {
   partes: { texto: string; mal: boolean }[]
 }
 const lineaDe = (rotulo: string, partes: [string, boolean][]): LineaDeNoCuadra => ({ rotulo, partes: partes.filter(([t]) => t).map(([texto, mal]) => ({ texto, mal })) })
-export const TITULO_NO_ES_DE_TU_VIAJE = 'Este papel no es de tu viaje'
+// (V129o ampliación §5) Nunca «papel» en un texto del viajero.
+export const TITULO_NO_ES_DE_TU_VIAJE = 'Esta reserva no es de tu viaje'
+export const TITULO_TARJETA_NO_ES_DE_TU_VIAJE = 'Esta tarjeta de embarque no es de tu viaje'
 export const textoDeLineas = (lineas: readonly LineaDeNoCuadra[]) => lineas.map((l) => `${l.rotulo}: ${l.partes.map((p) => p.texto).join(' · ')}`).join('\n')
 
 /**
  * (V127a §3) Hotel, coche, entradas y otras reservas: el papel es de otro viaje si sus días no tocan los del viaje (con un día de margen). Sin fechas en el papel o en el viaje, no se puede saber (`null`).
  */
-export function revisarFechasDelPapel(fechas: readonly (string | null | undefined)[], inicio: string | null | undefined, fin: string | null | undefined, ciudad: string): { titulo: string; lineas: LineaDeNoCuadra[] } | null {
+export function revisarFechasDelPapel(fechas: readonly (string | null | undefined)[], inicio: string | null | undefined, fin: string | null | undefined, ciudad: string, que: 'Esta reserva' | 'Esta entrada' = 'Esta reserva'): { titulo: string; lineas: LineaDeNoCuadra[] } | null {
   const del = fechas.filter((f): f is string => /^\d{4}-\d{2}-\d{2}/.test(f ?? '')).map((f) => f.slice(0, 10)).sort()
   if (!del.length || !inicio || !fin) return null
   const primero = del[0]
@@ -66,8 +68,8 @@ export function revisarFechasDelPapel(fechas: readonly (string | null | undefine
   if (dia(ultimo) >= dia(inicio) - 1 && dia(primero) <= dia(fin) + 1) return null
   const rango = (a: string, b: string, conAnio: boolean) => (a === b ? fechaCortaDe(a, conAnio) : `${fechaCortaDe(a, false)} – ${fechaCortaDe(b, conAnio)}`)
   return {
-    titulo: TITULO_NO_ES_DE_TU_VIAJE,
-    lineas: [lineaDe('Tu viaje', [[ciudadCorta(ciudad), false], [rango(inicio, fin, false), true]]), lineaDe('Este papel', [[rango(primero, ultimo, ultimo.slice(0, 4) !== inicio.slice(0, 4)), true]])],
+    titulo: `${que} no es de tu viaje`,
+    lineas: [lineaDe('Tu viaje', [[ciudadCorta(ciudad), false], [rango(inicio, fin, false), true]]), lineaDe(que, [[rango(primero, ultimo, ultimo.slice(0, 4) !== inicio.slice(0, 4)), true]])],
   }
 }
 
@@ -103,7 +105,7 @@ export function revisarBilleteDelViaje(datos: DatosBilleteLeido, viaje: ViajePar
   const fechaDelViaje = llega ? viaje.inicio : viaje.fin
   const lineas = [
     lineaDe('Tu viaje', [[flecha(delViaje[0], delViaje[1]), ciudadMal], [fechaDelViaje ? fechaCortaDe(fechaDelViaje, false) : '', fechaMal]]),
-    lineaDe(datos.parece === 'vuelo' ? 'Este billete' : 'Este papel', [[flecha(nombreDelLado(primero.origen), nombreDelLado(ultimo.destino)), ciudadMal], [fecha ? fechaCortaDe(fecha, conAnio) : '', fechaMal]]),
+    lineaDe(datos.parece === 'vuelo' ? 'Este billete' : 'Esta reserva', [[flecha(nombreDelLado(primero.origen), nombreDelLado(ultimo.destino)), ciudadMal], [fecha ? fechaCortaDe(fecha, conAnio) : '', fechaMal]]),
   ]
   return { gris: textoDeLineas(lineas), lineas }
 }

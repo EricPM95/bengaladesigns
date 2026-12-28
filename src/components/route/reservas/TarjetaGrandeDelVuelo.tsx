@@ -12,7 +12,7 @@ import { useSubirTarjetas } from './SubirTarjetas'
  * (V125c §4) LA TARJETA GRANDE DE UN VUELO (tren, bus, ferry) ya guardado: una por cada persona que va, la mía primero; quien no la tiene puede subirla desde ahí. La usan RESERVAS, DÍAS y HOY.
  * Se monta siempre (la comprobación de lo subido sale con la tarjeta ya cerrada). Sin consultas nuevas: lee las filas que ya se sincronizan.
  */
-export function TarjetaGrandeDelVuelo({ route, kind, avion, abierta, onClose, titulo, cuando, datos = [] }: { route: Route; kind: 'arrival' | 'departure'; avion: boolean; abierta: boolean; onClose: () => void; titulo: string; cuando: string; datos?: { rotulo: string; valor: string }[] }) {
+export function TarjetaGrandeDelVuelo({ route, kind, avion, abierta, onClose, titulo, cuando, datos = [], persona = null }: { /** (V129o 4b) Se abre en el billete de esta persona (el QR pequeño de su fila). */ persona?: string | null; route: Route; kind: 'arrival' | 'departure'; avion: boolean; abierta: boolean; onClose: () => void; titulo: string; cuando: string; datos?: { rotulo: string; valor: string }[] }) {
   const esIda = kind === 'arrival'
   const uso = useBilletesDelTramo(route, kind)
   const { billete } = useBillete(kind, (esIda ? route.arrivalFlightTime : route.departureFlightTime) ?? null)
@@ -30,7 +30,7 @@ export function TarjetaGrandeDelVuelo({ route, kind, avion, abierta, onClose, ti
 
   // (V127a §2) Una sola regla para subir, venga de donde venga.
   const subir = useSubirTarjetas(kind)
-  const tocada = 0
+  const tocada = Math.max(0, paginas.findIndex((p) => persona !== null && p.id === persona))
 
   return (
     <>

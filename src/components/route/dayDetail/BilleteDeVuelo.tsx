@@ -131,8 +131,8 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
               {algunaDeVarias
                 ? `${guardadas} de ${vuelos} guardadas · + Añade ${faltan === 1 ? 'la otra' : 'las otras'}`
                 : vuelos > 1
-                  ? `Añade tus tarjetas de embarque (${vuelos})`
-                  : billete.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'}
+                  ? `Sube tus tarjetas de embarque (${vuelos})`
+                  : billete.mode === 'avion' ? 'Sube tu tarjeta de embarque' : 'Sube tu billete'}
             </span>
             <span className="flex-none whitespace-nowrap text-text/55">{diaCorto(dia)}</span>
           </button>

@@ -35,7 +35,7 @@ export interface HojaDelPapel {
   lineas?: LineaDeNoCuadra[]
 }
 
-export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (archivo: File) => Promise<string | HojaDelPapel | null | void> }) {
+export function SubirEnHoja({ clave, leer, alProcesar }: { /** (V129o ampliación) El bloque «La reserva» de la misma hoja usa el mismo camino que este botón. */ alProcesar?: { current: ((archivo: File) => void) | null }; clave: ClaveDocumento; leer: (archivo: File) => Promise<string | HojaDelPapel | null | void> }) {
   const [noVale, setNoVale] = useState<HojaDelPapel | null>(null)
   const conPase = usePaseParaDocumentos() === 'con'
   const [ventana, setVentana] = useState(false)
@@ -86,8 +86,9 @@ export function SubirEnHoja({ clave, leer }: { clave: ClaveDocumento; leer: (arc
       ;(c.el.closest('.campo-marmol') ?? c.el).classList.add('campo-del-papel')
       cambios.push(`${c.rotulo.toLocaleLowerCase('es')} ${c.v}`.trim())
     })
-    decir(cambios.length ? `Actualizado con el papel: ${cambios.join(', ')}` : 'El papel no cambia nada de lo que había.')
+    decir(cambios.length ? `Actualizado con la reserva: ${cambios.join(', ')}` : 'La reserva no cambia nada de lo que había.')
   }
+  if (alProcesar) alProcesar.current = (f: File) => void procesar(f)
   return (
     <>
       <button ref={boton} type="button" onClick={() => setVentana(true)} data-subir-en-hoja={clave} aria-label={clave === 'documento_entrada' ? 'Subir entradas' : 'Subir reserva'} className="zona-toque flex h-[36px] w-[36px] items-center justify-center rounded-full" style={{ background: '#FFFDF8', border: '1.5px solid #B58A2E', color: '#8E6820', boxShadow: '0 2px 8px rgba(28,34,48,.14)' }}>

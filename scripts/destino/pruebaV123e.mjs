@@ -78,7 +78,7 @@ if (process.argv[2] === 'app') {
         await subir('[data-billete-archivo]', bcbp('GUINDO/MIGUEL', 'AGP', 'BCN', '2118', 166, '31A'))
         debe(await esperar('[data-hoja-papel-no-cuadra="viaje"]'), '§3: sale la hoja')
         const h3 = await texto('[data-hoja-papel-no-cuadra="viaje"]')
-        debe(/Este papel no es de tu viaje/.test(h3) && /Tu viaje: Barcelona → /.test(h3) && /(Este billete|Este papel): .*15 jun/.test(h3) && /Entendido/.test(h3), `§3 (V127a): ${h3}`)
+        debe(/Esta (reserva|entrada|tarjeta de embarque) no es de tu viaje/.test(h3) && /Tu viaje: Barcelona → /.test(h3) && /(Este billete|Este papel): .*15 jun/.test(h3) && /Entendido/.test(h3), `§3 (V127a): ${h3}`)
         if (!aMano) await foto('3_no_es_del_viaje')
         debe((await ev(`${R}.getState().route.arrivalCodigo`)) === 'VY6100', '§3: no se ha rellenado nada')
         await cerrarTodo()

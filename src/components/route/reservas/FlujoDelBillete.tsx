@@ -1,3 +1,4 @@
+import { guardarReservaDelVuelo } from './EsLaReserva'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import type { Route } from '../../../lib/types'
@@ -290,6 +291,8 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       const limpio = (t: string | null | undefined) => String(t ?? '').replace(/\s+/g, '').toUpperCase()
       const [numeroDeAntes, horaDeAntes] = kindPedido === 'arrival' ? [route.arrivalCodigo, route.arrivalFlightTime] : [route.departureCodigo, route.departureFlightTime]
       if (limpio(datos.numero) && limpio(datos.numero) === limpio(numeroDeAntes) && horaDeAntes === (kindPedido === 'arrival' ? datos.horaLlegada : datos.horaSalida)) avisarFallo('Esta reserva ya estaba en tu viaje.')
+      // (V129o ampliación §2) La reserva, además, se guarda en su bloque.
+      if (!noEsBillete) for (const k of new Set(revisiones.map((r) => r.kind))) void guardarReservaDelVuelo(k, archivo)
       if (onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) return
       if (noEsBillete) setCola(revisiones)
       else await conNombres(archivo, revisiones)

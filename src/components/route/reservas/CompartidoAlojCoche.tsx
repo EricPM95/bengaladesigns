@@ -1,3 +1,4 @@
+import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useEffect, useState } from 'react'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { BotonesDeDocumento, MiniaturaDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
@@ -82,12 +83,19 @@ export async function archivoParaGuardar(archivo: File): Promise<{ nombre: strin
   }
 }
 
+/** (V129o ampliación §2) UNA sola reserva guardada por reserva: si ya había otra, la nueva la sustituye y abajo sale [Deshacer]. */
+export function ponerLaReservaSola(tipo: TipoDeReservaComun | 'vuelo', ref: string, archivo: { nombre: string; url: string }): void {
+  const previa = filaDeReserva(tipo, ref, 'comun')?.datos?.archivo
+  if (previa && previa.url !== archivo.url) quitarConDeshacer('Reserva cambiada', () => void ponerFilaDeReserva(tipo, ref, 'comun', { archivo }))
+  else ponerFilaDeReserva(tipo, ref, 'comun', { archivo })
+}
+
 /** Guarda «La reserva» (el archivo que se ha subido). Nunca lanza; si es demasiado grande, no se guarda (los datos leídos sí). */
 export async function guardarArchivoDeReserva(tipo: TipoDeReservaComun, ref: string, archivo: File): Promise<void> {
   try {
     const url = archivo.type.startsWith('image/') ? await imagenPequena(archivo) : await comoTexto(archivo)
     if (url.length > TOPE_DE_ARCHIVO) return
-    ponerFilaDeReserva(tipo, ref, 'comun', { archivo: { nombre: archivo.name.slice(0, 80) || 'Reserva', url } })
+    ponerLaReservaSola(tipo, ref, { nombre: archivo.name.slice(0, 80) || 'Reserva', url })
   } catch {
     // Sin archivo: la reserva queda con sus datos.
   }

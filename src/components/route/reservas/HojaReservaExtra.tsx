@@ -312,15 +312,15 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
             </div>
 
             {tipo === 'otra' && <CampoTexto etiqueta="Lugar" valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />}
+            <div className="flex flex-col gap-3">
+              <PapelDeLaReserva titulo={tipo === 'tren' ? 'Tu billete de tren' : tipo === 'bus' ? 'Tu billete de autobús' : tipo === 'ferry' ? 'Tu billete de ferry' : 'La reserva'} codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} />
+            </div>
             {enGrupo && (
               <div className="flex flex-col gap-3" data-para-quien>
                 <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
                 {dinero.bloque('excursion', tipo, undefined, undefined, 'quien')}
               </div>
             )}
-            <div className="flex flex-col gap-3">
-              <PapelDeLaReserva titulo={tipo === 'tren' ? 'Tu billete de tren' : tipo === 'bus' ? 'Tu billete de autobús' : tipo === 'ferry' ? 'Tu billete de ferry' : 'La reserva'} codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} />
-            </div>
             {/* (V114d) «Más datos»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después. */}
             <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={tipo === 'tren' ? 'Coche, tren, asiento…' : tipo === 'bus' ? 'Coche, autobús, asiento…' : tipo === 'ferry' ? 'Barco, asiento, nº de reserva…' : 'Notas, nº de reserva…'} datos={tipo}>
               {(tipo === 'tren' || tipo === 'bus') && (

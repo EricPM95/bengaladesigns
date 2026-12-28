@@ -192,7 +192,7 @@ function FilaDeDatosDeUnaExtra({ reserva, onEditar }: { reserva: ReservaExtra; o
     <>
       <FilaDatosDeTuReserva
         datos={`dias-${reserva.kind}`}
-        texto={esOtra ? 'Añade tu reserva' : 'Añade tu billete'}
+        texto={esOtra ? 'Sube tu reserva' : 'Sube tu billete'}
         clave={claveDocumentoDeExtra(reserva.kind)}
         hay={hay}
         tipoQr={esOtra ? 'reserva' : 'qr'}

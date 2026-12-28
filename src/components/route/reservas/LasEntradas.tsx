@@ -25,7 +25,7 @@ export async function leerLasEntradas(archivo: File): Promise<{ subidas: Entrada
   }
   const r = await lector.leerCodigosEnElMovil(archivo)
   if (!r) return null
-  return { subidas: r.codigos.map((c) => ({ nombre: null, codigo: c as CodigoDelBillete })), aviso: r.conCodigo ? null : 'No hemos encontrado el código: se guarda el papel entero.' }
+  return { subidas: r.codigos.map((c) => ({ nombre: null, codigo: c as CodigoDelBillete })), aviso: r.conCodigo ? null : 'No hemos encontrado el código: se guarda el archivo entero.' }
 }
 
 function IconoQr({ tam }: { tam: number }) {

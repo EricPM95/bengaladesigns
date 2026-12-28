@@ -595,12 +595,6 @@ export function HojaTuAlojamiento({
       </div>
 
       {/* (V124a §3) El orden de todas las hojas: los datos, quién se aloja, el papel, «Más datos» y el precio. */}
-      {!soloMio && !dinero.solo && (
-        <div className="mt-6 flex flex-col gap-3" data-alojamiento-quien>
-          <TituloDeSeccionDeHoja datos="quien-va">Quién se aloja</TituloDeSeccionDeHoja>
-          {dinero.bloque('alojamiento', undefined, undefined, undefined, 'quien')}
-        </div>
-      )}
       {refReserva && <LaReservaEnHoja onQuitar={() => {
                 const antes = archivoNuevo.current
                 archivoNuevo.current = null
@@ -608,6 +602,12 @@ export function HojaTuAlojamiento({
                   archivoNuevo.current = antes
                 }
               }} tipo="alojamiento" refId={refReserva} leer={(f) => leerReservaAlojamiento(f, { anioPorDefecto: rangoDelViaje?.start ? Number(rangoDelViaje.start.slice(0, 4)) : undefined })} onLeida={alLeer} />}
+      {!soloMio && !dinero.solo && (
+        <div className="mt-6 flex flex-col gap-3" data-alojamiento-quien>
+          <TituloDeSeccionDeHoja datos="quien-va">Quién se aloja</TituloDeSeccionDeHoja>
+          {dinero.bloque('alojamiento', undefined, undefined, undefined, 'quien')}
+        </div>
+      )}
 
       <div className="mt-4">
       <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((a) => !a)} resumen="Entrada, salida, teléfono, nº de reserva…" datos="alojamiento" bajarAqui={abrirMasDatos}>

@@ -34,7 +34,7 @@ debe(!/!\(tarjetasAbiertas && enGrupo/.test(lee(R + 'TarjetaBillete.tsx')), '(V1
 for (const f of ['TarjetasDeEmbarque', 'HojaDelVuelo', 'SubirTarjetas', 'TarjetaVueloConEscalas']) debe(/reserva\.parar\(/.test(lee(R + f + '.tsx')), `${f}: la reserva no se guarda como tarjeta`)
 debe(/reserva\.parar\(/.test(lee('src/components/route/vuelo/HojaTarjetasDelVuelo.tsx')), 'HojaTarjetasDelVuelo: igual')
 debe(!/secundario=|guardarReservaDelVuelo\(kind, archivo\)/.test(lee(R + 'EsLaReserva.tsx')), '(V127a) solo [Entendido]: no se guarda nada')
-debe(/ponerFilaDeReserva\('vuelo', kind, 'comun'/.test(lee(R + 'EsLaReserva.tsx')) && /<ReservaDelTramo/.test(lee(R + 'TarjetaBillete.tsx')), '«La reserva» del vuelo se guarda y se ve')
+debe(/ponerLaReservaSola\('vuelo', kind/.test(lee(R + 'EsLaReserva.tsx')) && /<ReservaDelTramo/.test(lee(R + 'TarjetaBillete.tsx')), '«La reserva» del vuelo se guarda y se ve')
 debe(/duenoDeLaTarjeta/.test(lee(R + 'HojaDelVuelo.tsx')) && /ponerDe\(k, id, \{ codigo/.test(lee(R + 'HojaDelVuelo.tsx')), 'una tarjeta por [Subir reserva] de la hoja va a la fila de su persona')
 
 console.log(`${n} comprobaciones, ${fallos} fallos`)

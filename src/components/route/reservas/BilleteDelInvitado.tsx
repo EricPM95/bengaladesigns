@@ -92,7 +92,7 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
           <span style={{ font: "600 13px 'Geist'", color: '#6E5018' }}>Toca para ampliar</span>
         </button>
       ) : (
-        <BotonAnadirDocumento texto={leyendo ? 'Leyendo…' : medio === 'avion' ? 'Añadir tarjeta de embarque' : 'Añadir tu billete'} clave={claveDocumentoDeMedio(medio)} onAnadir={() => archivo.current?.click()} datos={`invitado-${kind}`} />
+        <BotonAnadirDocumento texto={leyendo ? 'Leyendo…' : medio === 'avion' ? 'Sube tu tarjeta de embarque' : 'Sube tu billete'} clave={claveDocumentoDeMedio(medio)} onAnadir={() => archivo.current?.click()} datos={`invitado-${kind}`} />
       )}
       {aviso && <span role="status" className="text-[12.5px] text-text/70" data-billete-aviso>{aviso}</span>}
       {tarjeta.nodos}

@@ -1,3 +1,4 @@
+import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ICONOS as ICONOS_FAMILIA } from '../../../lib/iconos'
@@ -104,12 +105,17 @@ export function FilasDeLaReserva({ reserva, direccion, localizador }: { reserva:
 }
 
 /** A1: [Añadir tu reserva]. Lee el archivo y devuelve lo leído (`onLeida`; con `leida: false` si no se pudo leer nada). (10S8 §2) Sin pase lleva el candado y abre el aviso del pase; sin la línea «Desde el PDF, una foto o una captura.». */
-export function BotonAnadirReserva({ onLeida, año, onAMano }: { onLeida: (datos: DatosReservaLeida) => void; año?: number; /** (10S9b §1) «o escribe los datos a mano» (solo con pase): abre «Datos de la reserva» vacía. */ onAMano?: () => void }) {
+export function BotonAnadirReserva({ onLeida, año, onAMano, soloGuardar }: { /** (V129o ampliación §3) Sin pase el archivo solo se guarda: no se abre ningún formulario. */ soloGuardar?: (archivo: File) => void; onLeida: (datos: DatosReservaLeida) => void; año?: number; /** (10S9b §1) «o escribe los datos a mano» (solo con pase): abre «Datos de la reserva» vacía. */ onAMano?: () => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const alElegir = async (archivo: File | undefined) => {
     if (!archivo) return
+    if (soloGuardar && estadoDelPaseParaDocumentos() === 'sin') {
+      soloGuardar(archivo)
+      if (ref.current) ref.current.value = ''
+      return
+    }
     setLeyendo(true)
     try {
       setAviso(null)
@@ -125,7 +131,7 @@ export function BotonAnadirReserva({ onLeida, año, onAMano }: { onLeida: (datos
   return (
     <div className="flex flex-col gap-2.5">
       <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
-      <BotonAnadirDocumento estilo="fila" texto={leyendo ? 'Leyendo tu reserva…' : 'Añade tu reserva'} clave="documento_alojamiento" datos="reserva-aloj-anadir" icono={<TrazoDesign d="cama" size={18} color="#4A3510" grosor={1.9} />} onAnadir={() => !leyendo && ref.current?.click()} aMano={onAMano} />
+      <BotonAnadirDocumento estilo="fila" texto={leyendo ? 'Leyendo tu reserva…' : 'Sube tu reserva'} clave="documento_alojamiento" datos="reserva-aloj-anadir" icono={<TrazoDesign d="cama" size={18} color="#4A3510" grosor={1.9} />} onAnadir={() => !leyendo && ref.current?.click()} aMano={onAMano} />
       {aviso && (
         <span role="status" data-reserva-aloj-error className="text-center text-[12.5px] leading-snug text-accent-red">
           {aviso}
@@ -223,7 +229,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
     <>
       <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={(e) => void subirOtro(e.target.files?.[0])} />
       {puerta && puertaVisible && <PuertaSubirReserva bloque="alojamiento" clave="documento_alojamiento" kicker="Alojamiento" titulo="Tu alojamiento" onMano={puerta.onMano} leer={leerReserva} alIrAOtroBloque={mandarAOtroBloque} onClose={() => setPuertaVisible(false)} />}
-      {children({ reserva, localizador, puedeCambiar: puedeEditar, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => otroArchivo.current?.click(), botonAnadir: puedeEditar && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
+      {children({ reserva, localizador, puedeCambiar: puedeEditar, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => otroArchivo.current?.click(), botonAnadir: puedeEditar && !reserva ? <BotonAnadirReserva año={año} soloGuardar={(f) => void guardarArchivoDeReserva('alojamiento', segmentDayId, f)} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
       {otroSitio && (
         <HojaEsOtroSitio
           tipo="alojamiento"

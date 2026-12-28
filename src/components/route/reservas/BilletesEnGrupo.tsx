@@ -1,3 +1,4 @@
+import { D_QR } from './BotonesDeReserva'
 import { copiarLocalizador, localizadorDeLaTarjeta } from '../../../lib/localizador'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { usePrecioEditable } from '../../../lib/useMoneda'
@@ -49,6 +50,15 @@ export const Check = () => (
   <span aria-hidden="true" className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full" style={{ background: ORO }}>
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  </span>
+)
+
+/** (V129o 4b) El QR pequeño de cada uno, en vez del ✓: blanco, como todo lo ya subido. */
+export const QrDeCadaUno = () => (
+  <span aria-hidden="true" data-qr-de-cada-uno className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full" style={{ background: '#FFFFFF', border: '1px solid rgba(28,34,48,.2)', color: '#1C2230' }}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d={D_QR} />
     </svg>
   </span>
 )
@@ -119,7 +129,7 @@ function AvatarDe({ f, tam = 36, yo = false }: { f: FilaDeLosDeCadaUno; tam?: nu
  * (V120b §4, Design «Viaje compartido» 03) El billete: una fila por persona, TÚ primero («TÚ · 14C ✓», sin asiento «— ✓», sin billete «— [+ Añadir]»). Los niños con su etiqueta; quien no está en JUTRIP, con [Invitar]
  * (salvo quien «Va sin la app»). Con el permiso «Recomendar» solo se toca lo suyo.
  */
-export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCambiarDe, onInvitar }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; localizador?: string | null; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
+export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCambiarDe, onInvitar, onVerQr }: { /** (V129o 4b) Abre en grande el billete de esa persona. */ onVerQr?: (personaId: string) => void; grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; localizador?: string | null; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
   const { puedeEditar } = usePermisosDelViaje()
   const filas = [...(grupo.yo && grupo.losDemas.every((x) => x.persona.id !== grupo.yo!.persona.id) ? [grupo.yo] : []), ...grupo.losDemas]
   if (filas.length === 0) return null
@@ -169,11 +179,17 @@ export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onCam
                 )}
               </span>
               {f.tiene ? (
-                <button type="button" onClick={puedo ? () => onCambiarDe(f.persona.id) : undefined} disabled={!puedo} className="flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>
+                <button type="button" onClick={puedo ? () => onCambiarDe(f.persona.id) : undefined} disabled={!puedo} className="order-1 flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>
                   {asiento}
-                  <Check />
+                  {!(onVerQr && (f.doc?.codigo?.dibujo || f.doc?.codigo?.imagen)) && <Check />}
                 </button>
-              ) : (
+              ) : null}
+              {f.tiene && onVerQr && (f.doc?.codigo?.dibujo || f.doc?.codigo?.imagen) ? (
+                <button type="button" onClick={() => onVerQr(f.persona.id)} data-de-cada-uno-qr={f.persona.id} aria-label={`Ver el código de ${pila}`} className="zona-toque order-2 flex flex-none items-center border-none bg-transparent p-0">
+                  <QrDeCadaUno />
+                </button>
+              ) : null}
+              {f.tiene ? null : (
                 <span className="flex flex-none items-center gap-2.5">
                   {asiento}
                   {puedo && (

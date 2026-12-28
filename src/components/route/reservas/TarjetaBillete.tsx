@@ -258,7 +258,7 @@ export function TarjetaBillete({
   const conLaReserva = leg.mode === 'avion' && !clave?.startsWith('aparte')
   const tipoDoc: TipoDeDocumento = leg.mode === 'avion' ? 'vuelo' : leg.mode === 'tren' ? 'tren' : leg.mode === 'bus' ? 'bus' : 'ferry'
   // (V129k §1) Con el avión el botón elige el archivo directamente: dice «Sube».
-  const botonTexto = leg.mode === 'avion' && !clave?.startsWith('aparte') ? 'Sube tu tarjeta de embarque' : textoAnadir(tipoDoc)
+  const botonTexto = textoAnadir(tipoDoc)
   // (V127a §2; V129a §1) Lo que dice el botón de abajo: cuántas faltan (en solitario, la mía).
   const botonTarjetas: { texto: string; nota?: string } | null = enGrupo?.billetes?.faltan
     ? textoBotonTarjetas(enGrupo.billetes.total, enGrupo.billetes.faltan, leg.mode === 'avion' ? 'tarjeta' : 'billete')
@@ -314,6 +314,8 @@ export function TarjetaBillete({
                 <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos del {palabraDatos}</span>
               )}
             </FilaQueDespliega>
+            {/* (V129o) Fuera de lo desplegado: el QR gris de una tarjeta cerrada también abre el selector. */}
+            <div data-billete-extra className="empty:hidden">{subirTarjetas.nodos}</div>
             {avisoDeFecha && (
               <div data-billete-extra className="px-4 pb-3">
                 <LineaNaranjaDeDocumento texto={avisoDeFecha.texto} onCorrecta={avisoDeFecha.onCorrecta} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onDatos} />
@@ -348,7 +350,6 @@ export function TarjetaBillete({
                 ) : (
                   <BotonAnadirDocumento estilo="fila" texto={botonTarjetas.texto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />
                 ))}
-                {subirTarjetas.nodos}
               </div>
             )}
           </>

@@ -11,7 +11,7 @@ import { aprenderNombre } from '../../../lib/nombresDelBillete'
 import { nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { nombreVisible } from '../../../lib/nombrePersona'
-import { nombreAjenoEnTarjeta, revisarTarjetaDelVuelo, TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
+import { nombreAjenoEnTarjeta, revisarTarjetaDelVuelo, TITULO_TARJETA_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
@@ -39,7 +39,7 @@ export function ponerNumeroDelVuelo(kind: 'arrival' | 'departure', numero: strin
   if (!route) return
   const antes = kind === 'arrival' ? route.arrivalCodigo : route.departureCodigo
   useRouteStore.getState().setLegCodigo(kind, numero)
-  apuntarActualizado(`vuelo:${kind}`, [{ rotulo: 'vuelo', antes, despues: numero }])
+  apuntarActualizado(`vuelo:${kind}`, [{ rotulo: 'vuelo', antes, despues: numero }], 'la tarjeta de embarque')
 }
 
 /**
@@ -122,7 +122,7 @@ export function useComprobarTarjeta(contexto: ContextoDeTarjeta | null | undefin
   }
   const nodos = (
     <>
-      {fallo?.que === 'vuelo' && <HojaPapelNoCuadra datos="otro-vuelo" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={fallo.lineas} onClose={cerrar} />}
+      {fallo?.que === 'vuelo' && <HojaPapelNoCuadra datos="otro-vuelo" titulo={TITULO_TARJETA_NO_ES_DE_TU_VIAJE} lineas={fallo.lineas} onClose={cerrar} />}
       {fallo?.que === 'numero' && contexto && (
         <HojaPapelNoCuadra
           datos="numero"

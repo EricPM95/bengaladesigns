@@ -1,3 +1,4 @@
+import { guardarArchivoDeReserva } from './CompartidoAlojCoche'
 import { preguntaQuitarMiCoche, preguntaQuitarMiPlazaDelCoche } from '../../../lib/queEliminar'
 import { vaEnLaClave } from '../../../lib/reservaCompartida'
 import { ponerFilaDeReserva } from './CompartidoAlojCoche'
@@ -172,6 +173,7 @@ export function TarjetaDeCoche({
           </div>
           {!hayReserva && (
             <BotonAnadirReservaCoche
+              soloGuardar={(f) => void guardarArchivoDeReserva('coche', coche.id ?? 'coche', f)}
               año={Number(inicio?.slice(0, 4)) || undefined}
               onLeida={(leidos) => (onLeida ? onLeida(leidos) : onEditar(leidos))}
               onAMano={() => onEditar(null)}

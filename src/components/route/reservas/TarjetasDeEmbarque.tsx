@@ -10,7 +10,7 @@ import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { acertarPersona, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { leerBCBP, type CodigoBillete } from '../../../lib/billeteLeer'
 import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
-import { duenoDeLaTarjeta, revisarTarjetaDelVuelo, TITULO_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
+import { duenoDeLaTarjeta, revisarTarjetaDelVuelo, TITULO_NO_ES_DE_TU_VIAJE, TITULO_TARJETA_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { ciudadDeSalida } from '../../../lib/billete'
@@ -476,7 +476,7 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
       )}
       {aviso && <p role="status" data-tarjetas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {tarjeta.nodos}
-      {noVale && <HojaPapelNoCuadra datos="viaje" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={noVale} onClose={() => setNoVale(null)} />}
+      {noVale && <HojaPapelNoCuadra datos="viaje" titulo={avion ? TITULO_TARJETA_NO_ES_DE_TU_VIAJE : TITULO_NO_ES_DE_TU_VIAJE} lineas={noVale} onClose={() => setNoVale(null)} />}
       {tocada >= 0 && paginas.length > 0 && (
         <CodigoPantallaCompleta
           codigo={paginas[0].codigo}

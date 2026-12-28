@@ -2,7 +2,7 @@ import { Avatar } from '../../ajustes/Avatar'
 import { HojaAbajo } from './HojaAbajo'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { inicialDe, nombreDe, type Persona } from '../../../store/useViajeCompartido'
-import { Check } from './BilletesEnGrupo'
+import { QrDeCadaUno } from './BilletesEnGrupo'
 import { esNino } from '../../../lib/quienVa'
 
 /**
@@ -114,7 +114,7 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
             </span>
             {f.tiene ? (
               <button type="button" onClick={() => onAbrir(f.persona.id)} className="flex flex-none items-center border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`${palabra === 'entrada' ? 'Entrada' : 'Reserva'} de ${pila}`}>
-                <Check />
+                <QrDeCadaUno />
               </button>
             ) : f.puedo ? (
               <button type="button" onClick={() => onAnadir(f.persona.id)} data-anadir-la-de={f.persona.id} aria-label={f.yo ? 'Subir tu entrada' : `Subir la de ${pila}`} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>

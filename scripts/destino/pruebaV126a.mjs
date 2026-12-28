@@ -146,10 +146,10 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
           await clic('[data-ventana-subir-boton]')
           await a.esp(500)
           await archivoEn('[data-subir-en-hoja-archivo]')
-          for (let i = 0; i < 24 && !/Actualizado con el papel/.test(await texto('[data-actualizado-en-hoja]')); i++) await a.esp(500)
+          for (let i = 0; i < 24 && !/Actualizado con (la reserva|la entrada|la tarjeta de embarque)/.test(await texto('[data-actualizado-en-hoja]')); i++) await a.esp(500)
           await a.esp(600)
           const l = await texto('[data-actualizado-en-hoja]')
-          debe(/Actualizado con el papel:/.test(l), `la línea: ${l}`)
+          debe(/Actualizado con (la reserva|la entrada|la tarjeta de embarque):/.test(l), `la línea: ${l}`)
           debe((await ev(`[...document.querySelectorAll('[data-vuelo-codigo="principal"]')].pop()?.value`)) === 'VY 6200' && (await ev(`document.querySelectorAll('.campo-del-papel').length`)) >= 1, 'rellena y marca en dorado, sin cerrar la hoja')
           if (!aMano) await foto('a_actualizada')
         }
@@ -164,7 +164,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
           await clic('[data-ventana-subir-boton]')
           await archivoEn('[data-subir-en-hoja-archivo="documento_alojamiento"]')
           await a.esp(2500)
-          debe((await ev(`document.querySelector('[data-alojamiento-nombre]')?.value`)) === 'Hotel de Prueba' && /Actualizado con el papel:/.test(await texto('[data-actualizado-en-hoja]')), `el hotel se rellena: ${await texto('[data-actualizado-en-hoja]')}`)
+          debe((await ev(`document.querySelector('[data-alojamiento-nombre]')?.value`)) === 'Hotel de Prueba' && /Actualizado con (la reserva|la entrada|la tarjeta de embarque):/.test(await texto('[data-actualizado-en-hoja]')), `el hotel se rellena: ${await texto('[data-actualizado-en-hoja]')}`)
           debe((await ev("[...document.querySelectorAll('input')].some((x) => x.value === '640')")) === true, 'V129c: el precio leído (640) llega al campo del precio')
           if (!aMano) await foto('a_hotel')
         }
