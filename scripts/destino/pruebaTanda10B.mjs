@@ -194,7 +194,7 @@ console.log('4. RUTA y DÍAS en la app')
   }
   await medio('flight', null)
   const conPase = await abrirVuelta()
-  debe(conPase.titulo === true && conPase.tarjeta === 'con-pase' && conPase.h === 'Falta tu vuelo de vuelta' /* (V103e) */ && conPase.boton === 'Añadir tu vuelo' && conPase.lugares === '+ Añadir lugares', 'vuelta', `con el pase: título «Hoy vuelves a casa» (10S11: antes «Tu último día, a la medida de tu vuelo», [+ Vuelo] y [+ Añadir mis lugares] → ahora «Hoy vuelves a casa», [Añadir tu vuelo] y [+ Añadir lugares]; decisión de Eric, 1-nov) (${JSON.stringify(conPase)})`)
+  debe(conPase.titulo === true && conPase.tarjeta === 'con-pase' && conPase.h === 'Falta tu vuelo de vuelta' /* (V103e) */ && conPase.boton === 'Añadir tu vuelo' && /^(\+ )?Añadir lugares/.test(conPase.lugares ?? '') /* (V113o, V130d: el bloque «a tu manera», con su línea debajo) */, 'vuelta', `con el pase: título «Hoy vuelves a casa» (10S11: antes «Tu último día, a la medida de tu vuelo», [+ Vuelo] y [+ Añadir mis lugares] → ahora «Hoy vuelves a casa», [Añadir tu vuelo] y [+ Añadir lugares]; decisión de Eric, 1-nov) (${JSON.stringify(conPase)})`)
   debe(conPase.fin === false, 'vuelta', 'y sin «Fin del viaje» debajo')
   debe(conPase.color === 'rgb(95, 100, 112)' && conPase.tam === '13.5px', 'vuelta', `(V103e, Design «Día de vuelta») letra gris de 13,5 px (${conPase.color} · ${conPase.tam})`)
   await app.evaluar("import('/src/store/useSinPasePrueba.ts').then((m) => { m.useSinPasePrueba.getState().poner(true); return true })")

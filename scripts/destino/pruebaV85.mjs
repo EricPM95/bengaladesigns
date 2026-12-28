@@ -7,6 +7,7 @@
 //   con sus destinos y el recuadro de Lanzarote; Italia con Roma y el Vaticano), «Quitar banderas» / «Poner banderas», las flechas de volver, y que mover y acercar NO repinta el mapa.
 // Parte 3 (vertical, un Chrome): el mapa sale GIRADO, los dedos (mover y pellizcar) funcionan girados, al girar el móvil con el mapa abierto cambia bien y nunca queda girado dos veces; la tarjeta del Perfil dice «destinos».
 // Ninguna parte toca el Supabase de producción (cuentas=off, demo de logros, sin sesión).
+import { conTextos } from './_loteA_textos.mjs'
 import fs from 'node:fs'
 import { abrir, esperar, EXTRA_COMO_DESIGN } from './_v85_montaje.mjs'
 import {
@@ -22,7 +23,7 @@ const debe = (cond, regla, texto) => {
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 220))
   if (!cond) fallos.push({ regla, texto })
 }
-const leer = (f) => fs.readFileSync(f, 'utf8')
+const leer = (f) => conTextos(fs.readFileSync(f, 'utf8')) // (V130a) textos en shared/textos
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 const json = (f) => JSON.parse(leer(f))
 
@@ -139,7 +140,7 @@ function partePura() {
   debe(!/screen\.orientation|window\.orientation|deviceorientation|matchMedia\([^)]*orientation/.test(comp), 'solo-el-tamano', 'se decide por el tamaño de la ventana, no por el sensor (`orientationchange` solo sirve para volver a leer el tamaño): nunca girado dos veces')
   debe(/GRANATE_PASAPORTE/.test(comp) && !/background:\s*'?#?(DORADO|linear-gradient\(135deg,#(F3E2B0|F6E7BD))/.test(comp), 'granate', 'la flecha de volver va en el granate del pasaporte (`GRANATE_PASAPORTE`)')
   debe(/data-ampliar-mapa/.test(pas) && /t: 'mapa_plano'/.test(pas) && /right: 10, top: 10/.test(pas), 'flecha-de-ampliar', 'el pasaporte lleva la flecha de ampliar arriba a la derecha')
-  debe(/'destino', 'destinos'/.test(pas) && /'destino', 'destinos'/.test(tar) && !/'ciudad', 'ciudades'/.test(pas + tar), 'palabra-destinos', 'la misma palabra, «destinos», en el pasaporte y en la tarjeta del Perfil')
+  debe(/(\{n\} destinos?|'destino', 'destinos')/.test(pas) && /(\{n\} destinos?|'destino', 'destinos')/.test(tar) && !/(\{n\} ciudad|'ciudad', 'ciudades')/.test(pas + tar), 'palabra-destinos', 'la misma palabra, «destinos», en el pasaporte y en la tarjeta del Perfil')
   debe(/mapa_plano: \(\) => import\('\.\/MapaPlano'\)/.test(sinComentarios(leer('src/components/logros/pantallas/PantallasHost.tsx'))), 'carga-perezosa', 'el mapa plano se carga solo al abrirlo (import perezoso)')
   debe(/Consultas a Supabase: NINGUNA nueva/.test(leer('src/components/logros/pantallas/MapaPlano.tsx')), 'regla-consultas', 'lleva su comentario de consultas a Supabase (CLAUDE.md, V36)')
 }

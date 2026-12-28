@@ -67,7 +67,8 @@ debe(r.estado === 429 && r.cuerpo?.error === TEXTO_LIMITE, '1i', `pasadas las 10
 const l = limpiarLecturaExcursion({ nombre: '  Tour  ', fecha: '28/11/2026', hora: '7:30', personas: 'dos', localizador: 'X', punto_encuentro: 'a'.repeat(400), codigo_caja: { x0: 0.5, y0: 0.5, x1: 0.2, y1: 0.9 } })
 debe(l.fecha === null && l.hora === '07:30' && l.personas === null && l.nombre === 'Tour' && l.punto_encuentro.length === 160 && l.codigo_caja === null, '1j', `la limpieza: fecha mal escrita → null, hora con cero, personas no numéricas → null, textos con tope, caja absurda → null (${JSON.stringify(l).slice(0, 120)})`)
 const vacio = limpiarLecturaExcursion(null)
-debe(Object.values(vacio).every((v) => v === null), '1j', 'sin nada que leer, todo null')
+// (V126b §2) Se añadieron `total` (null) y `es_bono` (false si el documento no dice que es un bono).
+debe(vacio.es_bono === false && vacio.total === null && Object.entries(vacio).every(([k, v]) => k === 'es_bono' || v === null), '1j', 'sin nada que leer, todo null (y no es un bono)')
 // Los otros tipos siguen igual
 const antes = llamadasClaude.length
 r = await pedir('tok-pase', { file: pdf, tipo: 'entrada' }).catch(() => ({ estado: 0 }))

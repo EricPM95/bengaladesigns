@@ -5,6 +5,7 @@ process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVA
 //       enseña lo de la ciudad; «Mi alojamiento está aquí» guarda el punto; M3 muestra dirección y [Cambiar] (en la hoja y en la tarjeta de RESERVAS); el punto se usa en HOY y en «Cómo llegar»;
 //       un viaje de antes (sin punto) sigue igual. Capturas en docs/dias/V45_capturas/.
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaV45_mapa.mjs
+import { conTextos } from './_loteA_textos.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -35,7 +36,8 @@ console.log('A. El código')
   debe(/Cada cuánto|cada vez que el viajero PARA de escribir/i.test(lib) && /KB/.test(lib), 'comentario', 'cada llamada de red dice cada cuánto se hace y cuánto baja')
   debe(!/supabase\.|supabase-js|\.rpc\(/.test(lib + mapa), 'supabase', 'el mapa no pregunta a Supabase: el punto viaja dentro del viaje')
   debe(/accommodationPoint\?:/.test(leer('src/lib/types.ts')) && /'accommodationPoint'/.test(leer('src/lib/datosDelViajero.ts')), 'campo', 'campo nuevo opcional del viaje, y no se pierde al rehacer la ruta')
-  debe(/Pon tu alojamiento en el mapa/.test(hoja) && /BOTON_CLARO/.test(hoja) && !/linear-gradient/.test(hoja + mapa), 'm1', '(V100c, Eric) M1: botón claro (botonesOro.ts, sin degradado propio) «Pon tu alojamiento en el mapa»')
+  // (V125f) El botón del mapa es una fila del bloque «Dirección» (borde dorado, fondo blanco), ya no BOTON_CLARO. Sigue sin degradado dorado propio.
+  debe(/Pon tu alojamiento en el mapa/.test(conTextos(hoja)) && /data-alojamiento-poner-en-mapa className="[^"]*bg-white/.test(hoja) && !/data-alojamiento-poner-en-mapa[^\n]*linear-gradient/.test(hoja) && !/linear-gradient/.test(mapa), 'm1', '(V125f) M1: fila blanca con borde dorado, sin degradado propio, «Pon tu alojamiento en el mapa»')
   debe(/data-alojamiento-direccion/.test(hoja), 'texto libre', 'el campo de texto de la dirección se conserva (solo se añade el mapa)')
   debe(/puntoDelDia\(/.test(hoy) && /: puntoDelAlojamiento\(route\)/.test(leer('src/lib/hotelDelDia.ts')) && /puntoDelAlojamiento/.test(dir), 'hoy', '(V120d) HOY cuenta los minutos desde el hotel de esa noche; sin otro, desde el punto guardado')
   debe(/Mi alojamiento está aquí/.test(mapa) && /¿Dónde te alojas\?/.test(mapa), 'm2', 'M2: «¿Dónde te alojas?» y [Mi alojamiento está aquí]')
@@ -112,7 +114,7 @@ try {
   await ev(`import('/src/store/useAlojamientoUi.ts').then((m) => m.useAlojamientoUi.getState().abrirTuAlojamiento(${JSON.stringify(base.dia)})).then(() => true)`)
   await a.esp(1500)
   const m1 = await ev(`(() => { const b = document.querySelector('[data-alojamiento-poner-en-mapa]'); return { boton: b?.textContent.trim() ?? null, fondo: b ? getComputedStyle(b).backgroundImage : '', texto: Boolean(document.querySelector('[data-alojamiento-direccion]')) } })()`)
-  debe(m1.boton === 'Pon tu alojamiento en el mapa', 'M1', `la hoja trae el botón «Pon tu alojamiento en el mapa» (${m1.boton})`)
+  debe(m1.boton?.startsWith('Pon tu alojamiento en el mapa'), 'M1', `la hoja trae el botón «Pon tu alojamiento en el mapa» (${m1.boton})`)
   debe(m1.fondo === 'none', 'M1 claro', '(V100c, Eric) el botón del mapa va en claro (BOTON_CLARO): el dorado de la hoja es [Guardar el alojamiento]')
   debe(m1.texto, 'M1 texto libre', 'el campo de texto de la dirección sigue ahí (solo se añade el mapa)')
   await ev("document.querySelector('[data-alojamiento-punto-bloque]')?.scrollIntoView({ block: 'center' }); true")
@@ -189,21 +191,28 @@ try {
   /* — M3 en la tarjeta de RESERVAS — */
   await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); if (b && !b.querySelector('[data-alojamiento-caja]')) b.querySelector('[data-cabecera-clara]')?.click(); return true })()`)
   await a.esp(1200)
-  const tarj = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: Array.from(b.querySelectorAll('[data-direccion-tarjeta]')).map((x) => x.innerText.replace(/\\s+/g, ' ').trim()), cambiar: Boolean(b.querySelector('[data-alojamiento-cambiar-punto]')), comoLlegar: b.querySelector('[data-como-llegar-alojamiento]')?.getAttribute('href') ?? null } })()`)
-  debe(tarj.mapa && tarj.cambiar, 'tarjeta M3', 'la tarjeta del alojamiento de RESERVAS enseña el mapa pequeño con [Cambiar]')
-  debe(tarj.dirs.length === 1 && /^Via del Corso, 18 00186 Roma$/.test(tarj.dirs[0]), 'tarjeta una vez', `la dirección sale UNA sola vez en la tarjeta (${JSON.stringify(tarj.dirs)})`)
+  // (V113d/V129e) La fila «Dirección» con su «cómo llegar» va en «Datos del alojamiento».
+  await ev("(() => { document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click()); return true })()")
+  await a.esp(900)
+  const tarj = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: Array.from(b.querySelectorAll('[data-direccion-tarjeta]')).map((x) => x.innerText.replace(/\\s+/g, ' ').trim()), cambiar: Boolean(b.querySelector('[data-alojamiento-cambiar-punto]')), comoLlegar: b.querySelector('[data-como-llegar="direccion"]')?.getAttribute('href') ?? null } })()`)
+  debe(!tarj.mapa && !tarj.cambiar, 'tarjeta M3', '(V129e) fuera, la tarjeta no lleva mapa ni [Cambiar]: se cambia con el lápiz')
+  debe(tarj.dirs.length === 1 && /^Via del Corso, 18,? 00186 Roma$/.test(tarj.dirs[0]), 'tarjeta una vez', `la dirección sale UNA sola vez en la tarjeta (${JSON.stringify(tarj.dirs)})`)
   debe(/destination=41\.90\d*%2C12\.479\d*/.test(tarj.comoLlegar ?? ''), 'como llegar', `[Cómo llegar a tu alojamiento] va a las coordenadas del punto (${tarj.comoLlegar})`)
   await ev("document.querySelector('[data-blk=\"aloj\"]')?.scrollIntoView({ block: 'start' }); true")
   await a.esp(500)
   await foto('v45_mapa_m3_reservas.jpg')
 
   /* — [Cambiar] abre el mapa con el pin donde estaba, y afinar con el dedo pide la dirección UNA vez — */
+  await clic('[data-blk="aloj"] [data-lapiz="aloj-arriba"]')
+  await a.esp(1500)
   await clic('[data-alojamiento-cambiar-punto]')
   await a.esp(1500)
   debe(await ev("Boolean(document.querySelector('[data-mapa-alojamiento]'))"), 'cambiar', '[Cambiar] abre el mapa')
   await clic('[data-mapa-alojamiento-volver]')
   await a.esp(600)
   debe(await ev("!document.querySelector('[data-mapa-alojamiento]')"), 'volver', 'la flecha vuelve sin cambiar nada')
+  await ev("(() => { document.querySelector('[role=dialog] [data-cruz-de-hoja]')?.click(); return true })()")
+  await a.esp(900)
 
   /* — HOY y «Cómo llegar» usan el punto — */
   const hoy = await R(`const p = D.puntoDelAlojamiento(route()); const e = D.enlaceComoLlegarAlojamiento(D.direccionDelAlojamiento(route()), route().destination, p); return { p, e }`)
@@ -216,15 +225,17 @@ try {
   // (V113p/V116b) Sin punto, la dirección va en «Datos del alojamiento», que entra cerrado: se abre.
   await ev("(() => { document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click()); return true })()")
   await a.esp(800)
-  const viejo = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: b.innerText.match(/Via Cavour 12, Roma/g) ?? [], href: b.querySelector('[data-como-llegar-alojamiento]')?.getAttribute('href') ?? '' } })()`)
+  const viejo = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: b.innerText.match(/Via Cavour 12, Roma/g) ?? [], href: b.querySelector('[data-como-llegar="direccion"]')?.getAttribute('href') ?? '' } })()`)
   const hoyViejo = await R(`return { p: D.puntoDelAlojamiento(route()), e: D.enlaceComoLlegarAlojamiento(D.direccionDelAlojamiento(route()), route().destination, null) }`)
   debe(!viejo.mapa && viejo.dirs.length === 1 && viejo.dirs[0] === 'Via Cavour 12, Roma', 'viejo tarjeta', `sin punto: la tarjeta de siempre, con su dirección en texto (${JSON.stringify(viejo.dirs)})`)
   debe(/destination=Via\+Cavour\+12%2C\+Roma/.test(viejo.href) && hoyViejo.p === null && /destination=Via\+Cavour/.test(hoyViejo.e ?? ''), 'viejo enlace', `sin punto: «Cómo llegar» va a la dirección en texto como antes y HOY usa la zona (${viejo.href})`)
   // La hoja de un viaje de antes: botón + campo de texto con la dirección escrita.
   await ev(`import('/src/store/useAlojamientoUi.ts').then((m) => m.useAlojamientoUi.getState().abrirTuAlojamiento(${JSON.stringify(base.dia)})).then(() => true)`)
   await a.esp(1500)
-  const hojaVieja = await ev(`(() => ({ boton: Boolean(document.querySelector('[data-alojamiento-poner-en-mapa]')), texto: document.querySelector('[data-alojamiento-direccion]')?.value ?? null }))()`)
-  debe(hojaVieja.boton && hojaVieja.texto === 'Via Cavour 12, Roma', 'viejo hoja', `la hoja de un viaje de antes: el botón nuevo y la dirección escrita sigue en su campo (${JSON.stringify(hojaVieja)})`)
+  // (V126b §4) La dirección escrita se pone sola en el mapa: sale el mapa pequeño (o «sin punto»), ya no el botón, y la dirección sigue en su campo.
+  await a.esp(1500)
+  const hojaVieja = await ev(`(() => { const b = document.querySelector('[data-alojamiento-punto-bloque]'); return { boton: Boolean(document.querySelector('[data-alojamiento-poner-en-mapa]')), mapa: Boolean(b?.firstElementChild), texto: document.querySelector('[data-alojamiento-direccion]')?.value ?? null } })()`)
+  debe(!hojaVieja.boton && hojaVieja.mapa && hojaVieja.texto === 'Via Cavour 12, Roma', 'viejo hoja', `la hoja de un viaje de antes: la dirección se pone sola en el mapa y sigue en su campo (${JSON.stringify(hojaVieja)})`)
   await ev("document.querySelector('[role=dialog] button[aria-label=Cerrar]')?.click(); true")
 } finally {
   a.cerrar()

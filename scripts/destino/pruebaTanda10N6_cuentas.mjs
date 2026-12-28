@@ -4,6 +4,7 @@
 // 2. La base de datos (PGlite con las migraciones reales, la 0053 incluida): avisos de entradas del invitado, «Se ha cambiado el tuyo» solo a quien tenía lo suyo, varios cambios en un aviso.
 // 3. Lo que hay en el código.
 // 4. La pantalla de verdad (hace falta Vite; SIN_APP=1 la salta): capturas docs/dias/capturas_jutrip/10n6_*.jpg y, al lado, la de Design.
+import { conTextos } from './_loteA_textos.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { crearBaseDePrueba } from './_baseDeDatosPrueba.mjs'
@@ -15,7 +16,7 @@ const debe = (cond, regla, texto) => {
   comprobaciones++
   if (!cond) fallos.push({ regla, texto })
 }
-const leer = (f) => fs.readFileSync(f, 'utf8')
+const leer = (f) => conTextos(fs.readFileSync(f, 'utf8'))
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 const eur = (amount) => ({ amount, currency: 'EUR' })
 const SALIDA = path.resolve('docs/dias/capturas_jutrip')
@@ -212,7 +213,7 @@ console.log('3. Lo que hay en el código')
   const caja = sinComentarios(leer('src/components/route/presupuesto/CajaDeBloque.tsx'))
   debe(/Aquí se irán añadiendo todos los gastos de tu ruta\./.test(caja) && /data-bloque-vacio/.test(caja) && /<CajaDeBloque grupo="ruta" vacio=\{deLaRuta\.length === 0 \? VACIO_DE_RUTA : null\}>/.test(pres), '1j', 'sin gastos: el bloque «Ruta» vacío con su línea')
   debe(!/Todavía no hay gastos/.test(pres) && !/border-dashed border-text\/\[\.18\]/.test(pres), '1j', 'fuera el recuadro de rayas y «Todavía no hay gastos»')
-  debe(!/nombre="candado"/.test(pres) && /enMia \? \[\.\.\.comunesMias, \.\.\.loMio\]/.test(pres), '1k', '(10N10) lo personal ya no sale con «Solo tú» dentro del presupuesto: va a la pestaña «Mi cuenta»')
+  debe(!/nombre="candado"/.test(pres) && /enMia \? \[\.\.\.comunesMias, \.\.\.enMiCuentaMias, \.\.\.loMio\]/ /* V129n */.test(pres), '1k', '(10N10) lo personal ya no sale con «Solo tú» dentro del presupuesto: va a la pestaña «Mi cuenta»')
   const hook = sinComentarios(leer('src/hooks/useCuentasDelGrupo.ts'))
   debe(/presupuesto\?\.ocultas/.test(hook), '0a-8', 'las cuentas leen también lo que un invitado no ve en su presupuesto (nada se pierde)')
   const comp = sinComentarios(leer('src/components/compartir/CompartidoHost.tsx'))
@@ -291,10 +292,11 @@ else {
     await a.esp(600)
     const tComun = await textoPresu()
     debe(!/Coliseo, Foro y Palatino/.test(tComun) && (await ev("document.querySelector('[data-importe-arriba]')?.textContent.trim()")) === '60 €', '1k', `(10N10) en la cuenta común: sin el Coliseo personal y 60 € (${tComun.slice(0, 160)})`)
-    await ev("document.querySelector('[data-tarjeta-cuentas]')?.click(); true")
+    await ev("(document.querySelector('[data-tarjeta-cuentas] [data-debe]') ?? document.querySelector('[data-tarjeta-cuentas] button'))?.click(); true")
     await a.esp(1200)
     const cu = await ev("(document.querySelector('[role=\"dialog\"][aria-labelledby=\"titulo-cuentas\"], [data-pantalla-cuentas]')?.innerText ?? document.body.innerText).replace(/\\s+/g, ' ')")
-    debe(/Total del grupo\s*60/i.test(cu) && !/Total del grupo\s*160/i.test(cu), '1k', `«¿Quién debe a quién?»: Total del grupo 60 €, no 160 € (${cu.slice(0, 200)})`)
+    // (V129n §2) Sin «Total del grupo»: en la lista, a quién se debe y cuánto. Del Foro (60 € entre Eric y Ana), 30 €; el Coliseo personal (100 €) no suma.
+    debe(/debe/.test(cu) && /(^|\D)30 €/.test(cu) && !/(^|\D)(80|130) €/.test(cu) && !/Coliseo, Foro y Palatino/.test(cu), '1k', `«¿Quién debe a quién?»: solo los 30 € del Foro, sin lo personal (${cu.slice(0, 200)})`)
     await a.captura(foto('cuentas_sin_lo_personal'))
     // Ana (invitada) no ve el Coliseo personal de Eric
     await ev("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Atrás|Cerrar)$/.test(x.getAttribute('aria-label') || '')); b?.click(); return true })()")

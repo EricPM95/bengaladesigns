@@ -154,7 +154,7 @@ async function parteResumen() {
     await a.esp(600)
     const g = JSON.parse(await ev("(() => { const p = document.querySelector('[data-resumen-pie]').getBoundingClientRect(); const c = document.querySelector('[data-resumen-cuerpo]'); const t = document.querySelector('[data-sorpresas-por-reclamar]').getBoundingClientRect(); return JSON.stringify({ pieBottom: p.bottom, alto: window.innerHeight, pieAlto: p.height, cuerpoBottom: c.getBoundingClientRect().bottom, pieTop: p.top, tarjBottom: t.bottom, tarjTop: t.top }) })()"))
     debe(g.pieBottom >= g.alto - 1 && g.pieAlto <= 120, 'pie-pegado-al-borde', `el pie está pegado al borde de abajo y es bajo: ${g.pieAlto}px (abajo en ${g.pieBottom} de ${g.alto})`)
-    debe(g.cuerpoBottom <= g.pieTop + 1 && g.tarjBottom <= g.pieTop, 'sorpresas-no-tapada', `la tarjeta «Te quedan 2 sorpresas por reclamar» se ve entera, por encima del pie (${Math.round(g.tarjTop)}-${Math.round(g.tarjBottom)} < ${Math.round(g.pieTop)})`)
+    debe(g.cuerpoBottom <= g.pieTop + 1 && g.tarjBottom <= g.pieTop + 1 /* (medio punto de redondeo, como la línea de arriba) */, 'sorpresas-no-tapada', `la tarjeta «Te quedan 2 sorpresas por reclamar» se ve entera, por encima del pie (${g.tarjTop}-${g.tarjBottom} < ${g.pieTop})`)
     debe(/Te quedan 2 sorpresas por reclamar/.test(t), 'sorpresas-plural', '«Te quedan 2 sorpresas por reclamar»')
     const fotos = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('[data-resumen-fotos] > span')].map((s) => s.style.backgroundImage).filter((u) => u && u !== 'none'))"))
     debe(fotos.length >= 3 && new Set(fotos).size === fotos.length, 'fotos-no-repetidas', `(V110c: mosaico) las fotos del mosaico y ninguna repetida (${fotos.length} / ${new Set(fotos).size} distintas)`)

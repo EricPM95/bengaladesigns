@@ -254,7 +254,7 @@ async function parteHojas() {
     debe(s0 === s1, 'p6-parada', 'abrir el menú de una parada no mueve nada de la pantalla de debajo')
     // P5: «Cambiar parada» con su subtítulo.
     // V114b: el menú de una parada, solo títulos (sin línea gris en lo que sí se puede usar).
-    debe(/Cambiar parada Mover a otro día/.test(await texto('[role="dialog"]')) && !/Elige otro sitio/.test(await texto('[role="dialog"]')), 'p5-cambiar', (await texto('[role="dialog"]')).slice(0, 200))
+    debe(/Cambiar parada Solo lo veré por fuera Mover a otro día/ /* V130c */.test(await texto('[role="dialog"]')) && !/Elige otro sitio/.test(await texto('[role="dialog"]')), 'p5-cambiar', (await texto('[role="dialog"]')).slice(0, 200))
     await foto(a, 'roma_P5_menu_parada')
     await clic('[data-hoja-cerrar]')
     await a.esp(500)

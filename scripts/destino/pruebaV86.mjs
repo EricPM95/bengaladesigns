@@ -65,7 +65,6 @@ console.log('1. Borrar siempre pregunta')
   const botones = leer('src/components/route/reservas/BotonesDeReserva.tsx')
   debe(/export function ConHojaDeEliminar/.test(botones) && /<HojaEliminarReserva/.test(botones) && /Sí, eliminar/.test(botones), 'hoja', 'existe la hoja de confirmar y su envoltorio ConHojaDeEliminar')
   const hojaDe = [
-    'src/components/ui/ConfirmDeleteButton.tsx', // seguro, alquiler (RentalVehicleRow, VehicleBlock) y transporte (TransportRow)
     'src/components/route/reservas/HojaPrecio.tsx', // UtilParaElViaje
     'src/components/route/reservas/HojaDelVuelo.tsx',
     'src/components/route/reservas/ReservaDelCoche.tsx', // AnadirReserva y CocheDeViaje
@@ -82,6 +81,8 @@ console.log('1. Borrar siempre pregunta')
   for (const f of ['GeneralBookingModal', 'TransportBookingModal']) debe(/<ConfirmDeleteButton/.test(codigo(`src/components/route/reservas/${f}.tsx`)), 'borrar', `${f} usa ConfirmDeleteButton`)
   const confirm = codigo('src/components/ui/ConfirmDeleteButton.tsx')
   debe(!/Sí, quitar/.test(confirm) && !/useState/.test(confirm), 'borrar', 'ConfirmDeleteButton ya no tiene su confirmación en línea distinta')
+  // (V129h §2) ConfirmDeleteButton ya no abre hoja: borra al momento y SIEMPRE con [Deshacer].
+  debe(/onClick=\{\(\) => quitarConDeshacer\(/.test(confirm) && !/onClick=\{onConfirm\}/.test(confirm), 'borrar', 'ConfirmDeleteButton borra con [Deshacer] (quitarConDeshacer)')
   debe(!/onClick=\{\(\) => \{\s*onQuitar\(\)/.test(codigo('src/components/route/reservas/HojaPrecio.tsx')), 'borrar', 'HojaPrecio: onQuitar solo se llama desde la hoja de confirmar')
   debe(!/onClick=\{\(\) => quitarConDeshacer/.test(codigo('src/components/route/reservas/SaleCards.tsx')), 'borrar', 'SaleCards: «Quitar del viaje» no borra de golpe')
   debe(/sinHoja/.test(codigo('src/components/ui/HojaDeHora.tsx')), 'hora', 'la papelera de la rueda de la hora quita el dato de la casilla sin preguntar «eliminar esta reserva» (no es una reserva)')

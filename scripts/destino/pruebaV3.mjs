@@ -9,6 +9,7 @@ import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
 import { build } from 'esbuild'
 import { abrirApp } from './_enLaApp.mjs'
+import { conTextos } from './_loteA_textos.mjs'
 
 const fallos = []
 let comprobaciones = 0
@@ -121,7 +122,7 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'pruebaV3-'))
   const aj = JSON.parse(leer('data/logros/ajustes.json'))
   debe(aj.orden_momentos.join() === 'emblema,sitio_unico,maravilla,pedazo,coleccion,sello,pais,destino_nuevo,continente,patrimonio,viajero', 'orden', 'el servidor da ese mismo orden (ajustes.json › orden_momentos)')
   // Todos con su X o [Seguir]: la subida de nivel y el cambio de rango llevan su ✕.
-  for (const f2 of ['SubeDeNivel', 'CambioDeRango']) debe(/aria-label="Cerrar"/.test(leer(`src/components/logros/pantallas/perfil/${f2}.tsx`)), 'cerrar', `${f2}: lleva su ✕`)
+  for (const f2 of ['SubeDeNivel', 'CambioDeRango']) debe(/aria-label="Cerrar"/.test(conTextos(leer(`src/components/logros/pantallas/perfil/${f2}.tsx`)) /* (V130a) */), 'cerrar', `${f2}: lleva su ✕`)
   // El anfitrión y la EXP piden turno en la fila (nada sale por su cuenta).
   const hostCodigo = leer('src/components/logros/momentos/MomentosHost.tsx') + leer('src/components/logros/momentos/ExpHost.tsx')
   debe(/pedir\('ronda'\)/.test(hostCodigo) && /pedir\('exp'\)/.test(hostCodigo) && /useTurno\('resumenDia'/.test(hostCodigo) && /useTurno\('primerDia'/.test(hostCodigo) && /useTurno\('hojaLogros'/.test(hostCodigo) && /useTurno\('resumenViaje'/.test(hostCodigo), 'fila', 'las sorpresas, el resumen del día y del viaje, la hoja de logros, «Hoy empiezas…» y la EXP piden su turno en la fila')

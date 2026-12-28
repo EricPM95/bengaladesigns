@@ -115,10 +115,11 @@ async function parteNavegador(lanza) {
     bm = await mirar('A4_dias_sin_pase', LL)
     debe(/IDA · 1 ESCALA/.test(bm.cerrado) && /Escala en Milán · 1 h 30 min/.test(bm.cerrado), `${NOM}·A4-escala`, bm.cerrado)
     debe(bm.cerrado.includes('06:40') && bm.cerrado.includes('11:20'), `${NOM}·A4-horas`, 'de principio a fin')
-    debe(veces(bm.abierto, ANADE) === 2 && bm.candados === 2, `${NOM}·A4-sin-pase`, JSON.stringify(bm))
+    // (V129f) Guardar papeles no lleva candado, tampoco sin pase.
+    debe(veces(bm.abierto, ANADE) === 2 && bm.candados === 0, `${NOM}·A4-sin-pase`, JSON.stringify(bm))
     await dias(0, { ruta: IDA2 })
     bm = await mirar('A4b_dias_2_escalas', LL)
-    debe(/IDA · 2 ESCALAS/.test(bm.cerrado) && /2 escalas · Madrid y Milán/.test(bm.cerrado) && veces(bm.abierto, ANADE) === 3 && bm.candados === 3, `${NOM}·A4b`, JSON.stringify(bm))
+    debe(/IDA · 2 ESCALAS/.test(bm.cerrado) && /2 escalas · Madrid y Milán/.test(bm.cerrado) && veces(bm.abierto, ANADE) === 3 && bm.candados === 0, `${NOM}·A4b`, JSON.stringify(bm))
     await sinPase(false)
     await dias(0, { ruta: IDA1, billetes: [DOS[1]] })
     bm = await mirar('A4_dias_1_de_2', LL)

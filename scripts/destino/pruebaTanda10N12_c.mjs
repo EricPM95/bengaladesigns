@@ -74,7 +74,11 @@ for (const [ancho, alto] of [[390, 844], [375, 667]]) {
       await poner(a, `e.setAccommodationAddress(${JSON.stringify(DIR)})`)
       await esp(1200)
       b = await cama(a)
-      debe(b && b.tipo === 'camino' && /maps\/dir\/\?api=1&destination=Via\+Cola\+di\+Rienzo/.test(b.href ?? ''), `con dirección ${nombre}`, `HOY ${nombre} con dirección: enlace de Google Maps (${JSON.stringify(b)})`)
+      // (V126b §4) La dirección se pone sola en el mapa: el camino va a ese punto guardado; mientras no lo hay, a la dirección escrita.
+      const punto = await a.evaluar(`${store}.then((s) => s.useRouteStore.getState().route.accommodationPoint ?? null)`)
+      const destino = decodeURIComponent(((b?.href ?? '').match(/destination=([^&]*)/)?.[1] ?? '').replace(/\+/g, ' '))
+      const vale = punto ? destino === `${punto.lat},${punto.lng}` : destino.startsWith('Via Cola di Rienzo')
+      debe(b && b.tipo === 'camino' && /maps\/dir\/\?api=1&destination=/.test(b.href ?? '') && vale, `con dirección ${nombre}`, `HOY ${nombre} con dirección: enlace de Google Maps (${JSON.stringify(b)} · ${JSON.stringify(punto)})`)
       if (ancho === 390 && k === 1) await a.captura(foto('cama_hoy_2'))
     }
     // el día de vuelta, al empezar, no sale la tarjeta [Cómo llegar a tu alojamiento] (solo el botón)

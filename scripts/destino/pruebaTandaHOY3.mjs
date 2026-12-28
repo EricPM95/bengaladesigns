@@ -10,6 +10,7 @@
 //   6. El servicio (base de datos y web-push de mentira): sin pase ninguno, interruptor apagado ninguno, nada repetido, fallo → se reintenta, día de prueba, la ruta del cron y la de prueba del administrador, sin textos de Roma.
 //   7. Las piezas del móvil (service worker, abrir HOY, Ajustes) y, con navegador, la tarjeta de iPhone y que `calcularAvisos` (TypeScript) y el puerto del servidor dicen lo mismo.
 import fs from 'node:fs'
+import { conTextos } from './_loteA_textos.mjs'
 import vm from 'node:vm'
 import { cargarDatosDeAvisos, crearServicioAvisosViaje, registrarRutasAvisosViaje } from '../../server/avisosViaje.js'
 import { addDias, avisosDebidos, avisosDelTiempoDeUnDia, fraseDelTiempo, horaCorta, instanteDe, localDe, MAX_AL_DIA, planDelViaje, tituloDelDia } from '../../shared/avisos/avisosDelViaje.js'
@@ -461,7 +462,7 @@ console.log('7. El service worker, abrir HOY, Ajustes, la tarjeta de iPhone y la
   debe(/setMode\('today'\)/.test(abrir) && /new URLSearchParams\(busqueda\)\.get\('hoy'\) === '1'/.test(abrir), 'abre-hoy', 'y lo hace poniendo la pestaña HOY en cuanto hay un viaje')
 
   // Ajustes: la línea puesta al día y el botón solo para el administrador.
-  const aj = leer('src/components/ajustes/AjustesScreen.tsx')
+  const aj = conTextos(leer('src/components/ajustes/AjustesScreen.tsx')) // (V130a)
   debe(/titulo="Avisos en el móvil" sub="Los avisos del viaje, también con el móvil bloqueado/.test(aj), 'ajustes', 'la línea «Avisos en el móvil» habla de los avisos del viaje con el móvil bloqueado')
   debe(/\{esAdmin && <Fila icono="avisos" titulo="Enviarme un aviso de prueba"/.test(aj) && /puedeEmpezarDeCero\(\)\.then\(\(v\) => vivo && setEsAdmin\(v\)\)/.test(aj), 'ajustes', '[Enviarme un aviso de prueba] solo sale si el servidor dice que eres administrador')
   const ruta = leer('server/avisosViaje.js')

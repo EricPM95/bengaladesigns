@@ -40,7 +40,9 @@ console.log('\nSIN NAVEGADOR')
 
   // P2: los textos de «Eliminar viaje» y que el borrado no se ha tocado.
   const el = leer('src/components/perfil/EliminarViajeHost.tsx')
-  for (const t of ['Se borra para siempre', 'No se borra', 'Guárdalas antes en tu galería', 'Tus logros, medallas y EXP', 'Estás de viaje ahora mismo', 'Salir de este viaje']) debe(el.toLowerCase().includes(t.toLowerCase()), `P2-${t.slice(0, 14)}`, `texto «${t}»`, true)
+  // (V130a) Los textos salen de `shared/textos` con t(): la hoja usa la clave y la clave dice lo de siempre.
+  const es = leer('shared/textos/idiomas/es/perfil.eliminar_viaje_host.js')
+  for (const [k, t] of [['se_borra_para_siempre', 'Se borra para siempre'], ['no_se_borra', 'No se borra'], ['guardalas_antes_en_tu_galeria', 'Guárdalas antes en tu galería'], ['tus_logros_medallas_y_exp', 'Tus logros, medallas y EXP'], ['estas_de_viaje_ahora_mismo', 'Estás de viaje ahora mismo'], ['salir_de_este_viaje', 'Salir de este viaje']]) debe(el.includes(`'perfil.eliminar_viaje_host.${k}'`) && es.includes(`'perfil.eliminar_viaje_host.${k}': "${t}"`), `P2-${t.slice(0, 14)}`, `texto «${t}»`, true)
   debe(/'pase'\)/.test(el) && /accesoLibreSabido\(\)/.test(el), 'P2-pase-cobro', 'la línea del pase sale solo con el cobro encendido')
   debe(/fotos\s*[>!]=?\s*0|fotos \?\? 0\) > 0|fotos > 0/.test(el), 'P2-sin-fotos', 'sin fotos no sale la línea ni el botón')
   debe(!/\bsello\b/i.test(el), 'P2-sin-sello', 'sin «sello» en los textos')

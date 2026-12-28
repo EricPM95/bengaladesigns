@@ -220,23 +220,22 @@ async function parteNavegador(lanza) {
 
     /* — B. Borrar con la hoja — */
     const borrar = async (r, tipo, frase) => {
-      await clic(`[data-extra-id="${r.id}"] [data-papelera]`)
-      await a.esp(700)
-      const hoja = await ev("document.querySelector('[data-hoja^=\"eliminar-\"]')?.innerText ?? ''")
-      const titulo = await ev("document.querySelector('[data-hoja^=\"eliminar-\"]')?.closest('[role=dialog]')?.getAttribute('aria-label') ?? document.querySelector('[role=dialog]')?.getAttribute('aria-label') ?? ''")
-      debe((titulo + ' ' + hoja).includes(`¿Seguro que quieres eliminar ${frase}?`), `${NOM}·${tipo}-hoja-texto`, `la hoja pregunta «¿Seguro que quieres eliminar ${frase}?» (${(titulo || hoja).replace(/\s+/g, ' ').slice(0, 90)})`)
-      debe(/Se borrará de tus reservas y no se puede deshacer\./.test(hoja), `${NOM}·${tipo}-hoja-aviso`, 'y debajo «Se borrará de tus reservas y no se puede deshacer.»')
-      const par = await ev("(() => { const c = document.querySelector('[data-boton-hoja=\"eliminar-cancelar\"]'), s = document.querySelector('[data-eliminar-confirmar]'); if (!c || !s) return null; const a = c.getBoundingClientRect(), b = s.getBoundingClientRect(); return { dt: Math.abs(a.top - b.top), izq: a.left < b.left, c: c.textContent.trim(), s: s.textContent.trim() } })()")
-      debe(par && par.dt < 3 && par.izq && /Cancelar/.test(par.c) && /Sí, eliminar/.test(par.s), `${NOM}·${tipo}-hoja-botones`, `[Cancelar] y [Sí, eliminar] lado a lado (${JSON.stringify(par)})`)
+      // (V129h §2) Sin «¿Seguro…?»: borra al momento y deja [Deshacer] abajo.
       const antesN = await ev(`${R}.getState().reservations.length`)
-      await clic('[data-boton-hoja="eliminar-cancelar"]')
-      await a.esp(600)
-      debe((await ev(`${R}.getState().reservations.length`)) === antesN && (await ev(`document.querySelector('[data-hoja^="eliminar-"]') === null`)) && (await ev(`document.querySelector('[data-extra-id="${r.id}"]') !== null`)), `${NOM}·${tipo}-cancelar`, '[Cancelar] cierra la hoja y no borra nada')
+      const F = "(await import('/src/store/useAddFlowStore.ts')).useAddFlowStore"
       await clic(`[data-extra-id="${r.id}"] [data-papelera]`)
-      await a.esp(600)
-      await clic('[data-eliminar-confirmar]')
       await a.esp(1000)
-      debe((await ev(`${R}.getState().reservations.length`)) === antesN - 1 && !(await ev(`${R}.getState().reservations.some((x) => x.id === ${JSON.stringify(r.id)})`)), `${NOM}·${tipo}-borrada`, '[Sí, eliminar] borra la reserva')
+      const aviso = await ev(`(async () => { const t = ${F}.getState().toast; return t ? { m: t.message, d: Boolean(t.conDeshacer || t.previous) } : null })()`)
+      debe(await ev(`document.querySelector('[data-hoja^="eliminar-"]') === null`), `${NOM}·${tipo}-sin-hoja`, 'la papelera no pregunta')
+      // (La propia reserva deja su aviso, «Ferry/Tren quitado del viaje», y se queda el suyo.)
+      const texto = { ferry: 'Ferry quitado del viaje', tren: 'Tren quitado del viaje', otra: 'Reserva quitada del viaje' }[tipo]
+      debe(aviso?.m === texto && aviso.d && /Deshacer/.test(await ev('document.body.innerText')), `${NOM}·${tipo}-aviso`, `aviso «${texto}» con [Deshacer] (${JSON.stringify(aviso)})`)
+      await ev(`(async () => { ${F}.getState().undo(); return true })()`)
+      await a.esp(900)
+      debe((await ev(`${R}.getState().reservations.length`)) === antesN && (await ev(`document.querySelector('[data-extra-id="${r.id}"]') !== null`)), `${NOM}·${tipo}-deshacer`, '[Deshacer] la devuelve')
+      await clic(`[data-extra-id="${r.id}"] [data-papelera]`)
+      await a.esp(1000)
+      debe((await ev(`${R}.getState().reservations.length`)) === antesN - 1 && !(await ev(`${R}.getState().reservations.some((x) => x.id === ${JSON.stringify(r.id)})`)), `${NOM}·${tipo}-borrada`, 'la papelera borra la reserva')
       debe(await ev(`document.querySelector('[data-extra-id="${r.id}"]') === null && document.querySelector('[data-blk="extra-${tipo}"]') === null`), `${NOM}·${tipo}-bloque-se-va`, `sin ${tipo} guardado, su bloque ya no sale`)
       debe(await ev(`(async () => { const B = (await import('/src/store/useBilleteStore.ts')).useBilleteStore; return !B.getState().datos.excursiones?.[${JSON.stringify(r.id)}] })()`), `${NOM}·${tipo}-billete`, 'su billete también se borra')
       debe(!(await lineas()).includes(`reserva-${r.id}`), `${NOM}·${tipo}-gasto`, 'su gasto sale del presupuesto')
@@ -254,10 +253,8 @@ async function parteNavegador(lanza) {
     const bus = await ev(`${R}.getState().reservations.find((r) => r.kind === 'bus')`)
     debe(bus && bus.name.startsWith('Autobús a') && bus.returnTime === null && bus.precio == null && (await ev("document.querySelector('[data-blk=\"extra-bus\"]') !== null")), `${NOM}·bus`, 'un autobús solo con lo obligatorio se guarda y saca su bloque «Autobús»')
     await clic(`[data-extra-id="${bus.id}"] [data-papelera]`)
-    await a.esp(600)
-    debe(/eliminar tu autobús a/.test(await ev("document.querySelector('[role=dialog]')?.getAttribute('aria-label') ?? ''")), `${NOM}·bus-hoja`, 'la hoja de borrar del autobús: «tu autobús a…»')
-    await clic('[data-eliminar-confirmar]')
     await a.esp(900)
+    debe(/^Autobús quitado del viaje$/.test(await ev("(async () => (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast?.message ?? '')()")), `${NOM}·bus-aviso`, 'el aviso al borrar el autobús: «Autobús quitado del viaje»')
 
     /* — D. El vuelo en un viaje de un solo destino — */
     const abrirVuelo = async () => {
@@ -331,7 +328,8 @@ async function parteNavegador(lanza) {
     // Borrar en grupo: también el gasto.
     await clic(`[data-extra-id="${g.id}"] [data-papelera]`)
     await a.esp(600)
-    await clic('[data-eliminar-confirmar]')
+    // (V119b §2) En grupo, [Solo el mío] / [Para todos].
+    await clic('[data-boton-hoja="eliminar-para-todos"]')
     await a.esp(900)
     debe((await ev(`${R}.getState().reservations.length`)) === 0 && (await reparto()) === null, `${NOM}·grupo-borrar`, 'borrar el ferry de grupo quita también su gasto')
   } catch (e) {

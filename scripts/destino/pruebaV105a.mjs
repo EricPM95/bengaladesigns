@@ -90,7 +90,13 @@ async function parteNavegador(lanza) {
     await montar({})
     await abrirHojaVuelo()
     debe((await hay('[data-vuelo-tipo="directo"]')) && (await t('[data-vuelo-tipo]')).includes('Vuelo directo') && /Añadir escala/i.test(await t('[data-vuelo-tipo]')) /* (V113q) fila fina «Vuelo directo» + «+ Añadir escala» */, `${NOM}·directo`, `tarjeta: «${await t('[data-vuelo-tipo]')}»`)
-    debe((await hay('[data-vuelo-compania="principal"]')) && (await hay('[data-vuelo-codigo="principal"]')), `${NOM}·directo-aerolinea`, 'el directo tiene aerolínea y nº de vuelo')
+    // (V125e §4) Arriba solo el número; la aerolínea va en «Más datos».
+    const arriba = (await hay('[data-vuelo-codigo="principal"]')) && !(await hay('[data-vuelo-compania="principal"]'))
+    await clicSel('[data-mas-datos="cerrado"] [data-mas-datos-boton]')
+    await a.esp(700)
+    debe(arriba && (await hay('[data-mas-datos-campo="aerolinea"] [data-vuelo-compania="principal"]')), `${NOM}·directo-aerolinea`, 'el directo tiene nº de vuelo arriba y la aerolínea en «Más datos»')
+    await clicSel('[data-mas-datos="abierto"] [data-mas-datos-boton]')
+    await a.esp(500)
     debe(!/hace escala|van ANTES|van DESPUÉS/i.test(await t('[role=dialog]')), `${NOM}·textos-viejos`, 'sin los textos viejos de las escalas')
     // (V113p) El aviso del pase de los vuelos ya NO va en la hoja: es lo último del bloque «Llegada y vuelta», solo sin pase.
     await sinPase(false)
@@ -261,7 +267,7 @@ async function parteNavegador(lanza) {
     await abrirAloj()
     const hoja = await t('[role=dialog]')
     // (V109b, Eric: la dirección es gratis) Sin pase: la zona sigue con su candado; la dirección (mapa y caja) sale sin candado.
-    debe((await hay('[data-alojamiento-candado="zona"]')) && !(await hay('[data-alojamiento-candado="direccion"]')) && /¿Dónde te alojas\?/i.test(hoja) && (await hay('[data-alojamiento-poner-en-mapa]')), `${NOM}·aloj-candados`, 'sin pase: la zona con candado y la dirección gratis (mapa y caja, sin candado)')
+    debe((await hay('[data-alojamiento-candado="zona"]')) && !(await hay('[data-alojamiento-candado="direccion"]')) && /¿Aún no tienes hotel\?/i.test(hoja) /* (V125f §2) */ && (await hay('[data-alojamiento-poner-en-mapa]')), `${NOM}·aloj-candados`, 'sin pase: la zona con candado y la dirección gratis (mapa y caja, sin candado)')
     debe((await t('[data-tarjeta-pase="alojamiento-hoja"]')) === `Con el Pase ${destino}, organizamos tus días desde donde duermes: la llegada, la vuelta y cada mañana.`, `${NOM}·aloj-frase`, await t('[data-tarjeta-pase="alojamiento-hoja"]'))
     debe((await dorados()) === 1, `${NOM}·aloj-un-dorado`, `dorados: ${await dorados()}`)
     await foto('01_alojamiento_sin_pase')

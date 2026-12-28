@@ -50,7 +50,10 @@ console.log('2. Con el pase')
     debe(t && /Hotel Aurora/.test(t) && /Cola di Rienzo/.test(t), '02', `con pase: nombre, dirección y [Ir] (${t}) zona=${zonaId}`)
     debe(/PRATI/i.test(t ?? ''), '02', `con pase y zona elegida, «ALOJAMIENTO · PRATI» (${t})`)
     const ir = await a.evaluar(`(() => { const e = document.querySelector('[data-alojamiento-dia="ir"]'); return e ? { href: e.getAttribute('href'), candado: Boolean(e.parentElement.querySelector('[data-candado-redondo]')) } : null })()`)
-    debe(ir && /maps\/dir\/\?api=1&destination=Via\+Cola\+di\+Rienzo/.test(ir.href) && !ir.candado, '02', `[Ir] con pase abre el camino a la dirección, sin candado (${JSON.stringify(ir)})`)
+    // (V126b §4) La dirección escrita se pone sola en el mapa: con punto, el camino va a sus coordenadas (V45); sin él, a la dirección.
+    const pt = await a.evaluar(`${store}.then((s) => s.useRouteStore.getState().route.accommodationPoint ?? null)`)
+    const destino = ir ? new URL(ir.href).searchParams.get('destination') : null
+    debe(ir && /maps\/dir\/\?api=1&/.test(ir.href) && (pt ? destino === `${pt.lat},${pt.lng}` && /Cola di Rienzo/.test(pt.direccion) : /^Via Cola di Rienzo/.test(destino)) && !ir.candado, '02', `[Ir] con pase abre el camino a la dirección, sin candado (${JSON.stringify(ir)})`)
     await a.captura(foto('alojamiento_dias_02'))
     // 03: el vuelo
     await poner(a, `e.setArrivalFlightTime('15:40')`)

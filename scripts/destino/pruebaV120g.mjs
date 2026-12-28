@@ -64,7 +64,8 @@ console.log('1. Cada gasto, una línea')
   const n = p.bloques.flatMap((b) => b.lineas).map((l) => l.nombre)
   debe(n.includes('Vuelo Barcelona – Roma') && n.includes('Vuelo Roma – Barcelona'), `los vuelos, de dónde a dónde: ${n.join(', ')}`)
   const fuente = fs.readFileSync('src/components/route/presupuesto/PantallaPresupuesto.tsx', 'utf8') + fs.readFileSync('src/components/route/presupuesto/ExtrasCompartidos.tsx', 'utf8')
-  debe(!/textoDeQuienPago|Pagó|pagó \$\{/.test(fuente.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'sin «pagó X» en las líneas del presupuesto')
+  // (V129n, cambia la V120g) En lo compartido la línea dice «Pagó X»; no en lo pasado a «Mi cuenta» ni en lo que uno pagó solo para sí.
+  debe(/const pagoDe = [\s\S]{0,120}if \(!gv\.compartido \|\| l\.miCuenta\) return undefined[\s\S]{0,260}a\.entre\.length === 1 && a\.pagan\.length === 1 && a\.entre\[0\] === a\.pagan\[0\][\s\S]{0,80}return `Pagó /.test(fuente), '(V129n) «Pagó X» en las líneas compartidas, no en lo de «Mi cuenta» ni en lo solo de uno')
 }
 
 console.log('3. La migración 0105 en un Postgres de verdad')

@@ -139,7 +139,7 @@ if (PARTES.includes('excursion')) {
 }
 
 if (PARTES.includes('app')) {
-  console.log('5. En HOY la línea se va al marcar la primera parada; en DÍAS se queda (un Chrome cada vez)')
+  console.log('5. En HOY la línea se va al marcar la primera parada; en DÍAS no sale, V130c (un Chrome cada vez)')
   const { abrirViaje, R } = await import('./_montajeV84.mjs')
   for (const [lanzarote, nombre, zona] of [[false, 'roma', 'trastevere'], [true, 'lanzarote', 'costa_teguise']]) {
     const v = await abrirViaje(lanzarote)
@@ -165,8 +165,10 @@ if (PARTES.includes('app')) {
       debe(vistas === 1 && marcada.n === 0, `hoy-marcada-${nombre}`, `con la primera parada marcada (${vistas}), en HOY no sale (líneas ${marcada.n})`)
       if (CAPTURAS) await a.captura(`${DIR}/hoy_${nombre}_marcada.jpg`, 80)
       await ev(`(${R}.getState().setActiveDayId(${R}.getState().route.days[1].id), ${R}.getState().setMode('days'), true)`)
-      const enDias = await hoy(1)
-      debe(enDias.n === 1 && enDias.t === sin.t, `dias-se-queda-${nombre}`, `en DÍAS se queda: «${enDias.t}»`)
+      // (V130c) «Sal de tu alojamiento a las…» ya no sale en DÍAS (cambia la V103e); en HOY sí (comprobado arriba). Se espera a que DÍAS esté pintado.
+      for (let i = 0; i < 15 && !(await a.evaluar("Boolean(document.querySelector('[data-cifras-dia], [data-dia-abierto], [data-stop-id]'))")); i++) await a.esp(700)
+      const enDias = await hoy(0)
+      debe((await ev(`${R}.getState().mode`)) === 'days' && enDias.n === 0, `dias-no-sale-${nombre}`, `en DÍAS ya no sale la hora de salir (líneas ${enDias.n}: «${enDias.t}»)`)
     } finally {
       a.cerrar()
     }

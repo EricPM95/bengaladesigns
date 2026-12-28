@@ -198,6 +198,13 @@ try {
     const antesSonidos = await ev('window.__sonidos()')
     await ev(`window.__llega(window.__av(${JSON.stringify(c.id)}, ${JSON.stringify(c.tipo)}, ${JSON.stringify(c.payload)}, ${JSON.stringify(c.quien)}))`)
     const f = await esperaFranja()
+    // (V129j §5) «Tu entrada no cuadra» ya no sale en la franja de arriba: queda en la campana y en su tarjeta. Sin franja y sin sonido.
+    if (c.payload?.caso === 'no_cuadra') {
+      debe(f === null, '4b', `${c.tipo} (no_cuadra): no sale la franja de arriba`)
+      debe((await ev('window.__avisos.getState().avisos.some((x) => x.id === "c9")')) === true, '4b', 'no_cuadra: queda en la lista de avisos (la campana)')
+      debe((await ev('window.__sonidos()')) === antesSonidos, '4b', 'no_cuadra: no suena')
+      continue
+    }
     debe(f !== null && f.tipo === c.tipo && f.n === 1, '4b', `${c.tipo}: sale la franja con el aviso nuevo`)
     if (f) {
       debe(f.titulo === c.titulo, '4b', `${c.tipo}: título «${c.titulo}» (sale «${f.titulo}»)`)

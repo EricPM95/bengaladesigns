@@ -41,7 +41,7 @@ for (const nombre of ['ArrivalDayInfo', 'TarjetaHoyVuelvesDato', 'PlanLlegada', 
 }
 debe(veces(/export function esDiaDeLlegada\b/g) === 1, '1 una definición', 'esDiaDeLlegada está definida más de una vez')
 debe(veces(/export function tarjetaHoyVuelvesDelDia\b/g) === 1, '1 una definición', 'tarjetaHoyVuelvesDelDia está definida más de una vez')
-for (const viejo of ['arrivalPlan', '\\.returnDay\\b', '\\breturnDay\\?', 'ReturnDayInfo', 'ArrivalPlanInfo', 'TarjetaVuelvesInfo', 'SlotVuelvesACasa', 'mapTarjetaVuelves', 'GeneratedReturnDay', 'GeneratedTarjetaVuelves', 'esDia1\\b', 'sinParadas\\b']) {
+for (const viejo of ['arrivalPlan', '\\.returnDay\\b', '\\breturnDay\\?', 'ReturnDayInfo', 'ArrivalPlanInfo', 'TarjetaVuelvesInfo', 'SlotVuelvesACasa', 'mapTarjetaVuelves', 'GeneratedReturnDay', 'GeneratedTarjetaVuelves', 'esDia1\\b', '\\.sinParadas\\b', '\\bsinParadas\\??:']) {
   const donde = fuentes.filter((f) => new RegExp(viejo).test(f.src)).map((f) => f.ruta)
   debe(donde.length === 0, '1 formas viejas', `«${viejo}» sigue en: ${donde.join(', ')}`)
 }

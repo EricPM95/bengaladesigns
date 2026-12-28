@@ -198,7 +198,7 @@ console.log('B. La app en un Chrome')
   debe(/BotonEditarViajes/.test(src.cuerpo), 'editar', '[Editar] está en el Perfil (único desde la 10N4)')
   debe(/editando/.test(src.tarjeta), 'editar', 'la tarjeta con foto enseña la papelera en modo editar')
   debe(!fs.existsSync('src/components/myTrips/MyTripsScreen.tsx'), 'antigua', '(V17) la pantalla antigua «Mis viajes» ya no existe: eliminar solo sale por el Perfil')
-  debe(/rgb\(var\(--accent-red\)\)/.test(src.host) && /Eliminar viaje/.test(src.host) && /Salir de este viaje/.test(src.host) && /Cancelar/.test(src.host), 'hoja', '[Eliminar viaje] en el rojo de los avisos importantes, [Salir de este viaje] y [Cancelar]')
+  debe(/rgb\(var\(--accent-red\)\)/.test(src.host) && /* V130a: textos con t() */ [['eliminar_viaje', 'Eliminar viaje'], ['salir_de_este_viaje', 'Salir de este viaje'], ['cancelar', 'Cancelar']].every(([k, v]) => src.host.includes(`tx('perfil.eliminar_viaje_host.${k}')`) && leer('shared/textos/idiomas/es/perfil.eliminar_viaje_host.js').includes(`'perfil.eliminar_viaje_host.${k}': "${v}"`)), 'hoja', '[Eliminar viaje] en el rojo de los avisos importantes, [Salir de este viaje] y [Cancelar]')
 }
 
 const { app, ids } = await abrirConViajes()

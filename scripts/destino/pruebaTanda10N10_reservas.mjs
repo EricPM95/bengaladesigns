@@ -257,7 +257,8 @@ try {
   await clic('[data-zona-desplegable]')
   await a.esp(600)
   m = await medidas()
-  debe(/¿Dónde te alojas\?/i.test(m.texto) && /Prati/.test(m.texto) && /Aún no lo sé/.test(m.texto), '7c', 'la hoja trae las zonas a todo el ancho y «Aún no lo sé» (08)')
+  // (V125f) La zona se pregunta a quien no tiene hotel: el desplegable se llama «¿Aún no tienes hotel?».
+  debe(/¿Aún no tienes hotel\?/i.test(m.texto) && /Prati/.test(m.texto) && /Aún no lo sé/.test(m.texto), '7c', 'la hoja trae las zonas a todo el ancho y «Aún no lo sé» (08)')
   debe(/Nombre del hotel/i.test(m.texto), '7c', '(10N11) «Nombre del hotel»')
   // antes → ahora → decisión de Eric (10S10, 1-nov): en alojamiento y entradas la etiqueta del precio pasa de «¿Cuánto ha costado en total?» a «Precio» (en negrita, como «Sales de»); el vuelo la conserva.
   debe(/¿Quién se aloja aquí\?/.test(m.texto) && /Precio/.test(m.texto), '7c', '«¿Quién se aloja aquí?» y el bloque del dinero (08b)')

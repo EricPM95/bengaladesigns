@@ -478,7 +478,10 @@ console.log('2b. Las pantallas del pase (P1, P6, P7, P8b, P9)')
   const rs2 = M.pintaInvitar({ modo: 'viaje', destino: 'Roma', tripId: 'v1', pase: duo, codigoInicial: 'K7MQ4XWH' })
   debe(/Compartir viaje/.test(rs2) && /Invita a los tuyos a tu viaje a Roma/.test(rs2) && /1 de 2 plazas del pase usadas/.test(rs2), 'RS2', 'RS2 con un Dúo: la misma hoja, «Invita a los tuyos a tu viaje a Roma» y «1 de 2 plazas del pase usadas»')
   debe(/^[A-Z2-9]{8}$/.test('K7MQ4XWH'), 'codigo', 'el código es de 8 caracteres sin 0, O, 1, I ni L (el de siempre)')
-  debe(!/\bK7MQ4XWH\b/.test(M.pintaInvitar({ modo: 'viaje', destino: 'Roma', tripId: 'v1', pase: null })) && /········/.test(M.pintaInvitar({ modo: 'viaje', destino: 'Roma', tripId: 'v1', pase: null })), 'RS2', 'sin código todavía, la hoja espera (puntos) y [Compartir el enlace] no se puede pulsar')
+  const rs2SinCodigo = M.pintaInvitar({ modo: 'viaje', destino: 'Roma', tripId: 'v1', pase: null })
+  const botonCompartir = rs2SinCodigo.match(/<button[^>]*data-[a-z-]*="compartir-enlace"[^>]*>/)?.[0] ?? rs2SinCodigo.match(/<button[^>]*compartir-enlace[^>]*>/)?.[0] ?? ''
+  // (V123b §2) La espera es un hueco con la forma del código (ya no puntos).
+  debe(!/\bK7MQ4XWH\b/.test(rs2SinCodigo) && /data-hueco-codigo/.test(rs2SinCodigo) && /\sdisabled=""/.test(botonCompartir), 'RS2', 'sin código todavía, la hoja espera (hueco del código) y [Compartir] no se puede pulsar')
   debe(M.textoDeCompartirPase('Roma') === 'Te regalo una plaza de mi Pase Roma' && M.nombreDelTipo('grupo') === 'Pase Grupo', 'P7', 'los textos de compartir')
 
   // P8b y P9: solo con dos viajes a Roma que se pisan.
@@ -1181,7 +1184,8 @@ console.log('8. Cuentas 3B: peso, invitado, R2 corta, sin nombre, fotos privadas
   const base0 = { cuentasActivas: true, uid: 'u1', cargado: true, nombre: null, yaPreguntado: false }
   debe(M.hayQuePedirNombre(base0) === true && M.hayQuePedirNombre({ ...base0, nombre: 'Laura' }) === false && M.hayQuePedirNombre({ ...base0, yaPreguntado: true }) === false && M.hayQuePedirNombre({ ...base0, uid: null }) === false && M.hayQuePedirNombre({ ...base0, cargado: false }) === false && M.hayQuePedirNombre({ ...base0, cuentasActivas: false }) === false, 'nombre', '«¿Cómo te llamas?» solo con cuenta cargada, sin nombre y sin haberlo preguntado ya (una sola vez)')
   const hn = M.pintaComoTeLlamas()
-  debe(/¿Cómo te llamas\?/.test(hn) && />Seguir</.test(hn) && !/>Ahora no</.test(hn) && /data-nombre-campo/.test(hn), 'nombre', '«¿Cómo te llamas?» con un solo botón, [Seguir]: el nombre es obligatorio (V115b)')
+  // (V128b §4) La pantalla pide nombre y apellidos y cómo quieres que te llamen; un solo botón, [Continuar], apagado sin nombre.
+  debe(/aria-label="¿Cómo te llamas\?"/.test(hn) && /Tu nombre y apellidos/.test(hn) && />Continuar</.test(hn) && !/>Ahora no</.test(hn) && /data-nombre-campo/.test(hn) && /<button[^>]*disabled=""[^>]*data-nombre-seguir/.test(hn), 'nombre', '«¿Cómo te llamas?» con un solo botón, [Continuar]: el nombre es obligatorio (V115b, V128b)')
   const botones = sin(leer('src/components/propuesta/BotonesDeViaje.tsx'))
   debe(/usePedirNombre\.getState\(\)\.pedir\(\)/.test(botones) && /usePedirNombre\.getState\(\)\.pedir\(\)/.test(sin(leer('src/components/cuenta/PuertaDeCuenta.tsx'))) && /usePedirNombre\.getState\(\)\.pedir\(\)/.test(sin(leer('src/lib/unirseConCodigo.ts'))), 'nombre', 'se pregunta al compartir un viaje, al unirse a uno y al unirse a un pase (10N5: unirse con código vive en lib/unirseConCodigo.ts)')
   debe(/trazo:pedir-nombre-al-volver/.test(leer('src/lib/cuentas.ts')) && /CLAVE_PEDIR_AL_VOLVER/.test(leer('src/components/ajustes/AjustesHosts.tsx')), 'nombre', 'quien se une justo al crear su cuenta también lo ve (al volver a abrir la app)')

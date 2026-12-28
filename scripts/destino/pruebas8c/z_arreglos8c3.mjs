@@ -158,7 +158,10 @@ export default async function ({ debe, leer, sinComentarios }) {
   // (V113y) la portada baja a 136 px; las esquinas siguen en 26.
   debe(/height: 136, background: portada/.test(tarjeta) && /borderRadius: 26/.test(tarjeta), 'viajes', 'las tarjetas llevan la portada de 136 px y las esquinas del diseño (26)')
   // (V120a §3) UNA sola etiqueta en la tarjeta y en la página del viaje: en curso, «HOY · Día N de M».
-  debe(/<EtiquetaDelMomento momento=\{momento\}/.test(tarjeta) && />HOY<\/span>[\s\S]{0,120}· Día \{momento\.dia\} de \{momento\.total\}/.test(L('src/components/perfil/EtiquetaDelMomento.tsx')) && /Abrir el viaje a/.test(tarjeta), 'viajes', 'el viaje en curso lleva su etiqueta «HOY · Día N de M» y [Abrir el viaje]')
+  // (V130a) Los textos salen de `shared/textos` con t(): la etiqueta y el botón usan sus claves y las claves dicen lo de siempre.
+  const etq = L('src/components/perfil/EtiquetaDelMomento.tsx')
+  const textoEs = (archivo, clave, valor) => leer(ruta(`shared/textos/idiomas/es/${archivo}.js`)).includes(`'${archivo}.${clave}': "${valor}"`)
+  debe(/<EtiquetaDelMomento momento=\{momento\}/.test(tarjeta) && /t\('perfil\.etiqueta_del_momento\.hoy'\)[\s\S]{0,120}t\('perfil\.etiqueta_del_momento\.dia_de', \{ dia: momento\.dia, total: momento\.total \}\)/.test(etq) && textoEs('perfil.etiqueta_del_momento', 'hoy', 'HOY') && textoEs('perfil.etiqueta_del_momento', 'dia_de', '· Día {dia} de {total}') && /t\('perfil\.tarjeta_de_viaje\.abrir_el_viaje_a'/.test(tarjeta) && textoEs('perfil.tarjeta_de_viaje', 'abrir_el_viaje_a', 'Abrir el viaje a {destino}'), 'viajes', 'el viaje en curso lleva su etiqueta «HOY · Día N de M» y [Abrir el viaje]')
   debe(!fs.existsSync(ruta('src/components/perfil/FilaDeViaje.tsx')) && !/<FilaDeViaje/.test(leer(ruta('src/components/layout/PerfilSheet.tsx'))), 'viajes', '(10N4) la fila de siempre ya no existe: con los logros apagados salen las mismas tarjetas')
 
   /* ── 10. La vitrina del servidor ── */

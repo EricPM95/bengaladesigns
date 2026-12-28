@@ -42,7 +42,8 @@ pago.fijarServidorDiceSinPase(false, 'viaje-2')
 debe(pago.avisoDelPaseSeEnsena('documento_entrada') === false, '1f4', 'con pase, ningún aviso de documentos')
 
 const botones = leer('src/components/route/reservas/BotonesDeReserva.tsx')
-debe(/usePaseParaDocumentos\(\)/.test(botones) && !/usePasePintable/.test(botones), '1g', 'BotonAnadirDocumento usa el hook de los documentos')
+// (V129f) Subir un papel ya no lleva candado ni pide el pase: el botón no pregunta por él de ninguna forma.
+debe(!/usePase\w*\(|abrirAvisoPase|CandadoRedondo|pagoActivo/.test(botones) && /BotonAnadirDocumento/.test(botones), '1g', 'BotonAnadirDocumento no tiene candado ni mira el pase (V129f)')
 const llegada = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
 // (V74) Desde la V64 el vuelo cambia de archivo por `FlujoDelBillete` (la hoja ya no decide nada del pase): ahí está la misma comprobación.
 const flujo = leer('src/components/route/reservas/FlujoDelBillete.tsx')

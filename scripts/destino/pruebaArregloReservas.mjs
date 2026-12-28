@@ -48,7 +48,8 @@ debe(/enlaceBuscarVuelos/.test(buscar) && /origen: ciudadDeSalida\(route\)/.test
 debe(/>\s*Buscar vuelos\s*</.test(buscar) || buscar.includes('Buscar vuelos\n'), '2b', 'el botón dice «Buscar vuelos»')
 debe(!/skyscanner/i.test(sinComentarios(buscar).replace(/\s+/g, ' ').replace(/enlaceBuscarVuelos/g, '')), '2c', 'el botón no lleva el nombre de ninguna web')
 const vuelos = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
-debe(/<BuscarVuelos route=\{route\}/.test(vuelos) && /faltaAvion/.test(vuelos), '2d', 'el bloque «Llegada y vuelta» lo enseña mientras falte un vuelo en avión')
+// (V119b §4) [Buscar vuelos] sale SIEMPRE en un viaje en avión, falte o no un vuelo (también en el bloque vacío).
+debe((vuelos.match(/<BuscarVuelos route=\{route\}/g) ?? []).length >= 2 && /vaEnAvion && !sinNinguno && <BuscarVuelos/.test(vuelos) && /vaEnAvion = \[ida, vuelta\]\.some\(\(l\) => l\.mode === 'avion'\)/.test(vuelos), '2d', 'el bloque «Llegada y vuelta» enseña [Buscar vuelos] siempre en un viaje en avión')
 
 // ── 3. «Útil para el viaje» ──────────────────────────────────────────────────────────────────────
 const util = sinComentarios(leer('src/components/route/reservas/UtilParaElViaje.tsx'))
@@ -67,7 +68,9 @@ debe(reserva.includes('Desde el PDF, una foto o una captura.') && reserva.includ
 for (const campo of ['compania', 'coche', 'lugarRecogida', 'fechaRecogida', 'horaRecogida', 'lugarDevolucion', 'fechaDevolucion', 'horaDevolucion', 'codigo']) debe(new RegExp(`data-reserva-coche-campo|${campo}`).test(reserva) && reserva.includes(campo), '4d', `la hoja tiene el dato «${campo}» y se corrige a mano`)
 debe(/CampoPrecio/.test(reserva) && /precio/.test(reserva), '4e', 'la hoja tiene el precio')
 debe(/coche\?\.provider, coche\?\.coche/.test(tarjetaCoche) && /precioGuardado/.test(tarjetaCoche), '4f', 'con la reserva: compañía · coche · precio (V113f: en la tarjeta)')
-debe(/const hayCoche = propio \|\| Boolean\(rentalBooking\)/.test(coche), '4g', 'con la reserva puesta, el bloque pasa a «Listo»')
+// (V120d) «Listo» lo decide MI coche del viaje (el que veo o voy en él) o «Mi coche».
+const miCoche = leer('src/hooks/useMiCocheDelViaje.ts')
+debe(/const \{ tengo: hayCoche, preguntar, sinCoche \} = useMiCocheDelViaje\(\)/.test(coche) && /hecho=\{hayCoche \|\| sinCoche\}/.test(coche) && /const tengo = propio \|\| visto \|\| mios\.length > 0/.test(miCoche), '4g', 'con la reserva puesta, el bloque pasa a «Listo»')
 const pase = leer('src/lib/avisoPaseTextos.ts')
 debe(/documento_coche: \{/.test(pase), '4h', 'sin pase: el aviso del pase de «Añadir tu reserva» del coche, como el del alojamiento')
 const readiness = leer('src/lib/readiness.ts')

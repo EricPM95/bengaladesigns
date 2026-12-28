@@ -166,7 +166,9 @@ for (const dias of [1, 2, 3, 4, 5, 6]) {
         const idx = (arr) => arr.filter((x) => lista.includes(x.name)).map((x) => lista.indexOf(x.name))
         debe(idx(bloque.enRuta).every((x, i, a) => x >= 0 && (i === 0 || x > a[i - 1])), '4 entradas', `${etiqueta}: las de «En tu ruta» no siguen el orden de los datos`)
         debe(idx(bloque.masEntradas).every((x, i, a) => x >= 0 && (i === 0 || x > a[i - 1])), '4 entradas', `${etiqueta}: las de «Ver n más» no siguen el orden de los datos`)
-        const dentro = new Set(route.days.flatMap((d) => d.stops.filter((s) => !s.passThrough && !s.isFreeTour && s.visitMode !== 'fuera').map((s) => s.name)))
+        // (V129m §1) Toda parada con botón de entrada sale en RESERVAS aunque la ruta la pase por fuera (Sant'Angelo), salvo que la persona eligiera verla por fuera (aquí nadie lo ha elegido).
+        const conEntrada = new Set(Object.keys(info.entradasPorSitio ?? {}))
+        const dentro = new Set(route.days.flatMap((d) => d.stops.filter((s) => !s.passThrough && !s.isFreeTour && (s.visitMode !== 'fuera' || conEntrada.has(s.name))).map((s) => s.name)))
         const hayFreeTour = route.days.some((d) => d.stops.some((s) => s.isFreeTour))
         for (const x of bloque.enRuta) debe(x.reservation || (x.isFreeTour ? hayFreeTour : x.placeNames.some((p) => dentro.has(p))), '4 entradas', `${etiqueta}: «${x.name}» sale en «En tu ruta» y no está por dentro en la ruta`)
         for (const x of bloque.masEntradas) debe(!x.reservation && !x.isFreeTour && !x.placeNames.some((p) => dentro.has(p)), '4 entradas', `${etiqueta}: «${x.name}» sale en «Ver más» y sí está en la ruta (o está reservada)`)

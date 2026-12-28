@@ -110,10 +110,13 @@ if (PARTE === 'todas' || PARTE === '1') {
   const sin = sinComentarios(leer('src/lib/sinConexion.ts'))
   debe(/indexedDB/.test(sin) && /fetchPlaceDetail/.test(sin) && !/\/api\//.test(sin), 'sinConexion.ts: la ruta en IndexedDB y las fichas con la caché de siempre')
   const aj = leer('src/components/ajustes/AjustesScreen.tsx')
-  debe(/Sonido de los momentos/.test(aj) && /Avisos en el móvil/.test(aj) && /Sugerencias del compañero/.test(aj), 'Ajustes: las tres filas de C27')
+  // (V130a) Los textos salen de `shared/textos/idiomas/es/` con t(): se mira que cada fila use su clave y que la clave diga lo de siempre.
+  const textos = leer('shared/textos/idiomas/es/perfil.ajustes_screen.js')
+  const FILAS = { sonido_de_los_momentos: 'Sonido de los momentos', avisos_en_el_movil: 'Avisos en el móvil', sugerencias_del_companero: 'Sugerencias del compañero' }
+  debe(Object.entries(FILAS).every(([k, v]) => aj.includes(`titulo={t('perfil.ajustes_screen.${k}')}`) && new RegExp(`${k}['"]?\\s*:\\s*['"\`]${v}['"\`]`).test(textos)), 'Ajustes: las tres filas de C27')
   debe(/ponerSugerenciasDelCompanero/.test(aj) && /sugerenciasDelCompanero\(\)/.test(leer('src/components/route/hoy/AvisosDeCerca.tsx')), 'Ajustes: el interruptor cambia el valor que lee AvisosDeCerca (juego y fuera de ruta)')
-  const pos = (t) => aj.indexOf(`titulo="${t}"`)
-  debe(pos('Sonido de los momentos') > 0 && pos('Avisos en el móvil') > pos('Sonido de los momentos') && pos('Sugerencias del compañero') > pos('Avisos en el móvil'), 'Ajustes: el orden de Design (Sonido · Avisos · Sugerencias)')
+  const pos = (k) => aj.indexOf(`titulo={t('perfil.ajustes_screen.${k}')}`)
+  debe(pos('sonido_de_los_momentos') > 0 && pos('avisos_en_el_movil') > pos('sonido_de_los_momentos') && pos('sugerencias_del_companero') > pos('avisos_en_el_movil'), 'Ajustes: el orden de Design (Sonido · Avisos · Sugerencias)')
 }
 
 /* ───────────────────────── 2. Navegador ───────────────────────── */

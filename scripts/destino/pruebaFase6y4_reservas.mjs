@@ -225,7 +225,7 @@ const lineasDe = (p) => p.bloques.flatMap((b) => b.lineas.map((l) => l.nombre))
     ['tarjeta', 'Tarjeta sin comisiones quitada del viaje', () => quitarConDeshacer('Tarjeta sin comisiones quitada del viaje', () => tienda().setN26Added(false))],
     ['coche de alquiler', 'Alquiler quitado del viaje', () => quitarConDeshacer('Alquiler quitado del viaje', () => tienda().setRentalVehicleBooking(null))],
   ]
-  // (V77, 30) Sin «Deshacer» la prueba devuelve el estado de antes a mano entre un caso y otro.
+  // (V129h; sustituye a la V77, 30) Cada borrado deja [Deshacer], que devuelve la ruta y todo lo reservado. Si algo falla, el estado se repone a mano para el caso siguiente.
   const restaurar = (json) => useRouteStore.setState(JSON.parse(json))
   const antes = foto()
   const presupuestoAntes = total(presupuestoDe())
@@ -236,17 +236,19 @@ const lineasDe = (p) => p.bloques.flatMap((b) => b.lineas.map((l) => l.nombre))
     const quitado = foto()
     const toast = useAddFlowStore.getState().toast
     debe(quitado !== antes, `2 ${tipo}`, `quitar ${tipo} no cambia nada`)
-    debe(toast == null, `2 ${tipo}`, `quitar ${tipo} deja un aviso con «Deshacer» (V77, 30: borrar no lo lleva): ${JSON.stringify(toast?.message ?? mensaje)}`)
+    debe(Boolean(toast?.previous) && typeof toast?.message === 'string', `2 ${tipo}`, `quitar ${tipo} no deja el aviso con «Deshacer» (V129h): ${JSON.stringify(toast?.message ?? mensaje)}`)
     if (['entrada', 'excursión', 'alojamiento', 'transporte', 'seguro', 'eSIM', 'coche de alquiler', 'vuelo de ida', 'vuelo de vuelta'].includes(tipo)) debe(total(presupuestoDe()) !== presupuestoAntes, `2 ${tipo}`, `quitar ${tipo} no baja el presupuesto`)
     if (tipo === 'Free Tour') debe(!ahora().days.some((d) => d.stops.some((s) => s.isFreeTour)), `2 ${tipo}`, 'quitar el Free Tour a mano no quita su parada')
+    useAddFlowStore.getState().undo()
+    await dormir(20)
+    debe(foto() === antes && total(presupuestoDe()) === presupuestoAntes, `2 ${tipo}`, `«Deshacer» no devuelve todo tras quitar ${tipo}`)
     restaurar(antes)
-    debe(foto() === antes && total(presupuestoDe()) === presupuestoAntes, `2 ${tipo}`, `la prueba no pudo devolver el estado tras quitar ${tipo}`)
   }
-  // Quitar dos cosas seguidas: las dos quedan quitadas y no hay aviso.
+  // Quitar dos cosas seguidas: las dos quedan quitadas y queda el aviso del último.
   useAddFlowStore.setState({ toast: null })
   removeReservationWithUndo('res-col')
   quitarConDeshacer('Seguro quitado del viaje', () => tienda().setInsuranceBooking(null))
-  debe(tienda().reservations.every((r) => r.id !== 'res-col') && tienda().insuranceBooking == null && useAddFlowStore.getState().toast == null, '2 seguidas', 'quitar dos cosas seguidas no las quita las dos sin aviso')
+  debe(tienda().reservations.every((r) => r.id !== 'res-col') && tienda().insuranceBooking == null && Boolean(useAddFlowStore.getState().toast?.previous), '2 seguidas', 'quitar dos cosas seguidas no las quita las dos con su aviso')
   restaurar(antes)
   useAddFlowStore.setState({ toast: null })
   // La ruta nuestra: quitar una entrada reservada también avisa, y «Deshacer» la devuelve.
@@ -254,9 +256,10 @@ const lineasDe = (p) => p.bloques.flatMap((b) => b.lineas.map((l) => l.nombre))
   estado(nuestra, { reservations: [entrada('res-x', 'Panteón', ['Panteón'], sumaDias(INICIO, 1), '12:00', 7)] })
   const antesNuestra = foto()
   removeReservationWithUndo('res-x')
-  debe(useAddFlowStore.getState().toast == null && tienda().reservations.length === 0, '2 ruta nuestra', 'en la ruta nuestra quitar una entrada la quita sin aviso (V77, 30)')
+  debe(Boolean(useAddFlowStore.getState().toast?.previous) && tienda().reservations.length === 0, '2 ruta nuestra', 'en la ruta nuestra quitar una entrada deja «Deshacer» (V129h)')
+  useAddFlowStore.getState().undo()
+  debe(foto() === antesNuestra, '2 ruta nuestra', '«Deshacer» no devuelve el estado en la ruta nuestra')
   restaurar(antesNuestra)
-  debe(foto() === antesNuestra, '2 ruta nuestra', 'la prueba no pudo devolver el estado')
   useAddFlowStore.setState({ toast: null })
 
   // Todos los sitios de la pantalla que quitan una reserva pasan por la misma función con aviso.
@@ -280,10 +283,10 @@ const lineasDe = (p) => p.bloques.flatMap((b) => b.lineas.map((l) => l.nombre))
   // (V120e) Con «lo mío» guardado por persona (`lo.porMiCuenta`) no está en la ruta: quitarTarjeta saca su propio aviso con «Deshacer», que devuelve lo que había. Sigue habiendo UN solo camino para quitar: quitarTarjeta.
   const quitarTarjeta = util.split('const quitarTarjeta = ')[1]?.split(/\r?\n  return \(/)[0] ?? ''
   const fuera = util.replace(quitarTarjeta, '')
-  debe(/return quitarConDeshacer\(mensaje, tarjeta\.quitar\)/.test(quitarTarjeta) && /const antes = lo\.util\(ref\)\s*tarjeta\.quitar\(\)\s*useAddFlowStore\.setState\(\{ toast: \{ message: mensaje,[^\n]*alDeshacer: \(\) => lo\.ponerUtil\(ref, antes\)/.test(quitarTarjeta) && !/tarjeta\.quitar\b|abierta\.quitar\b/.test(fuera) && /onQuitar=\{abierta\.anadida \? \(\) => quitarTarjeta\(abierta\)/.test(util), '2 un solo camino', 'las tarjetas de «Útil para el viaje» quitan sin pasar por quitarTarjeta, o esta no deja «Deshacer»')
+  debe(/return quitarConDeshacer\(mensaje, tarjeta\.quitar\)/.test(quitarTarjeta) && /const antes = lo\.util\(ref\)\s*tarjeta\.quitar\(\)\s*useAddFlowStore\.setState\(\{ toast: \{ message: mensaje,[^\n]*alDeshacer: \(\) => lo\.ponerUtil\(ref, antes\)/.test(quitarTarjeta) && !/tarjeta\.quitar\b|abierta\.quitar\b/.test(fuera) && /onClick=\{\(\) => quitarTarjeta\(tarjeta\)\}/.test(util), '2 un solo camino', 'las tarjetas de «Útil para el viaje» quitan sin pasar por quitarTarjeta, o esta no deja «Deshacer»')
   const lib = []
   for (const archivo of archivos('src/lib')) if (/\bremoveReservation\(/.test(sinComentarios(leer(archivo)))) lib.push(archivo)
-  debe(lib.join() === 'src/lib/dayInterruptor.ts,src/lib/quitarConEntrada.ts', '2 un solo camino', `otro código quita reservas sin aviso: ${lib}`)
+  debe(lib.join() === 'src/lib/dayInterruptor.ts,src/lib/quitarConEntrada.ts,src/lib/quitarVisita.ts', '2 un solo camino', `otro código quita reservas sin aviso: ${lib}`)
   debe(/quitarParadaConEntrada/.test(leer('src/components/route/dayDetail/StopMenu.tsx')) && /removeReservationWithUndo/.test(leer('src/components/route/reservas/AddReservationSheet.tsx')), '2 un solo camino', 'StopMenu o AddReservationSheet ya no usan removeReservationWithUndo')
 }
 

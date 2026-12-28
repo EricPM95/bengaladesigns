@@ -90,7 +90,7 @@ console.log('4. El correo de la marca')
 {
   const c = leer('src/lib/contacto.ts')
   debe(c.includes("CORREO_SOPORTE = 'soporte@jutrip.app'") && c.includes("CORREO_PRIVACIDAD = 'privacidad@jutrip.app'"), 'correos', 'el contacto es soporte@jutrip.app y el de privacidad, privacidad@jutrip.app (en un solo archivo)')
-  debe(leer('src/components/ajustes/AjustesScreen.tsx').includes('titulo="Contactar" sub={CORREO_SOPORTE}'), 'correos', 'Ajustes tiene «Contactar» con soporte@jutrip.app')
+  debe(leer('src/components/ajustes/AjustesScreen.tsx').includes("titulo={t('perfil.ajustes_screen.contactar')} sub={CORREO_SOPORTE}") && /perfil\.ajustes_screen\.contactar'?"?\s*:\s*["']Contactar["']/.test(leer('shared/textos/idiomas/es/perfil.ajustes_screen.js')) /* V130a: textos con t() */, 'correos', 'Ajustes tiene «Contactar» con soporte@jutrip.app')
   const pr = leer('src/lib/privacidad.ts')
   debe(pr.includes('${CORREO_PRIVACIDAD}') && pr.includes('${CORREO_SOPORTE}'), 'correos', 'la página de privacidad da privacidad@jutrip.app (dudas de privacidad) y soporte@jutrip.app (contacto)')
   debe(leer('src/components/ajustes/MisPases.tsx').includes('CORREO_SOPORTE'), 'correos', 'los pases y pagos dicen a quién escribir: soporte@jutrip.app')

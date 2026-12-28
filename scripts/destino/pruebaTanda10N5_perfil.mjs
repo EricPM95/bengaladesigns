@@ -6,6 +6,7 @@
 // 3. Con los logros apagados: el mismo perfil sin EXP, vitrina ni sorteo.
 // Capturas en docs/dias/capturas_jutrip/10n5_perfil_*.jpg, cada una con la de Design al lado (10n5_perfil_*_design.jpg).
 import fs from 'node:fs'
+import { conTextos } from './_loteA_textos.mjs'
 import path from 'node:path'
 import { abrirApp } from './_enLaApp.mjs'
 import { capturarPantallaDeDesign } from './_10n5_capturasDesign.mjs'
@@ -16,7 +17,7 @@ const debe = (cond, regla, texto) => {
   comprobaciones++
   if (!cond) fallos.push({ regla, texto })
 }
-const leer = (f) => fs.readFileSync(f, 'utf8')
+const leer = (f) => conTextos(fs.readFileSync(f, 'utf8'))
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 const CAPTURAS = 'docs/dias/capturas_jutrip'
 const conDesign = process.env.SIN_DESIGN !== '1'
@@ -43,7 +44,7 @@ console.log('1. El código')
   const iBillete = cuerpo.indexOf('<BilleteDelSorteo')
   debe(iCab > 0 && iCab < iViajes && iViajes < iVitrina && iVitrina < iPasaporte && iPasaporte < iBillete, 'orden', 'el orden en el código: cabecera, Mis viajes, vitrina, pasaporte y sorteo')
   debe(/leerPerfilGuardado/.test(cuerpo) && /guardarPerfil/.test(cuerpo) && /mismoPerfil/.test(cuerpo), 'rápido', 'lo último que se vio se guarda y se enseña al instante; lo nuevo solo cambia si cambia')
-  debe(/Ver todos \(\{viajes\.length\}\)/.test(cuerpo) && /scrollSnapType: 'x mandatory'/.test(cuerpo), 'viajes', '«Ver todos (N)» y la fila con deslizar de lado')
+  debe(/Ver todos \(\{n\}\)/.test(cuerpo) && /scrollSnapType: 'x mandatory'/.test(cuerpo), 'viajes', '«Ver todos (N)» y la fila con deslizar de lado')
   const tarjeta = sinComentarios(leer('src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx'))
   debe(/width: ancho/.test(tarjeta) && /height: 136/.test(tarjeta) && /borderRadius: 26/.test(tarjeta) && /Abrir el viaje a/.test(tarjeta), 'tarjeta', 'la tarjeta: ancho por modo (100 % o 72 %, V114c), portada de 136 (V118a), radio 26 y el botón que abre el viaje')
   debe(!/Sin fotos|textoDeFotos|Cambiar portada\s*<\/button>|Cambiar portada\n/.test(tarjeta.replace(/aria-label=\{`Cambiar la portada[^`]*`\}/, '')), 'tarjeta', 'sin pastilla de fotos y sin el texto «Cambiar portada» (solo el icono de la cámara)')

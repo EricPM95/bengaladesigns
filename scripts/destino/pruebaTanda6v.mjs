@@ -141,7 +141,7 @@ const codigoAloj = fs.readFileSync('src/components/route/reservas/AlojamientoRes
 debe(/tipo="lista"/.test(codigoAloj) && /Guardar/.test(codigoAloj) && /TimeListWheel/.test(codigoAloj), '2 zona', 'la hoja de la zona no es una rueda con [Guardar]')
 // (V109b) La tarjeta del pase del alojamiento vive SOLO dentro de la hoja «Tu alojamiento» (la zona, de pago): el bloque de RESERVAS no la pinta.
 const codigoHoja = fs.readFileSync('src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'utf8')
-debe(!/TarjetaOscuraDelPase/.test(codigoAloj) && /sinPase && <TarjetaOscuraDelPase[^>]*TEXTO_TARJETA_PASE_ALOJAMIENTO/.test(codigoHoja) && /¿En qué zona te alojas\?/.test(codigoAloj) && /Buscar alojamiento/.test(codigoAloj) && /Añadir mi alojamiento/.test(codigoAloj), '2 zona', 'la tarjeta del pase no vive solo en la hoja, o el bloque perdió la zona, [Añadir mi alojamiento] o [Buscar alojamiento]')
+debe(!/TarjetaOscuraDelPase/.test(codigoAloj) && /sinPase && \([\s\S]{0,120}data-tarjeta-pase="alojamiento-hoja"[\s\S]{0,500}TEXTO_TARJETA_PASE_ALOJAMIENTO/.test(codigoHoja) /* (V125f §2: el aviso del pase, como pie del bloque) */ && /¿En qué zona te alojas\?/.test(codigoAloj) && /Buscar alojamiento/.test(codigoAloj) && /Añadir mi alojamiento/.test(codigoAloj), '2 zona', 'la tarjeta del pase no vive solo en la hoja, o el bloque perdió la zona, [Añadir mi alojamiento] o [Buscar alojamiento]')
 
 // ── 3. Excursiones ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 for (const dias of [4, 5]) {
@@ -188,7 +188,7 @@ const diaDe = (route, nombre) => {
   const v = (time) => [res('r-ft', 'Free Tour', FT, [FT], dia, '10:00'), res('r-mu', museos, museos, [museos], dia, time)]
   // Los nombres cortos salen de los datos del destino (nada escrito en el código): los de disco, que el servidor manda en `nombres_cortos` al arrancar.
   const cortos = Object.fromEntries(Object.entries(D.entradas_nombres_cortos ?? {}).filter(([k]) => !k.startsWith('_')))
-  debe(cortos[museos] === 'los Museos' && cortos['Free Tour'] === 'el Free Tour' && cortos['Coliseo, Foro y Palatino'] === 'el Coliseo' && cortos['Galería Borghese'] === 'la Galería' && cortos['Cúpula de San Pedro'] === 'la Cúpula', '5 solape', 'faltan nombres cortos en los datos de Roma')
+  debe(cortos[museos] === 'los Museos Vaticanos' /* (V129m) */ && cortos['Free Tour'] === 'el Free Tour' && cortos['Coliseo, Foro y Palatino'] === 'el Coliseo' && cortos['Galería Borghese'] === 'la Galería Borghese' && cortos['Cúpula de San Pedro'] === 'la Cúpula de San Pedro', '5 solape', 'faltan nombres cortos en los datos de Roma')
   const textoCoinciden = (a, b) => `Tu ${a} y tu entrada ${b} coinciden. Revisa una de las dos reservas.`
   // (Con la API ya reiniciada, el cliente recibe los mismos nombres cortos; si no, se avisa y se prueba la parte de cliente con los de disco.)
   if (Object.keys(info.nombresCortos ?? {}).length === 0) console.warn('AVISO: la API no manda nombres_cortos todavía: reinicia el api-server (lee los datos y el código al arrancar).')
@@ -206,18 +206,18 @@ const diaDe = (route, nombre) => {
     const todos = reservationOverlaps(route5, reservas, cortos)
     // Retrocompatibilidad: una reserva sin nombre corto (viaje guardado, destino sin ellos) usa el nombre completo.
     const sinCortos = reservationOverlaps(route5, reservas)
-    debe(sinCortos.length === todos.length && sinCortos.every((aviso) => !/los Museos/.test(aviso.text) && aviso.text.includes(museos)), '5 solape', `${nombre}: sin nombre corto debería salir el nombre completo («${sinCortos[0]?.text}»)`)
+    debe(sinCortos.length === todos.length && sinCortos.every((aviso) => !/los Museos Vaticanos\b(?! y)/.test(aviso.text) && aviso.text.includes(museos)), '5 solape', `${nombre}: sin nombre corto debería salir el nombre completo («${sinCortos[0]?.text}»)`)
     debe(reservationOverlaps(route5, reservas.map((r) => (r.refId === museos ? { ...r, shortName: 'los Museos' } : r))).every((aviso) => /los Museos/.test(aviso.text)), '5 solape', `${nombre}: el shortName de la propia reserva no se usa`)
     const f = todos.filter((aviso) => aviso.kind === 'coinciden')
     const j = todos.filter((aviso) => aviso.kind === 'justo')
     debe(f.length === esperadas, '5 solape', `${nombre}: ${f.length} «coinciden» y deberían ser ${esperadas}`)
     debe(j.length === justo, '5 solape', `${nombre}: ${j.length} «vas justo» y deberían ser ${justo}`)
     if (justo === 1) {
-      debe(j[0].text === 'Ojo: entre tu Free Tour y tu entrada a los Museos hay poco margen. Es posible que vayas justo: te recomendamos ir directo.' && sinCortos[0].text === `Ojo: entre tu Free Tour y tu entrada a ${museos} hay poco margen. Es posible que vayas justo: te recomendamos ir directo.`, '5 solape', `${nombre}: el texto de «vas justo» no es el del encargo («${j[0].text}»)`)
+      debe(j[0].text === 'Ojo: entre tu Free Tour y tu entrada a los Museos Vaticanos hay poco margen. Es posible que vayas justo: te recomendamos ir directo.' && sinCortos[0].text === `Ojo: entre tu Free Tour y tu entrada a ${museos} hay poco margen. Es posible que vayas justo: te recomendamos ir directo.`, '5 solape', `${nombre}: el texto de «vas justo» no es el del encargo («${j[0].text}»)`)
       debe(/^justo:/.test(j[0].id), '5 solape', `${nombre}: el aviso «vas justo» no tiene un id estable`)
     }
     if (esperadas === 1) {
-      debe(f[0].text === textoCoinciden('Free Tour', 'a los Museos') && sinCortos[0].text === textoCoinciden('Free Tour', `a ${museos}`), '5 solape', `${nombre}: el texto no es el del encargo («${f[0].text}»)`)
+      debe(f[0].text === textoCoinciden('Free Tour', 'a los Museos Vaticanos') && sinCortos[0].text === textoCoinciden('Free Tour', `a ${museos}`), '5 solape', `${nombre}: el texto no es el del encargo («${f[0].text}»)`)
       debe(/^solape:/.test(f[0].id), '5 solape', `${nombre}: el aviso no tiene un id estable`)
     }
   }
@@ -228,7 +228,7 @@ const diaDe = (route, nombre) => {
   const dos = reservationOverlaps(route5, dosReservas)
   debe(dos.length === 1 && dos[0].text === `Tu entrada a Panteón y tu entrada a ${museos} coinciden. Revisa una de las dos reservas.`, '5 solape', `dos entradas: ${dos[0]?.text}`)
   const dosCortos = reservationOverlaps(route5, dosReservas, cortos)
-  debe(dosCortos.length === 1 && dosCortos[0].text === 'Tu entrada al Panteón y tu entrada a los Museos coinciden. Revisa una de las dos reservas.', '5 solape', `dos entradas con nombre corto (a + el = al): ${dosCortos[0]?.text}`)
+  debe(dosCortos.length === 1 && dosCortos[0].text === 'Tu entrada al Panteón y tu entrada a los Museos Vaticanos coinciden. Revisa una de las dos reservas.', '5 solape', `dos entradas con nombre corto (a + el = al): ${dosCortos[0]?.text}`)
   debe(reservationOverlaps(route5, [{ ...res('e', 'x', 'Excursión a Pompeya', [], dia, '10:00'), kind: 'excursion' }, res('b', museos, museos, [museos], dia, '10:30')]).length === 0, '5 solape', 'una excursión cuenta como solape')
   debe(reservationOverlaps(route5, [res('a', 'Free Tour', FT, [FT], '2030-01-01', '10:00'), res('b', museos, museos, [museos], '2030-01-01', '10:30')]).length === 0, '5 solape', 'dos reservas fuera del viaje avisan')
   // La campana: el aviso sale mientras se pisen y se va solo al arreglarlas.

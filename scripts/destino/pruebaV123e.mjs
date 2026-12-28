@@ -19,7 +19,8 @@ debe(['LasEntradas', 'HojaDelVuelo', 'HojaSeguro', 'LaReservaEnHoja'].every((f) 
 debe(!['LasEntradas', 'HojaDelVuelo', 'HojaSeguro', 'HojaAnadirDocumento', 'HojaNombresDelBillete'].some((f) => /data-chip-gratis|>Gratis</.test(R_(f))), '§1: sin la etiqueta «Gratis»')
 debe(/LaReservaEnHoja/.test(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx')) && /LaReservaEnHoja/.test(R_('ReservaDelCoche')), '§1: «La reserva» en las hojas del hotel y del coche')
 debe(/¿Quién va en este billete\?/.test(R_('HojaNombresDelBillete')) && !/Este billete es de/.test(R_('HojaNombresDelBillete')) && !/titulo=.Este billete es de/.test(R_('SubirBilleteDeOtro')), '§2: el título nuevo')
-debe(['FlujoDelBillete', 'SubirBilleteDeOtro', 'BilleteDelInvitado', 'HojaLosBilletes'].every((f) => R_(f).includes('revisarBilleteDelViaje')), '§3: se comprueba en todas las puertas de subir billete')
+// (V129a) El billete de OTRA persona ya no se lee en su hoja: va por `useSubirTarjetas`, la misma puerta (y la misma comprobación) que subir varias.
+debe(['FlujoDelBillete', 'SubirTarjetas', 'BilleteDelInvitado', 'HojaLosBilletes'].every((f) => R_(f).includes('revisarBilleteDelViaje(')) && /useSubirTarjetas\(leg\.kind\)/.test(R_('SubirBilleteDeOtro')) && !/leerBillete|type="file"/.test(R_('SubirBilleteDeOtro')), '§3: se comprueba en todas las puertas de subir billete')
 
 if (process.argv[2] === 'app') {
   const { abrirViaje, R } = await import('./_montajeV84.mjs')

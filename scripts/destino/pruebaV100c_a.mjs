@@ -79,7 +79,7 @@ async function probar(lanza) {
     await ev(`(async () => { const r = ${R}; (await import('/src/store/useAlojamientoUi.ts')).useAlojamientoUi.getState().abrirTuAlojamiento(r.getState().route.days[0].id); return true })()`)
     await a.esp(2000)
     const mapa = await a.evaluar("(() => { const b = document.querySelector('[data-alojamiento-poner-en-mapa]'); return b ? { fondo: getComputedStyle(b).backgroundImage, borde: getComputedStyle(b).borderTopWidth, texto: b.innerText.trim() } : null })()")
-    debe(Boolean(mapa) && mapa.fondo === 'none' && mapa.borde !== '0px' && mapa.texto === 'Pon tu alojamiento en el mapa', `${nombre}/mapa`, `«Pon tu alojamiento en el mapa» en claro con borde (${JSON.stringify(mapa)})`)
+    debe(Boolean(mapa) && mapa.fondo === 'none' && mapa.borde !== '0px' && /* V125f: el botón lleva una línea debajo */ mapa.texto.split('\n')[0] === 'Pon tu alojamiento en el mapa' && mapa.texto.includes('Toca el mapa y mueve la chincheta'), `${nombre}/mapa`, `«Pon tu alojamiento en el mapa» en claro con borde (${JSON.stringify(mapa)})`)
     await alCentro('[data-alojamiento-poner-en-mapa]')
     await a.evaluar("(() => { document.querySelector('[data-guardar-alojamiento]')?.scrollIntoView({ block: 'end' }); return true })()")
     await a.esp(700)

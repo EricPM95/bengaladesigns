@@ -118,15 +118,15 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
     const pendientes = new Set([...(route.spareStops ?? []), ...(suDia.spareStops ?? []), ...(route.pendingPlaces ?? [])].map((s) => s.name))
     debe(repetidas(dia).every((n) => !pendientes.has(n)), `${et}: no va a «Lugares pendientes»`)
     const aviso = C.useAddFlowStore.getState().toast
-    if (v === 'gratis') debe(aviso?.message === 'Hemos colocado tu Free Tour', `${et}: «Hemos colocado tu Free Tour» (${aviso?.message})`)
-    else debe(aviso?.message !== 'Hemos colocado tu Free Tour', `${et}: con pase no cambia el aviso (${aviso?.message})`)
+    // (V129e §5) Ya no sale «Hemos colocado tu Free Tour», con ni sin pase.
+    debe(!/colocad/i.test(aviso?.message ?? ''), `${et}: sin el aviso de «colocado» (${aviso?.message})`)
     // Al quitar la reserva, vuelven.
     C.useRouteStore.getState().removeReservation(reserva.id)
     await quieta()
     const despues = C.useRouteStore.getState().route.days.find((d) => d.id === dia.id)
     debe(repetidas(dia).every((n) => despues.stops.some((s) => s.name === n)) && !despues.stops.some((s) => s.isFreeTour), `${et}: al quitar la reserva vuelven (${nombres(despues)})`)
     // (V123c) Añadir una reserva no lleva [Deshacer]: se quita con la papelera (arriba).
-    if (v === 'gratis') debe(aviso?.previous === null, `${et}: el aviso de añadir va sin [Deshacer]`)
+    if (v === 'gratis') debe(!aviso?.previous, `${et}: añadir no deja [Deshacer]`)
   }
 
   // ── 4. SIN PASE: una entrada, con su aviso sin [Deshacer] (V123c).
@@ -139,9 +139,8 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
   C.useRouteStore.getState().addReservation({ id: `e-${destino}`, kind: 'entrada', refId: s.name, name: s.name, placeNames: [s.name], dateIso: C.dateOfDay(base, d), dayNumber: d.dayNumber, time: '17:00' })
   await quieta()
   const aviso = C.useAddFlowStore.getState().toast
-  debe(aviso?.message === 'Hemos colocado tu entrada' && foto() !== antes, `${destino} sin pase: «Hemos colocado tu entrada» (${aviso?.message})`)
-  debe(Date.now() - aviso.id < 15000, `${destino}: el plazo del aviso cuenta desde que sale`)
-  debe(aviso?.previous === null, `${destino}: el aviso de añadir va sin [Deshacer] (V123c)`)
+  // (V129e §5, cambia V103l/V123c) Ya no sale «Hemos colocado tu entrada»: la parada se coloca en silencio.
+  debe(!/colocad/i.test(aviso?.message ?? '') && foto() !== antes, `${destino} sin pase: se coloca sin el aviso de «colocado» (${aviso?.message})`)
   // Con pase, el texto de siempre.
   version('completa')
   C.useRouteStore.setState({ destination: destino, route: structuredClone(base), reservations: [] })
@@ -237,7 +236,7 @@ if (!process.argv.includes('solo=puras')) {
     const habia = await ev("const b = document.querySelector('[data-ventana-del-pase] [data-ahora-no]'); if (!b) return false; b.click(); return true")
     await app.a.esp(300)
     const texto = await ev('return document.body.innerText')
-    debe(texto.includes('Hemos colocado tu entrada') && !(await abajo()), `el aviso de abajo, sin [Deshacer] (V123c; ventana: ${habia})`)
+    debe(!/Hemos colocado/.test(texto) && !(await abajo()), `(V129e §5) sin aviso de «colocado» (ventana: ${habia})`)
     await captura('roma_2_aviso_colocada')
   } catch (e) {
     debe(false, `navegador: ${e?.stack ?? e}`)

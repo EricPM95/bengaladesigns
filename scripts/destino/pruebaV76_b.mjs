@@ -175,9 +175,8 @@ async function parteNavegador(lanza) {
     await a.esp(1200)
     await clicSel('[data-escala="0"] [data-papelera]')
     await a.esp(600)
-    debe((await ev("[...document.querySelectorAll('[role=dialog]')].at(-1)?.getAttribute('aria-label') ?? ''")).includes('eliminar tu escala'), `${NOM}·papelera-escala-hoja`, 'la hoja de confirmar la escala')
-    await clicSel('[data-eliminar-confirmar]')
-    await a.esp(700)
+    // (V129h) La papelera ya no pregunta «¿Seguro…?»: la escala se va al momento de la hoja y de la ruta.
+    debe(!(await existe('[data-eliminar-confirmar]')) && !(await existe('[data-escala="0"]')) && (await route('arrivalEscalas')) == null, `${NOM}·papelera-escala-al-momento`, 'sin hoja de confirmar: la escala se va al momento')
     await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
     await clicSel('[data-mi-vuelo-guardar]')
     await a.esp(1500)

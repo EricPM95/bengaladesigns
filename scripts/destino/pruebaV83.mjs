@@ -144,7 +144,8 @@ console.log('4. El código')
 {
   const vit = sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))
   debe(!/data-mas-de-vitrina|Poner un logro|M12 5v14M5 12h14/.test(vit), 'sin-mas', 'la vitrina del Perfil no lleva «+»')
-  debe(/Elige los logros que quieres presumir/.test(vit), 'textos-vitrina', '(V96c) «Elige los logros que quieres presumir» en la vacía (sin botón «Mis logros ›»: lo cubre la tarjeta «Mis logros»)')
+  // (V130a) El texto sale de `shared/textos` con t(): la vitrina usa la clave y la clave dice lo de siempre.
+  debe(vit.includes("t('perfil.vitrina_del_perfil.elige_los_logros_que_quieres')") && leer('shared/textos/idiomas/es/perfil.vitrina_del_perfil.js').includes(`'perfil.vitrina_del_perfil.elige_los_logros_que_quieres': "Elige los logros que quieres presumir"`), 'textos-vitrina', '(V96c) «Elige los logros que quieres presumir» en la vacía (sin botón «Mis logros ›»: lo cubre la tarjeta «Mis logros»)')
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
   debe(!/bolaParaTodos/.test(cuerpo) && /FilaDeTarjetas|filaDeTarjetas/.test(cuerpo) && /comoTarjeta/.test(cuerpo), 'fuera-la-bola', 'fuera la bola grande del Perfil: una fila con dos tarjetas')
   // (V93c §3) Sin viajes «Mis viajes» no sale: ya no hay [Crea tu primer viaje]; en este archivo, ningún degradado dorado a mano.

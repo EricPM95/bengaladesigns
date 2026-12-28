@@ -226,7 +226,7 @@ const LEER_HOJA = (datos) => `(() => {
     debe(/Administrador/.test(tex) && /\bEditar\b/.test(tex) && !/Puede editar|Solo recomendar/.test(tex), '03', 'las etiquetas con los nombres cortos (Administrador, Editar) y ninguno de los viejos')
     debe(/· T[UÚ]/i.test(tex), '03', '«· Tú» en la fila propia')
     const anadir = per?.tarjetas.find((t) => /Añadir a alguien/.test(t.titulo))
-    debe(anadir && anadir.linea === 'Con Jutrip o solo con su nombre', '03', `abajo «Añadir a alguien · Con Jutrip o solo con su nombre» (${anadir?.titulo} · ${anadir?.linea})`)
+    debe(anadir && anadir.linea === 'Añade a quien viene contigo' /* (V123b) */, '03', `abajo «Añadir a alguien · Añade a quien viene contigo» (${anadir?.titulo} · ${anadir?.linea})`)
     debe(await ev("(() => { const b = document.querySelector('[data-persona-fila=\"v\"]'); const p = document.querySelector('[data-persona-fila=\"e\"]'); return Boolean(b && !b.disabled && p && p.disabled && b.querySelector('svg:last-child')) })()"), '03', 'solo se puede tocar a los demás (con «›»), no a uno mismo')
     await cap('03_personas')
 

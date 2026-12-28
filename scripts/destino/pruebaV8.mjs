@@ -2,6 +2,7 @@
 // y «Mi vitrina» con el [+] pequeño), con aire entre bloques.
 //   APP_URL=http://localhost:5199 node scripts/destino/_conCola.mjs node scripts/destino/pruebaV8.mjs
 // Capturas en docs/dias/V8_capturas/ (sin tocar ningún dato de producción: demo de logros).
+import { conTextos } from './_loteA_textos.mjs'
 import fs from 'node:fs'
 import { abrirApp } from './_enLaApp.mjs'
 
@@ -14,7 +15,7 @@ const debe = (cond, regla, texto) => {
     console.log(`  FALLO [${regla}] ${texto}`)
   }
 }
-const leer = (f) => fs.readFileSync(f, 'utf8')
+const leer = (f) => conTextos(fs.readFileSync(f, 'utf8')) // (V130a) textos en shared/textos
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 const APP = process.env.APP_URL ?? 'http://localhost:5199'
 const CAPTURAS = 'docs/dias/V8_capturas'
@@ -28,7 +29,7 @@ console.log('1. El código')
   const lapiz = sinComentarios(leer('src/components/perfil/BotonEditarViajes.tsx'))
   debe(/data-tarjeta-del-viajero/.test(cuerpo) && /background: '#FFFDF8'/.test(cuerpo) && /borderRadius: 30/.test(cuerpo), 'viajero', 'el bloque del viajero va en una tarjeta blanca de esquinas de 30')
   debe(!/Icono nombre="abajo"/.test(cuerpo), 'título', 'fuera la flecha de desplegable del título')
-  debe(/Te faltan \$\{miles\(exp\.falta\)\} EXP para el nivel/.test(leer('src/components/logros/pantallas/perfil/NivelYBarra.tsx')), 'barra', '«Te faltan N EXP para el nivel N»')
+  debe(/Te faltan (\$\{miles\(exp\.falta\)\}|\{\w+\}) EXP para el nivel/.test(leer('src/components/logros/pantallas/perfil/NivelYBarra.tsx')), 'barra', '«Te faltan N EXP para el nivel N»')
   debe(/width: 34, height: 34/.test(lapiz) && /M4 20l1-4L16\.5 4\.5/.test(lapiz) && !/>\s*\{editando \? 'Hecho' : 'Editar'\}\s*</.test(lapiz), 'lápiz', 'el lápiz redondo de 34 px (no el texto «Editar»)')
   debe(/EtiquetaDelMomento/.test(tarjeta), 'tarjeta', '(V120a) la etiqueta, la misma de la página del viaje')
   debe(!/Abrir este viaje\s*$/m.test(tarjeta.replace(/aria-label[^\n]*/g, '')) && /data-recuerdos-del-viaje/.test(tarjeta), 'tarjeta', '(V12) el botón redondo de recuerdos sustituye a la flecha')

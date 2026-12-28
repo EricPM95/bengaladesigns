@@ -2,6 +2,7 @@
 // la X en todas las hojas, las hojas de logros con aire y botones de Design, los logros de viajero del mismo tamaño y las dos-en-uno de las sorpresas).
 //   APP_URL=http://localhost:5199 node scripts/destino/_conCola.mjs node scripts/destino/pruebaV12.mjs
 // 1. El servidor (servicio de logros de verdad con un repo en memoria)   2. El código   3. En pantalla (demo de logros; ninguna llamada a producción). Capturas en docs/dias/V12_capturas/.
+import { conTextos } from './_loteA_textos.mjs'
 import fs from 'node:fs'
 import { cargarDatos, cargarCatalogo, coordenadasDeSitio, nombreDeSitio } from '../../server/logros/datos.js'
 import { crearServicioLogros } from '../../server/logros/servicio.js'
@@ -19,7 +20,7 @@ const debe = (cond, regla, texto) => {
     console.log(`  FALLO [${regla}] ${texto}`)
   }
 }
-const leer = (f) => fs.readFileSync(f, 'utf8')
+const leer = (f) => conTextos(fs.readFileSync(f, 'utf8')) // (V130a) textos en shared/textos
 const json = (f) => JSON.parse(leer(f))
 const APP = process.env.APP_URL ?? 'http://localhost:5199'
 const CAPTURAS = 'docs/dias/V12_capturas'
@@ -117,7 +118,7 @@ console.log('2. El código')
   debe(!/<CruzDeHoja /.test(leer('src/components/logros/momentos/PrimerDia.tsx')) && /Empezar mi día/.test(leer('src/components/logros/momentos/PrimerDia.tsx')), 'X', 'PrimerDia.tsx se cierra con [Empezar mi día] (V91), sin X')
   const pas = leer('src/components/logros/pantallas/PasaporteScreen.tsx')
   debe((pas.match(/<CruzDeHoja /g) ?? []).length === 3, 'X', 'las 3 hojas del pasaporte (países, «Aún no has estado», «Tu sello aún no está») llevan X')
-  debe(/Sube \$\{sinSello\.minimas\} fotos/.test(pas) && /data-sello-cuantas=\{sinSello\.vistas\}/.test(pas), 'textos', 'la hoja del sello que falta dice cuántas fotos hacen falta y cuántos sitios llevas')
+  debe(/Sube \{minimas\} fotos/.test(pas) && /data-sello-cuantas=\{sinSello\.vistas\}/.test(pas), 'textos', 'la hoja del sello que falta dice cuántas fotos hacen falta y cuántos sitios llevas')
   debe(/puntoDeLaPagina/.test(pas) && /distanciaKm\(c, d\) > 1000/.test(pas), 'globo', 'el globo se acerca a la ciudad del viaje si está lejos del centro del país (Lanzarote: Canarias)')
 }
 

@@ -27,7 +27,7 @@ const num = (t) => Number(String(t).replace(/\./g, '').replace(',', '.'))
   const lista = leer('src/lib/listaAjustada.ts')
   debe(/ajustes\.ocultas/.test(lista) && /ajustes\.textos/.test(lista), 'lista', 'listaAjustada.ts lee los ajustes (si Design cambia la lista, se siguen aplicando)')
   debe(/listaAjustada/.test(leer('src/lib/listaDeHoy.ts')), 'lista', '(10N11) HOY sale de la lista ajustada (la lista por puntos de Design ya no usa la lista ajustada)')
-  debe(/lista_ajustes\.json/.test(leer('src/components/ajustes/AjustesScreen.tsx')) && /Invitar a un amigo/.test(leer('src/components/ajustes/AjustesScreen.tsx')), 'lista', 'la fila «Invitar a un amigo» de Ajustes lleva la misma línea de 200 EXP')
+  debe(/lista_ajustes\.json/.test(leer('src/components/ajustes/AjustesScreen.tsx')) && leer('src/components/ajustes/AjustesScreen.tsx').includes("titulo={t('perfil.ajustes_screen.invitar_a_un_amigo')}") && /perfil\.ajustes_screen\.invitar_a_un_amigo'?"?\s*:\s*["']Invitar a un amigo["']/.test(leer('shared/textos/idiomas/es/perfil.ajustes_screen.js')) /* V130a: textos con t() */, 'lista', 'la fila «Invitar a un amigo» de Ajustes lleva la misma línea de 200 EXP')
 }
 
 /* ───────────────────────── 2. Prueba pura: lo enseñado nunca es menos que lo cobrado ───────────────────────── */

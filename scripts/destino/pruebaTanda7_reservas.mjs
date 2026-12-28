@@ -177,12 +177,13 @@ console.log('3. La zona y las fechas')
   const zonas = info.zonasAlojamiento.map((z) => ({ id: z.id, nombre: z.nombre, sub: z.sub }))
   const hojaAloj = (props = {}) => html(HojaTuAlojamiento, { actual: null, zonas, onGuardar() {}, onEliminar() {}, onClose() {}, ...props })
   const con = plano(aTexto(hojaAloj()))
-  debe(con.includes('¿Dónde te alojas?') && /data-zona-desplegable/.test(hojaAloj()), '3 texto de la zona', 'la hoja «Tu alojamiento» con pase no lista las zonas debajo de «¿En qué zona te alojas?»')
+  // (V125f §2) La dirección va en un bloque y la zona, dentro de él: «¿Aún no tienes hotel? · Elige tu zona».
+  debe(con.includes('¿Aún no tienes hotel?') && /data-zona-desplegable/.test(hojaAloj()), '3 texto de la zona', 'la hoja «Tu alojamiento» con pase no lista las zonas debajo de «¿En qué zona te alojas?»')
   debe(info.zonasAlojamiento.length > 1, '3 texto de la zona', 'la casilla de la zona no tiene zonas que desplegar')
   ponerVersion('gratis')
   const sinPase = plano(aTexto(hojaAloj()))
   const FRASE = 'organizamos tus días desde donde duermes' // (V109b) la frase nueva de la tarjeta del pase
-  debe(sinPase.includes('¿Dónde te alojas?') && sinPase.includes(FRASE) && sinPase.indexOf(FRASE) > sinPase.indexOf('¿Dónde te alojas?') && !/data-zonas-alojamiento/.test(hojaAloj()), '3 texto de la zona', 'sin pase: el bloque gris «¿Dónde te alojas?» debe llevar debajo la línea del pase y no la lista de zonas')
+  debe(sinPase.includes('¿Aún no tienes hotel?') && /data-alojamiento-candado="zona"/.test(hojaAloj()) && sinPase.includes(FRASE) && sinPase.indexOf(FRASE) > sinPase.indexOf('¿Aún no tienes hotel?') && !/data-zonas-alojamiento/.test(hojaAloj()), '3 texto de la zona', 'sin pase: el bloque gris «¿Dónde te alojas?» debe llevar debajo la línea del pase y no la lista de zonas')
   ponerVersion('completa')
   // «Aún no lo sé» es una respuesta válida de la lista.
   debe(info.zonasAlojamiento.some((z) => /Aún no lo sé/i.test(z.nombre)), '3 aún no lo sé', 'la lista de zonas del destino no tiene «Aún no lo sé»')
@@ -208,7 +209,8 @@ console.log('3. La zona y las fechas')
   // En coche no se pide hora ni punto; con medios mezclados, cada lado con su medio (la vuelta en tren habla de estación y de Tiburtina/Termini, la ida en avión de aeropuerto).
   poner(viaje({ ida: 'car' }))
   const cocheHoja = hoja(tomaRuta())
-  debe(!/data-mi-vuelo-lado=/.test(cocheHoja) && !/data-mi-vuelo-punto-lista/.test(cocheHoja) && /Guardar el viaje en coche/.test(plano(aTexto(cocheHoja))), '3 coche', 'en coche no debe pedirse ninguna hora de vuelo ni aeropuerto (la hoja es la del viaje en coche)')
+  // (V123g) La hoja de un tramo en coche es la corta: Ida | Vuelta, los medios y solo la «Hora de salida»; sin aeropuerto, billete ni precio.
+  debe(/data-mi-vuelo-coche=/.test(cocheHoja) && /Hora de salida/.test(plano(aTexto(cocheHoja))) && !/data-mi-vuelo-punto-lista/.test(cocheHoja) && !/Aeropuerto|Tarjeta de embarque|Nº de vuelo|Precio/.test(plano(aTexto(cocheHoja))), '3 coche', 'en coche no debe pedirse ninguna hora de vuelo ni aeropuerto (solo la hora de salida)')
   poner(viaje({ ida: 'flight', vuelta: 'train', extra: { arrivalFlightTime: '11:20', arrivalPointId: 'fco' } }))
   const mezclado = plano(aTexto(hoja(tomaRuta(), 'departure')))
   // (10S3) Antes: «¿De qué estación sales?» / «¿A qué aeropuerto llegas?» → ahora «Sales de» / «Llegas a» con los cuadrados del medio (Termini, Tiburtina / Fiumicino, Ciampino) y «Ref. del billete» (tren) o «Ref. vuelo» (avión) → decisión de Eric (10S3, 30-oct).
@@ -228,7 +230,7 @@ console.log('4. La dirección del alojamiento')
   // (10S) Antes: la casilla «Dirección de tu alojamiento (opcional)» dentro de RESERVAS › Alojamiento. Ahora: «Dirección» en la hoja «Tu alojamiento» (solo con pase) y la tarjeta de Alojamiento enseña la dirección y el botón. Tanda 10N11 §2, Eric 29-oct-2026.
   const zonasHoja = info.zonasAlojamiento.map((z) => ({ id: z.id, nombre: z.nombre, sub: z.sub }))
   const hojaAlojamiento = (props = {}) => html(HojaTuAlojamiento, { actual: null, zonas: zonasHoja, onGuardar() {}, onEliminar() {}, onClose() {}, ...props })
-  debe(/data-alojamiento-direccion/.test(hojaAlojamiento()) && /placeholder="Escribe la dirección"/.test(hojaAlojamiento()), '4 casilla', 'falta la casilla «Dirección» en la hoja «Tu alojamiento»')
+  debe(/data-alojamiento-direccion/.test(hojaAlojamiento()) && /aria-label="O escribe la dirección"/.test(hojaAlojamiento()) && /placeholder="Calle, número, ciudad"/.test(hojaAlojamiento()), '4 casilla', 'falta la casilla «Dirección» en la hoja «Tu alojamiento»')
   debe(!aloj.includes('Cómo llegar a tu alojamiento'), '4 sin dirección no hay botón', 'el botón sale sin dirección')
   const st = useRouteStore.getState()
   st.setAccommodationAddress('  Via   del Corso 1, 00186 Roma ')
@@ -241,7 +243,8 @@ console.log('4. La dirección del alojamiento')
   aloj = aTexto(alojHtml)
   // (V106a) La tarjeta guardada del alojamiento entra CERRADA (`ReservaPlegable`): su dirección y [Cómo llegar a tu alojamiento] están dentro, y esta prueba pinta en el servidor (no puede tocar la flecha). Se mira en el código que, con dirección, la tarjeta pinta la dirección y el botón; la tarjeta abierta con la dirección la mira en el navegador pruebaTanda10S7_T (en pendiente de poner al día).
 const codigoAlojReservas = fs.readFileSync('src/components/route/reservas/AlojamientoReservas.tsx', 'utf8')
-  debe(/<span data-direccion-tarjeta>\{dir\}<\/span>/.test(fs.readFileSync("src/components/route/reservas/ReservaDelAlojamiento.tsx", "utf8")) && /<BotonComoLlegarAlojamiento direccion=\{esExtra \? lugar\.direccion : direccionDelViaje\}/.test(codigoAlojReservas) && /<ReservaPlegable/.test(codigoAlojReservas), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS (V106a: dentro de la tarjeta plegable)')
+  // (V129e) En la tarjeta, la dirección es la fila «Dirección» con su «cómo llegar» (`FilaConComoLlegar`); ya no hay botón dorado.
+  debe(/'data-direccion-tarjeta'/.test(fs.readFileSync("src/components/route/reservas/FilaConComoLlegar.tsx", "utf8")) && /data-como-llegar=\{clave\}/.test(fs.readFileSync("src/components/route/reservas/FilaConComoLlegar.tsx", "utf8")) && /<FilaConComoLlegar clave="direccion" rotulo="Dirección" lugar=\{dirTexto\}/.test(codigoAlojReservas) && /<ReservaPlegable/.test(codigoAlojReservas), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS (V106a: dentro de la tarjeta plegable)')
   debe(/data-como-llegar-alojamiento/.test(hojaAlojamiento({ direccionActual: 'Via del Corso 1, 00186 Roma' })), '4 con dirección hay botón', 'con dirección no sale el botón en la hoja «Tu alojamiento»')
   // El botón compartido.
   const enlace = enlaceComoLlegarAlojamiento('Via del Corso 1, 00186 Roma')
@@ -262,7 +265,7 @@ const codigoAlojReservas = fs.readFileSync('src/components/route/reservas/Alojam
   const botonGratis = html(BotonComoLlegarAlojamiento, { direccion: 'Via del Corso 1, Roma' })
   const hojaGratis = hojaAlojamiento({ direccionActual: 'Via del Corso 1, Roma' })
   // (V109b, Eric: la dirección es gratis) Sin pase el botón lleva su enlace y la hoja enseña la dirección y [Cómo llegar] sin candado; solo la zona sigue con candado.
-  debe(/href=/.test(botonGratis) && /data-como-llegar-alojamiento/.test(hojaGratis) && !/data-alojamiento-candado="direccion"/.test(hojaGratis) && /data-alojamiento-candado="zona"/.test(hojaGratis), '4 gratis', 'sin pase la dirección sale gratis (enlace, hoja sin candado de dirección) y la zona sigue con candado')
+  debe(/href=/.test(botonGratis) && /data-como-llegar-alojamiento/.test(hojaGratis) && !/data-alojamiento-candado="direccion"/.test(hojaGratis) && !/data-alojamiento-candado="zona"/.test(hojaGratis) /* (V125f) con dirección no se pide la zona */ && /data-alojamiento-candado="zona"/.test(hojaAlojamiento()), '4 gratis', 'sin pase la dirección sale gratis (enlace, hoja sin candado de dirección) y, sin dirección, la zona sigue con candado')
   ponerVersion('completa')
   // Una sola pieza construye el enlace.
   const donde = recorrer('src').filter((f) => /\.(ts|tsx)$/.test(f)).filter((f) => /accommodationAddress|direccionDelAlojamiento/.test(leer(f)))
@@ -335,8 +338,11 @@ console.log('6. Quitar el vuelo y Deshacer')
   quitarConDeshacer('Ida quitada del viaje', () => useRouteStore.getState().removeFlightLeg('arrival'))
   const quitada = tomaRuta()
   debe(quitada.arrivalFlightTime === null && quitada.arrivalOtraHora === null && quitada.arrivalOtroPunto === null && quitada.arrivalPointId === null, '6 se quita', 'quitar el vuelo no borra la hora, el punto y las casillas')
-  // (V88, al día con la V77 (30)) Quitar el vuelo NO deja aviso ni [Deshacer] (la hoja de confirmar ya dice «no se puede deshacer»). La pieza de [Deshacer] que sigue existiendo, `cambiarConDeshacer`, devuelve todo tal cual:
-  debe(useAddFlowStore.getState().toast === null, '6 aviso', 'quitar el vuelo no debe dejar aviso ni [Deshacer]')
+  // (Al día con V129h §1-2 y V125d; sustituye a la V77 (30)) Borrar es al momento y con [Deshacer]: quitar el vuelo deja el aviso, y [Deshacer] devuelve todo.
+  debe(Boolean(useAddFlowStore.getState().toast?.conDeshacer), '6 aviso', 'quitar el vuelo no deja el aviso con [Deshacer] (V129h)')
+  useAddFlowStore.getState().undo()
+  const devuelta = tomaRuta()
+  debe(devuelta.arrivalFlightTime === '11:20' && devuelta.arrivalOtroPunto === 'Barcelona-El Prat (BCN)' && devuelta.arrivalOtraHora === '08:55', '6 deshacer', `[Deshacer] de quitarConDeshacer no devuelve el vuelo: ${devuelta.arrivalFlightTime}`)
   poner(original)
   cambiarConDeshacer('Ida quitada del viaje', () => useRouteStore.getState().removeFlightLeg('arrival'))
   debe(Boolean(useAddFlowStore.getState().toast), '6 aviso', 'cambiarConDeshacer no deja el aviso con [Deshacer]')
@@ -346,7 +352,8 @@ console.log('6. Quitar el vuelo y Deshacer')
   debe(JSON.stringify(vuelta.arrivalPrecio) === JSON.stringify(original.arrivalPrecio), '6 deshacer', 'Deshacer no devolvió el precio')
   // La pantalla usa el patrón existente.
   const src = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
-  debe(/quitarConDeshacer\(`\$\{leg\.kind === 'arrival' \? 'Ida' : 'Vuelta'\} quitada del viaje`/.test(src), '6 patrón', 'LlegadaYVuelta no quita con quitarConDeshacer')
+  // (V125d) Los vuelos se quitan con `borrarTramoParaTodos`, que deja su aviso con [Deshacer].
+  debe(/borrarTramoParaTodos\(leg\.kind\)/.test(src) && /avisar\(`\$\{kind === 'arrival' \? 'Ida' : 'Vuelta'\} quitada del viaje`, previa, \(\) => devolver\(kind, antes, filas\)\)/.test(leer('src/lib/borrarTramo.ts')), '6 patrón', 'LlegadaYVuelta no quita con borrarTramoParaTodos (con [Deshacer])')
 }
 
 // ── 7. El billete ──
@@ -441,17 +448,17 @@ console.log('8. La tarjeta del día de vuelta sin hora')
 {
   // (10S11) antes: «El último día, a la medida de tu vuelo» / «Tu último día…» con [Ver el Pase Roma] o [+ Vuelo] y [+ Añadir mis lugares] → ahora «Hoy vuelves a casa» con [Añadir tu vuelo], [+ Añadir lugares], [Explorar] y la línea del pase (con candado sin pase) → decisión de Eric (10S11, 2-nov).
   const TEXTOS = {
-    sin: { titulo: 'Falta tu vuelo de vuelta', boton: 'Añadir tu vuelo', lugares: '+ Añadir lugares' },
-    con: { titulo: 'Falta tu vuelo de vuelta', boton: 'Añadir tu vuelo', lugares: '+ Añadir lugares' },
+    sin: { titulo: 'Falta tu vuelo de vuelta', boton: 'Añadir tu vuelo', lugares: 'Añadir lugares' },
+    con: { titulo: 'Falta tu vuelo de vuelta', boton: 'Añadir tu vuelo', lugares: 'Añadir lugares' },
   }
   // La pieza sola: con los textos que le da el panel.
-  const textosPieza = { titulo: 'Falta tu vuelo de vuelta', texto: 'Con él te diremos a qué hora salir hacia el aeropuerto, sin prisas.', botonAnadirVuelo: 'Añadir tu vuelo', invitacion: '¿Aún te queda algo por ver? Añádelo a tu último día.', conLugares: true, lineaPase: 'Con el {pase}: añade tu vuelo y te damos el día preparado.' }
+  const textosPieza = { titulo: 'Falta tu vuelo de vuelta', texto: 'Con él te diremos a qué hora salir hacia el aeropuerto, sin prisas.', botonAnadirVuelo: 'Añadir tu vuelo', invitacion: '¿Aún te queda algo por ver? Añádelo a tu último día.', conLugares: true, lineaPase: 'Con el {pase}: añade tu vuelo y te damos el día preparado.', lineasDelPase: ['Te ponemos lo que aún no has visto', 'Minuto a minuto, hasta la hora de ir al aeropuerto'] }
   ponerVersion('gratis') // (V103e) la tarjeta del pase se pinta solo sin pase (usePasePintable).
   const sin = html(TarjetaTuUltimoDia, { textos: textosPieza, conPase: false, destino: 'Roma', onAnadirVuelo() {}, onAnadirLugares() {}, onExplorar() {}, onVerPase() {} })
   const ts = plano(aTexto(sin))
   debe(/data-tarjeta-ultimo-dia="sin-pase"/.test(sin) && ts.includes(TEXTOS.sin.titulo) && ts.includes(TEXTOS.sin.boton) && ts.includes(TEXTOS.sin.lugares), '8 pieza sin pase', `la tarjeta sin pase no trae sus textos: ${ts}`)
-  debe(ts.indexOf(TEXTOS.sin.boton) < ts.indexOf(TEXTOS.sin.lugares) && ts.indexOf(TEXTOS.sin.lugares) < ts.indexOf('Explorar') && ts.indexOf('Explorar') < ts.indexOf('Pase Roma'), '8 orden', 'el orden de la tarjeta no es: título, texto, [Añadir tu vuelo], [+ Añadir lugares] [Explorar], línea del pase')
-  debe(/<svg/.test(sin.slice(sin.indexOf('data-ultimo-dia-pase="sin-pase"'))), '8 candado', 'la línea del pase sin pase no lleva el candado')
+  debe(ts.indexOf(TEXTOS.sin.boton) < ts.indexOf(TEXTOS.sin.lugares) && ts.indexOf(TEXTOS.sin.lugares) < ts.indexOf('Lo que te quedó por ver') && ts.indexOf('Lo que te quedó por ver') < ts.indexOf('Con el Pase Roma') && !ts.includes('Explorar'), '8 orden', 'el orden de la tarjeta no es: título, texto, [Añadir tu vuelo], [Añadir lugares] [Lo que te quedó por ver], bloque del pase')
+  debe(/<svg/.test(sin.slice(sin.indexOf('data-ultimo-dia-pase-bloque'), sin.indexOf('Con el Pase Roma'))), '8 candado', 'la línea del pase sin pase no lleva el candado')
   debe(/Pase Roma/.test(sin), '8 oro', 'el Pase Roma no sale en la línea del pase')
   // El panel: lo que enlaza la tarjeta.
   const panelSrc = leer('src/components/route/dayDetail/DayDetailPanel.tsx')

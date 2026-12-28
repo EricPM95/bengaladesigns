@@ -45,7 +45,7 @@ console.log('0. El código')
   debe(/puntoConNombre/.test(codigo) && /data-etiqueta-punto/.test(codigo), 'nombre-origen', 'en el transporte el origen lleva su nombre')
   debe(!/mapbox-gl|mapboxgl/.test(codigo), 'sin-mapbox-gl', 'la pantalla no carga ningún mapa de Mapbox (solo su buscador de ciudades, al escribir el origen)')
   debe(/CabeceraDePaso/.test(pp) && /data-volver-a-mi-viaje/.test(leer('src/components/trazo/CabeceraDePaso.tsx')) && /data-paso-contador/.test(leer('src/components/trazo/CabeceraDePaso.tsx')), 'volver-y-contador', '(V114c) [Volver a mi viaje] y el contador «N/8» salen de la cabecera común de los pasos')
-  debe(/MAPA_FIJO/.test(codigo) && /Unirme/.test(leer('src/components/layout/PerfilSheet.tsx')), 'igual-que-el-perfil', 'mismo texto que el [+] del Perfil')
+  debe(/MAPA_FIJO/.test(codigo) && /* V130a: textos con t() */ leer('src/components/layout/PerfilSheet.tsx').includes("t('perfil.perfil_sheet.unirme_con_un_codigo')") && leer('shared/textos/idiomas/es/perfil.perfil_sheet.js').includes(`'perfil.perfil_sheet.unirme_con_un_codigo': "Unirme con un código"`), 'igual-que-el-perfil', 'mismo texto que el [+] del Perfil')
 }
 
 /* ───────── 1. Sonidos: el código y los datos ───────── */

@@ -80,7 +80,7 @@ debe(libre !== 'sin' && conServidorSin === 'sin', `el candado de los documentos 
 C.fijarServidorDiceSinPase(false)
 const paseEstado = fs.readFileSync('src/lib/paseEstado.ts', 'utf8')
 debe((paseEstado.match(/fijarPaseDeLaCache\(c\.cobro && !c\.conPase\)/g) ?? []).length === 2 && /fijarServidorDiceSinPase\(r\.cobro && r\.pases\.length === 0/.test(paseEstado), 'cobro apagado: los documentos no llevan candado')
-debe(/if \(\(await cobroPara\(usuario\.id\)\) && !\(await tienePaseVigente/.test(fs.readFileSync('server/billete/lectura.js', 'utf8')) && /cobroPara: async \(uid\) => cobroListo\(\)/.test(fs.readFileSync('server/index.js', 'utf8')), 'el servidor exige el pase para leer un billete solo con el cobro encendido')
+debe(/if \(\(await cobroPara\(usuario\.id\)\) && !\(await tienePaseVigente/.test(fs.readFileSync('server/billete/lectura.js', 'utf8')) /* (V128a) la regla vive en `cobroParaLeer`, la comparten la lectura y el correo entrante */ && /const cobroParaLeer = async \(uid\) => cobroListo\(\) && \(!cobroSoloAdmins\(\) \|\|/.test(fs.readFileSync('server/index.js', 'utf8')) && /cobroPara: cobroParaLeer \}\)/.test(fs.readFileSync('server/index.js', 'utf8')), 'el servidor exige el pase para leer un billete solo con el cobro encendido')
 
 // ── 5. La Graciosa: los avisos calculan con la hora del billete ──
 const dg = { dayType: 'excursion', coche: { activo: true, ida: { salir: '8:45', minutos: 35, aparcar_min: 10 } }, stops: [] }

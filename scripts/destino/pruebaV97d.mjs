@@ -74,7 +74,7 @@ const formasFuera = (sel) =>
 
 const FOTO = (a) =>
   J(a)(
-    "JSON.stringify({ vl7c: !!document.querySelector('[data-resumen-sin-logros]'), filas: document.querySelectorAll('[data-fila-resumen]').length, medalla: document.querySelector('[data-resumen-frase-medalla]')?.textContent ?? '', titulo: document.querySelector('[data-resumen-titulo]')?.textContent ?? '', ojo: document.querySelector('[data-resumen-ojo]')?.textContent ?? '', aviso: document.querySelector('[data-resumen-aviso-ubicacion]')?.textContent ?? '', secretos: document.querySelector('[data-resumen-secretos]')?.textContent ?? '', foto: document.querySelector('[data-resumen-portada]')?.getAttribute('data-resumen-portada') ?? null, botones: [...document.querySelectorAll('[data-resumen-pie] button')].map((b) => b.textContent.trim()), oros: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /243, 226, 176/.test(getComputedStyle(b).backgroundImage)).length, granate: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /106, 26, 44/.test(getComputedStyle(b).backgroundImage)).length, cruz: !!document.querySelector('[role=dialog] [data-cruz-de-hoja]'), desborda: (() => { const h = document.querySelector('[data-resumen-hoja]'); return h ? h.scrollWidth > h.clientWidth + 1 : null })(), texto: document.body.innerText.includes('Todavía no hay nada que enseñar') })",
+    "JSON.stringify({ vl7c: !!document.querySelector('[data-resumen-sin-logros]'), filas: document.querySelectorAll('[data-fila-resumen]').length, medalla: document.querySelector('[data-resumen-frase-medalla]')?.textContent ?? '', titulo: document.querySelector('[data-resumen-titulo]')?.textContent ?? '', ojo: document.querySelector('[data-resumen-ojo]')?.textContent ?? '', aviso: document.querySelector('[data-resumen-aviso-ubicacion]')?.textContent ?? '', secretos: document.querySelector('[data-resumen-secretos]')?.textContent ?? '', foto: document.querySelector('[data-resumen-portada]')?.getAttribute('data-resumen-portada') ?? null, botones: [...document.querySelectorAll('[data-resumen-pie] button')].map((b) => b.textContent.trim()), oros: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /246, 231, 189/ /* (V122) */.test(getComputedStyle(b).backgroundImage)).length, granate: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /106, 26, 44/.test(getComputedStyle(b).backgroundImage)).length, cruz: !!document.querySelector('[role=dialog] [data-cruz-de-hoja]'), desborda: (() => { const h = document.querySelector('[data-resumen-hoja]'); return h ? h.scrollWidth > h.clientWidth + 1 : null })(), texto: document.body.innerText.includes('Todavía no hay nada que enseñar') })",
   )
 
 /* ───────── 1. VL7c, a 390 px ───────── */
@@ -87,7 +87,7 @@ console.log('1. El resumen del viaje sin nada ganado (390 px)')
     await abrirResumen(a, { sinGanar: false })
     await a.esp(3500)
     let r = await FOTO(a)
-    debe(!r.vl7c && /Roma, ya es tuya/.test(r.titulo), '1-con-logros-como-antes', `(V110c) con logros ganados sale el resumen con su título «Roma, ya es tuya» (no VL7c): filas ${r.filas}, VL7c ${r.vl7c}`)
+    debe(!r.vl7c && /Roma, ya es tuya/.test(r.titulo), '1-con-logros-como-antes', `(V110c) con logros ganados sale el resumen con su título «Roma, ya es tuya» (no VL7c): filas ${r.filas}, VL7c ${r.vl7c}, título «${r.titulo}»`)
     debe(r.oros <= 1, '1-con-logros-un-dorado', `un solo botón dorado (${r.oros})`)
     if (CAP) await a.captura(`${CAP}/prueba_con_logros_390.jpg`)
     await cerrarTodo(a)
@@ -201,7 +201,7 @@ console.log('6. Sin datos del servidor (la carga falla): el resumen nunca dice �
 {
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844 })
   try {
-    await esperar(a, LISTO, 240, 500)
+    await esperar(a, LISTO + " && !!window.__demo", 240, 500) // el servidor de mentira se carga aparte
     /* 6a. El resumen con la carga fallida: nunca «Todavía no hay nada» */
     await a.evaluar('window.__demo.sinCobertura(true); true')
     await a.evaluar(`import('/src/components/logros/momentos/api.ts').then(async (api) => {

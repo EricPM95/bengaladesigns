@@ -29,7 +29,7 @@ function partePura() {
   debe(!/data-anadir-otra-reserva/.test(eyf), 'sin-boton-final-entradas', 'el botón «Añadir otra reserva» del final de «Entradas y Free Tour» ya no está')
   debe(/Añadir otra reserva/.test(leer(reservas + 'AnadirReserva.tsx')) && !/Añadir una reserva\s*<\/button>/.test(leer(reservas + 'AnadirReserva.tsx')), 'boton-general-texto', '«+ Añadir otra reserva»')
   // (V109b) La tarjeta oscura del pase ya no sale al abrir el bloque: vive solo dentro de «Añadir a mano» (la hoja «Tu alojamiento»).
-  debe(!/TarjetaOscuraDelPase/.test(leer(reservas + 'AlojamientoReservas.tsx')) && /TarjetaOscuraDelPase/.test(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx')), 'pase-tarjeta-oscura', 'la tarjeta oscura del pase de Alojamiento vive solo en la hoja «Tu alojamiento»')
+  debe(!/TarjetaOscuraDelPase/.test(leer(reservas + 'AlojamientoReservas.tsx')) && /* V125f: la hoja pinta su propia tarjeta azul noche, solo sin pase */ /sinPase && \(\s*<button[\s\S]{0,200}data-tarjeta-pase="alojamiento-hoja"/.test(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx')) && /TEXTO_TARJETA_PASE_ALOJAMIENTO/.test(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx')), 'pase-tarjeta-oscura', 'la tarjeta oscura del pase de Alojamiento vive solo en la hoja «Tu alojamiento»')
   const sinSuelta = ['ExcursionesReservas', 'TarjetasEntradas', 'EntradaCard', 'YaLaTienesDeLaFicha'].every((f) => /ESTILO_ANADELA/.test(leer(reservas + f + '.tsx')))
   debe(sinSuelta, 'anadela-uno-solo', 'los «Añádela» de RESERVAS usan UN estilo dorado (`ESTILO_ANADELA`)')
 }

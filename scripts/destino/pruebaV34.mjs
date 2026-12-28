@@ -1,6 +1,7 @@
 // La prueba de la Tanda V34: ARREGLOS DE LA PRIMERA VEZ, DEL PERFIL Y DE LA PÁGINA DEL DESTINO.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV34.mjs      (con Vite en 5173)
 // Ninguna parte toca el Supabase de producción: la app usa el servidor de mentira de la demo (?logrosDemo=1).
+import { conTextos } from './_loteA_textos.mjs'
 import fs from 'node:fs'
 import { abrirApp } from './_enLaApp.mjs'
 
@@ -13,7 +14,7 @@ const debe = (cond, regla, texto) => {
     console.log(`  FALLO [${regla}] ${texto}`)
   }
 }
-const leer = (f) => fs.readFileSync(f, 'utf8')
+const leer = (f) => conTextos(fs.readFileSync(f, 'utf8')) // (V130a) textos en shared/textos
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const CAP = 'docs/dias/V34_capturas'
 fs.mkdirSync(CAP, { recursive: true })
@@ -180,7 +181,7 @@ console.log('2b. El mismo Perfil con 1, 2 y 3 logros: tres huecos iguales, sin �
 }
 {
   const t = leer('src/components/logros/pantallas/perfil/TarjetaPasaporte.tsx')
-  debe(/SELLOS_DE_EJEMPLO/.test(t) && t.includes('if (suyos.length > 0) return suyos') && !/data-palabra-ejemplo/.test(t) && /'París'/.test(t) && /'Nueva York'/.test(t), 'pasaporte', '(V34B, V102b) los de ejemplo (París y Nueva York) solo sin ningún sello propio y sin la palabra «Ejemplo»')
+  debe(/SELLOS_DE_EJEMPLO/.test(t) && t.includes('if (suyos.length > 0) return suyos') && !/data-palabra-ejemplo/.test(t) && /["']París["']/.test(t) && /["']Nueva York["']/.test(t), 'pasaporte', '(V34B, V102b) los de ejemplo (París y Nueva York) solo sin ningún sello propio y sin la palabra «Ejemplo»')
 }
 
 /* ───────── 3. La tarjeta y la página del destino ───────── */

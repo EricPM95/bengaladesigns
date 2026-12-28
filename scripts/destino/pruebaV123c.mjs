@@ -166,14 +166,20 @@ if (process.env.APP_URL) {
         await ev(`(async () => {
           const st = ${R}; const r = JSON.parse(window.__base)
           if (${aMano}) r.planMode = "manual"
-          st.setState({ route: r, screen: "route", reservations: [] })
+          st.setState({ route: r, screen: "route", mode: "bookings", reservations: [] })
           const C = await import("/src/lib/colocadaEnDias.ts")
           const reserva = { id: "t${lanza ? 1 : 0}${aMano ? 1 : 0}", kind: "tren", refId: "tren-1", name: "Tren", placeNames: [], dayNumber: 2, dateIso: null, time: "08:30" }
-          C.guardarYLlevarAlDia({ mensaje: C.avisoDeColocada("tren", "08:30"), dayId: r.days[1].id, focoId: reserva.id, guardar: () => st.getState().addReservation(reserva, null, null) })
+          C.guardarYLlevarAlDia({ dayId: r.days[1].id, focoId: reserva.id, guardar: () => st.getState().addReservation(reserva, null, null) })
           return true })()`)
         await a.esp(1500)
         const t = await ev('document.body.innerText')
-        debe(/Tren colocado a las 8:30/.test(t) && !/Deshacer/.test(t), `${NOM}: «Tren colocado a las 8:30», sin [Deshacer]`)
+        // (V129e §5) Sin «Tren colocado…» ni [Deshacer]; desde RESERVAS se queda en RESERVAS.
+        const e = await ev(`({ modo: ${R}.getState().mode, n: ${R}.getState().reservations.length })`)
+        debe(!/colocad/i.test(t) && !/Deshacer/.test(t) && e.modo === 'bookings' && e.n === 1, `${NOM}: guardado desde RESERVAS se queda en RESERVAS, sin aviso de «colocado» ni [Deshacer] (${JSON.stringify(e)})`)
+        await ev(`(async () => { const st = ${R}; st.setState({ mode: 'bookings', reservations: [] }); st.getState().setMode('days'); const C = await import("/src/lib/colocadaEnDias.ts"); const r = st.getState().route; C.guardarYLlevarAlDia({ dayId: r.days[1].id, focoId: 'x', guardar: () => st.getState().addReservation({ id: 'x', kind: 'tren', refId: 'tren-1', name: 'Tren', placeNames: [], dayNumber: 2, dateIso: null, time: '08:30' }, null, null) }); return true })()`)
+        await a.esp(1000)
+        const d = await ev(`({ modo: ${R}.getState().mode, dia: ${R}.getState().activeDayId, quiere: ${R}.getState().route.days[1].id })`)
+        debe(d.modo === 'days' && d.dia === d.quiere && !/colocad/i.test(await ev('document.body.innerText')), `${NOM}: puesto desde DÍAS, se queda en ese día y sin aviso (${JSON.stringify(d)})`)
         await a.esp(4500)
       }
     } finally {

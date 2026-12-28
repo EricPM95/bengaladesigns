@@ -210,7 +210,7 @@ console.log('2. La hoja del resumen')
   // El día que se cae: Villa Borghese (con 3 días de ruta y la llegada de tarde cae el D4).
   r = await items(lleg('16:00', {}, { dias: 4 }), [{ que: 'hora', mitad: 'arrival' }])
   t = r.items.map((i) => i.texto)
-  debe(t.some((x) => x === 'Villa Borghese no cabe en tu viaje: si reservas la Galería, te ponemos su día.'), '2 día caído', `frases: ${JSON.stringify(t)}`)
+  debe(t.some((x) => x === 'Villa Borghese no cabe en tu viaje: si reservas la Galería Borghese, te ponemos su día.') /* (V129m: nombre corto entero) */, '2 día caído', `frases: ${JSON.stringify(t)}`)
   // La madrugada: texto y botón [Cambiar fechas].
   r = await items(lleg('00:30'), [{ que: 'hora', mitad: 'arrival' }])
   const mad = r.items.find((i) => /0:30/.test(i.texto))
