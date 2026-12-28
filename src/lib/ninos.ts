@@ -1,6 +1,6 @@
 /**
  * (V130b) NIÑOS: quién lo es y de qué color va su círculo. Puro (sin React ni red).
- * El color de una cara sale de la PERSONA (niño, niña o adulto), nunca de su posición en la lista.
+ * El color de una cara es de la PERSONA (niño, administrador o su turno de adulto): el mismo en todas las pantallas y móviles.
  */
 interface Alguien {
   id?: string
@@ -28,23 +28,70 @@ export interface Tono {
 }
 /** (V130f) Todos los niños, el mismo verde pastel: la app no pregunta si es niño o niña. */
 export const VERDE_DE_NINO: Tono = { fondo: '#BFE3C6', texto: '#1C2230' }
-/** Ninguno es verde: ese color es solo de los niños. */
-const ADULTOS: Tono[] = [
-  { fondo: '#1C2230', texto: '#F3D59A' },
-  { fondo: '#F3D59A', texto: '#1C2230' },
+/** (V130g) Quien administra, azul noche, en todos los viajes. */
+const ADMIN: Tono = { fondo: '#1C2230', texto: '#F3D59A' }
+/** (V130g) Los demás adultos, por turnos: lila, naranja y rosa (el 4.º vuelve a lila). Ninguno es verde: ese color es solo de los niños. */
+export const PASTELES_DE_ADULTO: Tono[] = [
   { fondo: '#DCD3EA', texto: '#1C2230' },
+  { fondo: '#FAD3AC', texto: '#1C2230' },
+  { fondo: '#F6C9D6', texto: '#1C2230' },
 ]
 
 /** El color de un niño; `null` en un adulto. */
 export const tonoDeNino = (p: Alguien): Tono | null => (esDeNino(p) ? VERDE_DE_NINO : null)
 
-/** El color del círculo: niños, verde; quien administra, azul noche; los demás adultos, uno fijo sacado de su id (no cambia al quitar a otra persona). */
+/**
+ * (V130g) EL TURNO de cada adulto. Se reparte una vez, en el orden de la lista (la misma en todos los móviles), y se guarda con el viaje (`route.turnosDeColor`): así quitar a alguien
+ * no cambia el color de los demás, y quien entra con su cuenta hereda el del sitio que ocupa (`personaId`). Devuelve el mapa completo (lo guardado y lo nuevo).
+ */
+export function turnosDeColor(gente: readonly (Alguien & { personaId?: string | null })[], guardados: Readonly<Record<string, number>> = {}): Record<string, number> {
+  const turnos: Record<string, number> = { ...guardados }
+  let siguiente = Object.values(turnos).reduce((n, t) => Math.max(n, t + 1), 0)
+  for (const p of gente) {
+    if (!p.id || p.esAdmin || esDeNino(p) || turnos[p.id] !== undefined) continue
+    turnos[p.id] = (p.personaId ? turnos[p.personaId] : undefined) ?? siguiente++
+  }
+  return turnos
+}
+
+let guardadosDelViaje: Record<string, number> = {}
+let repartidos: Record<string, number> = {}
+let administradores = new Set<string>()
+/** Los turnos ya guardados en el viaje abierto. */
+export function ponerTurnosGuardados(turnos: Record<string, number> | undefined): void {
+  guardadosDelViaje = turnos ?? {}
+}
+/** La gente de AHORA (la llama el almacén del viaje cada vez que cambia): con ella `tonoDePersona` sabe el color de cada id. */
+export function repartirColores(gente: readonly (Alguien & { personaId?: string | null })[]): Record<string, number> {
+  administradores = new Set(gente.filter((p) => p.esAdmin && p.id).map((p) => p.id!))
+  repartidos = turnosDeColor(gente, guardadosDelViaje)
+  return repartidos
+}
+
+/** El color del círculo de una persona, el único de toda la app: niños, verde; quien administra, azul noche; los demás adultos, el de su turno. */
 export function tonoDePersona(p: Alguien): Tono {
   const deNino = tonoDeNino(p)
   if (deNino) return deNino
-  if (p.esAdmin) return ADULTOS[0]
-  const suma = Array.from(p.id ?? '').reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)
-  return ADULTOS[suma % ADULTOS.length]
+  if (p.esAdmin || (p.id && administradores.has(p.id))) return ADMIN
+  const turno = p.id ? (repartidos[p.id] ?? guardadosDelViaje[p.id]) : undefined
+  // Alguien que no está en la lista (salió hace tiempo): uno fijo sacado de su id.
+  const suma = turno ?? Array.from(p.id ?? '').reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)
+  return PASTELES_DE_ADULTO[suma % PASTELES_DE_ADULTO.length]
+}
+
+/**
+ * (V130g) Dos niños sin nombre de la misma edad se llaman igual («Niño (6 años)») y saldrían los dos «N1» donde solo se mira el nombre: al enseñarlos, el 2.º es «Niño (6 años) 2».
+ * Lo guardado no cambia.
+ */
+export function sinRepetirNinos<T extends { nombre: string }>(lista: readonly T[]): T[] {
+  const veces = new Map<string, number>()
+  return lista.map((p) => {
+    const clave = p.nombre.trim().toLowerCase()
+    if (!NINO_SIN_NOMBRE.test(clave)) return p
+    const n = (veces.get(clave) ?? 0) + 1
+    veces.set(clave, n)
+    return n > 1 ? { ...p, nombre: `${p.nombre.trim()} ${n}` } : p
+  })
 }
 
 /** (V130f) El nombre que pone la app a un niño sin nombre: «Niño (6 años)», «Niña», «Niño 2». */

@@ -1096,6 +1096,8 @@ export interface Route {
   /** (V129g §3) Tarjetas «Aún no tiene vuelo / alojamiento» que quien administra ha quitado con [Su vuelo] («clave:persona»). Volver a marcar a la persona las olvida. */
   preguntasQuitadas?: string[]
   personasSinJutrip?: PersonaSinJutrip[]
+  /** (V130g) El turno de color de cada adulto del viaje (id → 0, 1, 2…): su color no cambia aunque salga otra persona. */
+  turnosDeColor?: Record<string, number>
   /** (V121b §1) Quien se quitó del viaje con gastos: su nombre y la foto de esos gastos (ver `lib/salieron.ts`). Por id. */
   salieron?: Record<string, import('./salieron').SalidaDelViaje>
   /** (V115b) Cuentas que ya ocuparon el sitio de una persona «por completar» (para no colocarlas dos veces). Lo escribe el administrador. */

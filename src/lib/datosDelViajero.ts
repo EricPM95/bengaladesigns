@@ -9,6 +9,7 @@ const CAMPOS = [
   'arrivalFlightTime',
   'departureFlightTime',
   'arrivalPointId',
+  'turnosDeColor',
   'departurePointId',
   'returnTransportOptionId',
   'autocaravana',

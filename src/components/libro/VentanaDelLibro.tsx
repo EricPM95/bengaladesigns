@@ -10,7 +10,7 @@ import { anotarResumenVisto } from '../../lib/resumenVisto'
 
 /**
  * (V117b §2b; Design «Tu viaje merece un libro», capturas A, B y C) UNA sola pantalla: la imagen del libro del destino, «PRÓXIMAMENTE», el título, «JUBOOK», la frase y [Avísame cuando esté disponible]
- * (al tocarlo, «Te avisaremos ✨» en azul noche). Sale sola 24 h después del resumen del viaje y desde el botón del libro de «Tu viaje en el mapa».
+ * (al tocarlo, «Te avisaremos» en azul noche). Sale sola 24 h después del resumen del viaje y desde el botón del libro de «Tu viaje en el mapa».
  */
 const PAPEL = '#F8E9D6'
 export default function VentanaDelLibro({ viaje, destino, onCerrar }: { /** Sin `viaje` (abierta desde la página de un destino, V129b) no se apunta como vista: la de 24 h después del viaje tiene que seguir saliendo. */ viaje?: string; destino?: string; onCerrar: () => void }): ReactNode {
@@ -35,7 +35,7 @@ export default function VentanaDelLibro({ viaje, destino, onCerrar }: { /** Sin 
           <span style={{ font: "700 10px 'Geist Mono',monospace", letterSpacing: '.34em', color: '#A8762B' }}>JUBOOK</span>
           <p style={{ margin: 0, font: "400 14.5px/1.45 'Geist'", color: 'rgba(42,35,24,.72)', textWrap: 'balance' as never }}>Tus recuerdos, convertidos en un libro único y personalizado.</p>
           {avisado ? (
-            <span role="status" data-libro-avisado style={{ marginTop: 16, width: '100%', height: 54, borderRadius: 16, background: 'var(--azul-noche)', color: '#F3D59A', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "700 15.5px 'Geist'" }}>Te avisaremos ✨</span>
+            <span role="status" data-libro-avisado style={{ marginTop: 16, width: '100%', height: 54, borderRadius: 16, background: 'var(--azul-noche)', color: '#F3D59A', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "700 15.5px 'Geist'" }}>Te avisaremos</span>
           ) : (
             <button
               type="button"

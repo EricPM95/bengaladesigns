@@ -72,10 +72,11 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   const barrio = useEtiquetaBarrio(useRouteStore((state) => state.route?.destination), stop.name)
   // El botón redondo de la entrada (Tanda 10N4): frambuesa si te falta, verde con ✓ si la tienes. Sin palabras; las etiquetas de la tarjeta le dejan su sitio.
   // (Tanda 10N8 §8b-i) Todo sitio con entradas para comprar lleva su botón, también si se ve por fuera (el Castillo de Sant'Angelo se visita siempre «por fuera» en la ruta y no lo tenía, y se puede reservar).
-  const botonEntrada = useBotonEntrada(stop)
+  // (V130g §5) Una parada «Solo por fuera» conserva su botón (se le pregunta como a las demás): desde él se reserva, se dice «Ya la tengo» o «Quiero entrar».
+  const botonEntrada = useBotonEntrada({ ...stop, porFuera: false })
   // (V113x, F) Quien va a esta parada con entrada: solo caras, sin nombres.
   const carasDeQuienVa = useCarasDeLaParada(stop)
-  // (V113g) El botón rojo de una entrada que aún no tienes (y que nadie del grupo tiene) abre «Tu entrada»: Reservar · Ya la tengo · Solo lo veré por fuera. Con la de alguien del grupo o ya reservada, la ficha de siempre.
+  // (V113g) El botón rojo de una entrada que aún no tienes (y que nadie del grupo tiene) abre «Tu entrada»: Reservar · Ya la tengo · Solo lo veré por fuera (o «Quiero entrar»). Con la de alguien del grupo o ya reservada, la ficha de siempre.
   const [hojaEntrada, setHojaEntrada] = useState(false)
   const { puedeEditar } = usePermisosDelViaje()
   // (10N5) Al abrir un aviso de «ha cambiado el viaje», lo que cambió sale marcado: «Movida» o «Nueva».

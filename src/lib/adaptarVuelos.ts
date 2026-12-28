@@ -438,6 +438,7 @@ export async function propuestaDeVuelos(route: Route, reservations: Reservation[
       dias.length = 0
       dias.push(...minimo)
     }
+    nadaTrasLaSalida(route, dias, vuelo, info)
   }
   // (LL parte 2) El día de vuelta depende de lo que ya se ve en los demás días (la Roma antigua pasa al día 2, el día que se cae…): se pide otra vez con el orden y los días YA adaptados, para que adaptar dos veces dé lo mismo.
   const vueltaPropuesta = dias.find((dia) => route.days.find((other) => other.id === dia.dayId)?.isReturnLeg)
@@ -461,6 +462,20 @@ export async function propuestaDeVuelos(route: Route, reservations: Reservation[
     dias.push(...resto, ...(vueltaSinRepetidos ? [vueltaSinRepetidos] : []))
   }
   return { dias, planes }
+}
+
+/**
+ * (V130g §4) NADA ACABA DESPUÉS DE LA HORA DE SALIR: el último día sin día de vuelta aparte se vuelve a mirar al final, porque lo que se hace después del motor (juntar los grupos que van juntos)
+ * podía volver a meter el Coliseo y el Foro hasta las 15:30 con el vuelo a las 15:00. Lo que sobra pasa a «Lugares pendientes» y sale en el aviso de «no cabe».
+ */
+function nadaTrasLaSalida(route: Route, dias: DiaAdaptado[], vuelo: DatosParaMotor, info: ArrivalInfo | null): void {
+  if (!vuelo.vuelta || esDestinoDeCoche(route.destination) || route.days.some((day) => day.isReturnLeg)) return
+  const ultimo = route.days[route.days.length - 1]
+  const salida = enMinutos(vuelo.vuelta.hora)
+  const i = dias.findIndex((dia) => dia.dayId === ultimo?.id)
+  if (salida === null || i < 0) return
+  const recortado = recortarAlVuelo(dias[i].next, { desde: null, hasta: salida - tiemposDelVuelo(route, info).salirAntes })
+  if (recortado) dias[i] = { ...dias[i], next: recortado }
 }
 
 /**

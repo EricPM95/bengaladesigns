@@ -13,7 +13,7 @@ const debe = (ok, que) => {
 console.log('A. Quién ocupa cada sitio')
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })
 const { unionesDe, seUneSola, esInvitable } = await vite.ssrLoadModule('/src/lib/quienOcupa.ts')
-const { tonoDePersona, VERDE_DE_NINO, inicialDeNinoSinNombre } = await vite.ssrLoadModule('/src/lib/ninos.ts')
+const { tonoDePersona, VERDE_DE_NINO, inicialDeNinoSinNombre, turnosDeColor, ponerTurnosGuardados, repartirColores, sinRepetirNinos } = await vite.ssrLoadModule('/src/lib/ninos.ts')
 const adulto = (n) => ({ id: 'ad' + n, nombre: 'Adulto ' + n, porCompletar: true, generica: true })
 const nino = { id: 'nino', nombre: 'Niño (4 años)', porCompletar: true, generica: true, edad: 4, sinApp: true }
 const nina = { id: 'nina', nombre: 'Niña (5 años)', porCompletar: true, generica: true, edad: 5, sinApp: true }
@@ -33,6 +33,18 @@ const color = (p) => tonoDePersona(p).fondo
 debe(color(nino) === VERDE_DE_NINO.fondo && color(nina) === VERDE_DE_NINO.fondo, 'niños y niñas, el mismo verde pastel')
 debe(color({ ...nina, nombre: 'MARTA', genero: 'f' }) === VERDE_DE_NINO.fondo && color({ ...nino, nombre: 'LEO' }) === VERDE_DE_NINO.fondo, 'con su nombre puesto, igual')
 debe(!['a', 'b', 'c', 'd', 'e', 'f'].map((id) => color({ id, nombre: 'Luis' })).includes(VERDE_DE_NINO.fondo), 'un adulto nunca lleva el verde')
+// (V130g) Administrador azul noche; los demás adultos, lila, naranja y rosa por turnos; el 4.º vuelve a lila. Dos niños iguales, sin repetir nombre.
+const todos = [{ id: 'jefa', nombre: 'Eva', esAdmin: true }, nino, { id: 'u1', nombre: 'Ana' }, { id: 'u2', nombre: 'Luis' }, { id: 'u3', nombre: 'Mar' }, { id: 'u4', nombre: 'Teo' }]
+const turnos = turnosDeColor(todos, {})
+ponerTurnosGuardados(turnos); repartirColores(todos)
+const fondos = ['u1', 'u2', 'u3', 'u4'].map((id) => color({ id, nombre: 'x' }))
+debe(fondos.join() === ['#DCD3EA', '#FAD3AC', '#F6C9D6', '#DCD3EA'].join(), `por turnos: ${fondos}`)
+debe(color({ id: 'jefa', nombre: 'Eva' }) === '#1C2230', 'el administrador, azul noche')
+// Otra cuenta recibe la misma lista en otro orden y los turnos guardados en la ruta: los mismos colores.
+repartirColores([...todos].reverse())
+debe(['u1', 'u2', 'u3', 'u4'].map((id) => color({ id, nombre: 'x' })).join() === fondos.join(), 'en otra cuenta, los mismos')
+const iguales = sinRepetirNinos([{ ...nino, id: 'k1' }, { ...nino, id: 'k2' }]).map((p) => p.nombre)
+debe(new Set(iguales).size === 2, `dos niños de la misma edad: ${iguales}`)
 const dos = [{ id: 'n1', nombre: 'Niño (4 años)' }, { id: 'x', nombre: 'Nuria' }, { id: 'n2', nombre: 'NIÑO (4 AÑOS)' }]
 debe(dos.map((p) => inicialDeNinoSinNombre(p, dos)).join() === 'N1,,N2' && inicialDeNinoSinNombre(dos[0], [dos[0], dos[1]]) === null, '«N1» y «N2» con dos niños sin nombre')
 await vite.close()
