@@ -33,6 +33,7 @@ export function datosDeMiBillete(b: BilleteGuardado, previo?: DocumentoGuardado[
     embarque: limpio(b.embarque),
     puerta: limpio(b.puerta),
     equipaje: limpio(b.equipaje),
+    codigoFuera: b.codigoFuera ?? previo?.codigoFuera ?? null,
     horaRoma: b.horaRoma,
     // El número y la hora del vuelo del GRUPO (la ruta); el de su propio documento lo pone quien lo lee (`numero` ya guardado en `previo`).
     numero: previo?.numero ?? null,
@@ -127,7 +128,7 @@ export function traerLoQueSubieronPorMi(tripId: string | null): void {
       equipaje: elegir(x.equipaje, local?.equipaje),
       // La copia compartida no lleva imágenes grandes: si es el mismo código, se queda el del móvil, entero.
       codigo: local?.codigo && d.codigo && local.codigo.texto === d.codigo.texto ? local.codigo : elegir(d.codigo, local?.codigo),
-      codigoFuera: local?.codigoFuera ?? null,
+      codigoFuera: local?.codigoFuera ?? x.codigoFuera ?? null,
       dueno: yo.id,
     }
     const campos = ['localizador', 'terminal', 'asiento', 'coche', 'embarque', 'puerta', 'equipaje'] as const
@@ -149,7 +150,14 @@ export function traerLoDelVuelo(tripId: string | null): void {
   useBilleteStore.getState().cargar(tripId)
   for (const kind of ['arrival', 'departure'] as const) {
     const tipo = tipoDelTramo(kind)
-    if (!tipo || !esDelVuelo(route, kind, yo.id, null)) continue
+    if (!tipo) continue
+    const mia = docs.docs.find((d) => d.tipo === tipo && d.refId === kind && d.clave === yo.id)?.datos
+    // Con lo que yo haya contestado: quien ha dicho «no voy» no recibe nada de ese vuelo, y lo común que le hubiera llegado se quita (si no tiene nada suyo).
+    if (!esDelVuelo(route, kind, yo.id, mia)) {
+      const local = useBilleteStore.getState().datos[kind]
+      if (mia?.respuesta?.va === false && local && !local.codigo && !local.asiento && !local.coche && !local.equipaje) useBilleteStore.getState().quitar(tripId, kind)
+      continue
+    }
     const filas = docs.docs.filter((d) => d.tipo === tipo && d.refId === kind && !anteriorAlBorrado(route, kind, d.actualizado))
     if (filas.some((d) => d.clave === yo.id && (d.datos?.otroVuelo || d.datos?.vuelo))) continue
     const comun = loDelVueloEnLasFilas(filas)
@@ -160,8 +168,11 @@ export function traerLoDelVuelo(tripId: string | null): void {
     const terminal = elegir(comun.terminal, local?.terminal)
     const embarque = elegir(comun.embarque, local?.embarque)
     const puerta = elegir(comun.puerta, local?.puerta)
-    if (terminal === (local?.terminal ?? null) && embarque === (local?.embarque ?? null) && puerta === (local?.puerta ?? null)) continue
-    useBilleteStore.getState().poner(tripId, kind, { horaRoma: null, localizador: null, asiento: null, coche: null, equipaje: null, codigo: null, codigoFuera: null, dueno: yo.id, ...(local ?? {}), terminal, embarque, puerta }, { sinEspejo: true })
+    // (V129w §3) El localizador y el código de fuera también son de la reserva común: solo rellenan lo que a mí me falta (quien compró aparte conserva el suyo).
+    const localizador = local?.localizador ?? comun.localizador
+    const codigoFuera = local?.codigoFuera ?? comun.codigoFuera
+    if (terminal === (local?.terminal ?? null) && embarque === (local?.embarque ?? null) && puerta === (local?.puerta ?? null) && localizador === (local?.localizador ?? null) && codigoFuera === (local?.codigoFuera ?? null)) continue
+    useBilleteStore.getState().poner(tripId, kind, { horaRoma: null, asiento: null, coche: null, equipaje: null, codigo: null, dueno: yo.id, ...(local ?? {}), terminal, embarque, puerta, localizador, codigoFuera }, { sinEspejo: true })
   }
 }
 

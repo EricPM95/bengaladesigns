@@ -1,3 +1,5 @@
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from '../reservas/SubirEnHoja'
 import { LineaConPase } from '../../pase/Candado'
@@ -168,7 +170,7 @@ export function HojaTuAlojamiento({
   const conPase = estadoPase === 'con'
   const sinPase = estadoPase === 'sin'
   const conZonas = zonas.length > 0
-  const [nombre, setNombre] = useState(leidos?.nombre ?? actual?.name ?? '')
+  const [nombre, setNombre] = useState(leidos?.nombre || actual?.name || '')
   const [zona, setZona] = useState<string | null>(zonaActual)
   const [direccion, setDireccion] = useState(leidos?.direccion ?? direccionActual ?? '')
   const [punto, setPunto] = useState<PuntoAlojamiento | null>(leidos?.direccion && direccionesDistintas(leidos.direccion, direccionActual) ? null : puntoActual)
@@ -218,6 +220,12 @@ export function HojaTuAlojamiento({
   const [nochesTocadas, setNochesTocadas] = useState(Boolean(leidos?.entrada && leidos.salida))
   const nochesElegidas = nochesEntre(entrada || null, salida || null)
   const dinero = useDineroDeReserva({ para, pagado, precio: precioDeAlojamiento(actual), marcarTodos: true })
+  // (V129w §5) Quien sube la reserva de un hotel que ya está entra en ella: sale marcado al leer el papel.
+  const hayPapelLeido = Boolean(leidos && actual)
+  useEffect(() => {
+    if (hayPapelLeido && dinero.yoId) dinero.setPara((p) => (p.includes(dinero.yoId as string) ? p : [...p, dinero.yoId as string]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hayPapelLeido])
   // (V129c) El precio leído de la reserva, también cuando la hoja se abre ya con lo leído.
   const ponerElPrecioLeido = (total: DatosReservaLeida['total']) => {
     if (!total) return
@@ -296,6 +304,11 @@ export function HojaTuAlojamiento({
     if (!puede) return
     if (refReserva && archivoNuevo.current) void guardarArchivoDeReserva('alojamiento', refReserva, archivoNuevo.current)
     apuntarLoCambiado()
+    if (leidos && actual && refReserva)
+      avisarSiYaEstaba(useDocumentosDeEntrada.getState().docs.some((d) => d.tipo === 'alojamiento' && d.refId === refReserva && d.datos?.archivo), [
+        [leidos.nombre, actual.name], [leidos.direccion, direccionActual], [leidos.entrada, actual.estancia?.entrada ?? estanciaInicial?.entrada], [leidos.salida, actual.estancia?.salida ?? estanciaInicial?.salida],
+        [leidos.horaEntrada, rAntes?.horaEntrada], [leidos.horaSalida, rAntes?.horaSalida], [leidos.localizador, localizadorActual], [leidos.total?.amount, precioDeAlojamiento(actual)?.amount],
+      ])
     // (10S7 §5) La reserva del hotel (A2) se conserva al guardar «Tu alojamiento»: solo cambian el nombre y el precio.
     // (V109b) Se conserva todo lo del hotel (reserva, punto propio…); «Noches» solo se guarda si el viajero lo ha tocado (o ya había): por defecto, todo el viaje.
     const estancia = conNoches && entrada && salida && (nochesTocadas || actual?.estancia || (esExtra && !actual)) ? { entrada, salida } : (actual?.estancia ?? null)

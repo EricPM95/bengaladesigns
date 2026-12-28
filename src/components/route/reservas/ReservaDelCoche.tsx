@@ -1,3 +1,7 @@
+import { avisarFallo } from '../../../lib/avisoDeFallo'
+import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { quienesVan } from '../../../lib/reservaCompartida'
 import { precioEnVista } from '../../../lib/moneda'
 import { avisarDeOtro } from './VuelosDelGrupo'
 import { filaDeReserva, ponerFilaDeReserva } from './CompartidoAlojCoche'
@@ -309,6 +313,13 @@ export function HojaReservaCoche({
   const refReserva = reserva?.id ?? (reserva ? 'coche' : claveDePara.startsWith('coche:') ? claveDePara.slice(6) : idNuevo)
   // (V120d §4) «¿Quién va en este coche?»: todos marcados; en un coche NUEVO, solo quien aún no va en ninguno esas fechas.
   const [marcadasDePartida] = useState<string[] | null>(() => {
+    // (V129w §1) Lo marcado es lo que se ve fuera: la lista del viaje y lo que ha contestado cada persona.
+    const todas = useViajeCompartido.getState().gente.map((p) => p.id)
+    if (reserva && todas.length > 1) {
+      const filas = useDocumentosDeEntrada.getState().docs
+      const van = quienesVan(useRouteStore.getState().route, claveDePara, todas, (id) => filas.find((d) => d.tipo === 'coche' && d.refId === refReserva && d.clave === id)?.datos)
+      if (van.length > 0) return van
+    }
     if (cuentasEntre && cuentasEntre.length > 0) return cuentasEntre
     if (reserva) return null
     const st = useRouteStore.getState()
@@ -365,6 +376,7 @@ export function HojaReservaCoche({
             useRouteStore.getState().setCuentasEntre(clave, [...new Set([...estan, ...nuevos])])
             for (const x of nuevos) ponerFilaDeReserva('coche', ref, x, { respuesta: { va: true, en }, ...(!juntos && importe && x === yoId ? { precio: importe, pagadoPor: [x], para: [x] } : {}) })
           }
+          if (nuevos.length === 0) return avisarFallo('Esta reserva ya estaba en tu viaje.')
           avisarDeOtro(`Ya vas en ese coche${!juntos && importe ? ` · Tu reserva, comprada aparte: ${precioEnVista(importe)}` : ''}`)
         })
         onClose()
@@ -373,13 +385,21 @@ export function HojaReservaCoche({
     }
     if (hayParaQuien) {
       // (V129b §1) Quien se había quitado y vuelve a estar marcado: manda lo último.
-      useRouteStore.getState().setQuienVaEn(claveDePara, Object.fromEntries(dinero.paraIds.map((id) => [id, new Date().toISOString()])))
+      // (V129w §1) Manda la última acción: se apunta a quien se marca y también a quien se desmarca.
+      const antes = marcadasDePartida ?? dinero.gente.map((p) => p.id)
+      const tocadas = dinero.gente.map((p) => p.id).filter((id) => dinero.paraIds.includes(id) || antes.includes(id) !== dinero.paraIds.includes(id))
+      useRouteStore.getState().setQuienVaEn(claveDePara, Object.fromEntries(tocadas.map((id) => [id, new Date().toISOString()])))
       setCuentasEntre(claveDePara, dinero.paraIds)
       setPagadoPorDe(claveDePara, dinero.paraIds.length > 1 && precio.importe ? dinero.pagadoIds : null)
     }
     const nuevo: GeneralBooking = { ...reservaDeCocheDeCampos(c, precio.importe), puntoRecogida, puntoDevolucion, ...(id ? { id } : {}), puestoPor: reserva ? reserva.puestoPor : yoId }
     const archivo = archivoNuevo.current ?? base?.archivo
     if (archivo) void guardarArchivoDeReserva('coche', id ?? 'coche', archivo)
+    if (reserva && base)
+      avisarSiYaEstaba(useDocumentosDeEntrada.getState().docs.some((d) => d.tipo === 'coche' && d.refId === (id ?? 'coche') && d.datos?.archivo), [
+        [base.compania, reserva.provider], [base.coche, reserva.coche], [base.codigo, reserva.codigo], [base.fechaRecogida, reserva.startDate], [base.horaRecogida, reserva.horaRecogida],
+        [base.fechaDevolucion, reserva.endDate], [base.horaDevolucion, reserva.horaDevolucion], [base.precio, precioGuardado(reserva)?.amount],
+      ])
     // (V123e §5) Sobre un coche que ya estaba: «Actualizado con el papel: …».
     if (reserva && base) {
       const dia = (iso: string | null | undefined) => (iso ? fechaCorta(iso).toLowerCase() : null)

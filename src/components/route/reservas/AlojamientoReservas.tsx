@@ -395,7 +395,8 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
     <ReservaDelAlojamiento puerta={puerta} hotel={hotel ?? { name: '', precio: null }} segmentDayId={clave} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={esExtra ? null : direccionDelViaje} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>
       {({ reserva, localizador, puedeCambiar, abrirDatos, botonAnadir, subirOtra }) => {
         const dirTexto = esExtra ? lugar.direccion : (reserva?.direccion ?? direccionDelViaje)
-        const zonaCajaTexto = pago && !esExtra && elegida && zonaCorta ? zonaCorta : null
+        // (V129w §3) La zona elegida es del viaje: la ven todos, tengan o no pase.
+        const zonaCajaTexto = !esExtra && elegida && zonaCorta && (pago || useRouteStore.getState().route?.accommodationZone === elegida.id) ? zonaCorta : null
         return (
           <>
           <ReservaPlegable

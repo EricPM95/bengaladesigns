@@ -230,12 +230,12 @@ export function chapitaDeEntradas(lista: readonly { doc: Pick<DocumentoGuardado,
  * (V129u §2) La terminal, la hora de embarque y la puerta son del VUELO, no de una persona: de las filas de quienes van en él, la más reciente que traiga cada dato. Lo de cada persona (asiento, equipaje) no entra.
  * Quien va en otro vuelo no cuenta. Pura, sin consultas.
  */
-export function loDelVueloEnLasFilas(docs: readonly DocumentoGuardado[]): { terminal: string | null; embarque: string | null; puerta: string | null; actualizado: string | null } {
-  const salida = { terminal: null as string | null, embarque: null as string | null, puerta: null as string | null, actualizado: null as string | null }
+export function loDelVueloEnLasFilas(docs: readonly DocumentoGuardado[]): { terminal: string | null; embarque: string | null; puerta: string | null; localizador: string | null; codigoFuera: string | null; actualizado: string | null } {
+  const salida = { terminal: null as string | null, embarque: null as string | null, puerta: null as string | null, localizador: null as string | null, codigoFuera: null as string | null, actualizado: null as string | null }
   const filas = docs.filter((d) => !d.datos?.otroVuelo && !d.datos?.vuelo).sort((a, b) => Date.parse(b.actualizado) - Date.parse(a.actualizado))
   for (const d of filas) {
-    for (const campo of ['terminal', 'embarque', 'puerta'] as const) {
-      const v = (d.datos?.[campo] ?? '').trim()
+    for (const campo of ['terminal', 'embarque', 'puerta', 'localizador', 'codigoFuera'] as const) {
+      const v = ((campo === 'localizador' ? d.localizador : d.datos?.[campo]) ?? '').trim()
       if (v && !salida[campo]) {
         salida[campo] = v
         if (!salida.actualizado) salida.actualizado = d.actualizado

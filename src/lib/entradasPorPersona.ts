@@ -46,6 +46,8 @@ export interface DatosDeUnBillete {
   embarque?: string | null
   puerta?: string | null
   equipaje?: string | null
+  /** (V129w §3) El código del aeropuerto o estación de fuera: con él, todos ven la duración. */
+  codigoFuera?: string | null
   /** La hora de ese tramo cuando se guardó (para saber si el vuelo cambió). */
   horaRoma?: string | null
   /** El número de vuelo que trae SU documento (VY503) y su hora: sirven para ver si va en otro vuelo. */

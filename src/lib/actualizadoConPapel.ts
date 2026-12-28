@@ -1,3 +1,4 @@
+import { avisarFallo } from './avisoDeFallo'
 import { create } from 'zustand'
 
 /**
@@ -21,6 +22,14 @@ export function lineaDeCambios(cambios: readonly CambioDelPapel[], de: DeDonde =
 }
 
 export const useActualizadoConPapel = create<{ lineas: Record<string, string> }>(() => ({ lineas: {} }))
+
+/** (V129w §8) La reserva leída no trae nada que no estuviera ya (y el papel ya estaba guardado): se dice, con la misma frase en todas. Cada par: [lo leído, lo que hay]. */
+export function avisarSiYaEstaba(hayPapel: boolean, pares: readonly (readonly [unknown, unknown])[]): boolean {
+  const limpio = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+  if (!hayPapel || !pares.every(([leido, antes]) => !limpio(leido) || limpio(leido) === limpio(antes))) return false
+  avisarFallo('Esta reserva ya estaba en tu viaje.')
+  return true
+}
 
 export function apuntarActualizado(clave: string, cambios: readonly CambioDelPapel[], de?: DeDonde): void {
   const texto = lineaDeCambios(cambios, de ?? (clave.startsWith('entrada:') ? 'la entrada' : 'la reserva'))

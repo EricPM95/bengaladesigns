@@ -11,6 +11,7 @@ import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import type { TuAlojamiento } from '../../../lib/tuAlojamiento'
 import {
   reservaConDatos,
+  reservaVacia,
   textoFechasReserva,
   textoHorasReserva,
   type ReservaAlojamiento,
@@ -190,6 +191,13 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
   // (V120d) El localizador lo ven todos los que se alojan: va en la reserva compartida. El privado de antes (10S7b) sigue valiendo para quien lo escribió, hasta que se vuelva a guardar.
   const propio = cargado === tripId ? (aloj?.[segmentDayId] ?? null) : null
   const localizador = reserva?.localizador ?? (propio && (!propio.dueno || !yoId || propio.dueno === yoId) ? propio.localizador : null)
+  // (V129w §3) Un hotel de antes, con el nº de reserva solo en el móvil de quien lo puso: se pasa a la reserva común, para que lo vean todos.
+  const mioSinCompartir = puedeEditar && hayGrupo && !reserva?.localizador && propio?.localizador && (!propio.dueno || propio.dueno === yoId) ? propio.localizador : null
+  useEffect(() => {
+    if (!mioSinCompartir) return
+    useRouteStore.getState().setAccommodationHotel(segmentDayId, { ...hotel, reserva: { ...(hotel.reserva ?? reservaVacia()), localizador: mioSinCompartir } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mioSinCompartir, segmentDayId])
   // (V52 §5b) Una reserva cuyas fechas caen fuera del viaje: línea naranja «Esta reserva es del… Revisa que sea la buena» + [Es correcta] dentro de la tarjeta del alojamiento.
   const avisarSiNoCuadra = (leidos: DatosReservaLeida) => {
     const rango = useRouteStore.getState().route?.answers.dateRange

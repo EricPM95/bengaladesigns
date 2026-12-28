@@ -36,7 +36,7 @@ import { useEntradasDelGrupo, useReservasParaMi, reservaDelDuenoDe } from '../..
 import { useReservasGrupoUi } from '../../../store/useReservasGrupoUi'
 import { entradasQueNoCuadran, idsIncluidos } from '../../../lib/reservasGrupo'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { aOtraHora, frase, quienesLaTienen, yaNoEstan, type EntradaDeAlguien } from '../../../lib/entradasDelGrupo'
+import { aOtraHora, quienesLaTienen, yaNoEstan, type EntradaDeAlguien } from '../../../lib/entradasDelGrupo'
 import { CarasPequenas } from './ReservaEnGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { RotuloDeBloqueDeOtro } from './EntradaEnGrupo'
@@ -142,14 +142,14 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   const pedido = useReservasGrupoUi((state) => state.pedido)
   const limpiarPedido = useReservasGrupoUi((state) => state.limpiar)
   // (Tanda 10N6 §1l) Las entradas de los demás —del dueño o de un invitado, da igual— se miran igual: la que me cubre sale como mía (verde), las que no me cubren, en azul con dorado y con quién las tiene.
-  const deOtrosDe = (item: BloqueEntrada) => (grupo.compartido && !item.reservation ? grupo.deOtros.filter((x) => reservaDelDuenoDe([x.reserva], item)) : [])
-  const delDuenoDe = (item: BloqueEntrada) => deOtrosDe(item)[0]?.reserva ?? null
-  const quienesDe = (item: BloqueEntrada) => frase([...new Set(deOtrosDe(item).flatMap((x) => grupo.nombresDe(x)))])
   // (V120e) Todas las entradas del grupo con quién las compró: para saber quién va a otra hora.
   const adminId = grupo.gente.find((p) => p.esAdmin)?.id ?? ''
   // (V129p §2) Las «solo para mí» de otros (solo la hora): sin ellas, quien compraba antes no veía que la otra persona entraba a otra hora.
   const otrasSoloHora = useLoSuyo((s) => s.otrasHoras)
   const todas: EntradaDeAlguien[] = [...grupo.deOtros, ...otrasSoloHora.filter((g) => g.userId !== grupo.yoId).flatMap((g) => g.reservas.filter((r) => !grupo.deOtros.some((x) => x.reserva.id === r.id)).map((reserva) => ({ reserva, compradorId: g.userId }))), ...(grupo.esInvitado ? grupo.mias.map((reserva) => ({ reserva, compradorId: grupo.yoId ?? '' })) : grupo.reservasDelDueno.map((reserva) => ({ reserva, compradorId: adminId })))]
+  // (V129w §4) Cuentan todas las de otros, también sus «solo para mí» (de esas llega el sitio, el día, la hora y quién).
+  const deOtrosDe = (item: BloqueEntrada) => (grupo.compartido && !item.reservation ? todas.filter((x) => x.compradorId !== grupo.yoId && reservaDelDuenoDe([x.reserva], item)) : [])
+  const delDuenoDe = (item: BloqueEntrada) => deOtrosDe(item)[0]?.reserva ?? null
   const personasDe = (ids: readonly string[]) => ids.map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
   /** «Ya entran a las 09:00»: quienes ya tienen la entrada que a mí me falta, por hora. */
   const yaEntran = (item: BloqueEntrada) => {
@@ -161,7 +161,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     return [...porHora].sort(([a], [b]) => a.localeCompare(b)).map(([hora, ids]) => ({ hora, gente: personasDe([...ids]) })).filter((x) => x.gente.length > 0)
   }
   const esMia = (id: string) => (grupo.esInvitado ? grupo.mias.some((m) => m.id === id) : grupo.reservasDelDueno.some((m) => m.id === id))
-  const compradorDe = (id: string) => nombreDe(grupo.gente.find((p) => p.id === grupo.deOtros.find((x) => x.reserva.id === id)?.compradorId)) || grupo.nombreAdmin || 'El dueño'
+  const compradorDe = (id: string) => nombreDe(grupo.gente.find((p) => p.id === todas.find((x) => x.reserva.id === id)?.compradorId)) || grupo.nombreAdmin || 'El dueño'
   // Los botones de la campana («Reservar la mía a la misma hora», «Ya la tengo») piden abrir la entrada de la reserva del dueño.
   // (V129q §2) Una entrada subida en otro sitio llega aquí ya leída.
   const entradaQueLlega = useEntradaQueLlega('entrada', [...enRuta, ...masEntradas].map((item) => ({ nombre: item.name, abrir: (lectura) => setTarget({ ...targetOf(item), ...(item.reservation ? { existing: item.reservation } : {}), lectura }) })))
@@ -222,7 +222,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   // (V113g) «Ya las tienes»: las que el viajero dice tener, aún sin día ni hora (también las que se marcaron al crear el viaje y su sitio no está en la ruta).
   const yaLasTienes = [...enRuta, ...masEntradas].filter((item) => !item.reservation && item.marca === 'tengo')
   const sinReservar = enRuta.filter((item) => !item.reservation && item.marca !== 'tengo')
-  // (V129p §1) El orden para cada persona: las reservadas en las que va · las que su grupo ya tiene y a ella le faltan · las «Por reservar» de nadie.
+  // (V129p §1) El orden para cada persona: las reservadas en las que va · las que ya tiene sin día · las que su grupo ya tiene y a ella le faltan · las «Por reservar» de nadie.
   const delGrupoQueMeFaltan = sinReservar.filter((item) => Boolean(delDuenoDe(item)))
   const deNadie = sinReservar.filter((item) => !delDuenoDe(item))
   // (V113g) La línea «Solo la veré por fuera»: no sale en lo que solo se ve por dentro (dato `solo_por_dentro` del sitio) ni en el Free Tour ni a quien mira el viaje de otra persona.
@@ -325,8 +325,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
         name={item.name}
         buyLabel={botonDe(item)}
         entran={delDueno ? yaEntran(item) : undefined}
-        onBuy={() => (delDueno ? setTarget({ ...targetOf(item), igualQue: { reserva: delDueno, quien: quienesDe(item), modo: 'comprar' } }) : setFicha(item))}
-        onAdd={() => setTarget(delDueno ? { ...targetOf(item), igualQue: { reserva: delDueno, quien: quienesDe(item), modo: 'tengo' } } : targetOf(item))}
+        onBuy={() => (delDueno ? setTarget({ ...targetOf(item), igualQue: { reserva: delDueno, quien: compradorDe(delDueno.id), modo: 'comprar' } }) : setFicha(item))}
+        onAdd={() => setTarget(delDueno ? { ...targetOf(item), igualQue: { reserva: delDueno, quien: compradorDe(delDueno.id), modo: 'tengo' } } : targetOf(item))}
         freeTour={item.isFreeTour}
         parada={paradaDe(item)}
         ciudad={route.destination}
@@ -380,6 +380,14 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
                 {conReserva.map(filaReservada)}
               </>
             )}
+            {yaLasTienes.length > 0 && (
+              <>
+                <span data-seccion-ya-las-tienes style={ROTULO}>
+                  Ya las tienes · {yaLasTienes.length}
+                </span>
+                {yaLasTienes.map(filaYaLaTengo)}
+              </>
+            )}
             {delGrupoQueMeFaltan.length > 0 && (
               <>
                 <span data-seccion-del-grupo data-en-tu-ruta style={ROTULO}>
@@ -400,14 +408,6 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
                   Por reservar · {deNadie.length}
                 </span>
                 {deNadie.map(filaPorReservar)}
-              </>
-            )}
-            {yaLasTienes.length > 0 && (
-              <>
-                <span data-seccion-ya-las-tienes style={ROTULO}>
-                  Ya las tienes · {yaLasTienes.length}
-                </span>
-                {yaLasTienes.map(filaYaLaTengo)}
               </>
             )}
             {porFuera.length > 0 && (

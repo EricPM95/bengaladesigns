@@ -86,15 +86,31 @@ function Encendido() {
       setLeido(true)
       return undefined
     }
+    // (V129w §7) Se pregunta al abrir la app y al volver a ella (como mucho una vez por minuto, ~100 bytes): lo recordado cambia en cuanto contesta el servidor. Si no contesta, se queda lo que había.
     let vivo = true
-    void llamar<{ ok: boolean; activo: boolean; modo_pruebas?: boolean }>('/api/pase/sin-pase').then((r) => {
-      if (!vivo) return
-      poner(Boolean(r?.ok && r.activo))
-      ponerModo(Boolean(r?.ok && r.modo_pruebas))
-      setLeido(true)
-    })
+    let ultima = 0
+    const preguntar = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultima < 60_000) return
+      ultima = Date.now()
+      void llamar<{ ok: boolean; activo: boolean; modo_pruebas?: boolean }>('/api/pase/sin-pase').then((r) => {
+        if (!vivo) return
+        if (r?.ok) {
+          poner(Boolean(r.activo))
+          ponerModo(Boolean(r.modo_pruebas))
+        } else {
+          ultima = 0
+          if (!useSinPasePrueba.getState().leido) poner(false)
+        }
+        setLeido(true)
+      })
+    }
+    preguntar()
+    document.addEventListener('visibilitychange', preguntar)
+    window.addEventListener('pageshow', preguntar)
     return () => {
       vivo = false
+      document.removeEventListener('visibilitychange', preguntar)
+      window.removeEventListener('pageshow', preguntar)
     }
   }, [uid, poner, ponerModo])
   // Con el modo apagado, la fecha simulada de una sesión anterior no se queda puesta en la app de verdad (en local y en las vistas previas, el panel de pruebas sigue siendo suyo).

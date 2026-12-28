@@ -403,7 +403,13 @@ function HojaEntreAlojamiento({ linea, personas, yoId, onClose }: { linea: { cla
         type="button"
         data-guardar-entre
         onClick={() => {
-          if (linea.clave) setCuentasEntre(linea.clave, marcadas.length === todos.length ? null : marcadas)
+          if (linea.clave) {
+            // (V129w §1) Manda la última acción: a quien se marca o desmarca aquí no le vuelve a meter una respuesta de antes.
+            const antes = useRouteStore.getState().route?.cuentasEntre?.[linea.clave] ?? todos
+            const tocadas = todos.filter((id) => antes.includes(id) !== marcadas.includes(id))
+            useRouteStore.getState().setQuienVaEn(linea.clave, Object.fromEntries(tocadas.map((id) => [id, new Date().toISOString()])))
+            setCuentasEntre(linea.clave, marcadas.length === todos.length ? null : marcadas)
+          }
           onClose()
         }}
         className="btn-champan mt-5 h-[54px] w-full rounded-full text-[15px] font-semibold"

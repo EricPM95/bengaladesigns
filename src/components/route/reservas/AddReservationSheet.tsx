@@ -1,3 +1,5 @@
+import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { precioEnVista } from '../../../lib/moneda'
 import { avisarDeOtro } from './VuelosDelGrupo'
 import { miPermisoAhora } from '../../../hooks/useModoInvitado'
@@ -961,6 +963,14 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
         const yoId = grupo.yoId!
         const jefe = (nombreDe(personasDelViaje.find((p) => p.id === adminId)) || 'el grupo').toUpperCase()
         const hayPrecio = !sinPrecio && Boolean(precio.importe)
+        // (V129w §8) Ya estaba y yo ya voy: se dice, sin tocar quién va ni el dinero.
+        const miRespuesta = useDocumentosDeEntrada.getState().docs.find((d) => d.tipo === (isExcursion ? 'excursion' : 'entrada') && d.refId === propia.refId && d.clave === yoId)?.datos?.respuesta
+        if (miRespuesta?.va !== false && (!yaEstaba.paraQuien?.length || yaEstaba.paraQuien.includes(yoId))) {
+          guardarBilleteDeEntrada()
+          avisarFallo('Esta reserva ya estaba en tu viaje.')
+          onClose()
+          return
+        }
         void compradoJunto(comoSeCompro({ mio: fields.locator || localizadorDeEntrada || localizadorEx, suyo: yaEstaba.locator }), hayPrecio, jefe).then((juntos) => {
           if (!juntos) useMisReservas.getState().anadir({ ...propia, paraQuien: [yoId], pagadoPor: null })
           guardarBilleteDeEntrada()
@@ -1108,6 +1118,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const leida = isExcursion ? lecturaEx : lectura
     if (!existing || !leida) return
     const dia = (iso: string | null | undefined) => (iso ? fechaCortaDeIso(iso).toLowerCase() : null)
+    avisarSiYaEstaba(Boolean(miCodigoDeAntes), [[leida.fecha, existing.dateIso], [leida.hora, existing.time]])
     apuntarActualizado(`entrada:${existing.refId}`, [
       { rotulo: 'día', antes: dia(existing.dateIso), despues: leida.fecha ? dia(fields.dateIso) : null },
       { rotulo: 'hora', antes: existing.time, despues: leida.hora ? fields.time : null },
