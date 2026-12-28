@@ -27,7 +27,8 @@
 - ✅ HECHO — [Subir entrada] de «Ya las tienes» sale también sin pase.
 
 ## 7. Pruebas
-- (pendiente)
+- ✅ HECHO — `pruebaV129s` (199 comprobaciones, 0 fallos): Roma y Lanzarote, nuestra ruta y «la hago yo», con y sin pase, solo y en grupo de 3 (las «dos cuentas» se prueban cambiando quién mira).
+- ✅ HECHO — `pruebaV129o` puesta al día (fuera «La reserva» ya no lleva papelera).
 
 ## Para volver a mirar en el repaso
 - RESERVAS: vuelo, hotel, coche, entradas y excursiones abiertos; el icono de arriba con dos cuentas.

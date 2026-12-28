@@ -26,6 +26,7 @@ import { CaraDePersona } from '../../compartir/CarasDelViaje'
 import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
 import { nombreDe, useViajeCompartido } from '../../../store/useViajeCompartido'
 import { ReservaDelTramo } from './EsLaReserva'
+import { CandadoRedondo } from '../../pase/Candado'
 import { textoBotonTarjetas } from '../../../lib/asignarTarjetas'
 import { BotonTarjetas } from './BotonTarjetas'
 import { useSubirTarjetas } from './SubirTarjetas'
@@ -537,7 +538,7 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
             )}
             {falta && !falta.puede(i) && (
               <span className="flex items-center gap-1.5 text-center" style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)' }} data-codigo-sin-permiso>
-                <span aria-hidden="true">🔒</span> {TEXTO_SIN_PERMISO}
+                <CandadoRedondo tamano="pequeno" diametro={20} datos="codigo-sin-permiso" /> {TEXTO_SIN_PERMISO}
               </span>
             )}
           </div>

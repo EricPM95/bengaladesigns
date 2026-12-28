@@ -26,10 +26,13 @@ No he abierto la app: no he arrancado servidores ni navegador. `tsc` pasa limpio
 ## 4. Tres arreglos de la batería (zona de reservas)
 - 👀 `HojaReservaExtra.tsx`: el efecto va ahora antes del `return`.
 - 👀 Quitar una escala de un vuelo saca el aviso «Eliminado: la escala · Deshacer», que devuelve la escala y sus billetes.
-- ❌ NO HECHO — El candado de `TarjetaBillete.tsx`: ese archivo lo lleva la otra sesión.
+- ✅ HECHO — el emoji de candado de `TarjetaBillete.tsx` es ya el candado de la app (`CandadoRedondo`). 👀 sin ver (sale solo sin permiso).
 
 ## 5. Pruebas
-- ❌ NO HECHO — `pruebaV129t` y pasar `pruebaV129o` / `pruebaV129s`: necesitan navegador; quedan para después de juntar. He puesto al día los textos y el orden que miraban `pruebaV123e`, `pruebaV124a` y `pruebaV129o`.
+- ✅ HECHO — `pruebaV129t` (51 comprobaciones, 0 fallos): Roma y Lanzarote, nuestra ruta y «la hago yo», con y sin pase, solo y en grupo, a 390 y 360 px. Mira «Sube tu reserva», «TÚ», la flecha, el orden de la entrada, entradas sin flecha y que nada se salga de la fila.
+- 👀 HECHO SIN VER EN PANTALLA — que el asiento escrito salga en la pastilla y el [Deshacer] de la escala: la prueba no los ejercita.
+- ✅ HECHO — `pruebaV129o` (187, 0 fallos) y `pruebaV129s` (199, 0 fallos) pasadas.
+- ❓ DUDA — en las filas de entradas se queda el ojito (abre el archivo subido), que el dibujo no pinta. ¿Se quita?
 
 ## Para volver a mirar en el repaso
 - 👀 Hoja del vuelo (ida y vuelta), tren, bus y ferry: filas, pastilla, flecha y texto de abajo, en un móvil pequeño.

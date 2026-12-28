@@ -78,7 +78,7 @@ if (process.argv[2] === 'app') {
           await a.esp(900)
         }
         debe(await esperar('[data-reserva-archivo="alojamiento"] [data-documento-miniatura] img'), 'la miniatura del PDF del hotel')
-        debe(await ev(`(() => { const c = document.querySelector('[data-reserva-archivo="alojamiento"]'); return Boolean(c?.querySelector('[data-documento-ojo]') && c.querySelector('[data-quitar-reserva]') && !/\\bVer\\b|Cambiar|Quitar$/.test(c.innerText)) })()`), 'ojito y papelera, sin [Ver]')
+        debe(await ev(`(() => { const c = document.querySelector('[data-reserva-archivo="alojamiento"]'); return Boolean(c?.querySelector('[data-documento-ojo]') && !c.querySelector('[data-quitar-reserva]') && !/\\bVer\\b|Cambiar|Quitar$/.test(c.innerText)) })()`), 'fuera: ojito, sin papelera (V129s) y sin [Ver]')
         await a.cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
         await clic('[data-reserva-archivo="alojamiento"] [data-documento-ojo]')
         debe(await esperar('[data-visor-de-documento] [data-visor-pagina]'), 'se ve en grande sin internet')
