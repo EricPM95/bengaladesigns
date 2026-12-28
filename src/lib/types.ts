@@ -153,6 +153,8 @@ export interface PersonaSinJutrip {
   edad?: number
   /** (V120b §6) «Va sin la app». Sin decir: sí para menores de 15. */
   sinApp?: boolean
+  /** (V130b) Niño o niña (el color de su círculo); se guarda al ponerle nombre a quien era «Niña…». */
+  genero?: 'm' | 'f'
 }
 
 export type Companion = 'solo' | 'couple' | 'family' | 'group'

@@ -18,12 +18,14 @@ import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
 import { prepararCodigos } from '../../lib/codigosDeInvitacion'
 import { cuentasActivas } from '../../lib/cuentas'
-import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, ponerNombreCompleto, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
-import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, lineaDeEdad, TituloDeParte } from './PersonasSinJutrip'
+import { anadirSoloNombre, marcarInvitada, ordenarPorCompletar, ponerNombreCompleto, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
+import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, HojaNombreYApellidos, TituloDeParte } from './PersonasSinJutrip'
+import { esDeNino } from '../../lib/ninos'
 import { HojaPagoCompartido } from './HojaPagoCompartido'
 import { gruposDePago, juntarNombres } from '../../lib/cuentaPersonal'
 import { cuentaDelViaje } from '../../lib/cuentaDelViaje'
 
+const ICONO_IDENTIDAD = 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4'
 const ICONO_PAGO = 'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'
 
 /** La etiqueta de cada permiso (Administrador en azul oscuro, Editar en dorado claro, Recomendar en gris), como en `Piezas/Hojas Opciones` 03. */
@@ -69,10 +71,9 @@ function PersonasAbiertas() {
   const [cambiando, setCambiando] = useState<Persona | null>(null)
   const [quitando, setQuitando] = useState<Persona | null>(null)
   const [saliendo, setSaliendo] = useState(false)
-  // (V113u) «Añadir a alguien» (dos opciones), «Solo su nombre», «Renombrar» y la hoja de una persona sin Jutrip.
+  // (V113u) «Añadir a alguien» (dos opciones), «Solo su nombre», «Nombre y apellidos» (V130b) y la hoja de una persona sin Jutrip.
   const [anadiendo, setAnadiendo] = useState(false)
   const [soloNombre, setSoloNombre] = useState(false)
-  const [renombrando, setRenombrando] = useState<Persona | null>(null)
   const [completando, setCompletando] = useState<Persona | null>(null)
   const [sinAbierta, setSinAbierta] = useState<Persona | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -83,7 +84,7 @@ function PersonasAbiertas() {
     if (idEnLaNube) void cargar(idEnLaNube)
   }, [idEnLaNube, cargar])
   // (V123b §2) El código general y el de cada fila con [Invitar], pedidos ANTES de que se toquen (ver lib/codigosDeInvitacion.ts). También al abrir «Añadir a alguien».
-  const porInvitar = esAdmin ? gente.filter((p) => p.sinJutrip && !p.sinApp).map((p) => p.id) : []
+  const porInvitar = esAdmin ? gente.filter((p) => p.sinJutrip && !p.sinApp && !esDeNino(p)).map((p) => p.id) : []
   const destino = route?.destination
   useEffect(() => {
     if (!idEnLaNube || !destino || !cuentasActivas()) return
@@ -189,7 +190,7 @@ function PersonasAbiertas() {
             })}
             {conJutrip.some((p) => !agrupados.has(p.id)) && <TituloDeParte>Con JUTRIP</TituloDeParte>}
             {conJutrip.map((p, i) => (agrupados.has(p.id) ? null : filaCon(p, i)))}
-            {porCompletar.some((p) => !agrupados.has(p.id)) && <TituloDeParte>Sin JUTRIP</TituloDeParte>}
+            {porCompletar.some((p) => !agrupados.has(p.id)) && <TituloDeParte>Por completar</TituloDeParte>}
             {porCompletar.map((p, i) => (agrupados.has(p.id) ? null : filaSin(p, i + 1)))}
           </div>
         }
@@ -231,41 +232,24 @@ function PersonasAbiertas() {
           }}
         />
       )}
-      {renombrando && (
-        <HojaDeNombre
-          etiqueta="Personas del viaje"
-          titulo={`Renombrar a ${renombrando.nombre ?? ''}`}
-          inicial={renombrando.generica ? '' : (renombrando.nombre ?? '')}
-          boton="Guardar"
-          alCerrar={() => setRenombrando(null)}
-          alGuardar={(n) => {
-            renombrarSinJutrip(renombrando.id, n)
-            setRenombrando(null)
-            setSinAbierta(null)
-          }}
-        />
-      )}
       {completando && (
-        <HojaDeNombre
-          etiqueta="Personas del viaje"
-          titulo="Nombre y apellidos"
-          inicial={completando.completo ?? ''}
-          boton="Guardar"
+        <HojaNombreYApellidos
+          persona={completando}
           alCerrar={() => setCompletando(null)}
-          alGuardar={(n) => {
-            ponerNombreCompleto(completando.id, n)
+          alGuardar={(nombre, completo) => {
+            // (V130b) Los mismos datos de siempre. El nombre que se ve solo se toca si ha cambiado (así una genérica sigue siéndolo).
+            if (nombre.trim() && nombreVisible(nombre.trim()) !== nombreVisible(completando.nombre ?? '')) renombrarSinJutrip(completando.id, nombre)
+            ponerNombreCompleto(completando.id, completo)
             setCompletando(null)
             setSinAbierta(null)
           }}
         />
       )}
       {sinAbierta && esAdmin && (
-        <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta={sinAbierta.sinApp ? ['Va sin la app', lineaDeEdad(sinAbierta)].filter(Boolean).join(' · ') : 'Sin JUTRIP'} titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
-          {/* (V120b §6) [Invitar] (o [Invitar a la app] a quien «va sin la app») y, para quien no lo está, «Va sin la app». */}
-          <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.mas} titulo={sinAbierta.sinApp ? 'Invitar a la app' : 'Invitar'} linea={sinAbierta.sinApp ? 'Tendrá el viaje en su móvil' : undefined} flecha onClick={() => { const p = sinAbierta; setSinAbierta(null); invitarA(p) }} atributos={{ 'data-invitar-sin-jutrip': '' }} />
-          {!sinAbierta.sinApp && <OpcionTarjeta tono="arena" icono="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" titulo="Va sin la app" flecha onClick={() => { marcarSinApp(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-va-sin-la-app': '' }} />}
-          <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Renombrar" linea="Cambia el nombre que llevan sus reservas" flecha onClick={() => setRenombrando(sinAbierta)} atributos={{ 'data-renombrar-sin-jutrip': '' }} />
-          <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Nombre y apellidos" linea="Para reconocer sus billetes y entradas" flecha onClick={() => setCompletando(sinAbierta)} atributos={{ 'data-completo-sin-jutrip': '' }} />
+        <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta={sinAbierta.sinApp ? 'Va sin la app' : 'Por completar'} titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
+          {/* (V130b; Design) TRES filas: «Invitar a la app» (nunca a un niño), «Nombre y apellidos» y «Quitar del viaje». */}
+          {!esDeNino(sinAbierta) && <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.mas} titulo="Invitar a la app" linea="Tendrá el viaje en su móvil" flecha onClick={() => { const p = sinAbierta; setSinAbierta(null); invitarA(p) }} atributos={{ 'data-invitar-sin-jutrip': '' }} />}
+          <OpcionTarjeta tono="arena" icono={ICONO_IDENTIDAD} titulo="Nombre y apellidos" linea="Para reconocer sus billetes y entradas" flecha onClick={() => setCompletando(sinAbierta)} atributos={{ 'data-completo-sin-jutrip': '' }} />
           {deAmigos && <OpcionTarjeta tono="arena" icono={ICONO_PAGO} titulo="Pago compartido" flecha onClick={() => setCompartiendo(sinAbierta)} atributos={{ 'data-pago-compartido': '' }} />}
           <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" onClick={() => { setQuitando({ id: sinAbierta.id, nombre: sinAbierta.nombre, sinJutrip: true } as Persona); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
         </HojaOpciones>

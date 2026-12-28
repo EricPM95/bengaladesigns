@@ -34,6 +34,8 @@ export interface Persona {
   sinJutrip?: boolean
   /** (V120b) La edad, si la app la sabe (los niños de «¿Con quién viajas?»). */
   edad?: number
+  /** (V130b) Niño o niña, si se sabe (el color de su círculo). */
+  genero?: 'm' | 'f'
   /** (V120b §6) «Va sin la app»: no se le pide que se una. */
   sinApp?: boolean
   /** (V113u) Salió de «¿Con quién viajas?» y aún no tiene nombre puesto. */

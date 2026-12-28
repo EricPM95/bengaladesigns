@@ -992,3 +992,7 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - Fuera de la hoja no hay chapitas. Avión · Tren · Bus · Otro (Barco o ferry, Coche, Autocaravana) van debajo de «Ida | Vuelta» (`ChipsDeMedio`); el medio se guarda al pulsar [Guardar] (`lib/medioDelTramo.ts`).
 - Botón de buscar solo con enlace nuestro: avión y coche. Nunca buscadores de Google.
 - Las preguntas «¿Vas en el mismo…?» van sin caras; con ida y vuelta, una sola tarjeta; debajo, el bloque vacío de siempre.
+
+## V130b (Eric, 27-dic): quién ocupa un sitio y los colores de las caras
+- Quien entra con su cuenta SOLO ocupa el sitio de un adulto «por completar» (nunca un niño ni quien «va sin la app»; `lib/quienOcupa.ts` y migración 0116). Un solo adulto libre, ese; varios, se pregunta.
+- El color de una cara sale de la persona (`lib/ninos.ts` · `tonoDePersona`: niño azul, niña rosa, adultos fijo), nunca de su posición. `pruebaV130b` lo vigila.

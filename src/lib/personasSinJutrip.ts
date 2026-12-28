@@ -11,7 +11,8 @@ import { useViajeCompartido, type Persona } from '../store/useViajeCompartido'
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { esInvitadoAhora } from '../hooks/useModoInvitado'
 import { nombreVisible } from './nombrePersona'
-import { tieneAlgoSuyo, unionesDe, type Union } from './quienOcupa'
+import { unionesDe, type Union } from './quienOcupa'
+import { generoDeNombre } from './ninos'
 import type { PersonaSinJutrip, QuestionnaireAnswers, Route } from './types'
 
 const nuevoId = (): string => globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`
@@ -31,6 +32,7 @@ export const comoPersona = (p: PersonaSinJutrip): Persona => ({
   nombre: p.nombre,
   completo: p.completo,
   edad: edadDe(p),
+  genero: p.genero ?? generoDeNombre(p.nombre),
   sinApp: vaSinApp(p),
   inicial: p.nombre.trim()[0]?.toUpperCase() ?? null,
   foto: null,
@@ -113,11 +115,12 @@ export function anadirVariasSoloNombre(nombres: string[]): PersonaSinJutrip[] {
   return hechas
 }
 
-/** [Renombrar]: la persona se queda en «POR COMPLETAR» (nunca cambia de sitio por renombrar) con su nombre; sale tras las ya nombradas. */
+/** «Cómo lo llamáis»: la persona se queda en «POR COMPLETAR» (nunca cambia de sitio por renombrar) con su nombre; sale tras las ya nombradas. */
 export function renombrarSinJutrip(id: string, nombre: string): void {
   const limpio = nombreVisible(nombre.trim().replace(/\s+/g, ' '))
   if (!limpio) return
-  cambiar((l) => l.map((p) => (p.id === id ? { ...p, edad: edadDe(p), nombre: limpio, generica: false, nombrada: Date.now(), linea: null } : p)))
+  // (V130b) Si era «Niña (5 años)», al ponerle su nombre sigue siendo niña (su círculo sigue rosa).
+  cambiar((l) => l.map((p) => (p.id === id ? { ...p, edad: edadDe(p), genero: generoDeNombre(limpio) ?? p.genero ?? generoDeNombre(p.nombre), nombre: limpio, generica: false, nombrada: Date.now(), linea: null } : p)))
 }
 
 export function ponerNombreCompleto(id: string, completo: string): void {
@@ -131,11 +134,6 @@ export function quitarSinJutrip(id: string): void {
 /** [Invitar]: queda apuntado que esta persona está invitada; al entrar alguien nuevo con su cuenta, ocupa su sitio. */
 export function marcarInvitada(id: string): void {
   cambiar((l) => l.map((p) => (p.id === id ? { ...p, invitada: Date.now(), edad: edadDe(p), sinApp: false } : p)))
-}
-
-/** (V120b §6) [Va sin la app]: se deja de pedir que se una; sus billetes y entradas los llevan los demás. */
-export function marcarSinApp(id: string): void {
-  cambiar((l) => l.map((p) => (p.id === id ? { ...p, edad: edadDe(p), sinApp: true, invitada: undefined } : p)))
 }
 
 const cambiaId = (ids: string[] | null | undefined, de: string, a: string): string[] | null | undefined => (ids?.includes(de) ? Array.from(new Set(ids.map((x) => (x === de ? a : x)))) : ids)
@@ -172,13 +170,11 @@ let iniciado = false
 
 /** Las uniones de AHORA (quién de los que han entrado ocupa qué sitio), con lo que este móvil sabe. */
 function unionesDeAhora(): Union[] {
-  const { route, reservations } = useRouteStore.getState()
+  const { route } = useRouteStore.getState()
   const miembros = useViajeCompartido.getState().gentePura.filter((p) => !p.esAdmin).map((p) => ({ id: p.id, personaId: p.personaId }))
   const personas = sinJutripDe(route)
   if (miembros.length === 0 || personas.length === 0) return []
-  const docs = useDocumentosDeEntrada.getState().docs
-  const todos = [...useViajeCompartido.getState().gentePura.map((p) => p.id), ...personas.map((p) => p.id)]
-  return unionesDe(miembros, personas, route?.miembrosColocados ?? [], (id) => tieneAlgoSuyo(id, { route, reservas: reservations, docs, todos }))
+  return unionesDe(miembros, personas, route?.miembrosColocados ?? [])
 }
 
 /** ¿La ruta abierta es la del viaje cuya gente tenemos? (al cambiar de viaje, la ruta puede tardar un momento en llegar). */
@@ -191,7 +187,7 @@ function rutaDeLaGente(tripId: string): boolean {
 let juntando = false
 /**
  * (V115b §1) SOLO EL ADMINISTRADOR (quien guarda la ruta): pasa a cada persona que ha entrado las cosas de su sitio y lo quita de «POR COMPLETAR». No depende de haber visto entrar a nadie:
- * vale al abrir la app días después. Si hay alguien sin colocar, antes pide los billetes del viaje (una vez; solo sellos y lo nuevo, ≈ 3 KB) para saber si ese sitio tiene algo suyo.
+ * vale al abrir la app días después. Si hay alguien sin colocar, antes pide los billetes del viaje (una vez; solo sellos y lo nuevo, ≈ 3 KB) para pasarlos a su cuenta.
  */
 async function juntarALosQueHanEntrado(): Promise<void> {
   if (juntando) return
