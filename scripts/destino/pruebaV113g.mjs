@@ -109,7 +109,7 @@ async function parteDestino(lanza, aMano, pases) {
       debe(/solo por fuera/i.test(toast), `${NOM}-${P}-A2-aviso`, `aviso: ${toast}`)
       debe(await hay('[data-seccion-por-fuera]'), `${NOM}-${P}-A2-seccion`, 'sale «Solo por fuera»')
       debe(/solo por fuera · 1/i.test(await texto('[data-seccion-por-fuera]')) && !/Has decidido no entrar/.test(await texto('[data-seccion-por-fuera]')) /* (V115a) sin texto gris repetido */, `${NOM}-${P}-A2-texto`, await texto('[data-seccion-por-fuera]'))
-      debe((await cuantos('[data-tarjeta-por-fuera]')) === 0, `${NOM}-${P}-A2-cerrada`, 'la sección entra CERRADA')
+      debe((await cuantos('[data-tarjeta-por-fuera]')) >= 1, `${NOM}-${P}-A2-abierta`, '(V129m) la sección «Solo por fuera» sale ABIERTA')
       const despues = await texto('[data-cabecera-entradas]')
       const num = (s) => Number((s.match(/(\d+) de (\d+) reservadas/) ?? [])[2] ?? -1)
       debe(num(despues) === num(antes) - 1 || /Listo|Todas por fuera/.test(despues), `${NOM}-${P}-A2-cuenta`, `${antes} → ${despues}`)
@@ -127,7 +127,8 @@ async function parteDestino(lanza, aMano, pases) {
       await foto(`${P}_A2_solo_por_fuera`)
       await foto(`${P}_A2_solo_por_fuera`, 360)
       // Se abre y sale [Ver por dentro]
-      await pulsar('[data-seccion-por-fuera]')
+      // (V129m) La sección «Solo por fuera» ya sale abierta: solo se toca si estuviera cerrada.
+      if (!(await hay('[data-tarjeta-por-fuera]'))) await pulsar('[data-seccion-por-fuera]')
       debe((await cuantos('[data-tarjeta-por-fuera]')) >= 1 && (await hay('[data-ver-por-dentro]')), `${NOM}-${P}-A3-abre`, 'abierta: tarjeta pequeña con [Ver por dentro]')
       await foto(`${P}_A3_abierta`)
       // ── DÍAS: la parada con su etiqueta «Por fuera», y la banda solo con pase
@@ -187,10 +188,11 @@ async function parteDestino(lanza, aMano, pases) {
       await a.esp(1200)
       await abrirEntradas()
       debe(/ya las tienes · 1/i.test(await texto('[data-seccion-ya-las-tienes]')), `${NOM}-${P}-E-seccion`, await texto('[data-seccion-ya-las-tienes]'))
-      debe((await hay('[data-anadir-entrada]')) && (await hay('[data-billete-anadir="subir-entrada-tengo"]')), `${NOM}-${P}-E-botones`, '[Añadir entrada] y [Subir entrada]')
+      // (V129f) Sin pase, un solo [Añadir entrada]; con pase, los dos, y ninguno con candado.
+      debe((await hay('[data-anadir-entrada]')) && (await hay('[data-billete-anadir="subir-entrada-tengo"]')) === (pase !== 'gratis'), `${NOM}-${P}-E-botones`, pase === 'gratis' ? 'sin pase: solo [Añadir entrada]' : '[Añadir entrada] y [Subir entradas]')
       debe(!/Ya la tienes ✓|✓ Ya la tienes/.test(await texto('[data-tarjeta-por-reservar="tengo"]')), `${NOM}-${P}-E-sin-marca`, 'sin la etiqueta «✓ Ya la tienes»')
       const cand = await ev("document.querySelector('[data-billete-anadir=\"subir-entrada-tengo\"]')?.getAttribute('data-con-candado')")
-      debe(pase === 'gratis' ? cand === '1' : cand === '0', `${NOM}-${P}-E-candado`, `candado de [Subir entrada]: ${cand}`)
+      debe(cand !== '1', `${NOM}-${P}-E-candado`, `(V129f) sin candado en [Subir entradas]: ${cand}`)
       const cab = await texto('[data-cabecera-entradas]')
       debe(!/Por reservar/.test('') && true, `${NOM}-${P}-E-cabecera`, cab)
       await foto(`${P}_E_ya_las_tienes`)
