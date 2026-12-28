@@ -1,3 +1,4 @@
+import { useLoSuyo } from '../../../store/useLoSuyo'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
@@ -145,7 +146,9 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   const quienesDe = (item: BloqueEntrada) => frase([...new Set(deOtrosDe(item).flatMap((x) => grupo.nombresDe(x)))])
   // (V120e) Todas las entradas del grupo con quién las compró: para saber quién va a otra hora.
   const adminId = grupo.gente.find((p) => p.esAdmin)?.id ?? ''
-  const todas: EntradaDeAlguien[] = [...grupo.deOtros, ...(grupo.esInvitado ? grupo.mias.map((reserva) => ({ reserva, compradorId: grupo.yoId ?? '' })) : grupo.reservasDelDueno.map((reserva) => ({ reserva, compradorId: adminId })))]
+  // (V129p §2) Las «solo para mí» de otros (solo la hora): sin ellas, quien compraba antes no veía que la otra persona entraba a otra hora.
+  const otrasSoloHora = useLoSuyo((s) => s.otrasHoras)
+  const todas: EntradaDeAlguien[] = [...grupo.deOtros, ...otrasSoloHora.filter((g) => g.userId !== grupo.yoId).flatMap((g) => g.reservas.filter((r) => !grupo.deOtros.some((x) => x.reserva.id === r.id)).map((reserva) => ({ reserva, compradorId: g.userId }))), ...(grupo.esInvitado ? grupo.mias.map((reserva) => ({ reserva, compradorId: grupo.yoId ?? '' })) : grupo.reservasDelDueno.map((reserva) => ({ reserva, compradorId: adminId })))]
   const personasDe = (ids: readonly string[]) => ids.map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
   /** «Ya entran a las 09:00»: quienes ya tienen la entrada que a mí me falta, por hora. */
   const yaEntran = (item: BloqueEntrada) => {
@@ -216,6 +219,9 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   // (V113g) «Ya las tienes»: las que el viajero dice tener, aún sin día ni hora (también las que se marcaron al crear el viaje y su sitio no está en la ruta).
   const yaLasTienes = [...enRuta, ...masEntradas].filter((item) => !item.reservation && item.marca === 'tengo')
   const sinReservar = enRuta.filter((item) => !item.reservation && item.marca !== 'tengo')
+  // (V129p §1) El orden para cada persona: las reservadas en las que va · las que su grupo ya tiene y a ella le faltan · las «Por reservar» de nadie.
+  const delGrupoQueMeFaltan = sinReservar.filter((item) => Boolean(delDuenoDe(item)))
+  const deNadie = sinReservar.filter((item) => !delDuenoDe(item))
   // (V113g) La línea «Solo la veré por fuera»: no sale en lo que solo se ve por dentro (dato `solo_por_dentro` del sitio) ni en el Free Tour ni a quien mira el viaje de otra persona.
   const alPorFuera = (item: BloqueEntrada) => (puedeEditar && admitePorFuera(item.placeNames, info.porFuera.soloDentro, item.isFreeTour) ? () => marcarSoloPorFuera(item.placeNames.filter((lugar) => !info.porFuera.soloDentro.includes(lugar)), item.name) : undefined)
   // (V129m §4) Sale abierta; se pliega solo si la persona la cierra (al cerrar el bloque se cierra todo).
@@ -371,26 +377,34 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
                 {conReserva.map(filaReservada)}
               </>
             )}
-            {yaLasTienes.length > 0 && (
+            {delGrupoQueMeFaltan.length > 0 && (
               <>
-                <span data-seccion-ya-las-tienes style={ROTULO}>
-                  Ya las tienes · {yaLasTienes.length}
+                <span data-seccion-del-grupo data-en-tu-ruta style={ROTULO}>
+                  Tu grupo ya las tiene · {delGrupoQueMeFaltan.length}
                 </span>
-                {yaLasTienes.map(filaYaLaTengo)}
+                {delGrupoQueMeFaltan.map(filaPorReservar)}
               </>
             )}
-            {sinReservar.length > 0 && (
+            {deNadie.length > 0 && (
               <>
-                {conReserva.length === 0 && yaLasTienes.length === 0 && (
+                {conReserva.length === 0 && delGrupoQueMeFaltan.length === 0 && yaLasTienes.length === 0 && (
                   <span className="flex items-center gap-2 text-[12.5px] font-medium text-text/60">
                     <Icono nombre="reloj" size={15} style={{ color: '#B58A2E' }} />
                     Las más buscadas se agotan: resérvalas pronto
                   </span>
                 )}
                 <span data-seccion-por-reservar data-en-tu-ruta style={ROTULO}>
-                  Por reservar · {sinReservar.length}
+                  Por reservar · {deNadie.length}
                 </span>
-                {sinReservar.map(filaPorReservar)}
+                {deNadie.map(filaPorReservar)}
+              </>
+            )}
+            {yaLasTienes.length > 0 && (
+              <>
+                <span data-seccion-ya-las-tienes style={ROTULO}>
+                  Ya las tienes · {yaLasTienes.length}
+                </span>
+                {yaLasTienes.map(filaYaLaTengo)}
               </>
             )}
             {porFuera.length > 0 && (

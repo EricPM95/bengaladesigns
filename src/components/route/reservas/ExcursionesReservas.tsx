@@ -179,6 +179,9 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const fuera = añadidas.filter((r) => r.noMueve).length
   const textoFuera = `${fuera} reservada${fuera === 1 ? '' : 's'} · fuera de tu ruta`
   const soloConTransporte = deLaRuta.filter((x) => !x.reservation && x.unidas.length > 0)
+  const delGrupoDe = (id: string) =>
+    (grupo.esInvitado ? grupo.reservasDelDueno.find((r) => r.kind === 'excursion' && r.refId === id) : null) ?? grupo.deOtros.find((x) => x.reserva.kind === 'excursion' && x.reserva.refId === id)?.reserva ?? null
+  const pendientesEnOrden = [...pendientes].sort((x, y) => Number(Boolean(delGrupoDe(y.excursion.id))) - Number(Boolean(delGrupoDe(x.excursion.id))))
 
   return (
     <>
@@ -198,27 +201,6 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
         </span>
         {desplegado && (
           <>
-        {pendientes.map(({ day, excursion }, i) => {
-          const delGrupo = grupo.esInvitado ? (grupo.reservasDelDueno.find((r) => r.kind === 'excursion' && r.refId === excursion.id) ?? null) : null
-          return (
-            <EntradaCard
-              key={excursion.id}
-              eyebrow="Excursión"
-              when={enTuRuta(route, day)}
-              fechaReserva={fechaDeReserva(day?.dayNumber)}
-              name={excursion.title}
-              delGrupo={Boolean(delGrupo)}
-              claro={i > 0 /* (V100c) un solo dorado en la lista: la primera */}
-              notes={delGrupo ? [{ text: textoQuienVa(grupo.nombreAdmin, route, delGrupo) }] : []}
-              buyLabel={delGrupo ? 'Reservar la mía' : 'Reservar excursión'}
-              botonYaLaTengo
-              buyHref={excursion.page?.affiliateUrl ?? excursion.bookUrl ?? buildActivitySearchUrl(`${excursion.title} ${route.destination}`)}
-              reservedTime={null}
-              onAdd={() => setTarget({ kind: 'excursion', refId: excursion.id, name: excursion.title, placeNames: [], excursion, currentDayId: day.id })}
-              onChange={() => undefined}
-            />
-          )
-        })}
         {/* (V76, R5) La excursión por tu cuenta con su ferry, tren o autobús UNIDO: la ficha de la excursión y, dentro, un billete por reserva (ida y vuelta pueden ser dos). */}
         {soloConTransporte.map(({ day, excursion, unidas }) => (
           <div key={excursion.id} data-excursion-unida={excursion.id} className="flex flex-col gap-3 rounded-[22px] p-3.5" style={TARJETA_VERDE}>
@@ -286,6 +268,28 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
               {/* (V76) Si además lleva ferry, tren o autobús unido, va dentro de su ficha, debajo. */}
               <FilasDeBilletesUnidos unidas={(deLaRuta.find((x) => x.excursion.id === reserva.refId)?.unidas ?? []) as ReservaExtra[]} conAcciones />
             </div>
+          )
+        })}
+        {/* (V129p §1) El orden: las reservadas en las que vas (arriba) · las que tu grupo ya tiene y a ti te faltan · las de nadie. */}
+        {pendientesEnOrden.map(({ day, excursion }, i) => {
+          const delGrupo = delGrupoDe(excursion.id)
+          return (
+            <EntradaCard
+              key={excursion.id}
+              eyebrow="Excursión"
+              when={enTuRuta(route, day)}
+              fechaReserva={fechaDeReserva(day?.dayNumber)}
+              name={excursion.title}
+              delGrupo={Boolean(delGrupo)}
+              claro={i > 0 /* (V100c) un solo dorado en la lista: la primera */}
+              notes={delGrupo ? [{ text: textoQuienVa(grupo.nombreAdmin, route, delGrupo) }] : []}
+              buyLabel={delGrupo ? 'Reservar la mía' : 'Reservar excursión'}
+              botonYaLaTengo
+              buyHref={excursion.page?.affiliateUrl ?? excursion.bookUrl ?? buildActivitySearchUrl(`${excursion.title} ${route.destination}`)}
+              reservedTime={null}
+              onAdd={() => setTarget({ kind: 'excursion', refId: excursion.id, name: excursion.title, placeNames: [], excursion, currentDayId: day.id })}
+              onChange={() => undefined}
+            />
           )
         })}
         {/* (V42 §2; V105c) El carrusel de excursiones y actividades (las mismas tarjetas que la página del destino, sin entradas), [Ver todas] y «¿Ya tienes una? Añádela» una sola vez. */}

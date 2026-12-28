@@ -69,6 +69,8 @@ interface LoSuyoState {
   mio: LoSuyoDeCadaUno
   grupo: QuienTieneLoSuyo
   entradas: EntradasDeUnInvitado[]
+  /** (V129p §2) Las «solo para mí» de otros, SOLO sitio, día, hora y quién: para «Va a otra hora». Vacío sin la migración 0118. */
+  otrasHoras: EntradasDeUnInvitado[]
   cargar: (tripId: string | null) => Promise<void>
   poner: (datos: Partial<LoSuyoDeCadaUno>) => void
   ponerVuelo: (vuelo: MiVuelo | null) => void
@@ -76,7 +78,7 @@ interface LoSuyoState {
   /** (Tanda 10N8 §7c) Pone un vuelo o un alojamiento PARA VARIAS PERSONAS (quien lo pone va siempre en la lista). Un solo guardado y un solo aviso a cada una; sin la migración 0061 queda solo en lo mío. */
   ponerPara: (datos: { vuelo?: MiVuelo | null; alojamiento?: MiAlojamiento | null }, para: string[], yoId: string, detalle: string) => Promise<void>
   /** Solo pruebas y desarrollo: pone lo del grupo sin pasar por el servidor. */
-  ponerGrupo: (datos: { grupo?: QuienTieneLoSuyo; entradas?: EntradasDeUnInvitado[] }) => void
+  ponerGrupo: (datos: { grupo?: QuienTieneLoSuyo; entradas?: EntradasDeUnInvitado[]; otrasHoras?: EntradasDeUnInvitado[] }) => void
 }
 
 export const useLoSuyo = create<LoSuyoState>((set, get) => ({
@@ -84,6 +86,7 @@ export const useLoSuyo = create<LoSuyoState>((set, get) => ({
   mio: VACIO,
   grupo: {},
   entradas: [],
+  otrasHoras: [],
   cargar: async (tripId) => {
     set({ tripId, mio: leerLocal(tripId) })
     if (!supabase || !tripId) return
@@ -108,6 +111,10 @@ export const useLoSuyo = create<LoSuyoState>((set, get) => ({
       if (!entradas.error && Array.isArray(entradas.data)) {
         set({ entradas: (entradas.data as { user_id: string; reservas: Reservation[] }[]).map((x) => ({ userId: x.user_id, reservas: Array.isArray(x.reservas) ? x.reservas : [] })) })
       }
+      // (V129p §2) Una consulta por viaje abierto (la misma vez que las de arriba), <2 KB. Sin la migración 0118 falla y no pasa nada.
+      const horas = await supabase.rpc('otras_horas_del_grupo', { p_trip: tripId })
+      if (get().tripId !== tripId) return
+      set({ otrasHoras: !horas.error && Array.isArray(horas.data) ? (horas.data as { user_id: string; reservas: Reservation[] }[]).map((x) => ({ userId: x.user_id, reservas: Array.isArray(x.reservas) ? x.reservas : [] })) : [] })
       if (error) return
       if (hayPendiente(tripId)) {
         void guardarEnLaNube(tripId, get().mio)
