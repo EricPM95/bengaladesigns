@@ -26,5 +26,7 @@
 
 ## Pruebas pasadas
 
+- `tsc`, `npm run build`, `pruebaDestinos` (215, 0 fallos), `pruebaV129r`, `V129p`, `V129q`, `V114a` y `V130b` en 0 fallos.
+
 ## Repaso final
 - ✅ Repaso (`pruebaRepaso`, 28-dic): 32 puntos; el único que fallaba eran tres pruebas antiguas que esperaban el botón grande y el texto de antes (V129s); puestas al día y en 0 fallos.
