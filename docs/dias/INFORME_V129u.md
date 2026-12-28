@@ -33,3 +33,7 @@
 ## Para volver a mirar en el repaso
 - RESERVAS: hotel y coche abiertos («Más datos»); hoja del vuelo viajando solo.
 - DÍAS: las reservas sueltas.
+
+## Repaso final
+- ✅ `pruebaRepaso`: 32 puntos; el único que fallaba era `pruebaV129e`, que buscaba «cómo llegar» a la vista. Puesta al día (abre «Más datos»): 83, 0 fallos. `tsc`, `npm run build` y `pruebaDestinos` (215, 0 fallos).
+- ❓ DUDA — con «Más datos» plegado, «cómo llegar» del hotel y del coche queda a un toque más. ¿Vale, o lo dejo fuera del plegable?

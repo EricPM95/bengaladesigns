@@ -78,6 +78,9 @@ if (process.argv[2] === 'app') {
           if (!(await hay('[data-coche-tarjeta]')) && (await hay('[data-cabecera-coche-alquiler]'))) await pulsar('[data-cabecera-coche-alquiler]')
           if (!(await hay('[data-coche-tu-reserva]'))) await ev(`(() => { const t = document.querySelector('[data-coche-tarjeta]'); (t?.querySelector('[data-alojamiento-fila]') ?? t?.querySelector('[data-fila-despliega], [data-vuelo-abrir]'))?.click(); return true })()`)
           await a.esp(900)
+          // (V129u §4) Los datos van en «Más datos», plegado.
+          await ev(`(() => { const m = document.querySelector('[data-coche-tarjeta] [data-mas-datos-grupo="cerrado"] [data-mas-datos-fila]'); m?.click(); return true })()`)
+          await a.esp(600)
           const filas = await texto('[data-coche-tu-reserva]')
           debe(/Recogida · \S+ \d+ · \d\d:\d\d/.test(filas) && /Devolución · \S+ \d+ · \d\d:\d\d/.test(filas), `las dos filas con día y hora: ${filas}`)
           const enlaces = await ev(`[...document.querySelectorAll('[data-coche-tu-reserva] [data-como-llegar]')].map((e) => e.href).join(' ')`)
@@ -89,6 +92,9 @@ if (process.argv[2] === 'app') {
           if (!(await hay('[data-alojamiento-clave]'))) { await pulsar('[data-cabecera-clara="alojamiento"]', 1200) }
           if (!(await hay('[data-rejilla-datos="aloj"]'))) await ev(`(() => { const t = document.querySelector('[data-alojamiento-clave]'); (t?.querySelector('[data-alojamiento-fila]') ?? t?.querySelector('[data-fila-despliega]'))?.click(); return true })()`)
           await a.esp(900)
+          // (V129u §4) Los datos van en «Más datos», plegado.
+          await ev(`(() => { const m = document.querySelector('[data-alojamiento-clave] [data-mas-datos-grupo="cerrado"] [data-mas-datos-fila]'); m?.click(); return true })()`)
+          await a.esp(600)
           const caja = '[data-alojamiento-caja]'
           debe((await hay(`${caja} [data-fila-como-llegar="direccion"] [data-como-llegar]`)) && /Dirección Via Nazionale 22/.test(await texto(`${caja} [data-fila-como-llegar="direccion"]`)), `la dirección con «cómo llegar»: ${await texto(caja)}`)
           debe(!(await hay(`${caja} [data-mapa-pequeno-alojamiento]`)) && !(await hay(`${caja} [data-como-llegar-alojamiento]`)), 'sin mapa ni botón dorado en la tarjeta')
