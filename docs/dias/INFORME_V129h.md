@@ -46,3 +46,7 @@ Después: docs/dias/COMPROBAR_0116.sql
 
 ## Para volver a mirar en el repaso
 Papelera de hotel, coche, seguro y entrada con [Deshacer]; con dos cuentas, borrar y ver el otro móvil.
+
+## Arreglo posterior (noche del 27-dic)
+- ✅ HECHO — En la hoja abierta del vuelo y de las entradas, [Deshacer] ya devuelve el papel quitado (antes no se veía y al guardar se perdía). Lo encontró la comprobación general.
+- Las pruebas que esperaban la pregunta «¿Seguro…?» (V125b papelera, V125d, V123d) están puestas al día.

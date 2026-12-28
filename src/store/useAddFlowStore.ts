@@ -114,6 +114,14 @@ export function quitarConDeshacer(message: string, change: () => void): void {
   useAddFlowStore.setState({ toast: { message, previous, previousReservations: previousBookings.reservations, previousBookings, id: Date.now(), z: 200, conDeshacer: true, alDeshacer: restaurar } })
 }
 
+/** (V129n) La hoja abierta guarda su propia copia de lo que se ve: al [Deshacer], también hay que devolvérsela. Se llama justo al quitar, dentro del cambio. */
+export function tambienAlDeshacer(restaurar: () => void): void {
+  queueMicrotask(() => {
+    const t = useAddFlowStore.getState().toast
+    if (t?.conDeshacer) useAddFlowStore.setState({ toast: { ...t, alDeshacer: () => { t.alDeshacer?.(); restaurar() } } })
+  })
+}
+
 /** Devuelve las filas de cada persona y los billetes del móvil que se hayan ido o cambiado (lo demás no se toca). */
 function devolverPapeles(tripId: string | null, docs: ReturnType<typeof useDocumentosDeEntrada.getState>['docs'], billetes: ReturnType<typeof useBilleteStore.getState>['datos']): void {
   const clave = (d: (typeof docs)[number]) => `${d.tipo}|${d.refId}|${d.clave}`

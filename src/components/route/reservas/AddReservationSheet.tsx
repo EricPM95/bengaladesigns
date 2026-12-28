@@ -16,7 +16,7 @@ import { alDia, ElDia, elDia } from '../../../lib/nombreDeDia'
 import { reservasParaMotor } from '../../../lib/engineReservas'
 import { excursionTargetDays } from '../../../lib/excursionOffer'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { removeReservationWithUndo, useAddFlowStore, withUndo } from '../../../store/useAddFlowStore'
+import { removeReservationWithUndo, useAddFlowStore, withUndo, tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import { fechaCorta, movimientoDeExcursion, type FilaDeCambio } from '../../../lib/excursionMove'
 import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { useNoticesStore } from '../../../store/useNoticesStore'
@@ -788,6 +788,12 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     if (mio) useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: mio.personas, localizador: mio.localizador, codigo: null, dueno: mio.dueno })
   }
   const quitarEntradaDe = (id: string) => {
+    const [antesPuestas, antesComun, antesTocado] = [puestas, comunQuitado, billeteTocado]
+    tambienAlDeshacer(() => {
+      setPuestas(antesPuestas)
+      setComunQuitado(antesComun)
+      setBilleteTocado(antesTocado)
+    })
     borrarEntradaGuardada(id)
     setBilleteTocado(true)
     const copias = copiasDelComun()

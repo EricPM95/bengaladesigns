@@ -160,7 +160,9 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
           const t = await texto('[role=dialog]')
           if (rol === 'editar') debe(/Para todos/.test(t), `con «Puede editar», como el administrador: ${t}`)
           else {
-            debe(/¿Seguro que quieres quitar tu billete y tu tarjeta de embarque de la ida\?/.test(t) && !/Para todos/.test(t), `con «Recomendar», solo lo suyo: ${t}`)
+            // (V129h) Sin preguntar: se va lo suyo y nada más.
+            const q = await estado()
+            debe(!/Para todos/.test(t) && q.hora === '10:35' && q.mio === null && /ali\+qr\+14D/.test(q.docs), `con «Recomendar», solo lo suyo: ${JSON.stringify(q)}`)
             if (!aMano) await foto('d_recomendar')
           }
           await cerrarTodo()
