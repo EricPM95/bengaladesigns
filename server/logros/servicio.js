@@ -1185,6 +1185,23 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   }
 
   /**
+   * (V130d §1) ¿ALGUIEN de este viaje tiene el pase de su destino? (La ruta es compartida: con uno basta para preparar el último día.) Solo lo puede preguntar quien está en el viaje.
+   * CADA CUÁNTO: solo al poner la vuelta con el último día vacío y sin pase propio. CUÁNTO BAJA: el viaje y sus miembros (~0,5 KB) y los pases de cada uno (~0,2 KB por persona).
+   */
+  async function paseDelViaje(userId, tripId) {
+    if (!(await cobroDe(userId))) return { ok: true, con_pase: true }
+    const c = await cargar(userId)
+    const viaje = c.viajes[tripId]
+    if (!viaje) return { ok: true, con_pase: false }
+    const miembros = await repo.miembrosDe(tripId)
+    for (const m of miembros) {
+      const pases = await repo.pasesDe(m.user_id)
+      if (pases.some((p) => String(p.destino).toLowerCase() === String(viaje.destino).toLowerCase())) return { ok: true, con_pase: true }
+    }
+    return { ok: true, con_pase: false }
+  }
+
+  /**
    * (V113j) El regalo del día de prueba de un viaje, para la notificación al móvil: { fecha, primer_dia } si a esta cuenta le toca (cobro puesto, sin pase de ese destino y prueba sin usar en ESTE viaje); si no, null.
    * CADA CUÁNTO: solo cuando toca mandar esa notificación (una vez por viaje, 3 días antes). CUÁNTO BAJA: la carga normal de logros de esa cuenta (30-60 KB, como un resumen).
    */
@@ -1624,7 +1641,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, selloDe, estamparSello, soltarGuardados, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, coleccionCrece, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, regaloDe, exclusivosPorVer, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, selloDe, estamparSello, soltarGuardados, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, coleccionCrece, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, paseDelViaje, regaloDe, exclusivosPorVer, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

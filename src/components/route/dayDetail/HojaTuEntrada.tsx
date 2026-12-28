@@ -29,11 +29,11 @@ export interface ParadaDeLaHoja {
   isFreeTour?: boolean
 }
 
-export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar }: { stop: ParadaDeLaHoja; puedeEditar: boolean; onReservar: () => void; onCerrar: () => void }) {
+export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar, pasoInicial = 'filas' }: { stop: ParadaDeLaHoja; puedeEditar: boolean; onReservar: () => void; onCerrar: () => void; /** (V130c) Desde los tres puntos se entra directo a «¿También por fuera?». */ pasoInicial?: 'filas' | 'tambien' }) {
   const route = useRouteStore((state) => state.route)
   const info = useDestinationExcursions(route?.destination)
   const datos = useStopEntradas(stop)
-  const [paso, setPaso] = useState<'filas' | 'tambien' | 'dia'>('filas')
+  const [paso, setPaso] = useState<'filas' | 'tambien' | 'dia'>(pasoInicial)
   if (!route || !datos) return null
   const objetivo = entranceTargetFor(stop.name, info.entradas)
   const otros = lugaresConLaMismaEntrada(route, stop.name, info.entradas).filter((lugar) => !info.porFuera.soloDentro.includes(lugar))

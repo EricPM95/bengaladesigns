@@ -54,7 +54,7 @@ const LEER = `(() => {
     yCab: y(panel), yVuelo: y(vuelo), ySal: y(sal), yManana: y(manana),
     vueloTexto: vuelo ? vuelo.textContent : null,
     sal: sal ? { hora: sal.getAttribute('data-sal-del-alojamiento'), frase: frase?.textContent.trim(), unaLinea: frase ? frase.getBoundingClientRect().height < parseFloat(getComputedStyle(frase).fontSize) * 1.9 && frase.scrollWidth <= frase.clientWidth + 1 : false, sub: txt('[data-sal-sub]') } : null,
-    falta: q('[data-falta-vuelo]') ? { titulo: txt('[data-ultimo-dia-titulo]'), texto: txt('[data-ultimo-dia-texto]'), boton: txt('[data-ultimo-dia="anadir-vuelo"]'), invitacion: txt('[data-ultimo-dia-invitacion]'), lugares: txt('[data-ultimo-dia="lugares"]'), explorar: txt('[data-ultimo-dia="explorar"]'), pase: txt('[data-ultimo-dia-pase="sin-pase"]') } : null,
+    falta: q('[data-falta-vuelo]') ? { titulo: txt('[data-ultimo-dia-titulo]'), texto: txt('[data-ultimo-dia-texto]'), boton: txt('[data-ultimo-dia="anadir-vuelo"]'), invitacion: txt('[data-ultimo-dia-invitacion]'), lugares: txt('[data-ultimo-dia="lugares"]'), explorar: txt('[data-ultimo-dia="quedo"]'), pase: txt('[data-ultimo-dia-pase="sin-pase"]') } : null,
     viejo: /Aún no sabemos a qué hora sale/.test(tarjeta.textContent),
     finDelViaje: /Fin del viaje/.test(tarjeta.textContent),
     oros,
@@ -117,8 +117,8 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       // ── Día normal con alojamiento: cabecera → hora de salir → paradas ──
       await poner({}, true)
       l = await abrirDia(normal)
-      debe(l?.sal && /^Sal de tu alojamiento a las$/.test(l.sal.frase) && /^\d{1,2}:(00|15|30|45)$/.test(l.sal.hora) && l.sal.unaLinea && l.sal.sub === 'Para disfrutar de tu día sin prisas', `${de}-sal`, `«${l?.sal?.frase} ${l?.sal?.hora}» en una línea (${l?.sal?.unaLinea}) · «${l?.sal?.sub}»`)
-      debe(l?.ySal > l?.yCab && l?.yManana > l?.ySal && l?.yVuelo == null, `${de}-normal-orden`, `cabecera ${l?.yCab} → hora de salir ${l?.ySal} → paradas ${l?.yManana}; sin vuelo`)
+      // (V130c) La hora de salir ya no sale en DÍAS (sigue en HOY).
+      debe(l && !l.sal && l.yManana > l.yCab && l.yVuelo == null, `${de}-normal-orden`, `cabecera ${l?.yCab} → paradas ${l?.yManana}; sin vuelo y sin hora de salir`)
       debe(l?.cifras.length === 3 && l.cifras[1].etiqueta === km, `${de}-normal-cifras`, `${l?.cifras.map((c) => `${c.valor} ${c.etiqueta}`).join(' · ')}`)
       // (V103k) A 360 px, 21 px; y solo ahí un nombre larguísimo puede usar una tercera línea antes que cortarse.
       debe(l?.nombres.length > 0 && l.nombres.every((n) => n.px === (ancho < 380 ? 21 : 22) && n.lineas <= (ancho < 380 ? 3 : 2)) && l.nombres.filter((n) => n.lineas > 2).length <= 1, `${de}-nombres`, `${l?.nombres.length} nombres a ${l?.nombres[0]?.px} px, en dos líneas (a 360, uno larguísimo en tres)`)
@@ -141,7 +141,7 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       const tres = (x) => x?.cifras.map((c) => `${c.valor} ${c.etiqueta}`).join(' · ')
       debe(l?.titulo === 'Vuelves a casa' && l.cifras.length === 3 && l.cifras[1].etiqueta === 'vuelo' && l.cifras[1].valor === '—' && l.cifras[2].etiqueta === 'libre hasta' && l.cifras[2].valor === '—', `${de}-vuelta-cifras`, `«${l?.titulo}»: ${tres(l)}`)
       debe(l?.falta?.titulo === 'Falta tu vuelo de vuelta' && l.falta.texto === 'Con él te diremos a qué hora salir hacia el aeropuerto y, si te da tiempo, te llenamos el día con lo que te queda por ver.' && !l.falta.pase, `${de}-vuelta-con-pase`, `«${l?.falta?.titulo}» · «${l?.falta?.texto}» · tarjeta del pase: ${l?.falta?.pase ?? 'no'}`)
-      debe(l?.falta?.boton === 'Añadir tu vuelo' && l.falta.invitacion === '¿Aún te queda algo por ver? Añádelo a tu último día.' && l.falta.lugares === '+ Añadir lugares' && l.falta.explorar === 'Explorar', `${de}-vuelta-botones`, `[${l?.falta?.boton}] · «${l?.falta?.invitacion}» · [${l?.falta?.lugares}] [${l?.falta?.explorar}]`)
+      debe(l?.falta?.boton === 'Añadir tu vuelo' && l.falta.invitacion === '¿Aún te queda algo por ver? Añádelo a tu último día.' && /Añadir lugares/.test(l.falta.lugares ?? '') && l.falta.explorar.includes('Lo que te quedó por ver'), `${de}-vuelta-botones`, `[${l?.falta?.boton}] · «${l?.falta?.invitacion}» · [${l?.falta?.lugares}] [${l?.falta?.explorar}]`)
       debe(l && !l.viejo && !l.finDelViaje && l.oros.length === 1 && l.oros[0] === 'Añadir tu vuelo', `${de}-vuelta-un-dorado`, `sin el bloque de antes; dorados: ${l?.oros.join(' | ')}`)
       await foto('4_vuelta_sin_vuelo_con_pase', ancho)
       // ── Sin pase ──
@@ -174,10 +174,11 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       debe(l?.titulo === 'Vuelves a casa' && l.cifras.length === 3 && l.cifras[1].valor === '18:40' && /^\d\d:\d\d$/.test(l.cifras[2].valor) && !l.falta, `${de}-con-vuelo`, `«${l?.titulo}»: ${tres(l)}`)
       debe(l?.yVuelo != null && l.yVuelo > l.yCab && (l.yManana == null || l.yManana > l.yVuelo) && (!l.sal || (l.ySal > l.yVuelo && l.sal.sub === `Libre hasta las ${l.cifras[2].valor}, luego al aeropuerto`)) && l.finDelViaje, `${de}-con-vuelo-orden`, `cabecera ${l?.yCab} → vuelo ${l?.yVuelo} → hora de salir ${l?.ySal ?? '(sin paradas antes de irse)'} ${l?.sal ? `«${l.sal.hora} · ${l.sal.sub}»` : ''} → paradas ${l?.yManana ?? '(ninguna)'}; «Fin del viaje» abajo`)
       await foto('6_vuelta_con_vuelo', ancho)
-      // Con el vuelo y paradas ese día (dibujo «Día de vuelta» C): la hora de salir dice hasta cuándo está libre.
+      // Con el vuelo y paradas ese día (dibujo «Día de vuelta» C).
       await ev(`(${R}.setState((s) => ({ route: { ...s.route, days: s.route.days.map((d, i) => (i === ${ultimo} ? { ...d, stops: s.route.days[${normal}].stops.filter((p) => !(p.isArrival || p.isBreak || p.isNightExperience || p.isNightView)).slice(0, 2).map((p) => ({ ...p, id: p.id + '-vuelta' })) } : d)) } })), true)`)
       l = await abrirDia(ultimo)
-      debe(l?.sal && l.sal.unaLinea && l.sal.sub === `Libre hasta las ${l.cifras[2].valor}, luego al aeropuerto` && l.yVuelo < l.ySal && l.ySal < l.yManana, `${de}-con-vuelo-y-paradas`, `vuelo ${l?.yVuelo} → «${l?.sal?.frase} ${l?.sal?.hora}» (${l?.sal?.sub}) ${l?.ySal} → paradas ${l?.yManana}`)
+      // (V130c) Sin la hora de salir en DÍAS: hasta cuándo está libre lo dicen las cifras de la cabecera.
+      debe(l && !l.sal && /\d/.test(l.cifras[2].valor) && l.yVuelo < l.yManana, `${de}-con-vuelo-y-paradas`, `vuelo ${l?.yVuelo} → paradas ${l?.yManana}; libre hasta ${l?.cifras[2].valor}`)
       await foto('6b_vuelta_con_vuelo_y_paradas', ancho)
       if (ancho === 390) {
         // [Añadir tu vuelo] → RESERVAS en la vuelta.

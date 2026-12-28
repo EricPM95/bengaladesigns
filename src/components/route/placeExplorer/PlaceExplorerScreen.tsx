@@ -1,3 +1,4 @@
+import { freeTourStopFrom } from '../../../lib/freeTourManual'
 import { geo } from '../../../lib/ubicacionDelMovil'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -388,6 +389,8 @@ export function PlaceExplorerScreen({
   const huecoPequeno = Math.max(40, sueloDeLaPestana + 16)
   // (V120h) Desde la V114b `useHuecoAlFinal` ya no lleva el alto de la pestaña: se cuenta aquí, o la última tarjeta quedaba debajo de ella.
   const tarjetasEstrechas = Math.max(0, Math.ceil((sueloDeLaPestana + altoDeLaPestana() - huecoPequeno) / 98))
+  // (V130c) Al añadir desde DÍAS o al buscar, las tarjetas van a todo el ancho y la pestaña flota por encima; solo la lista de EXPLORAR sin buscar las estrecha.
+  const estrecha = (index: number) => !pickMode && !dayNumber && !query.trim() && index >= results.length - tarjetasEstrechas
   /** Ruta a mano (Tanda 6y): la lista va en el orden de la ruta a mano y lo que ya está en otro día lleva «En tu día 2». */
   const manualOrder = isManualRoute(route)
   /** Solo las atracciones se pueden marcar en el modo elegir varios. */
@@ -1272,9 +1275,9 @@ export function PlaceExplorerScreen({
                       border: `${picked ? 2 : 1}px solid ${picked ? warm : active ? color : 'rgba(28,34,48,.08)'}`,
                       boxShadow: active ? `0 14px 28px -16px ${color}` : '0 1px 2px rgba(28,34,48,.05),0 10px 24px -18px rgba(28,34,48,.35)',
                       animation: `explore-pop .4s cubic-bezier(.2,.8,.2,1) ${Math.min(index, 8) * 30}ms both`,
-                      ...(!pickMode && index >= results.length - tarjetasEstrechas ? { marginRight: 46 } : null),
+                      ...(estrecha(index) ? { marginRight: 46 } : null),
                     }}
-                    data-explorar-estrecha={!pickMode && index >= results.length - tarjetasEstrechas ? '1' : undefined}
+                    data-explorar-estrecha={estrecha(index) ? '1' : undefined}
                   >
                     <button
                       type="button"
@@ -1483,6 +1486,8 @@ export function PlaceExplorerScreen({
         {selected && selected.kind !== 'restaurant' && (
           <StopDetailSheet
             stop={{
+              // (V130c) El Free Tour se abre como en la ruta (Entradas, punto de encuentro, sus consejos), no como un sitio cualquiera.
+              ...(selected.solo_entradas ? freeTourStopFrom(selected, { id: selected.name, name: selected.name, placeNames: [selected.name], time: null }) : null),
               id: `pool-${selected.name}`,
               name: selected.name,
               category: selectedChip?.label ?? selected.type ?? 'Lugar',
@@ -1495,6 +1500,7 @@ export function PlaceExplorerScreen({
               description: '',
               tips: [],
               purchase: null,
+              ...(selected.solo_entradas ? { description: selected.meeting_point ? `Recorrido guiado a pie, punto de encuentro en ${selected.meeting_point}.` : 'Recorrido guiado a pie.' } : null),
             }}
             city={destination}
             dayNumber={dayNumber}

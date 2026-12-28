@@ -12,7 +12,7 @@ import { nombreDelPase } from '../../../lib/nombrePase'
  * (V113o, Design «Tu último día, a tu manera» A y B) SIN PASE: «TU ÚLTIMO DÍA, A TU MANERA · ¿Te queda algo por ver?» con [Añadir lugares] y [Explorar] en dos tarjetas grandes (con la hora del vuelo, [Añadir lugares] es el dorado)
  * y, debajo, el bloque azul noche «Con el Pase … · Tu último día, preparado» con sus dos líneas y [Ver el Pase …]. Las líneas salen de `diaDeVuelta.ts`; el nombre del pase y de la ciudad, del viaje.
  */
-function BloqueATuManera({ texto, esTextoDelVuelo = false, destino, dorado, onAnadirLugares, onExplorar }: { texto: string | null; esTextoDelVuelo?: boolean; destino: string; dorado: boolean; onAnadirLugares: () => void; onExplorar: () => void }) {
+function BloqueATuManera({ texto, esTextoDelVuelo = false, dorado, onAnadirLugares, onLoQueQuedo }: { texto: string | null; esTextoDelVuelo?: boolean; dorado: boolean; onAnadirLugares: () => void; onLoQueQuedo: () => void }) {
   const caja = 'zona-toque flex min-h-[104px] flex-1 flex-col items-start gap-2 rounded-[18px] p-3 text-left transition-transform active:scale-[.98]'
   return (
     <div data-ultimo-dia-manera className="flex flex-col gap-3 rounded-[22px] p-4 text-[#1C2230]" style={ESTILO_TARJETA}>
@@ -27,12 +27,12 @@ function BloqueATuManera({ texto, esTextoDelVuelo = false, destino, dorado, onAn
           <span className="text-[16px] font-bold leading-none">Añadir lugares</span>
           <span className="text-[12px] font-medium leading-[1.25] opacity-70">Busca un sitio y ponlo en tu día</span>
         </button>
-        <button type="button" onClick={onExplorar} data-ultimo-dia="explorar" className={caja} style={{ background: '#FFFFFF', boxShadow: 'var(--tarjeta-sombra)', border: '1px solid rgba(181,138,46,.35)' }}>
+        <button type="button" onClick={onLoQueQuedo} data-ultimo-dia="quedo" className={caja} style={{ background: '#FFFFFF', boxShadow: 'var(--tarjeta-sombra)', border: '1px solid rgba(181,138,46,.35)' }}>
           <CirculoMarmol lado={38}>
-            <Icono nombre="explorar" size={18} />
+            <Icono nombre="marcador" size={18} />
           </CirculoMarmol>
-          <span className="text-[16px] font-bold leading-none">Explorar</span>
-          <span className="text-[12px] font-medium leading-[1.25] text-[#5F6470]">{`Ideas de ${destino} para inspirarte`}</span>
+          <span className="text-[16px] font-bold leading-[1.1]">Lo que te quedó por ver</span>
+          <span className="text-[12px] font-medium leading-[1.25] text-[#5F6470]">Lo que dejaste pendiente</span>
         </button>
       </div>
     </div>
@@ -73,11 +73,12 @@ function BloqueDelPaseNoche({ destino, lineas, onVerPase }: { destino: string; l
  *  · CON la hora (o en coche): la tarjeta de siempre (hasta qué hora es suyo el día, la invitación y los dos botones).
  * Conserva `data-tarjeta-ultimo-dia` (con-pase / sin-pase), el mismo gancho de siempre.
  */
-export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVuelo, onAnadirLugares, onExplorar, onVerPase, sinTitulo = false }: { /** (V103k) La cabecera del día ya dice «Vuelves a casa»: la tarjeta no lo repite. */ sinTitulo?: boolean; textos: TextosDelDiaDeVuelta; conPase: boolean; destino: string; modo: MedioDeLaVuelta; onAnadirVuelo: () => void; onAnadirLugares: () => void; onExplorar: () => void; onVerPase: () => void }) {
+export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVuelo, onAnadirLugares, onLoQueQuedo, onVerPase, sinTitulo = false }: { /** (V103k) La cabecera del día ya dice «Vuelves a casa»: la tarjeta no lo repite. */ sinTitulo?: boolean; textos: TextosDelDiaDeVuelta; conPase: boolean; destino: string; modo: MedioDeLaVuelta; onAnadirVuelo: () => void; onAnadirLugares: () => void; onLoQueQuedo: () => void; onVerPase: () => void }) {
   const pase = usePasePintable()
   const sinVuelo = Boolean(textos.botonAnadirVuelo)
-  // (V113o) Sin pase y con algo que ver: el diseño «a tu manera» (y el bloque azul noche del pase); con pase, lo de siempre.
-  const nuevoSinPase = !conPase && pase === 'sin' && textos.conLugares && Boolean(textos.lineasDelPase)
+  // (V130d §2) Con algo que ver, el diseño «a tu manera» con y sin pase; el bloque azul noche del pase, solo sin él.
+  const aTuManera = textos.conLugares && pase !== 'pendiente'
+  const conBloqueDelPase = !conPase && pase === 'sin' && Boolean(textos.lineasDelPase)
   const icono = modo === 'tren' ? 'tren' : modo === 'bus' ? 'bus' : modo === 'ferry' ? 'barco' : 'avion'
   // Sin el vuelo, el botón claro de toda la app; con él, el de borde de siempre.
   const claseDeBoton = `zona-toque flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] ${sinVuelo ? '' : clasesBotonBorde()}`
@@ -87,8 +88,8 @@ export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVue
       <button type="button" onClick={onAnadirLugares} data-ultimo-dia="lugares" className={claseDeBoton} style={estiloDeBoton}>
         + Añadir lugares
       </button>
-      <button type="button" onClick={onExplorar} data-ultimo-dia="explorar" className={claseDeBoton} style={estiloDeBoton}>
-        Explorar
+      <button type="button" onClick={onLoQueQuedo} data-ultimo-dia="quedo" className={claseDeBoton} style={estiloDeBoton}>
+        Lo que te quedó por ver
       </button>
     </div>
   )
@@ -111,10 +112,10 @@ export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVue
             {textos.botonAnadirVuelo}
           </button>
         </div>
-        {nuevoSinPase ? (
+        {aTuManera ? (
           <>
-            <BloqueATuManera texto={textos.invitacion} destino={destino} dorado={false} onAnadirLugares={onAnadirLugares} onExplorar={onExplorar} />
-            <BloqueDelPaseNoche destino={destino} lineas={textos.lineasDelPase!} onVerPase={onVerPase} />
+            <BloqueATuManera texto={textos.invitacion} dorado={false} onAnadirLugares={onAnadirLugares} onLoQueQuedo={onLoQueQuedo} />
+            {conBloqueDelPase && <BloqueDelPaseNoche destino={destino} lineas={textos.lineasDelPase!} onVerPase={onVerPase} />}
           </>
         ) : (
           <>
@@ -142,11 +143,11 @@ export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVue
     )
   }
 
-  if (nuevoSinPase) {
+  if (aTuManera) {
     return (
-      <div data-tarjeta-ultimo-dia="sin-pase" className="mt-2 flex flex-col gap-3.5">
-        <BloqueATuManera texto={textos.texto} esTextoDelVuelo destino={destino} dorado onAnadirLugares={onAnadirLugares} onExplorar={onExplorar} />
-        <BloqueDelPaseNoche destino={destino} lineas={textos.lineasDelPase!} onVerPase={onVerPase} />
+      <div data-tarjeta-ultimo-dia={conPase ? 'con-pase' : 'sin-pase'} className="mt-2 flex flex-col gap-3.5">
+        <BloqueATuManera texto={textos.texto} esTextoDelVuelo dorado onAnadirLugares={onAnadirLugares} onLoQueQuedo={onLoQueQuedo} />
+        {conBloqueDelPase && <BloqueDelPaseNoche destino={destino} lineas={textos.lineasDelPase!} onVerPase={onVerPase} />}
       </div>
     )
   }

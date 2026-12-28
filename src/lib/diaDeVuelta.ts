@@ -106,7 +106,7 @@ export interface TextosDelDiaDeVuelta {
   botonAnadirVuelo: string | null
   /** «¿Quieres aprovecharlo? Añade lo que te quedó por ver.» / «Mientras tanto, añade lo que te quedó por ver.» (null sin tiempo). */
   invitacion: string | null
-  /** Con [+ Añadir lugares] y [Explorar]. */
+  /** Con [+ Añadir lugares] y «Lo que te quedó por ver». */
   conLugares: boolean
   /** La línea del pase: con el pase, sin candado (o nada); sin él, con candado (o nada). `{pase}` va en oro. */
   lineaPase: string | null
@@ -151,8 +151,8 @@ export function textosDelDiaDeVuelta(d: DatosDelDiaDeVuelta, conPase: boolean): 
   }
   return {
     titulo,
-    // (V113o, Design «Tu último día, a tu manera» B) «Mejor estar 2 horas antes: hasta las 14:15, el día es tuyo.»
-    texto: `${sale} Mejor estar ${textoDelMargen(d.margen)} antes: hasta las ${d.hasta}, el día es tuyo.`,
+    // (V130d §2) «Para llegar con 2 horas de margen, el día es tuyo hasta las 14:30.»
+    texto: `${sale} Para llegar con ${textoDelMargen(d.margen)} de margen, el día es tuyo hasta las ${d.hasta}.`,
     botonAnadirVuelo: null,
     invitacion: conPase ? '¿Quieres aprovecharlo? Añade lo que te quedó por ver.' : null,
     conLugares: true,

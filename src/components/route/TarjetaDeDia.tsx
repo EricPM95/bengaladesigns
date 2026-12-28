@@ -46,7 +46,7 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
   // (V103e) Donde el día abierto pinta sus tres cifras, dentro de la cabecera.
   const [huecoDeCifras, setHuecoDeCifras] = useState<HTMLElement | null>(null)
   // (V111e) Los títulos de todos los días miden lo mismo que «Día libre» (en la lista, 20 px; abierto, 26) y, si no caben, pasan a la segunda línea: nunca «…» (sin `line-clamp`).
-  const tamDelTitulo = expanded ? 'text-[26px] max-[379px]:text-[23px]' : 'text-[25px] max-[379px]:text-[23px]'
+  const tamDelTitulo = expanded ? 'text-[25px] max-[379px]:text-[22px]' : 'text-[24px] max-[379px]:text-[22px]'
   return (
     <div
       data-day-id={day.id}
@@ -106,7 +106,7 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
                 event.stopPropagation()
                 onPonleNombre()
               }}
-              className="self-start text-left font-display text-[25px] italic leading-[1.08] text-text/45"
+              className="self-start text-left font-display text-[24px] italic leading-[1.08] text-text/45"
             >
               Ponle nombre
             </button>

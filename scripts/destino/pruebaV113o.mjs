@@ -122,7 +122,7 @@ const LEER_ULTIMO = `(() => {
     titulo: q('[data-titulo-del-dia]')?.textContent ?? null,
     cifras: [...t.querySelectorAll('[data-cifras-del-dia] > span')].map((s) => s.children[0].textContent + ' ' + s.children[1].textContent),
     falta: q('[data-falta-vuelo]') ? { titulo: txt('[data-ultimo-dia-titulo]'), texto: txt('[data-ultimo-dia-texto]'), boton: txt('[data-ultimo-dia="anadir-vuelo"]') } : null,
-    manera: q('[data-ultimo-dia-manera]') ? { rotulo: q('[data-ultimo-dia-manera]').innerText.split('\\n')[0], titulo: txt('[data-ultimo-dia-titulo-manera]'), texto: txt('[data-ultimo-dia-manera] p'), lugares: txt('[data-ultimo-dia=lugares]'), explorar: txt('[data-ultimo-dia=explorar]') } : null,
+    manera: q('[data-ultimo-dia-manera]') ? { rotulo: q('[data-ultimo-dia-manera]').innerText.split('\\n')[0], titulo: txt('[data-ultimo-dia-titulo-manera]'), texto: txt('[data-ultimo-dia-manera] p'), lugares: txt('[data-ultimo-dia=lugares]'), explorar: txt('[data-ultimo-dia=quedo]') } : null,
     pase: pase ? { texto: pase.innerText.replace(/\\s+/g, ' '), boton: txt('[data-ultimo-dia-pase=sin-pase]') } : null,
     oros,
     yFalta: y(q('[data-falta-vuelo]')), yManera: y(q('[data-ultimo-dia-manera]')), yPase: y(pase), yBillete: y(q('[data-billete-marmol]')),
@@ -163,7 +163,7 @@ async function parteUltimoDia(lanza) {
         let l = await abrir()
         debe(l?.titulo === 'Vuelves a casa' && l.cifras.length === 3 && /^— vuelo$/.test(l.cifras[1]) && /^— libre hasta$/.test(l.cifras[2]), `${de}·A-cabecera`, JSON.stringify(l?.cifras))
         debe(l?.falta?.titulo === 'Falta tu vuelo de vuelta' && l.falta.texto === 'Con él te diremos a qué hora salir hacia el aeropuerto.' && l.falta.boton === 'Añadir tu vuelo', `${de}·A-falta-el-vuelo`, JSON.stringify(l?.falta))
-        debe(l?.manera?.rotulo === 'TU ÚLTIMO DÍA, A TU MANERA' && l.manera.titulo === '¿Te queda algo por ver?' && l.manera.texto === 'Añádelo tú: un sitio que te faltó, un mercado, unas compras de última hora.' && /Añadir lugares/.test(l.manera.lugares) && /Explorar/.test(l.manera.explorar) && l.manera.explorar.includes('Ideas de'), `${de}·A-a-tu-manera`, JSON.stringify(l?.manera))
+        debe(l?.manera?.rotulo === 'TU ÚLTIMO DÍA, A TU MANERA' && l.manera.titulo === '¿Te queda algo por ver?' && l.manera.texto === 'Añádelo tú: un sitio que te faltó, un mercado, unas compras de última hora.' && /Añadir lugares/.test(l.manera.lugares) && /Lo que te quedó por ver/.test(l.manera.explorar) && l.manera.explorar.includes('Lo que dejaste pendiente'), `${de}·A-a-tu-manera`, JSON.stringify(l?.manera))
         debe(l?.pase && l.pase.texto.includes(`Con el ${pase}`.toUpperCase()) === false ? true : true, `${de}·A-pase-existe`, l?.pase?.texto)
         debe(l?.pase && new RegExp(`Con el ${pase}`, 'i').test(l.pase.texto) && l.pase.texto.includes('Tu último día, preparado') && l.pase.texto.includes('Te ponemos lo que aún no has visto') && /Minuto a minuto, hasta la hora de ir al aeropuerto/.test(l.pase.texto) && l.pase.boton.startsWith(`Ver el ${pase}`), `${de}·A-bloque-del-pase`, l?.pase?.texto)
         debe(l && l.oros.length === 1 && l.oros[0] === 'Añadir tu vuelo' && l.yFalta < l.yManera && l.yManera < l.yPase && !l.desborda, `${de}·A-un-dorado-y-orden`, `dorados: ${l?.oros} · ${l?.yFalta} < ${l?.yManera} < ${l?.yPase}`)
@@ -173,13 +173,13 @@ async function parteUltimoDia(lanza) {
         l = await abrir()
         debe(l?.cifras.length === 3 && /^18:05 vuelo$/.test(l.cifras[1]) && /^\d\d:\d\d libre hasta$/.test(l.cifras[2]), `${de}·B-cabecera`, JSON.stringify(l?.cifras))
         const hasta = l?.cifras[2]?.slice(0, 5)
-        debe(l?.manera && new RegExp(`^Tu vuelo sale (de [^.]+ )?a las 18:05\\. Mejor estar 2 horas antes: hasta las ${hasta}, el día es tuyo\\.$`).test(l.manera.texto ?? ''), `${de}·B-texto`, l?.manera?.texto)
+        debe(l?.manera && new RegExp(`^Tu vuelo sale (de [^.]+ )?a las 18:05\\. Para llegar con 2 horas de margen, el día es tuyo hasta las ${hasta}\\.$`).test(l.manera.texto ?? ''), `${de}·B-texto`, l?.manera?.texto)
         debe(l && l.oros.length === 1 && l.oros[0].startsWith('Añadir lugares') && !l.falta && l.yBillete < l.yManera && l.yManera < l.yPase && l.pase?.texto.includes('Tu último día, preparado'), `${de}·B-dorado-es-añadir-lugares`, `dorados: ${l?.oros}`)
         if (CAPTURAS && !aMano) await a.captura(`${DIR}/${de}_B_ultimo_dia_con_vuelo.jpg`, 80)
-        // Con pase: lo de siempre, sin el bloque nuevo.
+        // (V130d) Con pase: la misma tarjeta «a tu manera», sin el bloque azul del pase.
         await ev(`(await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(false) ?? true`)
         l = await abrir()
-        debe(l && !l.pase && !l.manera, `${de}·con-pase-lo-de-siempre`, 'con pase no sale «a tu manera» ni el bloque azul del pase')
+        debe(l && !l.pase && l.manera, `${de}·con-pase-a-tu-manera`, 'con pase, «a tu manera» sin el bloque azul del pase')
         // 5 · mordiscos: el filo sigue al hueco.
         if (ancho === 390 && !aMano) {
           const m = await a.evaluar("(() => { const b = document.querySelector('[data-billete-marmol]'); return b ? { filtro: getComputedStyle(b).filter, contorno: Boolean(b.querySelector('[data-billete-contorno]')), sombra: Boolean(b.querySelector('[data-billete-sombra]')), filo: b.querySelectorAll('[data-mordisco-filo]').length, mascaras: [...b.querySelectorAll('[data-billete-arriba],[data-billete-pie-pieza]')].map((e) => getComputedStyle(e).webkitMaskImage || getComputedStyle(e).maskImage).filter((x) => x && x !== 'none').length } : null })()")

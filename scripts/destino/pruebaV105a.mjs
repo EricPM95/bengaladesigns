@@ -299,7 +299,7 @@ async function parteNavegador(lanza) {
     const nada = { accommodationZone: null, accommodationAddress: null, accommodationPoint: null }
     debe((await salida(false, conZona)) === 0, `${NOM}·salida-sin-pase`, 'sin pase nunca sale «Sal de tu alojamiento»')
     const c = await salida(true, conZona)
-    debe(c >= 1, `${NOM}·salida-con-pase`, `con pase y zona: ${await t('[data-sal-del-alojamiento]')}`)
+    debe(c === 0, `${NOM}·salida-con-pase`, `(V130c) en DÍAS ya no sale, tampoco con pase y zona (${c})`)
     debe((await salida(true, nada)) === 0, `${NOM}·salida-sin-direccion`, 'con pase pero sin dirección ni zona, no sale')
     await sinPase(false)
   } finally {
