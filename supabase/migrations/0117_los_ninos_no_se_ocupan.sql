@@ -1,4 +1,4 @@
--- 0116 (V130b): nadie ocupa el sitio de un niño. NO APLICADA: se pega a mano en el SQL Editor de Supabase, después de la 0100 y la 0108 (se puede pegar entera y repetir). No crea tablas: «Empezar de cero» no cambia.
+-- 0117 (V130b): nadie ocupa el sitio de un niño. NO APLICADA: se pega a mano en el SQL Editor de Supabase, después de la 0100 y la 0108 (se puede pegar entera y repetir). No crea tablas: «Empezar de cero» no cambia.
 -- Qué hace: quien entra con su cuenta (por la invitación de una fila o eligiendo «¿Quién eres?») no puede quedar apuntado en el sitio de un niño (17 años o menos, o llamado «Niño…»/«Niña…»).
 -- SI NO SE APLICA: la app ya no ofrece ni ocupa nunca el sitio de un niño; solo falta que la base de datos también lo rechace (una app sin actualizar aún podría).
 
@@ -23,7 +23,7 @@ declare v_uid uuid := auth.uid(); v text := nullif(left(trim(p_persona), 80), ''
 begin
   if v_uid is null or v is null then return false; end if;
   if v <> 'ninguno' and exists (select 1 from public.trip_members m where m.trip_id = p_trip and m.persona_id = v and m.user_id <> v_uid) then return false; end if;
-  -- (0116) El sitio de un niño no se ocupa nunca.
+  -- (0117) El sitio de un niño no se ocupa nunca.
   if v <> 'ninguno' and public.es_sitio_de_nino(p_trip, v) then return false; end if;
   update public.trip_members set persona_id = v where trip_id = p_trip and user_id = v_uid;
   return found;
@@ -83,7 +83,7 @@ begin
   -- (0108) Todos entran con «Puede editar» (Eric, 24-dic); el administrador baja a quien quiera.
   insert into public.trip_members (trip_id, user_id, invited_by, permiso, pass_id) values (inv.trip_id, v_uid, inv.creada_por, 'editar', inv.pass_id);
   -- (0100) La invitación de una persona «por completar»: quien entra ocupa su sitio, si nadie lo ha ocupado antes.
-  -- (0116) El sitio de un niño no se ocupa nunca.
+  -- (0117) El sitio de un niño no se ocupa nunca.
   if inv.persona_id is not null and not public.es_sitio_de_nino(inv.trip_id, inv.persona_id) and not exists (select 1 from public.trip_members m where m.trip_id = inv.trip_id and m.persona_id = inv.persona_id) then
     update public.trip_members set persona_id = inv.persona_id where trip_id = inv.trip_id and user_id = v_uid;
   end if;

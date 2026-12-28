@@ -1,5 +1,5 @@
 // (V130b) node scripts/destino/pruebaV130b.mjs [app] — nadie ocupa el sitio de un niño, colores fijos y «Nombre y apellidos».
-// Cuentas puras (Vite SSR) y DOS CUENTAS en una base de pruebas local (PGlite) con la 0116. Con «app», además las pantallas (pruebaV130b_app.mjs, necesita APP_URL). Nada toca Supabase.
+// Cuentas puras (Vite SSR) y DOS CUENTAS en una base de pruebas local (PGlite) con la 0117. Con «app», además las pantallas (pruebaV130b_app.mjs, necesita APP_URL). Nada toca Supabase.
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'vite'
 import { crearBaseDePrueba } from './_baseDeDatosPrueba.mjs'
@@ -35,8 +35,8 @@ debe(color({ ...nina, nombre: 'MARTA', genero: 'f' }) === ROSA_DE_NINA.fondo && 
 debe(![AZUL_DE_NINO.fondo, ROSA_DE_NINA.fondo].some((c) => ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => color({ id, nombre: 'Luis' })).includes(c)), 'un adulto nunca lleva el azul ni el rosa de niños')
 await vite.close()
 
-console.log('C. La base de datos con la 0116: el dueño y Ali')
-const bd = await crearBaseDePrueba({ migraciones: /^\d{4}_/, alFallar: (m) => (/0100|0108|0116/.test(m) ? debe(false, m) : console.log('  (no se aplica en PGlite)', m.slice(0, 100))) })
+console.log('C. La base de datos con la 0117: el dueño y Ali')
+const bd = await crearBaseDePrueba({ migraciones: /^\d{4}_/, alFallar: (m) => (/0100|0108|0117/.test(m) ? debe(false, m) : console.log('  (no se aplica en PGlite)', m.slice(0, 100))) })
 const { q, como, nuevoUsuario } = bd
 const eric = await nuevoUsuario('eric@prueba.test', false, 'Eric')
 const ali = await nuevoUsuario('ali@prueba.test', false, 'Ali')
