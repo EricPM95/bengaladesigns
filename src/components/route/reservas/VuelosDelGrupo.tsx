@@ -508,7 +508,10 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
       if (tripId && leido.total && (leido.pasajeros?.length ?? 0) <= 1 && suyo && leido.localizador && sinEspacios(suyo) !== sinEspacios(leido.localizador)) {
         const importe = leido.total
         cambiarFila(tripId, leg, yoId!, { precio: importe, pagadoPor: [yoId!] }, { localizador: leido.localizador })
-        avisarAlta(`Ya vas en el ${legWord(leg.mode).noun} de ${nombre(jefe)} · Tu billete, comprado aparte: ${precioEnVista(importe)}`)
+        avisarDeOtro(`Ya vas en el ${legWord(leg.mode).noun} de ${nombre(jefe)} · Tu billete, comprado aparte: ${precioEnVista(importe)}`)
+      } else {
+        // (V129q §1) El aviso de haber entrado en ese vuelo, también arriba.
+        avisarDeOtro(`Ya vas en el ${legWord(leg.mode).noun} de ${nombre(jefe)}`)
       }
       return true
     }

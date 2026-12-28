@@ -65,10 +65,24 @@ No inventes nada. No devuelvas el nombre de ninguna persona ni teléfonos.`
 
 // (V107b) Todos los documentos: además de lo suyo, la IA dice QUÉ parece el documento (para avisar si se sube en el bloque equivocado: «Esto parece la reserva de un hotel»). Es una palabra más de respuesta; no hay llamada nueva.
 export const TIPO_DOCUMENTO_SUFIJO = `
-Añade además al JSON el campo "tipo_documento": qué parece este documento: "vuelo" | "tren" | "bus" | "ferry" | "alojamiento" | "entrada" | "excursion" | "coche" | "otro" (o null si no se sabe). Si el documento no es del tipo que se te pide, rellena "tipo_documento" y deja el resto en null.`
+Añade además al JSON el campo "tipo_documento": qué parece este documento: "vuelo" | "tren" | "bus" | "ferry" | "alojamiento" | "entrada" | "excursion" | "coche" | "otro" (o null si no se sabe). Si el documento no es del tipo que se te pide, rellena "tipo_documento" y deja el resto en null.
+Solo en ese caso (te han pedido OTRA cosa) y si el documento es una entrada o una excursión, añade además "entrada_leida": {"sitio": nombre del monumento, museo o actividad, "fecha": "YYYY-MM-DD", "hora": "HH:MM", "personas": número, "localizador": nº de reserva}; lo que no veas, null.`
 const TIPOS_DOCUMENTO = ['vuelo', 'tren', 'bus', 'ferry', 'alojamiento', 'entrada', 'excursion', 'coche', 'otro']
 /** Lo que parece el documento, limpio (null si no se sabe). */
 export const limpiarTipoDocumento = (v) => (typeof v === 'string' && TIPOS_DOCUMENTO.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : null)
+
+/** (V129q §2) La entrada vista en un papel pedido como otra cosa, limpia (null si no hay). */
+export function limpiarEntradaDeOtroBloque(crudo) {
+  const e = crudo?.entrada_leida
+  if (!e || !['entrada', 'excursion'].includes(limpiarTipoDocumento(crudo?.tipo_documento))) return null
+  return {
+    sitio: texto(e.sitio, 80),
+    fecha: typeof e.fecha === 'string' && FECHA.test(e.fecha) ? e.fecha : null,
+    hora: typeof e.hora === 'string' && HORA.test(e.hora) ? e.hora.padStart(5, '0') : null,
+    personas: Number.isInteger(e.personas) && e.personas > 0 ? e.personas : null,
+    localizador: texto(e.localizador, 40),
+  }
+}
 
 const HORA = /^([01]?\d|2[0-3]):[0-5]\d$/
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
@@ -371,7 +385,9 @@ export function registrarLeerBillete(app, deps) {
       const limpio = esVarias ? limpiarLecturaEntradasVarias(crudo) : esCoche ? limpiarLecturaCoche(crudo) : esAlojamiento ? limpiarLecturaAlojamiento(crudo) : esExcursion ? limpiarLecturaExcursion(crudo) : esEntrada ? limpiarLecturaEntrada(crudo) : limpiarLecturaBillete(crudo)
       // (V129c) Una lectura vacía no cuenta para los topes (ni el del día ni el del viaje).
       if (lecturaVacia(limpio)) await devolver()
-      res.json(esVarias ? limpio : { ...limpio, parece: limpiarTipoDocumento(crudo?.tipo_documento) })
+      // (V129q §2) Subida en otro bloque: lo de la entrada viaja en la misma lectura, para no gastar otra.
+      const otra = !esEntrada && !esExcursion ? limpiarEntradaDeOtroBloque(crudo) : null
+      res.json(esVarias ? limpio : { ...limpio, parece: limpiarTipoDocumento(crudo?.tipo_documento), ...(otra ? { entrada_leida: otra } : {}) })
     } catch (error) {
       logAnthropicError('read-ticket', error)
       await devolver() // (V129c) una lectura que falla no cuenta

@@ -1,3 +1,7 @@
+import { precioEnVista } from '../../../lib/moneda'
+import { avisarDeOtro } from './VuelosDelGrupo'
+import { miPermisoAhora } from '../../../hooks/useModoInvitado'
+import { comoSeCompro, compradoJunto } from '../../../lib/mismaReserva'
 import { marcarQueVuelven } from '../../../lib/quienSeFue'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
@@ -213,7 +217,7 @@ class SheetBoundary extends Component<{ children: ReactNode; onFail: () => void 
 export function AddReservationSheet({ route, target, onClose }: { route: Route; target: ReservationTarget; onClose: () => void }) {
   // (V107b; Design «Subir reserva» S3) Añadir una entrada o excursión NUEVA («¿Ya la tienes? Añádela»): primero la puerta «Subir reserva» (el documento, y se rellena solo); [Añadir a mano] abre la hoja de siempre.
   // Cambia la regla de la V45 (antes se añadía y el documento se subía después). No pasan por la puerta: cambiar una guardada, «Datos de la entrada», «Reservar la mía a la misma hora», [Reservar] (con sus horas) ni lo que ya viene leído.
-  const conPuerta = !target.existing && !target.lectura && !target.soloDatos && !target.igualQue && target.modo !== 'reservar' && !target.paso2 && !target.libre && !target.sugerencia
+  const conPuerta = !target.existing && !target.lectura && !target.lecturaExcursion && !target.soloDatos && !target.igualQue && target.modo !== 'reservar' && !target.paso2 && !target.libre && !target.sugerencia
   const [paso, setPaso] = useState<'puerta' | 'hoja'>(conPuerta ? 'puerta' : 'hoja')
   const [leido, setLeido] = useState<DatosEntradaLeida | DatosExcursionLeida | null>(null)
   const [yaEsta, setYaEsta] = useState<Reservation | null>(null)
@@ -951,6 +955,29 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       const propia = draftReservation()
       if (!propia) return
       const previa = useMisReservas.getState().lista.find((r) => r.kind === propia.kind && r.refId === propia.refId) ?? null
+      // (V129q §1) La misma entrada (sitio, día y hora) que ya está en el viaje: es la MISMA reserva, nunca dos. Si la compramos juntos, vuelvo a mi plaza y el precio se reparte; si aparte, va en mi cuenta.
+      const yaEstaba = !previa && grupo.yoId ? (reservations.find((x) => x.kind === propia.kind && !esLibre && mismaEntrada({ refId: x.refId, fecha: x.dateIso ?? null, hora: x.time ?? null }, { refId: propia.refId, fecha: propia.dateIso ?? null, hora: propia.time ?? null })) ?? null) : null
+      if (yaEstaba) {
+        const yoId = grupo.yoId!
+        const jefe = (nombreDe(personasDelViaje.find((p) => p.id === adminId)) || 'el grupo').toUpperCase()
+        const hayPrecio = !sinPrecio && Boolean(precio.importe)
+        void compradoJunto(comoSeCompro({ mio: fields.locator || localizadorDeEntrada || localizadorEx, suyo: yaEstaba.locator }), hayPrecio, jefe).then((juntos) => {
+          if (!juntos) useMisReservas.getState().anadir({ ...propia, paraQuien: [yoId], pagadoPor: null })
+          guardarBilleteDeEntrada()
+          const tripId = isExcursion ? billetesEx.tripId : billetes.tripId
+          const tipo = isExcursion ? ('excursion' as const) : ('entrada' as const)
+          const docs = useDocumentosDeEntrada.getState()
+          const fila = docs.docs.find((d) => d.tipo === tipo && d.refId === propia.refId && d.clave === yoId)
+          docs.poner(tripId, { ...(fila ?? { tipo, refId: propia.refId, clave: yoId, subidoPor: yoId, para: personasDelViaje.filter((p) => !p.sinJutrip).map((p) => p.id), nombre: null, localizador: null, personas: null, codigo: null }), datos: { ...(fila?.datos ?? {}), respuesta: { va: true, en: new Date().toISOString() } } })
+          if (juntos && miPermisoAhora() !== 'recomendar') {
+            const antes = yaEstaba.paraQuien && yaEstaba.paraQuien.length > 0 ? yaEstaba.paraQuien : personasDelViaje.map((p) => p.id)
+            useRouteStore.setState((s) => ({ reservations: s.reservations.map((r) => (r.id === yaEstaba.id ? { ...r, paraQuien: [...new Set([...antes, yoId])] } : r)) }))
+          }
+          avisarDeOtro(`Ya vas en la ${isExcursion ? 'excursión' : 'entrada'} de ${jefe}${!juntos && precio.importe ? ` · La tuya, comprada aparte: ${precioEnVista(precio.importe)}` : ''}`)
+        })
+        onClose()
+        return
+      }
       // (V120e) Si ya estaba en la de otro a otra hora (mismo sitio y día), sale de aquella: se dice, con [Deshacer].
       const antes = propia.kind === 'entrada' && grupo.yoId ? grupo.deOtros.find((x) => yaNoEstan(x, [...grupo.deOtros, { reserva: propia, compradorId: grupo.yoId! }]).includes(grupo.yoId!)) : undefined
       useMisReservas.getState().anadir(propia)

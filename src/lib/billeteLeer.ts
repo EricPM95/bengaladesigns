@@ -450,7 +450,11 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
       signal: control.signal,
       body: JSON.stringify({ ...(todasLasPaginas ? { files: todasLasPaginas } : { file: adjunto }), mode: opciones.modo, year_hint: opciones.anioPorDefecto, ...(tipo ? { tipo } : {}), ...(viaje ? { trip_id: viaje } : {}) }),
     })
-    if (r.ok) return { datos: (await r.json()) as T, aviso: null }
+    if (r.ok) {
+      const datos = (await r.json()) as T
+      apuntarEntradaLeida(archivo, datos)
+      return { datos, aviso: null }
+    }
     // 401 sin sesión · 403 sin pase · 429 límite del día · 413 demasiado grande: el servidor trae su texto; si no, el de siempre.
     if ([401, 403, 413, 429].includes(r.status)) {
       const cuerpo = (await r.json().catch(() => null)) as { error?: string; codigo?: string } | null
@@ -618,6 +622,23 @@ export async function leerCodigosEnElMovil(archivo: File): Promise<{ codigos: Co
 }
 
 // ── Las entradas (10S7 §3) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** (V129q §2) La entrada o excursión que la IA vio en un papel subido en OTRO bloque: se usa para abrir su hoja sin gastar otra lectura. Solo en memoria. */
+export interface EntradaDeOtroBloque {
+  sitio: string | null
+  fecha: string | null
+  hora: string | null
+  personas: number | null
+  localizador: string | null
+}
+const entradasVistas = new WeakMap<Blob, EntradaDeOtroBloque>()
+export const entradaLeidaDe = (archivo: Blob): EntradaDeOtroBloque | null => entradasVistas.get(archivo) ?? null
+// Solo desarrollo: las pruebas apuntan una lectura sin llamar a la IA.
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __entradaLeida: (a: Blob, e: EntradaDeOtroBloque) => void }).__entradaLeida = (a, e) => entradasVistas.set(a, e)
+function apuntarEntradaLeida(archivo: Blob, datos: unknown): void {
+  const e = (datos as { entrada_leida?: EntradaDeOtroBloque | null } | null)?.entrada_leida
+  if (e) entradasVistas.set(archivo, e)
+}
 
 /** Lo que sale de leer una entrada (Coliseo, Museos, Free Tour…): el día, la hora, cuántas personas, el localizador y el código. Lo que no se sepa, `null`. */
 export interface DatosEntradaLeida {

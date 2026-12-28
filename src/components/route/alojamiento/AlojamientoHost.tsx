@@ -1,3 +1,7 @@
+import type { Importe } from '../../../lib/dinero'
+import { avisarDeOtro } from '../reservas/VuelosDelGrupo'
+import { esOtroNombre } from '../../../lib/reservaEnGrupo'
+import { comoSeCompro, compradoJunto } from '../../../lib/mismaReserva'
 import { useEffect, useState } from 'react'
 import { reservaVacia } from '../../../lib/reservaAlojamiento'
 import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
@@ -91,6 +95,24 @@ export function AlojamientoHost() {
   )
   if (!route || (!mapa && !hoja)) return siempre
 
+  /** (V129q §1) Entra (o vuelve) en la reserva que ya está. Juntos: el precio se reparte otra vez; comprado aparte: el suyo, en su cuenta. */
+  const unirseAlQueYaEsta = async (otro: { clave: string; hotel: { reserva?: { localizador?: string | null } | null } }, quienes: readonly string[], precio: Importe | number | null | undefined, localizador: string | null) => {
+    const clave = claveDeAlojamiento(otro.clave)
+    const estan = idsDe(otro.clave)
+    const nuevos = (quienes.length > 0 ? quienes : yoId ? [yoId] : []).filter((id) => !estan.includes(id))
+    const jefe = gente.find((p) => estan.includes(p.id) && p.esAdmin) ?? gente.find((p) => estan.includes(p.id))
+    const de = (nombreDe(jefe) || 'el grupo').toUpperCase()
+    const juntos = await compradoJunto(comoSeCompro({ mio: localizador, suyo: otro.hotel.reserva?.localizador }), Boolean(precio) && nuevos.length > 0, de)
+    const en = new Date().toISOString()
+    if (nuevos.length > 0) {
+      // Lo mío va en MI fila (como [Sí, me alojo]): una marca en la ruta se leería como «ERIC te ha añadido».
+      useRouteStore.getState().setQuienVaEn(clave, Object.fromEntries(nuevos.filter((id) => id !== yoId).map((id) => [id, en])))
+      if (puedeEditar) setCuentasEntre(clave, [...estan, ...nuevos])
+      for (const id of nuevos) ponerFilaDeReserva('alojamiento', otro.clave, id, { respuesta: { va: true, en }, ...(!juntos && precio && id === yoId ? { precio: precio as never, pagadoPor: [id], para: [id] } : {}) })
+    }
+    avisarDeOtro(yoId && !quienes.includes(yoId) ? 'Ese alojamiento ya estaba: no se repite' : `Ya estás en el alojamiento de ${de}${!juntos && precio ? ` · Tu reserva, comprada aparte: ${precioEnVista(precio as never)}` : ''}`)
+  }
+
   const estancias = estanciasDelViaje(route)
   // (V109b) Un alojamiento que no es el primero (`extra:<id>`) no tiene estancia propia: toma la ciudad del viaje.
   const estanciaDe = (segmentDayId: string | null) => (segmentDayId && (esClaveExtra(segmentDayId) || segmentDayId === REF_HOTEL_PROPIO) ? { segmentDayId, city: estancias[0]?.city ?? route.days[0]?.city ?? route.destination, noches: 0 } : (estancias.find((estancia) => estancia.segmentDayId === segmentDayId) ?? estancias[0] ?? null))
@@ -177,6 +199,17 @@ export function AlojamientoHost() {
           textoGuardar="Guardar el alojamiento"
           onGuardar={(hotelPuesto, d, siguiente) => {
             const seg = estanciaHoja.segmentDayId
+            // (V129q §1) Mismo hotel y mismas fechas que uno que ya está: es la MISMA reserva, nunca dos.
+            if (!selections[seg] && hotelPuesto?.name && yoId) {
+              const f = fechasDelHotel(hotelPuesto, rangoViaje)
+              const otro = alojamientosDelViaje(route, selections).find((a) => a.clave !== seg && a.hotel.name && !esOtroNombre(hotelPuesto.name, a.hotel.name) && a.entrada === f.entrada && a.salida === f.salida)
+              if (otro) {
+                void unirseAlQueYaEsta(otro, propio ? [yoId] : d.para, d.precio, d.localizador ?? null)
+                cerrarHoja()
+                cerrarMapa()
+                return
+              }
+            }
             if (propio) {
               const nombre = hotelPuesto?.name
               if (nombre && yoId) {

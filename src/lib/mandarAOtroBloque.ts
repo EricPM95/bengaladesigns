@@ -33,10 +33,13 @@ export function mandarAOtroBloque(tipo: BloqueDeSubida, archivo: File): void {
       sub.mandar(tipo, archivo)
       useAnadirReservaStore.getState().abrirFormulario(tipo)
       break
+    // (V129q §2) Con lo ya leído, la hoja de esa entrada se abre rellena (`useEntradaQueLlega`).
     case 'entrada':
+      sub.mandar(tipo, archivo)
       foco.pedir('entradas')
       break
     case 'excursion':
+      sub.mandar(tipo, archivo)
       foco.pedir('excursiones')
       break
     default:

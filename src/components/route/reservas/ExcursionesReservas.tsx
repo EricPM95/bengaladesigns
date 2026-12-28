@@ -1,3 +1,4 @@
+import { useEntradaQueLlega } from './useEntradaQueLlega'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
@@ -174,6 +175,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const añadidas = reservations.filter((item) => item.kind === 'excursion')
   const excursionDe = (reserva: Reservation): Excursion | null => reserva.excursionData ?? info.excursions.find((item) => item.id === reserva.refId) ?? null
   // (V76) Un ferry, tren o autobús UNIDO a la excursión cuenta como su reserva (`hecha`): ya no sale su tarjeta de [Reservar excursión].
+  // (V129q §2) Una excursión subida en otro sitio llega aquí ya leída.
+  const excursionQueLlega = useEntradaQueLlega('excursion', deLaRuta.map((x) => ({ nombre: x.excursion.title, abrir: (lectura) => setTarget({ kind: 'excursion', refId: x.excursion.id, name: x.excursion.title, placeNames: [], excursion: x.excursion, currentDayId: x.day.id, ...(x.reservation ? { existing: x.reservation } : {}), lecturaExcursion: { ...lectura, nombre: null, puntoEncuentro: null } }) })))
   const pendientes = deLaRuta.filter((x) => !x.hecha)
   // (V111b §6) Una excursión que se quitó de la ruta (`noMueve`) sigue en RESERVAS con «Ya no está en tu ruta»; cuenta aparte.
   const fuera = añadidas.filter((r) => r.noMueve).length
@@ -330,6 +333,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
       {directo.nodos}
       {cadaUno && <HojaEntradasDeCadaUno reserva={cadaUno} tipo="excursion" año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined} onClose={() => setCadaUno(null)} />}
       {hojaDeDia}
+      {excursionQueLlega}
       {target && <AddReservationSheet route={route} target={target} onClose={() => setTarget(null)} />}
     </>
   )

@@ -1,3 +1,4 @@
+import { PreguntaMismaCompra } from './reservas/PreguntaMismaCompra'
 import { AdaptarDiasDeCoche } from './AdaptarDiasDeCoche'
 import { motion } from 'framer-motion'
 import { RouteView } from './RouteView'
@@ -22,6 +23,7 @@ export default function RouteScreen() {
       <RouteView />
       <AvisoSolape />
       <AlojamientoHost />
+      <PreguntaMismaCompra />
       <AdaptarDiasDeCoche />
       <PantallaPresupuesto />
       <BotonFlotanteLogros />

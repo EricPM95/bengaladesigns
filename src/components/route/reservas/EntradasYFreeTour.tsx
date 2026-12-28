@@ -1,3 +1,4 @@
+import { useEntradaQueLlega } from './useEntradaQueLlega'
 import { useLoSuyo } from '../../../store/useLoSuyo'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
@@ -162,6 +163,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   const esMia = (id: string) => (grupo.esInvitado ? grupo.mias.some((m) => m.id === id) : grupo.reservasDelDueno.some((m) => m.id === id))
   const compradorDe = (id: string) => nombreDe(grupo.gente.find((p) => p.id === grupo.deOtros.find((x) => x.reserva.id === id)?.compradorId)) || grupo.nombreAdmin || 'El dueño'
   // Los botones de la campana («Reservar la mía a la misma hora», «Ya la tengo») piden abrir la entrada de la reserva del dueño.
+  // (V129q §2) Una entrada subida en otro sitio llega aquí ya leída.
+  const entradaQueLlega = useEntradaQueLlega('entrada', [...enRuta, ...masEntradas].map((item) => ({ nombre: item.name, abrir: (lectura) => setTarget({ ...targetOf(item), ...(item.reservation ? { existing: item.reservation } : {}), lectura }) })))
   useEffect(() => {
     if (!pedido) return
     const reserva = grupo.deOtros.find((x) => x.reserva.id === pedido.reservaId)?.reserva ?? grupo.reservasDelDueno.find((r) => r.id === pedido.reservaId)
@@ -437,6 +440,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
       {directo.nodos}
       {cadaUno && <HojaEntradasDeCadaUno reserva={cadaUno} tipo="entrada" año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined} onClose={() => setCadaUno(null)} />}
       {hojaDeDia}
+      {entradaQueLlega}
       {target && <AddReservationSheet route={route} target={target} onClose={() => setTarget(null)} />}
       {buscando && (
         <OtraReservaBuscador

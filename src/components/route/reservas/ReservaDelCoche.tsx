@@ -1,3 +1,8 @@
+import { precioEnVista } from '../../../lib/moneda'
+import { avisarDeOtro } from './VuelosDelGrupo'
+import { filaDeReserva, ponerFilaDeReserva } from './CompartidoAlojCoche'
+import { esOtroNombre } from '../../../lib/reservaEnGrupo'
+import { comoSeCompro, compradoJunto } from '../../../lib/mismaReserva'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
@@ -338,6 +343,34 @@ export function HojaReservaCoche({
   const [revision, setRevision] = useState<RevisionDeHoras | null>(null)
   const guardarDeVerdad = () => {
     const id = reserva?.id ?? (reserva ? undefined : refReserva)
+    // (V129q §1) Misma compañía y mismas fechas que un coche que ya está: es la MISMA reserva, nunca dos.
+    if (!reserva && !propio && yoId && c.compania.trim()) {
+      const st = useRouteStore.getState()
+      const todos = [st.rentalVehicleBooking, ...st.otrosCoches]
+      const i = todos.findIndex((x) => x && x.provider && !esOtroNombre(c.compania, x.provider) && x.startDate === c.fechaRecogida && x.endDate === c.fechaDevolucion)
+      const otro = i >= 0 ? todos[i] : null
+      if (otro) {
+        const clave = claveDeCoche(otro, i)
+        const ref = otro.id ?? 'coche'
+        const estan = st.route?.cuentasEntre?.[clave] ?? useViajeCompartido.getState().gente.map((p) => p.id)
+        const marcados = hayParaQuien ? dinero.paraIds : [yoId]
+        const nuevos = marcados.filter((x) => !estan.includes(x) || filaDeReserva('coche', ref, x)?.datos?.respuesta?.va === false)
+        const importe = precio.importe
+        const codigo = c.codigo
+        void compradoJunto(comoSeCompro({ mio: codigo, suyo: otro.codigo }), Boolean(importe) && nuevos.length > 0, 'quien lo reservó').then((juntos) => {
+          const en = new Date().toISOString()
+          if (nuevos.length > 0) {
+            // Lo mío va en MI fila: una marca en la ruta se leería como «ERIC te ha añadido».
+            useRouteStore.getState().setQuienVaEn(clave, Object.fromEntries(nuevos.filter((x) => x !== yoId).map((x) => [x, en])))
+            useRouteStore.getState().setCuentasEntre(clave, [...new Set([...estan, ...nuevos])])
+            for (const x of nuevos) ponerFilaDeReserva('coche', ref, x, { respuesta: { va: true, en }, ...(!juntos && importe && x === yoId ? { precio: importe, pagadoPor: [x], para: [x] } : {}) })
+          }
+          avisarDeOtro(`Ya vas en ese coche${!juntos && importe ? ` · Tu reserva, comprada aparte: ${precioEnVista(importe)}` : ''}`)
+        })
+        onClose()
+        return
+      }
+    }
     if (hayParaQuien) {
       // (V129b §1) Quien se había quitado y vuelve a estar marcado: manda lo último.
       useRouteStore.getState().setQuienVaEn(claveDePara, Object.fromEntries(dinero.paraIds.map((id) => [id, new Date().toISOString()])))
