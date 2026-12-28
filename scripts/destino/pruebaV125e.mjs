@@ -157,7 +157,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await ver(V)
         await clic(`${V} [data-billete-datos-fila]`)
         await a.esp(700)
-        debe((await hay(`${V} [data-tarjetas-grupo="cerrado"]`)) && /Sube todas las tarjetas de embarque|Falta la tarjeta de embarque|Faltan \d+ tarjetas de embarque/.test(await texto(V)), `el botón de abajo, a la vista (V127a: dice lo que falta): ${await texto(V)}`)
+        debe((await hay(`${V} [data-tarjetas-grupo="cerrado"]`)) && !/Sube todas las tarjetas de embarque|Faltan \d+ tarjetas de embarque/.test(await texto(V)), 'sin botón grande abajo (V129s)')
         await cerrarTodo()
       }
     } finally {

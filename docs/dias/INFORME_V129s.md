@@ -33,3 +33,6 @@
 ## Para volver a mirar en el repaso
 - RESERVAS: vuelo, hotel, coche, entradas y excursiones abiertos; el icono de arriba con dos cuentas.
 - DÍAS: el billete de llegada y vuelta.
+
+## Repaso final
+- ✅ Repaso (`pruebaRepaso`, 28-dic): 32 puntos; el único que fallaba eran tres pruebas antiguas que esperaban el botón grande y el texto de antes (V129s); puestas al día y en 0 fallos.

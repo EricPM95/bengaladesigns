@@ -163,7 +163,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         debe(/0 de 3/.test(vuelta) && !(await hay('[data-blk="llegada"] [data-mitad="departure"] [data-tarjeta-fila]')), `B3: «0 de 3» y la lista cerrada: ${vuelta.slice(0, 220)}`)
         await clic('[data-blk="llegada"] [data-mitad="departure"] [data-tarjetas-grupo] > button')
         await a.esp(700)
-        debe(/Súbelas cuando hagas el check-in/.test(await texto('[data-blk="llegada"] [data-mitad="departure"]')), 'B3: al abrir, «Súbelas cuando hagas el check-in…»')
+        debe(/Súbelas al hacer el check-in/.test(await texto('[data-blk="llegada"] [data-mitad="departure"]')), 'B3: al abrir, «Súbelas al hacer el check-in…» (V129s)')
         await ev(`(() => { window.Date = window.__Date; return true })()`)
 
         // §1 · En la hoja: la de ALI subida en la fila de PEPE.

@@ -39,3 +39,6 @@ No he abierto la app: no he arrancado servidores ni navegador. `tsc` pasa limpio
 - 👀 Hoja de la entrada y de la excursión: orden y muescas.
 - 👀 Bloque «Sube tu reserva» en hotel, coche, seguro y «otra».
 - 👀 Quitar una escala y pulsar [Deshacer].
+
+## Repaso final
+- ✅ Repaso (`pruebaRepaso`, 28-dic): 32 puntos; el único que fallaba eran tres pruebas antiguas que esperaban el botón grande y el texto de antes (V129s); puestas al día y en 0 fallos.

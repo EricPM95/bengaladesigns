@@ -16,7 +16,7 @@ console.log('A. Los textos, tal cual el encargo')
 debe(T.TITULO_RESERVA_ANADIDA === 'Ya hemos añadido los datos de tu reserva' && T.GRIS_RESERVA_ANADIDA === 'Cuando hagas el check-in, sube tus tarjetas de embarque.', 'aviso tras leer la reserva')
 debe(T.TITULO_ES_LA_RESERVA === 'Esto es la reserva, no la tarjeta de embarque' && T.GRIS_ES_LA_RESERVA === 'La tarjeta te la da la aerolínea al hacer el check-in, normalmente 24 h antes.', 'la reserva en una fila de tarjeta')
 debe(T.TITULO_ES_UNA_TARJETA === 'Esto es una tarjeta de embarque, no la reserva' && T.GRIS_ES_UNA_TARJETA === 'Súbela en Tarjetas de embarque.', '(V127a) la tarjeta donde va la reserva')
-debe(T.LINEA_CHECKIN === 'Súbelas cuando hagas el check-in, normalmente 24 h antes.', 'la línea del desplegable')
+debe(T.LINEA_CHECKIN === 'Súbelas al hacer el check-in, unas 24 h antes. Si tienes un PDF con todas, súbelo desde cualquier fila.', 'la línea del desplegable')
 
 console.log('B. Cuándo sale la línea del check-in')
 debe(T.tocaLineaDelCheckin('2027-01-20', '2027-01-10', 0, 3), 'faltan 10 días y faltan tarjetas: sale')
