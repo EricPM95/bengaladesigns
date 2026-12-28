@@ -5,7 +5,6 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../lib/types'
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
-import { LineaDeSalida } from '../LineaDeSalida'
 import { BandaRecolocada } from './BandaRecolocada'
 import { ConFranjaDelPase } from '../../pase/FranjaDelPase'
 import { sinConsejoDeMadrugar } from '../../../lib/diaCompleto'
@@ -1385,7 +1384,7 @@ export function DayDetailPanel({
                 setDetailTab('tickets')
                 setDetailIndex(index)
               }}
-              menu={soloLectura ? undefined : <StopMenu dayId={day.id} city={day.city} stop={realStop} index={index} realStops={realStops} otherDays={otherDays} freeDay={dayType === 'manual'} moverEnLaLinea={moverEnLaLinea} lugarEnLaLinea={lugarEnLaLinea(realStop?.id ?? stop.id)} onVerFicha={() => { setDetailTab(null); setDetailIndex(index) }} />}
+              menu={soloLectura ? undefined : <StopMenu dayId={day.id} city={day.city} stop={realStop} index={index} realStops={realStops} otherDays={otherDays} freeDay={dayType === 'manual'} moverEnLaLinea={moverEnLaLinea} lugarEnLaLinea={lugarEnLaLinea(realStop?.id ?? stop.id)} onVerFicha={() => { setDetailTab(null); setDetailIndex(index) }} onQuieroEntrar={!isManualRoute(route) && stop.visitMode === 'fuera' && stop.outsideKind === 'no_cabe' ? () => wantInside.ask(stop.name) : undefined} />}
             />
           )}
           </ConFranjaDelPase>
@@ -1461,7 +1460,6 @@ export function DayDetailPanel({
           ]
         : null
   // El día de vuelta con su vuelo, debajo de la hora de salir: hasta cuándo está libre (Design «Día de vuelta» C).
-  const subDeLaSalida = datosDeVuelta?.hasta && datosDeVuelta.sitio ? `Libre hasta las ${datosDeVuelta.hasta}, luego ${datosDeVuelta.sitio === 'estación' ? 'a la estación' : `al ${datosDeVuelta.sitio}`}` : undefined
   // (V103k, Eric) La cabecera del día de la vuelta ya dice «Vuelves a casa»: la tarjeta de debajo no repite el título (salvo que el viajero le haya puesto otro nombre al día).
   const cabeceraDiceQueVuelves = day.isReturnLeg === true && !route?.nombresDeDias?.[day.id] && !day.nameByUser && !day.userAdded && !esDiaDeExcursion(day)
   const tarjetaDelUltimoDia = (tarjetaUltimoDia || faltaElVuelo) && datosDeVuelta && (
@@ -1508,7 +1506,6 @@ export function DayDetailPanel({
           ))}
         {faltaElVuelo && <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}>{tarjetaDelUltimoDia}</div>}
         {/* (V103b, V103e) «Sal de tu alojamiento a las…»: en DÍAS, el bloque suave; el día de vuelta con su vuelo dice hasta cuándo está libre. */}
-        {showsRoute && !enExcursion && route && <LineaDeSalida route={route} day={day} bloque sub={subDeLaSalida} />}
         {/* (V113g) Con pase, tras poner un sitio «solo por fuera»: «Tu día se ha recolocado · ganas N min». */}
         <BandaRecolocada dayId={day.id} />
         {/* El aviso del día, una línea discreta (V105d: sin el consejo de madrugar) — es una explicación, no una

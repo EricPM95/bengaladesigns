@@ -206,8 +206,7 @@ if (PARTES.includes('app')) {
       await ev(`(${R}.getState().setActiveDayId('${id}'), ${R}.getState().setMode('days'), true)`)
       await a.esp(2500)
       let dias = await leerLinea()
-      for (let i = 0; i < (conAloj ? 15 : 3) && dias.n === 0; i++) { await a.esp(700); dias = await leerLinea() }
-      debe(dias.n === hoy.n && dias.t === hoy.t && !dias.casa, `dias-${nombre}`, `DÍAS: «${dias.t}», la misma que en HOY`)
+            debe(dias.n === 0 && !dias.casa, `dias-${nombre}`, `DÍAS: sin la hora de salir (V130c): «${dias.t}»`)
       await a.evaluar("(() => { document.querySelector('[data-sal-del-alojamiento]')?.scrollIntoView({ block: 'center' }); return true })()")
       await a.esp(900)
       if (CAPTURAS) await a.captura(`${DIR}/dias_${nombre}.jpg`, 80)

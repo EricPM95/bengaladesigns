@@ -15,6 +15,14 @@ import { cuandoEsLaEntrada, quitarParadaConEntrada, reservaDeLaParada } from '..
 import { limpiarFreeTourSiYaNoHay } from '../../../lib/freeTourEnDia'
 import { elSitio } from '../../../lib/articulos'
 import { QuitarConEntradaDialog } from './QuitarConEntradaDialog'
+import { HojaTuEntrada } from './HojaTuEntrada'
+import { Icono } from '../../ui/Icono'
+import { useStopEntradas } from '../reservas/useStopEntradas'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { useDestinationExcursions } from '../../../lib/destinationExcursions'
+import { entranceTargetFor } from '../../../lib/bookings'
+import { admitePorFuera, lugaresConLaMismaEntrada } from '../../../lib/entradasPorFuera'
+import { marcarSoloPorFuera, volverAVerPorDentro } from '../../../lib/marcarPorFuera'
 
 interface StopMenuProps {
   dayId: string
@@ -30,6 +38,8 @@ interface StopMenuProps {
   moverEnLaLinea?: (stopId: string, direccion: 'antes' | 'despues') => void
   /** (10S10, 1) Si no hay nada antes / después de la parada en la línea del día (ni parada, ni comida, ni cena). */
   lugarEnLaLinea?: { primero: boolean; ultimo: boolean }
+  /** (V130c) «Quiero entrar» de una parada que el motor dejó por fuera porque no cabía (la misma petición que el botón de la ficha). */
+  onQuieroEntrar?: () => void
   /** Abre la ficha de la parada (el menú de quien mira el viaje de otra persona lo ofrece). */
   onVerFicha?: () => void
 }
@@ -48,7 +58,7 @@ type MenuView = 'menu' | 'move-day'
  * (Tanda 10N §6c) El menú, la confirmación de quitar y «Mover a otro día» salen DESDE ABAJO como hoja baja (`HojaDelMenu`: tirador, ✕, se cierra deslizando o tocando fuera) con el nombre de la parada arriba;
  * «Mover a» elige el día con una ruedita (`MoverADia`).
  */
-function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, freeDay = false, moverEnLaLinea, lugarEnLaLinea }: StopMenuProps) {
+function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, freeDay = false, moverEnLaLinea, lugarEnLaLinea, onQuieroEntrar }: StopMenuProps) {
   const esPrimera = lugarEnLaLinea ? lugarEnLaLinea.primero : index === 0
   const esUltima = lugarEnLaLinea ? lugarEnLaLinea.ultimo : index === realStops.length - 1
   const [open, setOpen] = useState(false)
@@ -64,6 +74,27 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
   const reservations = useRouteStore((state) => state.reservations)
   const reserva = reservaDeLaParada(stop, reservations)
   const [preguntando, setPreguntando] = useState(false)
+
+  // (V130c) «Solo lo veré por fuera» / «Quiero entrar», también desde los tres puntos: las mismas reglas que el botón frambuesa de la entrada (hoja «Tu entrada»).
+  const datosDeEntrada = useStopEntradas(stop)
+  const infoDelDestino = useDestinationExcursions(route?.destination)
+  const { puedeEditar } = usePermisosDelViaje()
+  const [preguntandoFuera, setPreguntandoFuera] = useState(false)
+  const puedePorFuera = Boolean(route && puedeEditar && !stop.antesDeIrPorFuera && stop.visitMode !== 'fuera' && datosDeEntrada && !datosDeEntrada.reservation && !datosDeEntrada.cuantosLaTienen) && admitePorFuera([stop.name], infoDelDestino.porFuera.soloDentro, stop.isFreeTour)
+  const ponerPorFuera = () => {
+    if (!route) return
+    ensureSeeded()
+    close()
+    const otros = lugaresConLaMismaEntrada(route, stop.name, infoDelDestino.entradas).filter((lugar) => !infoDelDestino.porFuera.soloDentro.includes(lugar))
+    if (otros.length > 0) setPreguntandoFuera(true)
+    else marcarSoloPorFuera([stop.name], entranceTargetFor(stop.name, infoDelDestino.entradas).name)
+  }
+  const verPorDentro = () => {
+    ensureSeeded()
+    close()
+    const grupo = infoDelDestino.entradas.find((entrada) => entrada.places.includes(stop.name))
+    volverAVerPorDentro([stop.name, ...(grupo?.places ?? [])], entranceTargetFor(stop.name, infoDelDestino.entradas).name)
+  }
 
   /** No-op si el día ya tiene paradas reales — `realStops` ya es esa misma lista en ese caso. */
   const ensureSeeded = () => seedDayStops(dayId, realStops)
@@ -154,6 +185,22 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
                   }}
                 />
               )}
+              {puedePorFuera && <OpcionTarjeta icono={<Icono nombre="ojo" size={20} />} titulo="Solo lo veré por fuera" sinFlecha datos="solo-por-fuera" onClick={ponerPorFuera} />}
+              {puedeEditar && (stop.antesDeIrPorFuera || onQuieroEntrar) && (
+                <OpcionTarjeta
+                  icono={<Icono nombre="ojo" size={20} />}
+                  titulo="Quiero entrar"
+                  sinFlecha
+                  datos="quiero-entrar"
+                  onClick={() => {
+                    if (stop.antesDeIrPorFuera) verPorDentro()
+                    else {
+                      close()
+                      onQuieroEntrar?.()
+                    }
+                  }}
+                />
+              )}
               <OpcionTarjeta
                 tono="azul"
                 icono={ICONOS_OPCION.calendario}
@@ -190,6 +237,7 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
 
         </HojaDelMenu>
       )}
+      {preguntandoFuera && <HojaTuEntrada stop={stop} puedeEditar={puedeEditar} pasoInicial="tambien" onReservar={() => undefined} onCerrar={() => setPreguntandoFuera(false)} />}
       {open && eligiendoDia && <MoverADia stop={stop} dayId={dayId} onMover={handleMoveToDay} onCerrar={close} />}
 
       {/* «Cambiar parada»: EXPLORAR con los monumentos y los miradores y el ⇄ en cada tarjeta (Tanda 7, punto 16). */}
