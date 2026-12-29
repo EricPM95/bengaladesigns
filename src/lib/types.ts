@@ -135,6 +135,8 @@ export type BudgetLevel = 'backpacker' | 'comfortable' | 'treatMyself'
 
 /** (V113u) Una persona del viaje sin Jutrip: `id` es un uuid propio (nunca el de una cuenta); `porCompletar` = salió de «¿Con quién viajas?» y aún no tiene nombre puesto («Adulto 2», «Niño (6 años)»). */
 export interface PersonaSinJutrip {
+  /** (V130j) La edad la puso «¿Quién es?» (no se sabe la exacta): se enseña «Niño» o «Bebé», sin años. */
+  sinEdad?: boolean
   id: string
   nombre: string
   /** (V128b §4) Nombre y apellidos, solo para casar los papeles. */
@@ -1116,6 +1118,8 @@ export interface Route {
   cuentaConjuntaCon?: string[]
   /** (V124g §1) Lo que quien lo pagó ha pasado a «Mi cuenta» (id de línea del presupuesto → su id): no se reparte ni se debe. */
   enMiCuenta?: Record<string, string>
+  /** (V130j §1) Quienes se quitaron del viaje sin haber pagado nada: no entran en ningún reparto. */
+  quitadosSinPagos?: string[]
   /** (V130i) «¿Cómo lleváis el dinero?»; sin él, «Cada uno lo suyo» (o «Por parejas» si ya había grupos). */
   modoDinero?: 'junto' | 'suyo' | 'parejas'
   /** (V124g §2; V130i «Por parejas») Grupos de personas que pagan juntas. */

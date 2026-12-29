@@ -12,7 +12,7 @@ import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { esInvitadoAhora } from '../hooks/useModoInvitado'
 import { nombreVisible } from './nombrePersona'
 import { unionesDe, type Union } from './quienOcupa'
-import { generoDeNombre, ponerTurnosGuardados, sinRepetirNinos, turnosDeColor } from './ninos'
+import { esDeNino, generoDeNombre, ponerTurnosGuardados, sinRepetirNinos, turnosDeColor } from './ninos'
 import type { PersonaSinJutrip, QuestionnaireAnswers, Route } from './types'
 
 const nuevoId = (): string => globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`
@@ -32,6 +32,7 @@ export const comoPersona = (p: PersonaSinJutrip): Persona => ({
   nombre: p.nombre,
   completo: p.completo,
   edad: edadDe(p),
+  sinEdad: p.sinEdad,
   genero: p.genero ?? generoDeNombre(p.nombre),
   sinApp: vaSinApp(p),
   inicial: p.nombre.trim()[0]?.toUpperCase() ?? null,
@@ -125,6 +126,14 @@ export function renombrarSinJutrip(id: string, nombre: string): void {
 
 export function ponerNombreCompleto(id: string, completo: string): void {
   cambiar((l) => l.map((p) => (p.id === id ? { ...p, completo: completo.trim().replace(/\s+/g, ' ') || undefined } : p)))
+}
+
+/** (V130j §2) «¿Quién es?». */
+export type QuienEs = 'adulto' | 'nino' | 'bebe'
+export const quienEs = (p: { edad?: number; nombre?: string | null }): QuienEs => (p.edad != null && p.edad < 2 ? 'bebe' : esDeNino(p) ? 'nino' : 'adulto')
+/** Sin pedir la edad: si ya es lo que se elige, no se toca (un niño con su edad la conserva); si cambia, se guarda una edad de su grupo (bebé 1, niño 10, adulto 18) marcada como «sin edad». */
+export function ponerQuienEs(id: string, quien: QuienEs): void {
+  cambiar((l) => l.map((p) => (p.id !== id || quienEs({ edad: edadDe(p), nombre: p.nombre }) === quien ? p : { ...p, edad: quien === 'bebe' ? 1 : quien === 'nino' ? 10 : 18, sinEdad: true, sinApp: quien === 'adulto' ? undefined : true, invitada: quien === 'adulto' ? p.invitada : undefined })))
 }
 
 export function quitarSinJutrip(id: string): void {
