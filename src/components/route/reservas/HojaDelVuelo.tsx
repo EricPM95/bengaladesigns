@@ -1,3 +1,4 @@
+import { vaEnBrazos } from '../../../lib/billetesDelGrupo'
 import { cambioSi, preguntarSiCambiar } from '../../../lib/papelDiceOtra'
 import { aplicarLoLeidoDeLaTarjeta } from '../../../lib/tarjetaLeida'
 import { yaEstanTodas } from '../../../lib/yaEstanTodas'
@@ -496,7 +497,7 @@ export function HojaDelVuelo({
     const fila = docs.find((d) => d.tipo === tipo && d.refId === tramoDe(k) && d.clave === id)
     // (V127d) Mi fila: lo de la hoja y, si aquí no hay nada, lo que otra persona subió a mi nombre.
     if (id === titularId) return { asiento: borrador[k].asiento || (fila?.datos?.asiento ?? ''), equipaje: borrador[k].equipaje || (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: borrador[k].coche || (fila?.datos?.coche ?? ''), codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? fila?.codigo ?? null) }
-    return { asiento: fila?.datos?.asiento ?? '', equipaje: (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, enBrazos: Boolean(fila?.datos?.enBrazos), ...otros[k][id] }
+    return { asiento: fila?.datos?.asiento ?? '', equipaje: (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, enBrazos: vaEnBrazos(fila, useViajeCompartido.getState().gente.find((p) => p.id === id)?.edad), ...otros[k][id] }
   }
   const ponerDe = (k: 'ida' | 'vuelta', id: string, cambios: Partial<DatosDeTarjeta>) => {
     tocar(k)

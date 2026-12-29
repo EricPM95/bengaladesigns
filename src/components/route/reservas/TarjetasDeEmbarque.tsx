@@ -435,7 +435,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
 
   // (V127b §4) El bebé en brazos no cuenta en «N de M».
   const docsDelTramo = useDocumentosDeEntrada((s) => s.docs)
-  const enBrazos = docsDelTramo.filter((d) => d.tipo === tipoDelTramo(contexto?.kind ?? 'arrival') && d.refId === contexto?.kind && d.datos?.enBrazos).map((d) => d.clave)
+  const enBrazos = [...docsDelTramo.filter((d) => d.tipo === tipoDelTramo(contexto?.kind ?? 'arrival') && d.refId === contexto?.kind && d.datos?.enBrazos).map((d) => d.clave), ...filas.filter((id) => (persona(id)?.edad ?? 99) < 2 && datosDe(id).enBrazos)]
   const varios = filas.length > 1
   // La tarjeta en grande: las de todos los que la tienen (la mía primero), abierta en la que se ha tocado.
   const paginas = filas.map((id) => {

@@ -1,3 +1,4 @@
+import { vaEnBrazos } from '../../../lib/billetesDelGrupo'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Route } from '../../../lib/types'
 import type { LegState } from '../../../lib/reservasLegs'
@@ -73,7 +74,7 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
             mode={leg.mode}
             titulo={soyYo(escribiendo) ? 'Tu billete' : `El billete de ${pila(escribiendo)}`}
             sobre={[sobre, leg.time].filter(Boolean).join(' · ')}
-            inicial={{ asiento: local?.asiento ?? fila?.asiento ?? '', equipaje: local?.equipaje ?? fila?.doc?.datos?.equipaje ?? '', coche: local?.coche ?? fila?.doc?.datos?.coche ?? '', codigo: local?.codigo ?? fila?.doc?.codigo ?? null, enBrazos: Boolean(fila?.doc?.datos?.enBrazos) }}
+            inicial={{ asiento: local?.asiento ?? fila?.asiento ?? '', equipaje: local?.equipaje ?? fila?.doc?.datos?.equipaje ?? '', coche: local?.coche ?? fila?.doc?.datos?.coche ?? '', codigo: local?.codigo ?? fila?.doc?.codigo ?? null, enBrazos: vaEnBrazos(fila?.doc, persona(escribiendo)?.edad) }}
             conBrazos={persona(escribiendo)?.edad != null && persona(escribiendo)!.edad! < 2}
             // (V120c) Quien se unió con su billete comprado aparte tiene además «Lo que te costó».
             costo={soyYo(escribiendo) && fila?.doc?.datos?.respuesta?.va && !listaDelVuelo(route, leg.kind)?.includes(escribiendo) ? { inicial: fila.doc.datos.precio ?? null, onGuardar: (p) => { costado.current = { precio: p, pagadoPor: p ? [escribiendo] : null, para: p ? [escribiendo] : null, sumado: null } } } : undefined}

@@ -10,7 +10,7 @@ import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { ESTILO_TARJETA } from '../../ui/marmol'
 import { HojaAbajo } from './HojaAbajo'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
-import { nombreDePila, type BloqueDeOtroVuelo, type FilaDeLosDeCadaUno, type GrupoDelTramo } from '../../../lib/billetesDelGrupo'
+import { nombreDePila, type BloqueDeOtroVuelo, type FilaDeLosDeCadaUno, type GrupoDelTramo, vaEnBrazos } from '../../../lib/billetesDelGrupo'
 import { conCodigo } from '../../../lib/entradasPorPersona'
 import { inicialDe } from '../../../store/useViajeCompartido'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
@@ -142,7 +142,7 @@ export function LosDeCadaUno({ grupo, uso, datos, localizador, equipajeReserva =
         const puedo = yo || puedeEditar
         const nino = esNino(f.persona)
         const invitable = !yo && Boolean(f.persona.sinJutrip) && !f.persona.sinApp
-        const enBrazos = Boolean(f.doc?.datos?.enBrazos)
+        const enBrazos = vaEnBrazos(f.doc, f.persona.edad)
         const suyo = localizadorDeLaTarjeta(f.doc)
         const asiento = <span data-de-cada-uno-asiento style={{ font: "400 22px/1 'Instrument Serif',serif", color: f.asiento || enBrazos ? '#1C2230' : 'rgba(28,34,48,.4)' }}>{enBrazos ? 'En brazos' : f.asiento || '—'}</span>
         return (

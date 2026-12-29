@@ -134,6 +134,9 @@ for (const lanza of [false, true]) {
       r = await ruta()
       debe(de('LEO').edad === 10, 'se puede cambiar después')
       await personas(false)
+      // «Va en brazos» ya marcada para el bebé (menos de 2), y no le «falta» billete.
+      const brazos = await ev(`(async () => { const { vaEnBrazos, grupoDelTramo } = await import('/src/lib/billetesDelGrupo.ts'); const g = grupoDelTramo([], [{ id: 'b', nombre: 'Leo', edad: 1 }, { id: 'n', nombre: 'Nico', edad: 10 }], null, null); return JSON.stringify([vaEnBrazos(null, 1), vaEnBrazos(null, 10), vaEnBrazos({ datos: { enBrazos: false } }, 1), vaEnBrazos({ datos: { asiento: '14C' } }, 1), g.total, g.faltan]) })()`)
+      debe(brazos === JSON.stringify([true, false, false, false, 1, ['Nico']]), `en brazos de partida: ${brazos}`)
       t = await presupuesto()
       d = await deudas()
       debe(!/NICO debe|LEO debe/.test(d), `niños y bebés no pagan: ${d}`)
