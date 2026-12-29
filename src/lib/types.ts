@@ -1027,7 +1027,9 @@ export interface DayPlan {
 /** Un gasto suelto que apunta el viajero en «Extras» del presupuesto (Tanda 6z2): su nombre y su precio, en la moneda en que lo pagó. */
 export interface GastoExtra {
   /** (V130i §4) Sin ella, «Extras». */
-  categoria?: 'transporte' | 'alojamiento' | 'comida' | 'compras' | 'extras'
+  categoria?: 'transporte' | 'alojamiento' | 'entradas' | 'comida' | 'compras' | 'extras'
+  /** (V130l §5) «¿Cuándo?»: 'antes' o la fecha del día; sin él, se saca de cuándo se apuntó. */
+  dia?: string
   id: string
   nombre: string
   precio: Importe
@@ -1088,6 +1090,8 @@ export interface Route {
   personas?: number | null
   /** Los gastos sueltos del presupuesto («Extras»). */
   gastosExtras?: GastoExtra[]
+  /** (V130l §2) El día en que se puso el precio de una reserva DURANTE el viaje: id de la línea del presupuesto → fecha. Sin él, «Antes». */
+  diaDelGasto?: Record<string, string>
   /** (Tanda 10N3) «¿Entre quién?» del alojamiento y el coche que entran solos en las cuentas del grupo: clave de la línea del presupuesto (`aloj-…`, `coche`) → ids de las personas. Sin clave: entre todos. Solo lo cambia el administrador. */
   cuentasEntre?: Record<string, string[]>
   /** (V120c) Cuándo se marcó o desmarcó a cada persona en «¿Quién va?» de la ida (`llegada`) y la vuelta: frente a lo que ella contestó, manda lo último. */

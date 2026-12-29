@@ -74,7 +74,7 @@ const backend: Backend = {
     const uid = bd.yo
     const permitido = (g.ambito === 'mio' && g.estado === 'aceptado' && g.pagadoPor.length === 0) || (g.ambito === 'grupo' && g.estado === 'aceptado' && decide(uid)) || (g.ambito === 'grupo' && g.estado === 'pendiente')
     if (!permitido) return 'No se ha podido guardar el gasto (la regla de seguridad lo impide).'
-    const fila: Fila = { id: `g${++bd.n}`, tripId: TRIP, autorId: uid, nombre: g.nombre, precio: g.precio, ambito: g.ambito, estado: g.estado, pagadoPor: g.ambito === 'mio' ? [] : g.pagadoPor, entre: g.ambito === 'mio' ? [] : (g.entre ?? []), decididoPor: null, decididoEn: null, creadoEn: ahora() }
+    const fila: Fila = { id: `g${++bd.n}`, tripId: TRIP, autorId: uid, nombre: g.nombre, precio: g.precio, ambito: g.ambito, estado: g.estado, pagadoPor: g.ambito === 'mio' ? [] : g.pagadoPor, entre: g.ambito === 'mio' ? [] : (g.entre ?? []), decididoPor: null, decididoEn: null, creadoEn: ahora(), categoria: g.categoria ?? null, dia: g.dia ?? null }
     bd.gastos.push(fila)
     if (fila.ambito === 'grupo' && fila.estado === 'pendiente') {
       for (const u of bd.miembros) {
@@ -91,6 +91,8 @@ const backend: Backend = {
     fila.precio = c.precio
     fila.pagadoPor = c.pagadoPor
     fila.entre = c.entre
+    if (c.categoria) fila.categoria = c.categoria
+    if (c.dia) fila.dia = c.dia
     return null
   },
   marcarPago: async (p) => {

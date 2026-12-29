@@ -1,15 +1,14 @@
 /**
  * (V123a) LAS LÍNEAS DEL PRESUPUESTO: de qué categoría es cada una y quién puede cambiar su precio. Puro: sin React ni red.
  */
-import type { BloqueId, LineaPresupuesto } from './presupuesto'
+import type { LineaPresupuesto } from './presupuesto'
 import type { Aportacion } from './cuentasGrupo'
 import type { Reservation } from './bookings'
 
-export type Categoria = BloqueId | 'alojamiento' | 'seguro' | 'entradas' | 'comida' | 'compras'
-
-/** (V130i §4) Las pastillas de «añadir gasto», en este orden. */
-export const CATEGORIAS_DE_GASTO = ['transporte', 'alojamiento', 'comida', 'compras', 'extras'] as const
-export type CategoriaApuntada = (typeof CATEGORIAS_DE_GASTO)[number]
+/** (V130l §1) Las SEIS categorías, las mismas en la lista, en «Por categorías» y en la hoja de añadir, en este orden. */
+export const CATEGORIAS_DE_GASTO = ['transporte', 'alojamiento', 'entradas', 'comida', 'compras', 'extras'] as const
+export type Categoria = (typeof CATEGORIAS_DE_GASTO)[number]
+export type CategoriaApuntada = Categoria
 export const esCategoriaApuntada = (c: unknown): c is CategoriaApuntada => (CATEGORIAS_DE_GASTO as readonly unknown[]).includes(c)
 
 /** La que se propone al escribir el nombre (se puede cambiar). */
@@ -18,19 +17,17 @@ export function categoriaQueSuena(nombre: string): CategoriaApuntada {
   if (/\b(regalos?|recuerdos?|ropa|camisetas?|souvenirs?|compras?|imanes|im[aá]n)\b/i.test(nombre)) return 'compras'
   if (/\b(tren|bus|autob[uú]s|ferry|barco|coche|taxi|gasolina|parking|aparcamiento|peaje|vuelo|metro)\b/i.test(nombre)) return 'transporte'
   if (/\b(hotel|alojamiento|apartamento|hostal)\b/i.test(nombre)) return 'alojamiento'
+  if (/\b(entradas?|museo|free tour|excursi[oó]n|visita guiada)\b/i.test(nombre)) return 'entradas'
   return 'extras'
 }
 
-/** El orden dentro del bloque «Ruta» (lo que viene de la ruta y de las reservas); «extras» es su propio bloque. */
-export const CATEGORIAS_DE_RUTA: readonly Categoria[] = ['transporte', 'alojamiento', 'entradas', 'ruta', 'seguro', 'util']
-
 const TRANSPORTE = ['tren', 'bus', 'ferry']
 
-/** La categoría sale de la reserva. «Extras» es solo lo que se apunta a mano. */
+/** (V130l §1) De una reserva sale sola: vuelo, tren, autobús, ferry y coche → Transporte; hotel → Alojamiento; entradas, excursiones y Free Tour → Entradas; seguro y «otra» → Extras. Lo apuntado a mano lleva la suya. */
 export function categoriaDeLinea(l: Pick<LineaPresupuesto, 'id' | 'abrir' | 'compartido'>, reservas: readonly Pick<Reservation, 'id' | 'kind'>[]): Categoria {
   if (l.compartido?.gastoId || l.id.startsWith('extra-') || l.id.startsWith('gasto-')) return 'extras'
   if (l.id.startsWith('aloj-') || l.id.startsWith('vuelo-aparte-aloj-') || l.id === 'mi-aloj') return 'alojamiento'
-  if (l.id.startsWith('seguro-doc-') || l.abrir.tipo === 'seguro') return 'seguro'
+  if (l.id.startsWith('seguro-doc-') || l.abrir.tipo === 'seguro') return 'extras'
   if (l.id.startsWith('mi-')) return 'transporte'
   const abrir = l.abrir
   switch (abrir.tipo) {
@@ -41,23 +38,20 @@ export function categoriaDeLinea(l: Pick<LineaPresupuesto, 'id' | 'abrir' | 'com
       return 'transporte'
     case 'alojamiento':
       return 'alojamiento'
-    case 'esim':
-      return 'util'
     case 'reserva': {
       const kind = reservas.find((r) => r.id === abrir.reservationId)?.kind
-      return kind && TRANSPORTE.includes(kind) ? 'transporte' : kind === 'entrada' ? 'entradas' : 'ruta'
+      return kind && TRANSPORTE.includes(kind) ? 'transporte' : kind === 'otra' ? 'extras' : 'entradas'
     }
     default:
-      return 'ruta'
+      return 'extras'
   }
 }
 
 /** Un gasto de las cuentas que no tiene línea (lo de quien salió, lo sumado de quien compró aparte): su categoría por de dónde viene. */
 export function categoriaDeAportacion(a: Pick<Aportacion, 'origen' | 'id'>): Categoria {
-  if (a.origen === 'gasto') return 'extras'
+  if (a.origen === 'gasto' || a.origen === 'seguro') return 'extras'
   if (a.origen === 'alojamiento') return 'alojamiento'
-  if (a.origen === 'seguro') return 'seguro'
-  return a.origen === 'reserva' ? 'ruta' : 'transporte'
+  return a.origen === 'reserva' ? 'entradas' : 'transporte'
 }
 
 export interface QuienMira {

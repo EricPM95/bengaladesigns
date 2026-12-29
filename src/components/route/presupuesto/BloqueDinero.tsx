@@ -97,7 +97,10 @@ export function BloqueDinero({
   cosa,
   notaPrecio,
   parte,
+  trasElPrecio,
 }: {
+  /** (V130l §5) Lo que va entre el precio y «¿Para quién es?» en la hoja de un gasto («¿Cuándo?» y «¿Qué es?»). */
+  trasElPrecio?: ReactNode
   /** (V123f) La hoja del vuelo pone «¿Quién va?» antes de las tarjetas y el dinero al final: cada parte, por separado. */
   parte?: 'quien' | 'dinero'
   /** (V121b §3 y §5) El gris de debajo del precio cuando lo propone la app. */
@@ -141,6 +144,10 @@ export function BloqueDinero({
   // (V130i §5) «¿Quién lo ha pagado?», siempre a la vista, como en las entradas: también sin precio escrito.
   const preguntaQuienPago = !sinPrecio && !solo && !junto
   const pagador = personas.filter((p) => pagadoPor.includes(p.id)).map((p) => p.nombre || 'Alguien').join(' y ')
+  // (V130l §5) En un gasto, lo que toca a cada uno (lo que decía la etiqueta) se queda como ayuda del precio.
+  const ninosMarcados = marcados.filter((id) => !ninos.has(id)).length
+  const repartidoEntre = ninosMarcados || marcados.length
+  const cadaUno = esGasto && !solo && !junto && precio.importe && marcados.length > 1 && repartidoEntre > 1 ? `${formatoImporte({ amount: Math.round((precio.importe.amount / repartidoEntre) * 100) / 100, currency: precio.importe.currency })} ${marcados.some((id) => ninos.has(id)) ? 'cada adulto' : 'cada uno'}` : undefined
   const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin, ninos, pagador, junto, pagasteTu: pagadoPor.length === 1 && pagadoPor[0] === yoId })
   // Quién puede haber pagado: quien va; y, si la reserva es solo para otra persona (o solo para niños), cualquiera (quien la sube la paga).
   const unoSoloOtro = marcados.length === 1 && marcados[0] !== yoId
@@ -154,7 +161,8 @@ export function BloqueDinero({
           {personas.length > 1 && <AyudaQuienVa cosa={cosa ?? (tipo as CosaReservada)} />}
         </div>
       )}
-      {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : tipo === 'vuelo' ? 'Solo entre los que van.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
+      {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : cadaUno ? cadaUno : tipo === 'vuelo' ? 'Solo entre los que van.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
+      {parte !== 'quien' && trasElPrecio}
       {parte !== 'quien' && !solo && esGasto && !junto && (
         <div className="flex flex-col gap-2.5" data-para-quien-cuadrados>
           <span style={ESTILO_PREGUNTA}>¿Para quién es?</span>
@@ -169,7 +177,8 @@ export function BloqueDinero({
       )}
       {/* (V123f §2) En una reserva, sin ningún número escrito no sale: no hay nada que resumir. */}
       {/* (V130h §5) En «Mi cuenta» no sale la caja (ya lo dice «Solo lo ves tú»); en un gasto del grupo se queda: dice cuánto toca a cada uno. */}
-      {parte !== 'quien' && (destino ?? (!sinLineas && (esGasto ? !solo && hayPrecio : hayPrecio) && lineas.length > 0 && <CajaDeDestino lineas={lineas} />))}
+      {/* (V130l §5) En la hoja de un gasto ya no sale la etiqueta «Va a…»: se sabe por la pestaña. */}
+      {parte !== 'quien' && (destino ?? (!sinLineas && !esGasto && hayPrecio && lineas.length > 0 && <CajaDeDestino lineas={lineas} />))}
     </div>
   )
 }

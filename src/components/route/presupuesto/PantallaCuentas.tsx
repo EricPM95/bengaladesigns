@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { resumenDeDeudas } from '../../../lib/resumenDeDeudas'
+import { CarasMontadas } from './ComoLlevaisElDinero'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
 import { createPortal } from 'react-dom'
 import { formatoImporte, type Importe } from '../../../lib/dinero'
@@ -109,19 +111,31 @@ function FilaDeQuienDebe({ c, lados, lado, onAbrir }: { c: Cuentas; lados: Lados
 /** (V130h §2; dibujo 6 y 6B) En la cuenta común, UNA sola fila: «¿Quién debe a quién? · 5 pagos pendientes ›»; todo pagado, en verde, «Estáis en paz». La lista va dentro. */
 export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
   const c = useCuentasDelGrupo()
+  const gv = useGastosDelViaje()
   if (!c.compartido || !c.cuentas.hayGastos) return null
-  const n = c.cuentas.pendientes.length
+  const r = resumenDeDeudas(c.cuentas, gv.yoId, c.nombreDe, c.texto)
+  const enPaz = r.variante === 'en-paz'
   const verde = 'oklch(0.42 0.1 150)'
+  const rojo = 'oklch(0.47 0.17 15)'
+  const color = { debes: rojo, 'te-deben': verde, grupo: 'rgba(28,34,48,.6)' } as const
+  const caras = r.caras.flatMap((id) => c.personas.filter((p) => p.id === id))
   return (
-    <button type="button" onClick={onAbrir} data-tarjeta-cuentas data-en-paz={n === 0 ? '1' : '0'} className="flex w-full flex-none items-center gap-3 rounded-[18px] px-3.5 py-3 text-left text-text" style={n === 0 ? { background: 'oklch(0.96 0.035 150)', border: '1px solid oklch(0.82 0.07 150)' } : { background: '#FFFDF8', border: '1.5px solid rgba(181,138,46,.6)' }}>
-      <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full" style={n === 0 ? { background: 'oklch(0.9 0.06 150)', color: verde } : { background: 'oklch(0.95 0.03 15)', color: 'oklch(0.47 0.17 15)' }}>
-        <Icono nombre={n === 0 ? 'hecho' : 'compartido'} size={17} grosor={n === 0 ? 2.6 : undefined} />
+    <button type="button" onClick={onAbrir} data-tarjeta-cuentas data-en-paz={enPaz ? '1' : '0'} data-cuentas-variante={r.variante} className="flex w-full flex-none items-center gap-3 rounded-[18px] px-3.5 py-3 text-left text-text" style={enPaz ? { background: 'oklch(0.96 0.035 150)', border: '1px solid oklch(0.82 0.07 150)' } : { background: '#FFFDF8', border: '1.5px solid rgba(181,138,46,.6)' }}>
+      <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full" style={enPaz ? { background: 'oklch(0.9 0.06 150)', color: verde } : { background: r.variante === 'te-deben' ? 'oklch(0.95 0.035 150)' : r.variante === 'debes' ? 'oklch(0.95 0.03 15)' : '#F2EBDD', color: r.variante === 'te-deben' ? verde : r.variante === 'debes' ? rojo : '#8A6420' }}>
+        <Icono nombre={enPaz ? 'hecho' : 'compartido'} size={17} grosor={enPaz ? 2.6 : undefined} />
       </span>
       <span data-cuentas-resumen className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] font-bold" style={n === 0 ? { color: verde } : undefined}>{n === 0 ? 'Estáis en paz' : '¿Quién debe a quién?'}</span>
-        {n > 0 && <span data-pagos-pendientes className="text-[12px] font-semibold" style={{ color: 'oklch(0.47 0.17 15)' }}>{n} {n === 1 ? 'pago pendiente' : 'pagos pendientes'}</span>}
+        <span className="text-[15px] font-bold" style={enPaz ? { color: verde } : undefined}>{enPaz ? 'Estáis en paz' : '¿Quién debe a quién?'}</span>
+        {!enPaz && (
+          <span data-pagos-pendientes className="text-[12px] font-semibold leading-[1.35]">
+            {r.partes.map((p, i) => (
+              <span key={p.texto} style={{ color: color[p.tono] }}>{i > 0 ? ' · ' : ''}{p.texto}</span>
+            ))}
+          </span>
+        )}
       </span>
-      {n > 0 && <span className="flex-none text-text/45"><Icono nombre="adelante" size={14} /></span>}
+      {caras.length > 0 && <CarasMontadas personas={caras} tam={22} />}
+      {!enPaz && <span className="flex-none text-text/45"><Icono nombre="adelante" size={14} /></span>}
     </button>
   )
 }

@@ -1,4 +1,10 @@
 import { intercambioDeExcursion, movimientoDeExcursion, rutaConElMovimiento } from '../lib/excursionMove'
+import { conDiaApuntado } from '../lib/diaDelGasto'
+import { hoyDelViaje } from '../lib/diasPasados'
+import { leerImporte } from '../lib/dinero'
+import { precioGuardado } from '../lib/dinero'
+import { precioDeAlojamiento } from '../lib/tuAlojamiento'
+import { claveDeSeguro } from '../lib/seguros'
 import { conMedios, type Medios } from '../lib/medioDelTramo'
 import { guardianDeSitios } from '../lib/sinSitiosRepetidos'
 import { recuperarDiaCompleto } from '../lib/recuperarDia'
@@ -720,6 +726,14 @@ try {
 /** (Tanda 10N) Quien quiera enterarse de que ha llegado un viaje (`hydrateTrip`): la propuesta de quien solo recomienda lo usa para ajustarse a la ruta nueva del administrador. */
 export const alHidratarViaje: { fn: (() => void) | null } = { fn: null }
 
+/** (V130l §2) El día de un gasto: el de hoy si se le pone precio durante el viaje. */
+const diaApuntado = (state: { route: Route | null; dev_simulated_today_iso?: string | null }, clave: string) => (state.route ? conDiaApuntado(state.route, clave, hoyDelViaje(state.route, state.dev_simulated_today_iso)) : undefined)
+const conElDia = (state: { route: Route | null; dev_simulated_today_iso?: string | null }, clave: string | null): { route?: Route } => {
+  if (!clave || !state.route) return {}
+  const mapa = diaApuntado(state, clave)
+  return mapa === state.route.diaDelGasto ? {} : { route: { ...state.route, diaDelGasto: mapa } }
+}
+
 export const useRouteStore = create<RouteStoreState>((set, get) => ({
   screen: 'destination',
   destination: null,
@@ -1118,6 +1132,17 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     const guardadaAntes = reservasAntesDeGuardar.find((other) => other.kind === reservation.kind && other.refId === reservation.refId)
     const sinMoverla = Boolean(guardadaAntes) && (guardadaAntes?.dateIso ?? '') === (reservation.dateIso ?? '') && (guardadaAntes?.dayNumber ?? null) === (reservation.dayNumber ?? null) && (guardadaAntes?.time ?? '') === (reservation.time ?? '') && Boolean(guardadaAntes?.revisarHoras) === Boolean(reservation.revisarHoras)
     set((state) => ({ reservations: [...state.reservations.filter((other) => !(other.kind === reservation.kind && other.refId === reservation.refId)), reservation] }))
+    // (V130l §2) Si se le pone precio durante el viaje, su gasto es de hoy (al editarla, conserva su día).
+    if (leerImporte(reservation.precio)) {
+      set((state) => {
+        const antes = guardadaAntes && leerImporte(guardadaAntes.precio) ? guardadaAntes : null
+        const clave = `reserva-${reservation.id}`
+        if (!state.route) return state
+        const heredado = antes ? state.route.diaDelGasto?.[`reserva-${antes.id}`] : undefined
+        const mapa = heredado ? { ...state.route.diaDelGasto, [clave]: heredado } : antes ? state.route.diaDelGasto : diaApuntado(state, clave)
+        return mapa === state.route.diaDelGasto ? state : { route: { ...state.route, diaDelGasto: mapa } }
+      })
+    }
     // (V75) Ferry, tren, autobús y «otra» solo viven en RESERVAS (y en el presupuesto): no tocan la ruta ni piden nada al motor.
     if (reservation.kind === 'ferry' || reservation.kind === 'tren' || reservation.kind === 'bus' || reservation.kind === 'otra') return
     const route = get().route
@@ -2136,7 +2161,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
 
   setMonedaViajero: (moneda) => set((state) => (state.route ? { route: { ...state.route, monedaViajero: moneda } } : state)),
 
-  setLegPrecio: (kind, precio) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalPrecio' : 'departurePrecio']: precio } } : state)),
+  setLegPrecio: (kind, precio) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalPrecio' : 'departurePrecio']: precio, ...(precio ? { diaDelGasto: diaApuntado(state, kind === 'arrival' ? 'llegada' : 'vuelta') } : null) } } : state)),
   setLegCodigo: (kind, codigo) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalCodigo' : 'departureCodigo']: codigo?.trim() ? codigo.trim().slice(0, 20) : null } } : state)),
 
   setLegEquipaje: (kind, equipaje) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalEquipaje' : 'departureEquipaje']: equipaje?.trim() ? equipaje.trim().slice(0, 60) : null } } : state)),
@@ -2198,7 +2223,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       const next = { ...state.esimPrecios }
       if (precio) next[countryCode] = precio
       else delete next[countryCode]
-      return { esimPrecios: next }
+      return { esimPrecios: next, ...conElDia(state, precio ? `esim-${countryCode}` : null) }
     }),
 
   markDidntMakeCutAdded: (dayId, itemId) =>
@@ -2266,7 +2291,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       if (hotel) next[segmentDayId] = hotel
       else delete next[segmentDayId]
 
-      return { accommodationSelections: next }
+      return { accommodationSelections: next, ...conElDia(state, hotel && precioDeAlojamiento(hotel) ? `aloj-${segmentDayId}` : null) }
     }),
 
   setTransportBooking: (dayId, booking) =>
@@ -2275,23 +2300,24 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       if (booking) next[dayId] = booking
       else delete next[dayId]
 
-      return { transportBookings: next }
+      return { transportBookings: next, ...conElDia(state, booking && precioGuardado(booking) ? `transporte-${dayId}` : null) }
     }),
 
-  setInsuranceBooking: (booking) => set({ insuranceBooking: booking }),
+  setInsuranceBooking: (booking) => set((state) => ({ insuranceBooking: booking, ...conElDia(state, booking && precioGuardado(booking) ? claveDeSeguro(booking) : null) })),
 
   setN26Added: (added) => set({ n26Added: added }),
 
   // (V106c) Quitar el primer coche (`null`) deja el siguiente de la lista como primero: nunca queda un hueco delante.
   setRentalVehicleBooking: (booking) =>
     set((state) => {
-      if (booking || state.otrosCoches.length === 0) return { rentalVehicleBooking: booking }
+      if (booking || state.otrosCoches.length === 0) return { rentalVehicleBooking: booking, ...conElDia(state, booking && precioGuardado(booking) ? claveDeCoche(booking, 0) : null) }
       return { rentalVehicleBooking: state.otrosCoches[0], otrosCoches: state.otrosCoches.slice(1) }
     }),
   anadirCoche: (booking) =>
     set((state) => {
       const conId = { ...booking, id: booking.id ?? `coche-${Date.now()}` }
-      return state.rentalVehicleBooking ? { otrosCoches: [...state.otrosCoches, conId] } : { rentalVehicleBooking: conId }
+      const dia = conElDia(state, precioGuardado(conId) ? claveDeCoche(conId, state.rentalVehicleBooking ? state.otrosCoches.length + 1 : 0) : null)
+      return state.rentalVehicleBooking ? { otrosCoches: [...state.otrosCoches, conId], ...dia } : { rentalVehicleBooking: conId, ...dia }
     }),
   cambiarCocheEn: (indice, booking) =>
     set((state) => {

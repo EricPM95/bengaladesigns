@@ -22,6 +22,7 @@ export interface NuevoGasto {
   /** Entre quién se reparte (ids). Vacío = entre todos. */
   entre?: string[]
   categoria?: string
+  dia?: string
 }
 
 export interface CambiosDeGasto {
@@ -30,6 +31,7 @@ export interface CambiosDeGasto {
   pagadoPor: string[]
   entre: string[]
   categoria?: string
+  dia?: string
 }
 
 /** Quien salió del viaje (o a quien quitaron): su nombre, para que sus gastos sigan con él en las cuentas. */
@@ -61,7 +63,7 @@ export interface Backend {
   escuchar: (tripId: string, alCambiar: () => void) => () => void
 }
 
-type Fila = { id: string; trip_id: string; autor_id: string; nombre: string; precio: unknown; ambito: AmbitoGasto; estado: EstadoGasto; pagado_por: string[] | null; entre?: string[] | null; decidido_por: string | null; created_at: string; cambio?: unknown; categoria?: string | null }
+type Fila = { id: string; trip_id: string; autor_id: string; nombre: string; precio: unknown; ambito: AmbitoGasto; estado: EstadoGasto; pagado_por: string[] | null; entre?: string[] | null; decidido_por: string | null; created_at: string; cambio?: unknown; categoria?: string | null; dia?: string | null }
 const COLUMNAS = 'id, trip_id, autor_id, nombre, precio, ambito, estado, pagado_por, decidido_por, created_at'
 
 /** (10N8 §0b-7) La foto del cambio del día para la moneda del gasto: {fecha, tasas:{MXN: 21.5}}. Sin cambio o en euros, nada. */
@@ -80,7 +82,7 @@ const leerFotoDelCambio = (c: unknown): Cambio | null => {
 export function deFila(f: Fila): GastoCompartido | null {
   const precio = leerImporte(f.precio)
   if (!precio) return null
-  return { id: f.id, tripId: f.trip_id, autorId: f.autor_id, nombre: f.nombre, precio, ambito: f.ambito, estado: f.estado, pagadoPor: f.pagado_por ?? [], entre: f.entre ?? [], decididoPor: f.decidido_por, creadoEn: f.created_at, cambio: leerFotoDelCambio(f.cambio), categoria: f.categoria ?? null }
+  return { id: f.id, tripId: f.trip_id, autorId: f.autor_id, nombre: f.nombre, precio, ambito: f.ambito, estado: f.estado, pagadoPor: f.pagado_por ?? [], entre: f.entre ?? [], decididoPor: f.decidido_por, creadoEn: f.created_at, cambio: leerFotoDelCambio(f.cambio), categoria: f.categoria ?? null, dia: f.dia ?? null }
 }
 
 const MENSAJE_ERROR = 'No se ha podido guardar el gasto. Inténtalo de nuevo.'
@@ -104,8 +106,10 @@ export const backendSupabase: Backend = {
       // Con la 0040: también `entre`. Sin ella, esa columna no existe y se vuelve a pedir lo de la 0037.
       let cuentas = true
       // (10N8) Con la 0063: también `cambio` (la foto del cambio del día de cada gasto).
+      // (V130l) Con la 0121: también `dia` (~12 bytes más por gasto).
       // (V130i) Con la 0120: también `categoria`. La misma consulta de siempre (al abrir el viaje y en sus cambios, <2 KB); sin la migración, se repite sin esa columna.
-      let r: { data: unknown; error: unknown } = await supabase.from('trip_gastos').select(`${COLUMNAS}, entre, cambio, categoria`).eq('trip_id', tripId).order('created_at', { ascending: true })
+      let r: { data: unknown; error: unknown } = await supabase.from('trip_gastos').select(`${COLUMNAS}, entre, cambio, categoria, dia`).eq('trip_id', tripId).order('created_at', { ascending: true })
+      if (r.error) r = await supabase.from('trip_gastos').select(`${COLUMNAS}, entre, cambio, categoria`).eq('trip_id', tripId).order('created_at', { ascending: true })
       if (r.error) r = await supabase.from('trip_gastos').select(`${COLUMNAS}, entre, cambio`).eq('trip_id', tripId).order('created_at', { ascending: true })
       if (r.error) r = await supabase.from('trip_gastos').select(`${COLUMNAS}, entre`).eq('trip_id', tripId).order('created_at', { ascending: true })
       if (r.error) {
@@ -138,8 +142,9 @@ export const backendSupabase: Backend = {
     const fila = { trip_id: g.tripId, nombre: g.nombre, precio: g.precio, ambito: g.ambito, estado: g.estado, pagado_por: g.ambito === 'mio' ? [] : g.pagadoPor }
     const foto = fotoDelCambio(g.precio, cambioActual())
     const completa = { ...fila, entre: g.ambito === 'mio' ? [] : (g.entre ?? []), ...(foto ? { cambio: foto } : {}) }
-    // Sin la 0120 no existe `categoria`: se guarda sin ella.
-    let { error } = g.categoria ? await supabase.from('trip_gastos').insert({ ...completa, categoria: g.categoria }) : { error: { message: 'sin categoria' } }
+    // Sin la 0121 no existen `dia` ni la categoría «entradas»; sin la 0120, ni `categoria`: se va guardando sin lo que falte.
+    let { error } = g.dia ? await supabase.from('trip_gastos').insert({ ...completa, categoria: g.categoria ?? null, dia: g.dia }) : { error: { message: 'sin dia' } }
+    if (error) ({ error } = g.categoria ? await supabase.from('trip_gastos').insert({ ...completa, categoria: g.categoria }) : { error: { message: 'sin categoria' } })
     if (error) ({ error } = foto ? await supabase.from('trip_gastos').insert(completa) : { error: { message: 'sin foto' } })
     // Sin la 0063 no existe la columna `cambio` (o el gasto es en euros): se guarda sin ella.
     if (error) ({ error } = await supabase.from('trip_gastos').insert({ ...fila, entre: g.ambito === 'mio' ? [] : (g.entre ?? []) }))
@@ -150,7 +155,8 @@ export const backendSupabase: Backend = {
   editar: async (id, c) => {
     if (!supabase) return SIN_NUBE
     const cambios = { nombre: c.nombre, precio: c.precio, pagado_por: c.pagadoPor, entre: c.entre }
-    let { error } = c.categoria ? await supabase.from('trip_gastos').update({ ...cambios, categoria: c.categoria }).eq('id', id) : { error: { message: 'sin categoria' } }
+    let { error } = c.dia ? await supabase.from('trip_gastos').update({ ...cambios, categoria: c.categoria ?? null, dia: c.dia }).eq('id', id) : { error: { message: 'sin dia' } }
+    if (error) ({ error } = c.categoria ? await supabase.from('trip_gastos').update({ ...cambios, categoria: c.categoria }).eq('id', id) : { error: { message: 'sin categoria' } })
     if (error) ({ error } = await supabase.from('trip_gastos').update(cambios).eq('id', id))
     return error ? 'No se han podido guardar los cambios. Inténtalo de nuevo.' : null
   },

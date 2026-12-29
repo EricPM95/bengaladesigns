@@ -13,6 +13,11 @@ import { nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
 import { esNino } from '../../../lib/quienVa'
 import { categoriaQueSuena, esCategoriaApuntada, type CategoriaApuntada } from '../../../lib/lineasDelPresupuesto'
 import { PastillasDeCategoria } from './PastillasDeCategoria'
+import { DiasDelGasto } from './DiasDelGasto'
+import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { hoyDelViaje } from '../../../lib/diasPasados'
+import { diaDeLaFecha, diasDelViaje, fechaDeCuando } from '../../../lib/diaDelGasto'
 
 const CAMPO = 'h-[52px] min-w-0 rounded-[16px] border border-text/[.12] bg-white px-4 text-[15px] outline-none focus:border-text/40'
 
@@ -35,7 +40,15 @@ export function InicialDePersona({ nombre, esAdmin, tam = 20 }: { nombre: string
  *   · cuenta común: «Lo ve todo el grupo», «¿Para quién es?» (todos marcados) y «¿Quién lo ha pagado?».
  *   · `editar`: la misma hoja para cambiar el precio, la cuenta o quién lo pagó, o quitarlo; al guardar todo se recalcula.
  */
-export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta = 'grupo' }: { gv: GastosDelViaje; moneda: string; onClose: () => void; editar?: GastoCompartido; pestana?: 'mia' | 'comun'; cuenta?: CuentaComun }) {
+export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta = 'grupo', local = false }: { /** (V130l) Viajando solo: el gasto se guarda en la ruta. */ local?: boolean; gv: GastosDelViaje; moneda: string; onClose: () => void; editar?: GastoCompartido; pestana?: 'mia' | 'comun'; cuenta?: CuentaComun }) {
+  const route = useRouteStore((s) => s.route)
+  const addGastoExtra = useRouteStore((s) => s.addGastoExtra)
+  const simulada = useRouteStore((s) => s.dev_simulated_today_iso)
+  // (V130l §5) «¿Cuándo?»: hoy durante el viaje, «Antes» antes de empezar.
+  const dias = diasDelViaje(route)
+  const hoy = route ? hoyDelViaje(route, simulada) : ''
+  const [dia, setDia] = useState(() => (editar ? (editar.dia ? diaDeLaFecha(dias, editar.dia) : diaDeLaFecha(dias, fechaDeCuando(editar.creadoEn))) : diaDeLaFecha(dias, hoy)))
+  const diaFinal = dias.length > 0 ? dia : undefined
   const anadir = useGastosCompartidos((s) => s.anadir)
   const editarGasto = useGastosCompartidos((s) => s.editar)
   const quitar = useGastosCompartidos((s) => s.quitar)
@@ -47,7 +60,7 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
   const precioEstado = usePrecioEditable(editar?.precio ?? null)
   // La cuenta: al añadir, la de la pestaña; al editar, la del gasto (se puede cambiar).
   const [cuentaElegida, setCuentaElegida] = useState<'mia' | 'comun'>(editar ? (editar.ambito === 'mio' ? 'mia' : 'comun') : pestana)
-  const comun = cuentaElegida === 'comun'
+  const comun = !local && cuentaElegida === 'comun'
   const todosIds = gv.personas.map((p) => p.id)
   const idsDeSalidas = editar ? [...new Set([...editar.pagadoPor, ...editar.entre])].filter((id) => !todosIds.includes(id)) : []
   // Quien añade el gasto, el primero de la lista (y ya marcado en «¿Quién lo ha pagado?»).
@@ -75,10 +88,15 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
   const marcadosParaLinea = comun ? (entreFinal.length > 0 ? entreFinal : todosIds) : gv.yoId ? [gv.yoId] : []
   const normal = editar ? 'Guardar cambios' : 'Añadir gasto'
   const boton = editar ? normal : textoDelBoton({ normal, solo: !comun, marcados: comun ? marcadosParaLinea : [], yoId: gv.yoId, permiso: gv.puedeDecidir ? 'editar' : 'recomendar', nombreAdmin: gv.nombreAdmin })
-  const titulo = editar ? 'Editar gasto' : tituloAnadirGasto(pestana === 'mia' ? 'mia' : cuenta)
+  const titulo = editar ? 'Editar gasto' : local ? 'Añadir gasto' : tituloAnadirGasto(pestana === 'mia' ? 'mia' : cuenta)
 
   const enviar = async () => {
     if (!listo || !precio || enCurso) return
+    if (local) {
+      addGastoExtra({ id: `extra-${Date.now()}`, nombre: nombre.trim(), precio, categoria, ...(diaFinal ? { dia: diaFinal } : null) })
+      onClose()
+      return
+    }
     setEnCurso(true)
     setError(null)
     const ambito: AmbitoGasto = comun ? 'grupo' : 'mio'
@@ -86,11 +104,11 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
     if (editar && (editar.ambito === 'mio') === comun) {
       // Cambia de cuenta: se quita y se vuelve a apuntar en la otra (la base de datos no deja cambiar el ámbito de un gasto).
       fallo = await quitar(editar.id)
-      if (!fallo) fallo = await anadir({ categoria, nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
+      if (!fallo) fallo = await anadir({ categoria, dia: diaFinal, nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
     } else if (editar) {
-      fallo = await editarGasto(editar.id, { categoria, nombre: nombre.trim(), precio, pagadoPor: pagadoFinal, entre: entreFinal })
+      fallo = await editarGasto(editar.id, { categoria, dia: diaFinal, nombre: nombre.trim(), precio, pagadoPor: pagadoFinal, entre: entreFinal })
     } else {
-      fallo = await anadir({ categoria, nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
+      fallo = await anadir({ categoria, dia: diaFinal, nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
     }
     setEnCurso(false)
     if (fallo) setError(fallo)
@@ -131,6 +149,20 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
         <BloqueDinero
           tipo="gasto"
           solo={!comun}
+          trasElPrecio={
+            <>
+              {dias.length > 0 && (
+                <div className="flex flex-col gap-2" data-gasto-cuando>
+                  <span style={ESTILO_PREGUNTA}>¿Cuándo?</span>
+                  <DiasDelGasto datos="cuando" dias={dias} elegido={dia} onElegir={setDia} hoy={hoy} />
+                </div>
+              )}
+              <div className="flex flex-col gap-2">
+                <span style={ESTILO_PREGUNTA}>¿Qué es?</span>
+                <PastillasDeCategoria valor={categoria} onElegir={setCategoria} />
+              </div>
+            </>
+          }
           personas={personas}
           yoId={gv.yoId}
           paraQuien={entre}
@@ -142,7 +174,6 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
           permiso={gv.puedeDecidir ? 'editar' : 'recomendar'}
           nombreAdmin={admin}
         />
-        <PastillasDeCategoria valor={categoria} onElegir={setCategoria} />
         {error && (
           <p role="alert" className="text-[13px] text-accent-red">
             {error}

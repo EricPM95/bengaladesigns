@@ -21,6 +21,7 @@ export const ICONOS = {
   cama: 'M3 19.5V5M3 15h18v4.5M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12a1.75 1.75 0 1 0 0-3.5A1.75 1.75 0 0 0 7 12z',
   // avion, tren, bus, barco y coche: ver el bloque «Transporte» (Tanda 6y4, punto 17), al final de ICONOS.
   tips: 'M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v2h5v-2c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
+  cuadricula: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   maleta: 'M5 7.5h14a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 5 7.5zM9 7.5V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5M8 7.5V20M16 7.5V20',
   seguro: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   esim: 'M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9.5 11h5v6h-5zM12 11v6M9.5 14h5',
