@@ -78,6 +78,8 @@ const PUNTOS = [
   // (V130k) «Personas del viaje»: el bloque del dinero y «Va sin la app».
   ['G1', '«El dinero» en Personas del viaje: un bloque de tarjetas, el mismo dato que el Presupuesto', [['V130k', 'cambia ahí mismo, sin hoja'], ['V130k', 'y al revés']]],
   ['G2', '«Va sin la app» a la derecha; debajo del nombre, solo la edad', [['V130k', 'la fila del niño'], ['V130k', 'la del bebé'], ['V130k', 'el adulto sin la app']]],
+  ['R-V1', 'Hojas de reserva: sin la etiqueta «Va a la cuenta común»', [['V131c', 'vuelo · junto · niño: precio sin etiqueta'], ['V131c', 'hotel · suyo · amigos: precio sin etiqueta']]],
+  ['R-V2', 'Hojas de reserva: sin la línea del reparto bajo el precio', [['V131c', 'vuelo · suyo · niño: precio sin etiqueta ni reparto'], ['V131c', 'entrada · parejas · amigos: precio sin etiqueta ni reparto']]],
 ]
 const SIN_APP = new Set(['V129c', 'V126b_mapa', 'V126b_tarjetas'])
 

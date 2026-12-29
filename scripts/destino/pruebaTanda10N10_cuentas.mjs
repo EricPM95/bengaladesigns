@@ -299,7 +299,7 @@ try {
   await a.esp(400)
   h = await ev("(document.querySelector('#hoja-anadir-gasto')?.closest('[role=\"dialog\"]')?.innerText ?? document.body.innerText).replace(/\\s+/g, ' ')")
   debe(/Añadir a la cuenta conjunta/.test(h) && /¿Cuánto ha costado en total\?/.test(h) && /¿Quién lo ha pagado\?/.test(h) && !/Solo para algunos/.test(h), '6', `desde la conjunta: título, precio y «¿Quién lo ha pagado?» en cuadrados, sin «Solo para algunos» (${h.slice(0, 160)})`)
-  debe((await ev("document.querySelectorAll('[data-persona-cuadrada]').length")) >= 2 && /15 € cada uno · Va a la cuenta conjunta/.test(h), '4', 'son cuadrados, y la línea pequeña dice «15 € cada uno · Va a la cuenta conjunta»')
+  debe((await ev("document.querySelectorAll('[data-persona-cuadrada]').length")) >= 2 && !/cada uno · Va a la cuenta/.test(h), '4', 'son cuadrados, y sin la línea del reparto (V131c)')
   await a.captura(foto('05_anadir_conjunta'))
   await clic('[data-gasto-enviar]')
   await a.esp(900)

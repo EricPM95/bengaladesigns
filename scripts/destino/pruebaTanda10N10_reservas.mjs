@@ -167,7 +167,7 @@ try {
   await a.esp(500)
   m = await medidas()
   debe(/¿Quién lo ha pagado\?/.test(m.texto) && m.cuadrados.some((c) => c.k === 'pagado'), '7b', '«¿Quién lo ha pagado?» en cuadrados (solo con precio y para varios)')
-  debe(/90 € cada uno/.test(m.texto) && /Va a la cuenta conjunta/.test(m.texto), '7b', `la línea de a dónde va el dinero: «90 € cada uno · Va a la cuenta conjunta» (${(m.texto.match(/90 € cada uno[^.]*/) ?? [''])[0]})`)
+  debe(!/cada uno|Va a la cuenta/.test(m.texto), '7b', 'sin línea de a dónde va el dinero en la hoja (V131c)')
   const ord = m.ordenDinero
   debe(ord[0] > 0 && ord[0] < ord[1] && ord[1] < ord[2], '7b', `el orden: para quién → cuánto → quién lo pagó (${ord.join(' < ')})`)
   await a.captura(foto('04_vuelo_dinero'))
