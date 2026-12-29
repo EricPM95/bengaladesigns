@@ -8,7 +8,7 @@ import { ESTILO_TARJETA } from '../../ui/marmol'
  * (V120g §1; Design «Presupuesto») CADA GASTO, UNA LÍNEA: su icono, «Categoría · Concepto» y el importe. Sin quién lo pagó ni «cada uno»: eso está en «¿Quién debe a quién?».
  * La categoría «Alojamiento» va aparte de «Transporte» (como en la barra de colores de arriba).
  */
-export type CategoriaDeGasto = BloqueId | 'alojamiento' | 'seguro' | 'entradas'
+export type CategoriaDeGasto = BloqueId | 'alojamiento' | 'seguro' | 'entradas' | 'comida' | 'compras'
 
 export const CATEGORIA: Record<CategoriaDeGasto, { nombre: string; color: string; fondo: string; tinta: string; icono: NombreIcono }> = {
   transporte: { nombre: 'Transporte', color: 'oklch(0.72 0.12 75)', fondo: 'oklch(0.72 0.12 75 / .16)', tinta: 'oklch(0.5 0.11 70)', icono: 'avion' },
@@ -17,6 +17,8 @@ export const CATEGORIA: Record<CategoriaDeGasto, { nombre: string; color: string
   ruta: { nombre: 'Ruta', color: 'rgb(var(--accent))', fondo: 'rgb(var(--accent) / .12)', tinta: 'rgb(var(--accent-hover))', icono: 'ruta' },
   seguro: { nombre: 'Seguro', color: 'oklch(0.6 0.12 320)', fondo: 'oklch(0.6 0.12 320 / .13)', tinta: 'oklch(0.45 0.12 320)', icono: 'seguro' },
   util: { nombre: 'Útil', color: 'oklch(0.66 0.1 160)', fondo: 'oklch(0.6 0.1 160 / .14)', tinta: 'oklch(0.42 0.1 160)', icono: 'maleta' },
+  comida: { nombre: 'Comida', color: 'oklch(0.64 0.11 8)', fondo: 'oklch(0.62 0.11 8 / .14)', tinta: 'oklch(0.45 0.11 8)', icono: 'comida' },
+  compras: { nombre: 'Compras', color: 'oklch(0.66 0.09 195)', fondo: 'oklch(0.6 0.09 195 / .15)', tinta: 'oklch(0.42 0.09 195)', icono: 'bolsa' },
   extras: { nombre: 'Extras', color: 'oklch(0.65 0.1 220)', fondo: 'oklch(0.55 0.1 220 / .14)', tinta: 'oklch(0.45 0.1 220)', icono: 'presupuesto' },
 }
 
@@ -25,7 +27,12 @@ export const ESTILO_DE_GASTO = { ...ESTILO_TARJETA, borderRadius: 16 }
 /** (V130h §2) El icono es el de lo que es (coche, avión, cama, cubiertos…), no solo el de su categoría. */
 export function aspectoDelGasto(categoria: CategoriaDeGasto, nombre: string, abrir?: LineaPresupuesto['abrir']['tipo']): { icono: NombreIcono; fondo: string; tinta: string } {
   const de = (icono: NombreIcono, c: CategoriaDeGasto = categoria) => ({ icono, fondo: CATEGORIA[c].fondo, tinta: CATEGORIA[c].tinta })
-  if (/\b(cena|comida|almuerzo|desayuno|merienda|restaurante|tapas|pizza|caf[eé]|bar)\b/i.test(nombre)) return de('comida', 'entradas')
+  // (V130i §4) Lo elegido al apuntarlo manda; el nombre solo afina el dibujo.
+  if (categoria === 'comida') return de('comida')
+  if (categoria === 'compras') return de(/regalo/i.test(nombre) ? 'regalo' : /camiseta|ropa/i.test(nombre) ? 'camiseta' : 'bolsa')
+  if (categoria === 'alojamiento') return de('cama')
+  if (categoria === 'transporte') return de(/\btren\b/i.test(nombre) ? 'tren' : /\b(bus|autob[uú]s)\b/i.test(nombre) ? 'bus' : /\b(ferry|barco)\b/i.test(nombre) ? 'barco' : abrir === 'coche' || /\b(coche|taxi|gasolina|parking|aparcamiento|peaje)\b/i.test(nombre) ? 'coche' : 'avion')
+  if (/\b(cena|comida|almuerzo|desayuno|merienda|restaurante|tapas|pizza|caf[eé]|bar)\b/i.test(nombre)) return de('comida', 'comida')
   if (/\b(tren)\b/i.test(nombre)) return de('tren', 'transporte')
   if (/\b(bus|autob[uú]s)\b/i.test(nombre)) return de('bus', 'transporte')
   if (/\b(ferry|barco)\b/i.test(nombre)) return de('barco', 'transporte')

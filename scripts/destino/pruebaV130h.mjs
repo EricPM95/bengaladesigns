@@ -119,7 +119,7 @@ for (const lanza of [false, true]) {
       // 4. Añadir a la cuenta del grupo
       await toca('[aria-labelledby="titulo-presupuesto"] [data-anadir-gasto]')
       let h = await texto('[aria-labelledby="hoja-anadir-gasto"]')
-      debe(/Añadir a la cuenta del grupo Lo ve todo el grupo/.test(h) && /¿Para quién es\?/.test(h) && /¿Quién lo ha pagado\?/.test(h) && !/Solo para algunos|Va a /.test(h), `la hoja del grupo: ${h}`)
+      debe(/Añadir a la cuenta común Lo ve todo el grupo/.test(h) && /¿Para quién es\?/.test(h) && /¿Quién lo ha pagado\?/.test(h) && !/Solo para algunos|Va a /.test(h), `la hoja del grupo: ${h}`)
       debe((await cuenta('[data-personas-cuadradas="para-quien"] [data-elegida="1"]')) === 5, 'todos marcados de entrada')
       debe((await cuenta('[data-personas-cuadradas="pagado"] [data-persona-cuadrada="leo"][data-bloqueada="1"]')) === 1, 'el niño, en gris en quién lo ha pagado')
       debe(/TÚ/.test(await texto('[data-personas-cuadradas="para-quien"] [data-persona-cuadrada="eric"]')), 'mi casilla dice TÚ')

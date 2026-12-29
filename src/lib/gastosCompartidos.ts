@@ -28,6 +28,8 @@ export interface GastoCompartido {
   creadoEn: string
   /** (Tanda 10N8 §0b-7) El cambio del día en que se apuntó (solo la moneda del gasto). Las cuentas usan este, no el de hoy. */
   cambio?: Cambio | null
+  /** (V130i §4) La categoría elegida; sin ella, «Extras». Columna de la migración 0120. */
+  categoria?: string | null
 }
 
 /** Cómo se ve un gasto desde mi lugar: del grupo (ya suma), pendiente de que lo acepten (lo mío), solo mío o rechazado (mío desde que lo rechazaron). */

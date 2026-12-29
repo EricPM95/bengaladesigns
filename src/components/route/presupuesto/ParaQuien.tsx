@@ -16,12 +16,12 @@ export function preguntaDeReserva(que: QueSeAnade): string {
   return preguntaParaQuien(que === 'entrada' ? 'entradas' : que) ?? '¿Para quién es?'
 }
 
-/** La línea pequeña debajo de los nombres: «Solo para ti: es un gasto tuyo y nadie más lo ve.» · «Para 2 personas: entra en las cuentas del grupo.» · «Para Ana: entra en las cuentas del grupo.» */
+/** La línea pequeña debajo de los nombres: «Solo para ti: es un gasto tuyo y nadie más lo ve.» · «Para 2 personas: entra en la cuenta común.» · «Para Ana: entra en la cuenta común.» */
 export function lineaParaQuien(marcados: readonly string[], yoId: string | null, nombreDe: (id: string) => string): { fuerte: string; resto: string } {
   const incluyeme = Boolean(yoId) && marcados.includes(yoId as string)
   if (incluyeme && marcados.length === 1) return { fuerte: 'Solo para ti:', resto: ' es un gasto tuyo y nadie más lo ve.' }
-  if (incluyeme) return { fuerte: `Para ${marcados.length} personas:`, resto: ' entra en las cuentas del grupo.' }
-  return { fuerte: `Para ${nombresEnFrase(marcados.map((id) => nombreVisible(nombreDe(id)) || 'Alguien'))}:`, resto: ' entra en las cuentas del grupo.' }
+  if (incluyeme) return { fuerte: `Para ${marcados.length} personas:`, resto: ' entra en la cuenta común.' }
+  return { fuerte: `Para ${nombresEnFrase(marcados.map((id) => nombreVisible(nombreDe(id)) || 'Alguien'))}:`, resto: ' entra en la cuenta común.' }
 }
 
 const MENUDO = { font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' } as const

@@ -11,7 +11,8 @@ import { Icono } from '../../ui/Icono'
 import { HojaAnadirGasto } from './HojaAnadirGasto'
 import type { CuentaComun } from './BloqueDinero'
 import { ConHojaDeEliminar } from '../reservas/BotonesDeReserva'
-import { CajaDeBloque, VACIO_DE_EXTRAS } from './CajaDeBloque'
+import { CajaDeBloque, SUB_DE_LO_TUYO, VACIO_DE_EXTRAS, VACIO_DE_LO_TUYO } from './CajaDeBloque'
+import { esCategoriaApuntada, type CategoriaApuntada } from '../../../lib/lineasDelPresupuesto'
 
 const MONO = "'Geist Mono',monospace"
 
@@ -23,7 +24,7 @@ const MONO = "'Geist Mono',monospace"
  *   · el que me han rechazado: «Eric prefirió no sumarlo · ahora solo para ti».
  * El que acaban de aceptar se marca en verde un momento. Debajo, [+ Añadir gasto].
  */
-export function ExtrasCompartidos({ pagoDe, detalleDe, bloque, gv, moneda, pestana = 'comun', cuenta = 'conjunta', partes }: { pagoDe?: (l: LineaPresupuesto) => string | undefined; detalleDe?: (l: LineaPresupuesto) => string | undefined; /** (V116b) En «Mi cuenta», lo común: mi parte de cada gasto (por id de línea). */ partes?: ReadonlyMap<string, Importe>; bloque: BloquePresupuesto | null; gv: GastosDelViaje; moneda: string; pestana?: 'mia' | 'comun'; cuenta?: CuentaComun }) {
+export function ExtrasCompartidos({ pagoDe, detalleDe, bloque, gv, moneda, pestana = 'comun', cuenta = 'grupo', partes, soloTuyo = false }: { /** (V130i §2b) «Todo junto» › Mi cuenta. */ soloTuyo?: boolean; pagoDe?: (l: LineaPresupuesto) => string | undefined; detalleDe?: (l: LineaPresupuesto) => string | undefined; /** (V116b) En «Mi cuenta», lo común: mi parte de cada gasto (por id de línea). */ partes?: ReadonlyMap<string, Importe>; bloque: BloquePresupuesto | null; gv: GastosDelViaje; moneda: string; pestana?: 'mia' | 'comun'; cuenta?: CuentaComun }) {
   const resaltado = useGastosCompartidos((s) => s.resaltado)
   const quitar = useGastosCompartidos((s) => s.quitar)
   const removeGastoExtra = useRouteStore((s) => s.removeGastoExtra)
@@ -67,10 +68,10 @@ export function ExtrasCompartidos({ pagoDe, detalleDe, bloque, gv, moneda, pesta
 
   return (
     <>
-      <CajaDeBloque grupo="extras" vacio={lineas.length === 0 && !error ? VACIO_DE_EXTRAS : null} total={bloque ? formatoImporte(bloque.suma) : undefined}>
+      <CajaDeBloque grupo="extras" soloTuyo={soloTuyo} sub={soloTuyo ? SUB_DE_LO_TUYO : undefined} vacio={lineas.length === 0 && !error ? (soloTuyo ? VACIO_DE_LO_TUYO : VACIO_DE_EXTRAS) : null} total={bloque ? formatoImporte(bloque.suma) : undefined}>
     <div className="flex flex-none flex-col gap-2" data-blk="extras" data-extras-compartidos>
       {lineas.map((l) => (
-        <FilaDeGasto key={l.id} parte={partes?.get(l.id) ?? null} pago={pagoDe?.(l)} detalle={detalleDe?.(l)} mia={pestana === 'mia'} linea={l} moneda={moneda} admin={admin} verde={resaltado !== null && l.compartido?.gastoId === resaltado} onQuitar={puedeQuitar(l) ? () => void quitarLinea(l) : undefined} onEditar={puedeEditar(l) ? () => setEditando(l.compartido!.gastoId) : undefined} />
+        <FilaDeGasto key={l.id} categoria={categoriaDeGasto(todos.find((x) => x.id === l.compartido?.gastoId)?.categoria)} soloTuyo={soloTuyo} parte={partes?.get(l.id) ?? null} pago={pagoDe?.(l)} detalle={detalleDe?.(l)} mia={pestana === 'mia'} linea={l} moneda={moneda} admin={admin} verde={resaltado !== null && l.compartido?.gastoId === resaltado} onQuitar={puedeQuitar(l) ? () => void quitarLinea(l) : undefined} onEditar={puedeEditar(l) ? () => setEditando(l.compartido!.gastoId) : undefined} />
       ))}
       {error && (
         <p role="alert" className="text-[12.5px] text-accent-red">
@@ -89,7 +90,9 @@ export function ExtrasCompartidos({ pagoDe, detalleDe, bloque, gv, moneda, pesta
   )
 }
 
-function FilaDeGasto({ linea, moneda, admin, verde, onQuitar, onEditar, parte, mia, pago, detalle }: { /** «Pagaste tú» / «Pagó ALI» y «200 € entre 4». */ pago?: string; detalle?: string; parte: Importe | null; mia: boolean; linea: LineaPresupuesto; moneda: string; admin: string; verde: boolean; onQuitar?: () => void; onEditar?: () => void }) {
+const categoriaDeGasto = (c: string | null | undefined): CategoriaApuntada => (esCategoriaApuntada(c) ? c : 'extras')
+
+function FilaDeGasto({ categoria, soloTuyo, linea, moneda, admin, verde, onQuitar, onEditar, parte, mia, pago, detalle }: { categoria: CategoriaApuntada; soloTuyo: boolean; /** «Pagaste tú» / «Pagó ALI» y «200 € entre 4». */ pago?: string; detalle?: string; parte: Importe | null; mia: boolean; linea: LineaPresupuesto; moneda: string; admin: string; verde: boolean; onQuitar?: () => void; onEditar?: () => void }) {
   const vista = linea.compartido?.vista ?? 'grupo'
   const cuenta = vista === 'grupo'
   const fila: CSSProperties =
@@ -99,11 +102,11 @@ function FilaDeGasto({ linea, moneda, admin, verde, onQuitar, onEditar, parte, m
         ? { background: 'oklch(0.96 0.035 150)', border: '1.5px solid oklch(0.72 0.1 150)', borderRadius: 16, transition: 'background .4s,border-color .4s' }
         : ESTILO_DE_GASTO
   // (V120g §1) Cada gasto, una línea: sin «pagó X» (eso va en «¿Quién debe a quién?»). En «Mi cuenta», «tu parte» o «solo tuyo».
-  const nota = vista !== 'grupo' ? 'solo tuyo' : ''
+  const nota = vista !== 'grupo' && !soloTuyo ? 'solo tuyo' : ''
   const importe = parte ?? linea.precio
   return (
     <div className="flex min-h-[52px] items-center gap-2.5 py-2 pl-3 pr-1" style={{ ...fila, cursor: onEditar ? 'pointer' : undefined }} data-gasto-vista={vista} data-gasto-fila={linea.nombre} data-gasto-editable={onEditar ? '1' : undefined} onClick={onEditar} role={onEditar ? 'button' : undefined} aria-label={onEditar ? `Editar ${linea.nombre}` : undefined}>
-      <IconoDeGasto categoria="extras" aspecto={aspectoDelGasto('extras', linea.nombre)} />
+      <IconoDeGasto categoria={categoria} aspecto={aspectoDelGasto(categoria, linea.nombre)} />
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <TituloDeGasto nombre={linea.nombre} />
         <DetalleDeGasto detalle={detalle} pago={pago ? <EtiquetaPago texto={pago} /> : null} pagoPrimero={!mia} />
@@ -116,7 +119,7 @@ function FilaDeGasto({ linea, moneda, admin, verde, onQuitar, onEditar, parte, m
         ) : null}
       </span>
       {nota && vista !== 'pendiente' && <span data-gasto-nota className="flex-none text-[12px] text-text/55">{nota}</span>}
-      <span className="flex flex-none flex-col items-end gap-px" style={{ opacity: cuenta || mia ? 1 : 0.5 }}>
+      <span className="flex flex-none flex-col items-end gap-px" style={{ opacity: cuenta || mia || soloTuyo ? 1 : 0.5 }}>
         <span style={{ font: `600 13px ${MONO}` }}>{parte ? formatoImporte(importe) : linea.enMonedaViajero && linea.precio.currency !== moneda ? `≈ ${formatoImporte(linea.enMonedaViajero)}` : formatoImporte(linea.precio)}</span>
         {!parte && linea.precio.currency !== moneda && (
           <span className="text-text/55" style={{ font: `500 11px ${MONO}` }}>

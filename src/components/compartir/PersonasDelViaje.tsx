@@ -21,12 +21,12 @@ import { cuentasActivas } from '../../lib/cuentas'
 import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, ponerNombreCompleto, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
 import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, HojaNombreYApellidos, TituloDeParte } from './PersonasSinJutrip'
 import { esDeNino } from '../../lib/ninos'
-import { HojaPagoCompartido } from './HojaPagoCompartido'
-import { gruposDePago, juntarNombres } from '../../lib/cuentaPersonal'
-import { cuentaDelViaje } from '../../lib/cuentaDelViaje'
+import { modoDelDinero } from '../../lib/modoDinero'
+import { CirculoMarmol } from '../ui/marmol'
+import { Icono } from '../ui/Icono'
+import { ComoLlevaisElDinero, resumenDelModo, useAdultos } from '../route/presupuesto/ComoLlevaisElDinero'
 
 const ICONO_IDENTIDAD = 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4'
-const ICONO_PAGO = 'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'
 
 /** La etiqueta de cada permiso (Administrador en azul oscuro, Editar en dorado claro, Recomendar en gris), como en `Piezas/Hojas Opciones` 03. */
 export function EtiquetaPermiso({ permiso }: { permiso: Permiso }) {
@@ -77,7 +77,9 @@ function PersonasAbiertas() {
   const [completando, setCompletando] = useState<Persona | null>(null)
   const [sinAbierta, setSinAbierta] = useState<Persona | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [compartiendo, setCompartiendo] = useState<Persona | null>(null)
+  // (V130i §3b) «El dinero»: la misma hoja que la pastilla del Presupuesto, con el mismo dato.
+  const [eligiendoModo, setEligiendoModo] = useState(false)
+  const adultos = useAdultos()
   const fotos = useFotosDePerfil(gente.map((p) => p.foto))
   // (V115b) Al abrir «Personas del viaje» se pregunta quién está: CADA CUÁNTO, solo al abrir la hoja; CUÁNTO BAJA, una fila por persona (≈ 1 KB) y las recomendaciones pendientes.
   useEffect(() => {
@@ -107,15 +109,9 @@ function PersonasAbiertas() {
   const conJutrip = gente.filter((p) => !p.sinJutrip)
   // (V113z) Solo DOS partes. «POR COMPLETAR»: primero las que ya tienen nombre (en el orden en que se nombraron), después las genéricas («Persona 3»).
   const porCompletar = ordenarPorCompletar(gente.filter((p) => p.sinJutrip))
-  // (V124g §2) «Pago compartido»: solo en un viaje de amigos; lo pone quien administra.
-  const deAmigos = cuentaDelViaje(gente.length, route.answers?.companion) === 'grupo'
-  const grupos = gruposDePago(route, deAmigos, gente.map((p) => p.id))
-  const agrupados = new Set(grupos.flat())
-
   const filaCon = (p: Persona, i: number) => {
     const mio = p.esYo === true
-    // (V124g §2) En un viaje de amigos, quien administra también entra en la suya (para «Pago compartido»).
-    const puedeTocar = esAdmin && (!mio || deAmigos)
+    const puedeTocar = esAdmin && !mio
     return (
       <button
         key={p.id}
@@ -160,31 +156,22 @@ function PersonasAbiertas() {
         z={93}
         cabecera={
           <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {grupos.map((g) => {
-              const suyas = g.flatMap((id) => gente.find((p) => p.id === id) ?? [])
-              return (
-                <div key={g[0]} role="listitem" data-pago-grupo={g.join(' ')} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 22, border: '1px solid rgba(181,138,46,.45)', background: 'rgba(255,253,248,.7)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 4px' }}>
-                    <span style={{ display: 'inline-flex', flex: 'none' }}>
-                      {suyas.map((p, i) => (
-                        <span key={p.id} style={{ marginLeft: i ? -10 : 0 }}>
-                          <CaraDePersona persona={p} tam={30} tono={i} foto={p.foto ? (fotos[p.foto] ?? null) : null} borde="#fff" />
-                        </span>
-                      ))}
-                    </span>
-                    <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <span data-pago-grupo-nombres style={{ font: "700 14px/1.2 'Geist'" }}>{juntarNombres(suyas.map(nombreOInicial))}</span>
-                      <span style={{ font: "500 12px 'Geist'", color: '#8A6420' }}>Pago compartido</span>
-                    </span>
-                  </div>
-                  {suyas.map((p, i) => (p.sinJutrip ? filaSin(p, i) : filaCon(p, i)))}
-                </div>
-              )
-            })}
-            {conJutrip.some((p) => !agrupados.has(p.id)) && <TituloDeParte>Con JUTRIP</TituloDeParte>}
-            {conJutrip.map((p, i) => (agrupados.has(p.id) ? null : filaCon(p, i)))}
-            {porCompletar.some((p) => !agrupados.has(p.id)) && <TituloDeParte>Por completar</TituloDeParte>}
-            {porCompletar.map((p, i) => (agrupados.has(p.id) ? null : filaSin(p, i + 1)))}
+            {conJutrip.length > 0 && <TituloDeParte>Con JUTRIP</TituloDeParte>}
+            {conJutrip.map((p, i) => filaCon(p, i))}
+            {porCompletar.length > 0 && <TituloDeParte>Por completar</TituloDeParte>}
+            {porCompletar.map((p, i) => filaSin(p, i + 1))}
+            {adultos.length > 1 && (
+              <button type="button" data-fila-dinero={modoDelDinero(route)} disabled={rol === 'recomendar'} onClick={() => setEligiendoModo(true)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', marginTop: 4, padding: '9px 12px', borderRadius: 18, border: '1px solid rgba(181,138,46,.35)', background: '#fff', textAlign: 'left', cursor: rol === 'recomendar' ? 'default' : 'pointer', color: '#1C2230' }}>
+                <CirculoMarmol lado={40}>
+                  <Icono nombre="presupuesto" size={18} />
+                </CirculoMarmol>
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <span style={{ font: "700 15px/1.2 'Geist'" }}>El dinero</span>
+                  <span data-fila-dinero-modo style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{resumenDelModo(modoDelDinero(route), route.pagoCompartido, adultos)}</span>
+                </span>
+                {rol !== 'recomendar' && <span aria-hidden="true" style={{ flex: 'none', color: 'rgba(28,34,48,.4)' }}>›</span>}
+              </button>
+            )}
           </div>
         }
       >
@@ -244,7 +231,6 @@ function PersonasAbiertas() {
           {!esDeNino(sinAbierta) && <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.mas} titulo="Invitar a la app" linea="Tendrá el viaje en su móvil" flecha onClick={() => { const p = sinAbierta; setSinAbierta(null); invitarA(p) }} atributos={{ 'data-invitar-sin-jutrip': '' }} />}
           {!sinAbierta.sinApp && <OpcionTarjeta tono="arena" icono="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" titulo="Va sin la app" linea="Sus billetes los lleváis vosotros" flecha onClick={() => { marcarSinApp(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-va-sin-la-app': '' }} />}
           <OpcionTarjeta tono="arena" icono={ICONO_IDENTIDAD} titulo="Nombre y apellidos" linea="Para reconocer sus billetes y entradas" flecha onClick={() => setCompletando(sinAbierta)} atributos={{ 'data-completo-sin-jutrip': '' }} />
-          {deAmigos && <OpcionTarjeta tono="arena" icono={ICONO_PAGO} titulo="Pago compartido" flecha onClick={() => setCompartiendo(sinAbierta)} atributos={{ 'data-pago-compartido': '' }} />}
           <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" onClick={() => { setQuitando({ id: sinAbierta.id, nombre: sinAbierta.nombre, sinJutrip: true } as Persona); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
         </HojaOpciones>
       )}
@@ -253,12 +239,12 @@ function PersonasAbiertas() {
       {abierto && personaAbierta && esAdmin && (
         <HojaOpciones onCerrar={() => setAbierto(null)} etiqueta={`Personas del viaje · ${textoDelPermiso[permisoDe(personaAbierta)]}`} titulo={nombreOInicial(personaAbierta)} datos="persona-del-viaje" z={94}>
           {!personaAbierta.esYo && <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Cambiar permiso" linea="Editar o Recomendar" flecha onClick={() => setCambiando(personaAbierta)} atributos={{ 'data-cambiar-permiso': '' }} />}
-          {deAmigos && <OpcionTarjeta tono="arena" icono={ICONO_PAGO} titulo="Pago compartido" flecha onClick={() => setCompartiendo(personaAbierta)} atributos={{ 'data-pago-compartido': '' }} />}
           {!personaAbierta.esYo && <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" linea="Pierde el acceso y su plaza del pase vuelve a ti" onClick={() => setQuitando(personaAbierta)} atributos={{ 'data-quitar-del-viaje': '' }} />}
         </HojaOpciones>
       )}
 
-      {compartiendo && <HojaPagoCompartido persona={compartiendo} gente={gente} grupos={grupos} onCerrar={() => { setCompartiendo(null); setAbierto(null); setSinAbierta(null) }} />}
+
+      {eligiendoModo && <ComoLlevaisElDinero onCerrar={() => setEligiendoModo(false)} />}
 
       {cambiando && (
         <HojaPermiso

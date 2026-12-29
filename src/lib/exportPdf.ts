@@ -94,7 +94,7 @@ export function exportRouteToPdf(route: Route) {
   if (presupuesto && (presupuesto.bloques.length > 0 || presupuesto.loTuyo.length > 0)) {
     // (Tanda 10N10 §5) Etiquetas nuevas: «Total del viaje» (solo), «Cuenta conjunta» / «Cuenta del grupo» (lo común) y, si esta persona tiene algo solo suyo, «Mi cuenta (solo lo ves tú)».
     const modo = modoDeCuentas()
-    const etiqueta = modo === 'conjunta' ? 'Cuenta conjunta' : modo === 'cada_uno' ? 'Cuenta del grupo' : 'Total del viaje'
+    const etiqueta = modo === 'solo' ? 'Total del viaje' : 'Cuenta común'
     writeLine(`Presupuesto · ${etiqueta}: ${formatoImporte(presupuesto.total)}`, { size: 13, bold: true, gap: 2 })
     if (presupuesto.loTuyo.length > 0) {
       writeLine(`Mi cuenta, solo lo tuyo (solo lo ves tú): ${formatoImporte(presupuesto.sumaLoTuyo)}`, { size: 11, gap: 2 })

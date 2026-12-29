@@ -4,6 +4,8 @@ import { ESTILO_PREGUNTA, PersonasCuadradas, type PersonaElegible } from '../../
 import { formatoImporte, type Importe } from '../../../lib/dinero'
 import { ayudaQuienVa, PREGUNTA_QUIEN_VA, type CosaReservada } from '../../../lib/quienVa'
 import { nombreVisible } from '../../../lib/nombrePersona'
+import { modoDelDinero } from '../../../lib/modoDinero'
+import { useRouteStore } from '../../../store/useRouteStore'
 
 /**
  * EL BLOQUE DEL DINERO DE TODAS LAS HOJAS (Tanda 10N10 §6). El mismo orden en todas: 2) «¿Para quién…?» → 3) «¿Cuánto ha costado en total?» (con su moneda) → 4) «¿Quién lo ha pagado?» → 5) la línea pequeña de a dónde va el dinero.
@@ -28,19 +30,24 @@ export function preguntaParaQuien(tipo: TipoDeHoja): string | null {
 /** El título de la hoja de un gasto suelto según la pestaña desde la que se abre. */
 export function tituloAnadirGasto(pestana: 'mia' | CuentaComun | 'total'): string {
   if (pestana === 'mia') return 'Añadir a Mi cuenta'
-  if (pestana === 'grupo') return 'Añadir a la cuenta del grupo'
-  if (pestana === 'conjunta') return 'Añadir a la cuenta conjunta'
+  if (pestana === 'grupo') return 'Añadir a la cuenta común'
+  if (pestana === 'conjunta') return 'Añadir a la cuenta común'
   return 'Añadir gasto'
 }
 
-export const nombreDeCuenta = (cuenta: CuentaComun): string => (cuenta === 'grupo' ? 'la cuenta del grupo' : 'la cuenta conjunta')
+export const nombreDeCuenta = (_cuenta?: CuentaComun): string => 'la cuenta común'
 
 /** Las dos líneas pequeñas de debajo: la de a dónde va el dinero y, si hace falta, la segunda («Solo lo ves tú», «Se lo enviamos a Eric»…). Pura, para las pruebas. */
-export function lineasDeDestino(a: { solo: boolean; marcados: readonly string[]; yoId: string | null; precio: Importe | null; cuenta: CuentaComun; permiso: 'admin' | 'editar' | 'recomendar'; nombreAdmin: string; /** (V120b §3) Los niños marcados no pagan. */ ninos?: ReadonlySet<string>; /** Nombre de quien lo ha pagado. */ pagador?: string | null; /** (V130h §1) Lo ha pagado quien mira: no se le nombra. */ pagasteTu?: boolean }): string[] {
+export function lineasDeDestino(a: { solo: boolean; marcados: readonly string[]; yoId: string | null; precio: Importe | null; cuenta: CuentaComun; permiso: 'admin' | 'editar' | 'recomendar'; nombreAdmin: string; /** (V120b §3) Los niños marcados no pagan. */ ninos?: ReadonlySet<string>; /** (V130i) «Todo junto»: ni quién pagó ni cuánto toca a cada uno. */ junto?: boolean; /** Nombre de quien lo ha pagado. */ pagador?: string | null; /** (V130h §1) Lo ha pagado quien mira: no se le nombra. */ pagasteTu?: boolean }): string[] {
   if (a.solo) return []
   const soloYo = Boolean(a.yoId) && a.marcados.length === 1 && a.marcados[0] === a.yoId
   // (V120b §3) Para una sola persona: «Pagado por ALI · 120 €».
   const pago = a.pagasteTu ? 'Pagaste tú' : `Pagado por ${a.pagador}`
+  if (a.junto) {
+    if (soloYo) return ['Va a Mi cuenta', 'Solo lo ves tú']
+    const comun = `Va a ${nombreDeCuenta()}`
+    return a.permiso === 'recomendar' ? [comun, `Se lo enviamos a ${nombreVisible(a.nombreAdmin) || 'el administrador'}`] : [comun]
+  }
   if (a.marcados.length === 1 && a.precio && a.pagador) return soloYo ? [`${pago} · ${formatoImporte(a.precio)}`, 'Solo lo ves tú'] : [`${pago} · ${formatoImporte(a.precio)}`]
   if (soloYo) return ['Va a Mi cuenta', 'Solo lo ves tú']
   const adultos = a.marcados.filter((id) => !a.ninos?.has(id)).length
@@ -78,7 +85,7 @@ export function BloqueDinero({
   precio,
   pagadoPor,
   onPagadoPor,
-  cuenta = 'conjunta',
+  cuenta = 'grupo',
   permiso = 'admin',
   nombreAdmin = '',
   destino,
@@ -120,7 +127,7 @@ export function BloqueDinero({
   sinParaQuien?: boolean
   /** (V45 §4) Sin las líneas pequeñas en gris («Va a Mi cuenta», «Solo lo ves tú»). */
   sinLineas?: boolean
-  /** (V45/V46) «¿Quién la ha pagado?» sale con la cuenta conjunta aunque el precio aún no se haya escrito (el paso «Casi lista» de las entradas y excursiones). */
+  /** (V45/V46) Hoja «Casi lista»: la pregunta dice «¿Quién la ha pagado?». (V130i: sale siempre, con precio o sin él.) */
   quienSinPrecio?: boolean
 }) {
   const textoPregunta = pregunta ?? (cosa ? PREGUNTA_QUIEN_VA[cosa] : preguntaParaQuien(tipo))
@@ -129,13 +136,14 @@ export function BloqueDinero({
   // En «Mi cuenta» (cuenta no común) no se pregunta nada.
   const marcados = paraQuien
   const hayPrecio = precio.importe !== null
-  // (V45 §4) En la hoja de dos pasos, con la cuenta conjunta o del grupo, «¿Quién la ha pagado?» sale siempre (con todos los viajeros), aunque el precio aún no se haya escrito.
-  const unoSoloOtro = marcados.length === 1 && marcados[0] !== yoId
-  // (V130h §5) En un gasto del grupo, las dos preguntas salen siempre.
-  const variosYPrecio = !sinPrecio && !solo && (esGasto || ((marcados.length > 1 || unoSoloOtro) && (hayPrecio || quienSinPrecio)))
+  // (V130i §2) «Todo junto»: ni «¿Para quién es?» ni «¿Quién lo ha pagado?». «¿Quién va?» se queda: decide quién ve la reserva.
+  const junto = useRouteStore((st) => modoDelDinero(st.route)) === 'junto'
+  // (V130i §5) «¿Quién lo ha pagado?», siempre a la vista, como en las entradas: también sin precio escrito.
+  const preguntaQuienPago = !sinPrecio && !solo && !junto
   const pagador = personas.filter((p) => pagadoPor.includes(p.id)).map((p) => p.nombre || 'Alguien').join(' y ')
-  const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin, ninos, pagador, pagasteTu: pagadoPor.length === 1 && pagadoPor[0] === yoId })
-  // Quién puede haber pagado: los que van; si solo va otra persona (o solo niños), cualquiera del viaje.
+  const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin, ninos, pagador, junto, pagasteTu: pagadoPor.length === 1 && pagadoPor[0] === yoId })
+  // Quién puede haber pagado: quien va; y, si la reserva es solo para otra persona (o solo para niños), cualquiera (quien la sube la paga).
+  const unoSoloOtro = marcados.length === 1 && marcados[0] !== yoId
   const puedenPagar = esGasto || unoSoloOtro || marcados.every((id) => ninos.has(id)) ? personas : personas.filter((p) => marcados.includes(p.id) || pagadoPor.includes(p.id))
   return (
     <div className="flex flex-col gap-5" data-bloque-dinero={tipo} data-bloque-parte={parte}>
@@ -147,13 +155,13 @@ export function BloqueDinero({
         </div>
       )}
       {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : tipo === 'vuelo' ? 'Solo entre los que van.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
-      {parte !== 'quien' && !solo && esGasto && (
+      {parte !== 'quien' && !solo && esGasto && !junto && (
         <div className="flex flex-col gap-2.5" data-para-quien-cuadrados>
           <span style={ESTILO_PREGUNTA}>¿Para quién es?</span>
           <PersonasCuadradas enLinea personas={personas} marcados={paraQuien} onAlternar={onParaQuien} datos="para-quien" etiqueta="¿Para quién es?" />
         </div>
       )}
-      {parte !== 'quien' && variosYPrecio && (
+      {parte !== 'quien' && preguntaQuienPago && (
         <div className="flex flex-col gap-2.5" data-quien-lo-ha-pagado>
           <span style={ESTILO_PREGUNTA}>{quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'}</span>
           <PersonasCuadradas personas={puedenPagar.map((p) => ({ ...p, desactivada: p.nino }))} marcados={pagadoPor} onAlternar={onPagadoPor} enLinea datos="pagado" etiqueta={quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'} />

@@ -8,8 +8,7 @@ import { esInvitadoAhora, miPermisoAhora } from '../hooks/useModoInvitado'
 /**
  * LA FORMA DE LAS CUENTAS DEL VIAJE ABIERTO (Tanda 10N10 §5a; V120g §3, ver `cuentaDelViaje.ts`). Una sola fuente para toda la app, y LA DECIDE LA APP según con quién se viaja (ya no se elige a mano ni hay «¿Cómo lleváis las cuentas?»):
  *   · `solo`      — una persona: sin interruptor, «Total del viaje», sin «¿Para quién…?».
- *   · `conjunta`  — en pareja o en familia: «Mi cuenta | Cuenta conjunta».
- *   · `cada_uno`  — con amigos: «Mi cuenta | Cuenta del grupo». (El nombre interno `cada_uno` se conserva por la base de datos, que ya lo llama así: 0054/0055/0064/0067.)
+ *   · `cada_uno`  — (V130i) dos o más, sea con quien sea: «Mi cuenta | Cuenta común». `conjunta` ya no sale. (El nombre interno `cada_uno` se conserva por la base de datos, que ya lo llama así: 0054/0055/0064/0067.)
  * `route.modoCuentas`, `route.modoElegidoCon` y `route.nombreCuenta` (de la 10N7) ya no cuentan.
  */
 export type ModoCuentas = 'solo' | 'conjunta' | 'cada_uno'
@@ -18,7 +17,7 @@ export interface EstadoModoCuentas {
   modo: ModoCuentas
   /** Siempre false (ya no se pregunta nada); se conserva para quien aún lo lee. */
   pendiente: boolean
-  /** «Cuenta conjunta» o «Cuenta del grupo». */
+  /** (V130i) Siempre «Cuenta común». */
   nombre: string
   nombrePuesto: string
   esAdmin: boolean
@@ -51,6 +50,6 @@ export function useModoCuentas(): EstadoModoCuentas {
   const rol = miPermisoAhora()
   return useMemo(() => {
     const r = resolverModo(route, personas)
-    return { modo: r.modo, pendiente: false, nombre: r.modo === 'cada_uno' ? 'Cuenta del grupo' : 'Cuenta conjunta', nombrePuesto: '', esAdmin: rol === 'admin', personas }
+    return { modo: r.modo, pendiente: false, nombre: 'Cuenta común', nombrePuesto: '', esAdmin: rol === 'admin', personas }
   }, [route, personas, rol])
 }

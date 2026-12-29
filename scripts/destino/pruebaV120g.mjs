@@ -16,10 +16,10 @@ const { M } = await prepararSSR('scripts/destino/_v120g_entrada.tsx', { piezasFa
 const { construirPresupuesto, aportacionesDelViaje, calcularCuentas, cuentaDelViaje, repartenEntre, esCuentaConjuntaDelServidor } = M
 
 console.log('3. La cuenta, según «¿Con quién viajas?»')
-debe(cuentaDelViaje(2, 'couple') === 'conjunta' && cuentaDelViaje(3, 'couple') === 'conjunta', 'en pareja: conjunta')
-debe(cuentaDelViaje(2, 'family') === 'conjunta' && cuentaDelViaje(6, 'family') === 'conjunta', 'en familia: conjunta')
+debe(cuentaDelViaje(2, 'couple') === 'grupo' && cuentaDelViaje(3, 'couple') === 'grupo', '(V130i) en pareja: cuenta común')
+debe(cuentaDelViaje(2, 'family') === 'grupo' && cuentaDelViaje(6, 'family') === 'grupo', '(V130i) en familia: cuenta común')
 debe(cuentaDelViaje(2, 'group') === 'grupo' && cuentaDelViaje(30, 'group') === 'grupo', 'con amigos, sean 2 o 30: cada uno lo suyo')
-debe(cuentaDelViaje(2, undefined) === 'conjunta' && cuentaDelViaje(4, undefined) === 'grupo', 'sin respuesta: como antes')
+debe(cuentaDelViaje(2, undefined) === 'grupo' && cuentaDelViaje(4, undefined) === 'grupo', '(V130i) sin respuesta: cuenta común')
 debe(cuentaDelViaje(1, 'group') === 'solo', 'una persona: sola')
 debe(esCuentaConjuntaDelServidor({ answers: { companion: 'family' } }) && esCuentaConjuntaDelServidor({ answers: { companion: 'group' }, cuentasPersonas: 2 }) && !esCuentaConjuntaDelServidor({ answers: { companion: 'group' }, cuentasPersonas: 3 }), 'lo apartado del administrador se sigue leyendo con la base vieja y con la nueva')
 
@@ -107,7 +107,7 @@ if (process.argv[2] === 'app') {
           ;(await import('/src/store/usePresupuestoUi.ts')).usePresupuestoUi.getState().abrir()
           return true })()`)
         await a.esp(2500)
-        await ev(`(() => { [...document.querySelectorAll('[aria-labelledby="titulo-presupuesto"] button')].find((b) => /^Cuenta del grupo$/.test(b.textContent.trim()))?.click(); return true })()`)
+        await ev(`(() => { [...document.querySelectorAll('[aria-labelledby="titulo-presupuesto"] button')].find((b) => /^Cuenta común$/.test(b.textContent.trim()))?.click(); return true })()`)
         await a.esp(1200)
         const t = await ev(`(document.querySelector('[aria-labelledby="titulo-presupuesto"]')?.innerText ?? 'SIN PRESUPUESTO').replace(/\\s+/g, ' ')`)
         const lineas = await ev(`[...document.querySelectorAll('[aria-labelledby="titulo-presupuesto"] [data-linea-presupuesto]')].map((e) => e.innerText.replace(/\\s+/g, ' '))`)

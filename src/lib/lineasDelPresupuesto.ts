@@ -5,7 +5,21 @@ import type { BloqueId, LineaPresupuesto } from './presupuesto'
 import type { Aportacion } from './cuentasGrupo'
 import type { Reservation } from './bookings'
 
-export type Categoria = BloqueId | 'alojamiento' | 'seguro' | 'entradas'
+export type Categoria = BloqueId | 'alojamiento' | 'seguro' | 'entradas' | 'comida' | 'compras'
+
+/** (V130i §4) Las pastillas de «añadir gasto», en este orden. */
+export const CATEGORIAS_DE_GASTO = ['transporte', 'alojamiento', 'comida', 'compras', 'extras'] as const
+export type CategoriaApuntada = (typeof CATEGORIAS_DE_GASTO)[number]
+export const esCategoriaApuntada = (c: unknown): c is CategoriaApuntada => (CATEGORIAS_DE_GASTO as readonly unknown[]).includes(c)
+
+/** La que se propone al escribir el nombre (se puede cambiar). */
+export function categoriaQueSuena(nombre: string): CategoriaApuntada {
+  if (/\b(cena|comida|almuerzo|desayuno|merienda|restaurante|tapas|pizza|helado|caf[eé]|bar|cervezas?)\b/i.test(nombre)) return 'comida'
+  if (/\b(regalos?|recuerdos?|ropa|camisetas?|souvenirs?|compras?|imanes|im[aá]n)\b/i.test(nombre)) return 'compras'
+  if (/\b(tren|bus|autob[uú]s|ferry|barco|coche|taxi|gasolina|parking|aparcamiento|peaje|vuelo|metro)\b/i.test(nombre)) return 'transporte'
+  if (/\b(hotel|alojamiento|apartamento|hostal)\b/i.test(nombre)) return 'alojamiento'
+  return 'extras'
+}
 
 /** El orden dentro del bloque «Ruta» (lo que viene de la ruta y de las reservas); «extras» es su propio bloque. */
 export const CATEGORIAS_DE_RUTA: readonly Categoria[] = ['transporte', 'alojamiento', 'entradas', 'ruta', 'seguro', 'util']
