@@ -1,3 +1,4 @@
+import { LeyendoConQr } from './LeyendoConQr'
 import { useRef, useState } from 'react'
 import type { Route } from '../../../lib/types'
 import { leerCodigosEnElMovil, leerEntradasVarias, type CodigoConNombre } from '../../../lib/billeteLeer'
@@ -224,6 +225,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
           Los billetes
         </h2>
         {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={noDelViaje} onClose={() => setNoDelViaje(null)} />}
+        {leyendo && <LeyendoConQr que="billete" />}
         <input ref={archivosRef} type="file" accept="application/pdf,image/*" multiple hidden data-billetes-archivo="varios" onChange={(e) => void alElegirVarios(e.target.files)} />
         <button type="button" onClick={pedirVarios} disabled={leyendo} data-billetes-subir-todos data-con-candado="0" className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_ORO, border: 'none', height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

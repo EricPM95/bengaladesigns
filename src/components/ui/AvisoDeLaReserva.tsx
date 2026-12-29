@@ -7,6 +7,7 @@ import { AvisoArriba } from './AvisoArriba'
 export function AvisoDeLaReserva(): ReactNode {
   const en = useAvisoDeLaReserva((s) => s.en)
   const quitar = useAvisoDeLaReserva((s) => s.quitar)
+  const completo = useAvisoDeLaReserva((s) => s.completo)
   useEffect(() => {
     if (!en) return
     const t = window.setTimeout(quitar, 5000)
@@ -17,7 +18,7 @@ export function AvisoDeLaReserva(): ReactNode {
     <AvisoArriba z={9500} datos={{ 'data-aviso-reserva-leida': '' }} onIrse={quitar}>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span style={{ fontWeight: 700 }}>{TITULO_RESERVA_ANADIDA}</span>
-        <span className="text-text/60">{GRIS_RESERVA_ANADIDA}</span>
+        {!completo && <span className="text-text/60">{GRIS_RESERVA_ANADIDA}</span>}
       </span>
     </AvisoArriba>
   )

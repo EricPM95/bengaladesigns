@@ -177,6 +177,7 @@ export function CampoDeHora({
   titulo,
   etiqueta,
   ejemplo = '08:30',
+  textoVacio,
   items,
   quitable = true,
   className,
@@ -189,6 +190,8 @@ export function CampoDeHora({
   /** La etiqueta pequeña de encima de la casilla. Sin ella, no se pinta (la pone quien la usa). */
   etiqueta?: ReactNode
   ejemplo?: string
+  /** (V131a §4) Lo que se lee en la casilla vacía, si no es el propio ejemplo («Ej. 07:50»). */
+  textoVacio?: string
   items?: string[]
   quitable?: boolean
   className?: string
@@ -197,7 +200,7 @@ export function CampoDeHora({
   const [abierta, setAbierta] = useState(false)
   const ancla = useRef<HTMLButtonElement>(null)
   const hay = Boolean(valor && /^\d{1,2}:\d{2}$/.test(valor))
-  const texto = hay ? (valor as string).padStart(5, '0') : ejemplo
+  const texto = hay ? (valor as string).padStart(5, '0') : (textoVacio ?? ejemplo)
   return (
     <>
       <button

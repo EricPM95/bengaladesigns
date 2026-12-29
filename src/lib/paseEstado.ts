@@ -1,3 +1,4 @@
+import { useSinPasePrueba } from '../store/useSinPasePrueba'
 import { useEffect, useState } from 'react'
 import { llamar, logrosActivos } from './logros'
 import { fijarEsperaDelSinPase, fijarPaseDeLaCache, fijarPaseDesconocido, fijarServidorDiceSinPase } from './pago'
@@ -151,6 +152,8 @@ export const EVENTO_PASE_POSIBLE_CAMBIO = 'trazo:pase-posible-cambio'
 
 export function usePaseEstado(tripId: string | null): EstadoPase {
   const forzado = paseForzado()
+  // (V131a §12) Al encender o apagar «Sin pase (prueba)» se vuelve a preguntar: la pastilla de RUTA cambia al momento.
+  const sinPasePrueba = useSinPasePrueba((s) => s.activo)
   // (Tanda 10N4 §1) Antes arrancaba en ABIERTO («cobro apagado, todo abierto») y la pastilla salía «comprada» hasta que llegaba la respuesta. Ahora, si hay que preguntar al servidor, arranca en DESCONOCIDO.
   const [real, setReal] = useState<EstadoPase>(() => (!forzado && tripId && logrosActivos() ? (leerCache(tripId) ?? DESCONOCIDO) : ABIERTO))
   // (V27) Sin pase en un viaje con cobro: si alguien del viaje te da la plaza (o canjeas su código) se vuelve a preguntar solo, al volver a la app y cuando el viaje avisa de un cambio (migración 0088), sin cerrar la app.
@@ -177,12 +180,12 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
   useEffect(() => {
     if (forzado || !tripId || !logrosActivos()) return undefined
     let vivo = true
+    let reintento = 0
     void llamar<RespuestaEstado>(`/api/pase/estado?trip_id=${encodeURIComponent(tripId)}`).then((r) => {
       if (!vivo) return
       if (!r?.ok) {
-        // Sin respuesta (sin servidor o sin sesión): como siempre, todo abierto. (Y ya se sabe: los candados dejan de esperar.)
-        fijarServidorDiceSinPase(false, tripId)
-        setReal(ABIERTO)
+        // (V131a §9) Sin respuesta NO se da por hecho que hay pase (salían sus botones a quien no lo tiene): se queda lo último sabido de este viaje y, sin nada, sin saber, y se vuelve a preguntar (3 veces, ~100 bytes).
+        if (!leerCache(tripId) && vuelta < 3) reintento = window.setTimeout(() => vivo && setVuelta((v) => v + 1), 4000)
         return
       }
       fijarServidorDiceSinPase(r.cobro && r.pases.length === 0, tripId)
@@ -193,8 +196,9 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
     })
     return () => {
       vivo = false
+      window.clearTimeout(reintento)
     }
-  }, [forzado, tripId, vuelta])
+  }, [forzado, tripId, vuelta, sinPasePrueba])
   // Si el viaje abierto cambia, hasta que conteste el servidor por el nuevo no se sabe.
   useEffect(() => {
     if (!forzado && tripId && logrosActivos()) {

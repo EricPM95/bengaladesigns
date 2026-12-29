@@ -1,3 +1,4 @@
+import { LeyendoConQr } from './LeyendoConQr'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { aplicarLoLeidoDeLaTarjeta } from '../../../lib/tarjetaLeida'
 import { useRef, useState, type ReactNode } from 'react'
@@ -51,6 +52,7 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef<string | null>(null)
   const [leyendo, setLeyendo] = useState(false)
+  const [varias, setVarias] = useState(false)
   // (V129a) Tren, autobús y ferry: un solo código y varias personas sin billete → «¿Es la misma para todos?».
   const [deTodos, setDeTodos] = useState<{ fila: string; codigo: CodigoDelBillete; van: string[] } | null>(null)
   const route0 = useRouteStore((s) => s.route)
@@ -143,6 +145,7 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
 
   const leer = async (files: File[]) => {
     const pedido = desde.current
+    setVarias(files.length > 1)
     setLeyendo(true)
     try {
       if (medio !== 'avion') return await leerBilletes(files)
@@ -251,7 +254,8 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
   const nodos = (
     <>
       <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-subir-tarjetas={kind} onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leer(fs) }} />
-      {leyendo && (
+      {leyendo && <LeyendoConQr que={medio === 'avion' ? 'tarjeta' : 'billete'} varias={varias} />}
+      {leyendo && estadoDelPaseParaDocumentos() !== 'con' && (
         <div role="status" className="fixed inset-x-0 bottom-24 z-[320] mx-auto w-fit max-w-[88vw] rounded-full px-5 py-3 text-[14px] font-semibold" style={{ background: '#1C2230', color: '#F3D88F' }}>
           {medio === 'avion' ? 'Leyendo la tarjeta de embarque…' : 'Leyendo el billete…'}
         </div>

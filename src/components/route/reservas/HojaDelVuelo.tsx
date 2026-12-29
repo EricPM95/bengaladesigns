@@ -1,3 +1,5 @@
+import { aplicarLoLeidoDeLaTarjeta } from '../../../lib/tarjetaLeida'
+import { yaEstanTodas } from '../../../lib/yaEstanTodas'
 import { codigoDeLado } from '../../../lib/aeropuertosCiudad'
 import { GRIS_ES_UNA_TARJETA, TITULO_ES_UNA_TARJETA } from '../../../lib/reservaDelVuelo'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
@@ -8,7 +10,7 @@ import { usePaseParaDocumentos } from '../../../lib/pago'
 import type { HojaDelPapel } from './SubirEnHoja'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { SubirEnHoja } from './SubirEnHoja'
-import { aerolineaDe, companiaDeCodigoDeVuelo, sugerirAerolineas } from '../../../lib/aerolineas'
+import { aerolineaDe, companiaAlEscribirElNumero, companiasQueEmpiezan, sugerirAerolineas } from '../../../lib/aerolineas'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -673,24 +675,41 @@ export function HojaDelVuelo({
   const compania = l.extras?.etiquetaCompania ?? 'Aerolínea'
   const esVueloAqui = nombre === 'vuelo'
   // (V125e §3) Al escribir el número, la aerolínea se pone sola, bien escrita.
-  const conNumero = (x: { compania?: string; codigo?: string }) => {
+  const conNumero = (x: { compania?: string; codigo?: string }, antes: { compania: string; codigo: string }) => {
     if (!esVueloAqui || x.codigo === undefined) return x
     const codigo = x.codigo.toUpperCase()
-    const sola = companiaDeCodigoDeVuelo(codigo)
-    return sola ? { ...x, codigo, compania: sola } : { ...x, codigo }
+    // (V131a §11) Al momento: con las 2 letras sale; al borrar o dejar de coincidir, se quita.
+    return { ...x, codigo, compania: companiaAlEscribirElNumero(antes, codigo) }
+  }
+  /** (V131a §11) Con un solo carácter, las que empiezan así, para tocar una. */
+  const listaPorLetra = (codigo: string, poner: (x: { codigo: string }) => void) => {
+    const lista = esVueloAqui ? companiasQueEmpiezan(codigo) : []
+    return lista.length === 0 ? null : (
+      <div className="flex flex-wrap gap-1.5" data-aerolineas-por-letra>
+        {lista.map((c) => (
+          <button key={c.codigo} type="button" onClick={() => poner({ codigo: c.codigo })} data-aerolinea-por-letra={c.codigo} className="rounded-full border-none px-3 py-2 text-[13px] font-semibold text-text" style={{ background: '#FBF1DC' }}>
+            {c.codigo} · {c.nombre}
+          </button>
+        ))}
+      </div>
+    )
   }
   const casillasVuelo = (valores: { compania: string; codigo: string }, poner: (x: { compania?: string; codigo?: string }) => void, dato: string) => (
+    <div className="flex flex-col gap-2">
     <div className="flex gap-2.5">
       <Casilla rotulo={compania} valor={valores.compania} onChange={(v) => poner({ compania: v })} ejemplo={esVueloAqui ? 'Ej. Vueling' : ''} max={40} dato={{ 'data-vuelo-compania': dato }} />
-      <Casilla rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner(conNumero({ codigo: v }))} ejemplo={esVueloAqui ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
+      <Casilla rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner(conNumero({ codigo: v }, valores))} ejemplo={esVueloAqui ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
+    </div>
+    {listaPorLetra(valores.codigo, (x) => poner(conNumero(x, valores)))}
     </div>
   )
   // (V125e §4, Design «menos campos obligatorios») En un vuelo directo, arriba solo el número, con la aerolínea debajo en gris; «Aerolínea» va en «Más datos».
   const principalVuelo = esVueloAqui ? (
     <div className="flex flex-col gap-2">
       <div className="flex">
-        <Casilla rotulo="Nº de vuelo" valor={b.codigo} onChange={(v) => cambia(lado, conNumero({ codigo: v }))} ejemplo="Ej. VY1802" max={20} dato={{ 'data-vuelo-codigo': 'principal' }} />
+        <Casilla rotulo="Nº de vuelo" valor={b.codigo} onChange={(v) => cambia(lado, conNumero({ codigo: v }, b))} ejemplo="Ej. VY1802" max={20} dato={{ 'data-vuelo-codigo': 'principal' }} />
       </div>
+      {listaPorLetra(b.codigo, (x) => cambia(lado, conNumero(x, b)))}
       {b.compania.trim() && (
         <span className="flex items-center gap-2 px-1" data-aerolinea-sola style={{ font: "600 13px 'Geist'", color: 'rgba(28,34,48,.55)' }}>
           <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full" style={{ background: '#F6EEDD', color: '#8E6820' }}><Icono nombre="avion" size={12} /></span>
@@ -920,7 +939,7 @@ export function HojaDelVuelo({
               <div className="flex gap-2.5">
                 <Casilla mayusculas rotulo="Terminal" valor={b.terminal} onChange={(v) => cambia(lado, { terminal: v })} ejemplo="Ej. T1" max={20} dato={{ 'data-mas-datos-campo': 'terminal' }} />
                 <div className="min-w-0 flex-1" data-mas-datos-campo="embarque">
-                  <CampoDeHora valor={b.embarque} onChange={(h) => cambia(lado, { embarque: h })} titulo="Hora de embarque" etiqueta="Embarque" ejemplo="17:25" className={CAJA_HORA} datos="embarque" />
+                  <CampoDeHora valor={b.embarque} onChange={(h) => cambia(lado, { embarque: h })} titulo="Hora de embarque" etiqueta="Embarque" ejemplo="07:50" textoVacio="Ej. 07:50" className={CAJA_HORA} datos="embarque" />
                 </div>
               </div>
             )}
@@ -974,7 +993,7 @@ export function HojaDelVuelo({
     }
     // (V129o ampliación §2) Si es la reserva (sin tarjetas de embarque), además se guarda en su bloque.
     if (codigos.length === 0) for (const k of activos) void guardarReservaDelVuelo(tramoDe(k), f)
-    if (codigos.length === 0 && activos.length > 0) useAvisoDeLaReserva.getState().mostrar()
+    if (codigos.length === 0 && activos.length > 0) useAvisoDeLaReserva.getState().mostrar(yaEstanTodas(activos.map(tramoDe)))
     return aviso
   }
   return (
@@ -1139,6 +1158,8 @@ export function HojaDelVuelo({
           quitarYa={(id) => quitarTarjetaYa(lado, id)}
           localizadorReserva={borrador[lado].localizador}
           alLeerTodo={(d) => {
+            // (V131a §4) La tarjeta se guarda al momento: lo suyo del vuelo (terminal, embarque, puerta) también, sin esperar a [Guardar].
+            aplicarLoLeidoDeLaTarjeta(tramoDe(lado), d, null)
             const hay = (v: string | null | undefined) => (v ?? '').trim()
             cambia(lado, {
               ...(hay(d.origen.terminal) ? { terminal: hay(d.origen.terminal) } : {}),

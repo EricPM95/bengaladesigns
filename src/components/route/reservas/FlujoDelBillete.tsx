@@ -307,7 +307,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
       })
       if (yaEsta && !noEsBillete) return void (await volverAEsaReserva(tripId, yoId, [...new Set(leidos.map((r) => r.kind))], archivo))
       // (V129o ampliación §2) La reserva, además, se guarda en su bloque.
-      if (!noEsBillete) for (const k of new Set(revisiones.map((r) => r.kind))) void guardarReservaDelVuelo(k, archivo)
+      if (!noEsBillete) for (const k of new Set(revisiones.flatMap((r) => (r.otra ? [r.kind, r.otra.kind] : [r.kind])))) void guardarReservaDelVuelo(k, archivo)
       if (onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) return
       if (noEsBillete) setCola(revisiones)
       else await conNombres(archivo, revisiones)

@@ -1,3 +1,5 @@
+import type { Persona } from '../../../store/useViajeCompartido'
+import { yaEstanTodas } from '../../../lib/yaEstanTodas'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { escalaDe } from './FlujoDelBillete'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
@@ -596,7 +598,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V45 §2) Cada vuelo guardado se ve ABIERTO (las horas grandes, el trayecto, el lápiz, el QR y, sin tarjeta, [+ Añade tu tarjeta de embarque]): la Ida ya pasada ya no se pliega en una línea.
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
-  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, localizador: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} equipajeReserva={(leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje) ?? null} localizador={billete?.localizador || [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onVerQr={(id) => { setVerDe(id); setAmpliado(true) }} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { van: [uso.grupo.yo, ...uso.grupo.losDemas].flatMap((x) => (x ? [x.persona as Persona] : [])), chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, localizador: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} equipajeReserva={(leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje) ?? null} localizador={billete?.localizador || [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onVerQr={(id) => { setVerDe(id); setAmpliado(true) }} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
   // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
   // (V120b §1) El administrador y quien tiene «Editar» mandan en lo común; con «Recomendar», solo lo suyo.
   const { puedeEditar: soyAdmin } = usePermisosDelViaje()
@@ -1025,7 +1027,7 @@ export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose,
         onClose()
         // (V126b §1) Lo leído de la reserva (no de una tarjeta de embarque), con pase: el aviso de arriba.
         const d = leido?.datos
-        if (d && (leido.kind === 'arrival' ? ida : vuelta).mode === 'avion' && estadoDelPaseParaDocumentos() === 'con' && (!d.parece || d.parece === 'vuelo') && !leerBCBP(d.codigo?.texto ?? null) && (d.numero || d.horaSalida || d.horaLlegada || d.localizador)) useAvisoDeLaReserva.getState().mostrar()
+        if (d && (leido.kind === 'arrival' ? ida : vuelta).mode === 'avion' && estadoDelPaseParaDocumentos() === 'con' && (!d.parece || d.parece === 'vuelo') && !leerBCBP(d.codigo?.texto ?? null) && (d.numero || d.horaSalida || d.horaLlegada || d.localizador)) useAvisoDeLaReserva.getState().mostrar(yaEstanTodas([leido.kind]))
         for (const cambio of cambiosDeVuelo) onCambioDeVuelo?.(cambio)
       }}
     />

@@ -1,3 +1,4 @@
+import { resaltarReserva } from '../../../lib/resaltarReserva'
 import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
 import { cosaDe, yaVasEn } from '../../../lib/yaVas'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
@@ -1084,6 +1085,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     }
     guardarBilleteDeEntrada()
     onClose()
+    // (V131a §8) Desde RESERVAS, lo que estaba en «Por reservar» se enseña donde ha ido.
+    if (desdeReservas && !target.existing && (reservation.kind === 'entrada' || reservation.kind === 'excursion')) resaltarReserva(reservation.kind === 'excursion' ? 'excursiones' : 'entradas', reservation.refId)
     // (10S4) La app lleva a la parada nueva y la marca un momento.
     if (llevarA && !desdeReservas) llevarALaParada(llevarA.dayId, llevarA.stopId)
     else if (reservation.kind === 'entrada' && !esLibre) {

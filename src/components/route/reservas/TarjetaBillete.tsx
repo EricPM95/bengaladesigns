@@ -1,3 +1,5 @@
+import type { Persona } from '../../../store/useViajeCompartido'
+import { CarasPequenas } from './ReservaEnGrupo'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { copiarLocalizador } from '../../../lib/localizador'
 import { D_QR } from './BotonesDeReserva'
@@ -206,7 +208,7 @@ export function TarjetaBillete({
   papelera,
 }: {
   /** (V113t) Billetes en grupo: «3 de 4» en la fila cerrada, la lista fina plegada («Más datos») con 2 o más personas y, debajo, «Los de cada uno» y «Cambiar mi billete». */
-  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number; faltan?: { nombre: string; yo: boolean }[] }; localizador?: string | null; /** El número de vuelo que traen las tarjetas del grupo, para quien no lo escribió. */ numero?: string | null; lista: ReactNode }
+  enGrupo?: { /** (V131a §3) Quien va en este trayecto. */ van?: Persona[]; chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number; faltan?: { nombre: string; yo: boolean }[] }; localizador?: string | null; /** El número de vuelo que traen las tarjetas del grupo, para quien no lo escribió. */ numero?: string | null; lista: ReactNode }
   /** (V120b §1) Hay algún QR que enseñar (el mío o el de quien va conmigo). */
   /** (V129s §5) En el vuelo de otro grupo: ¿tengo YO mi código? (el icono de arriba es de quien mira). */
   miQr?: boolean
@@ -308,8 +310,9 @@ export function TarjetaBillete({
             >
               {enGrupo?.billetes ? (
                 // (V125e §1) Arriba solo «Billetes»; quién tiene su tarjeta va en el desplegable de dentro.
-                <span data-billetes-n={`${enGrupo.billetes.puestos}/${enGrupo.billetes.total}`} style={{ font: "600 15px 'Geist'", color: '#1C2230' }}>
-                  Billetes
+                // (V131a §3) Como «✓ Tu reserva» del hotel: el ✓ cuando todos los que van tienen el suyo, y sus caras junto a la flecha.
+                <span data-billetes-n={`${enGrupo.billetes.puestos}/${enGrupo.billetes.total}`} className="flex min-w-0 flex-1 items-center">
+                  <TextoDeFilaConDocumento tipo={tipoDoc} rotulo="Billetes" sinCheck={!(enGrupo.billetes.total > 0 && enGrupo.billetes.puestos >= enGrupo.billetes.total)} caras={<CarasPequenas gente={enGrupo.van ?? []} tam={20} />} />
                 </span>
               ) : conCodigo || tieneMio ? (
                 <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} chapita={enGrupo?.chapita ?? null} />

@@ -1,3 +1,4 @@
+import { LeyendoConQr } from './LeyendoConQr'
 import { tonoDePersona } from '../../../lib/ninos'
 import { useRef, useState } from 'react'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
@@ -135,6 +136,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const solo = ids[0] ?? yoId
   return (
     <div className="flex flex-col gap-2.5" data-las-entradas={ids.length}>
+      {leyendo !== null && <LeyendoConQr que="entrada" />}
       <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-las-entradas-archivo="" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leer(fs) }} />
       {varios && (
         <span data-las-entradas-cuantas style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>

@@ -397,8 +397,9 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
   }
   const decirNo = (leg: LegState) => {
     if (!tripId || !yoId) return
-    const deshacer = cambiarFila(tripId, leg, yoId, { respuesta: { va: false, en: ahora() } })
-    avisarVuelo(`No vas en ese ${legWord(leg.mode).noun}`, deshacer)
+    cambiarFila(tripId, leg, yoId, { respuesta: { va: false, en: ahora() } })
+    // (V131a §10) Sin [Deshacer]: acaba de contestar una pregunta.
+    avisarDeOtro(`No vas en ese ${legWord(leg.mode).noun}`)
   }
 
   /** «¿Vas en el mismo vuelo que…?»: los vuelos de otros a los que me puedo apuntar en ese tramo (a quien no tiene vuelo y otro ya sí). */
