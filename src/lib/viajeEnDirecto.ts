@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Route } from './types'
 import { usePropuestaStore } from '../store/usePropuestaStore'
-import { fueGuardadaAqui, loadOneTrip, rutaGuardadaAqui, rutaVista, SELLO_CADUCA_MS, selloConocido, selloDelViaje } from './tripPersistence'
+import { fueGuardadaAqui, loadOneTrip, rutaGuardadaAqui, rutaVista, reservasVistas, SELLO_CADUCA_MS, selloConocido, selloDelViaje } from './tripPersistence'
 import { useRouteStore } from '../store/useRouteStore'
 import { sinCopiaOriginal } from './copiaOriginal'
 import { useSyncStore } from '../store/useSyncStore'
@@ -111,7 +111,9 @@ export function refrescarViajeActivo(opciones: { sondeo?: boolean } = {}): Promi
     if (r === null) return 'fuera'
     if (useSyncStore.getState().activeTripId !== tripId) return 'sin_datos'
     // (10N8 §4) El eco de CUALQUIERA de los últimos guardados de esta pestaña es nuestro, no de otra persona: antes solo se miraba el último y, con dos guardados seguidos, el eco del primero salía como «Han cambiado el viaje» (y pisaba la ruta viva con la vieja).
-    if (r.canonica === rutaGuardadaAqui(tripId) || fueGuardadaAqui(tripId, r.canonica) || r.canonica === rutaVista.get(tripId)) return 'igual'
+    // (V131a §6) La misma ruta con OTRAS reservas (otra persona borró o puso un hotel) no es un eco.
+    const mismasReservas = !reservasVistas.has(tripId) || reservasVistas.get(tripId) === r.canonicaReservas
+    if (mismasReservas && (r.canonica === rutaGuardadaAqui(tripId) || fueGuardadaAqui(tripId, r.canonica) || r.canonica === rutaVista.get(tripId))) return 'igual'
     const ruta = useRouteStore.getState()
     // (Tanda 10N, apartado 6: quien solo recomienda lleva SUS cambios puestos en su ruta; lo que cambió el administrador se compara con la ruta del administrador que tenía, `base`, no con la suya.)
     const propuesta = usePropuestaStore.getState()
@@ -121,6 +123,7 @@ export function refrescarViajeActivo(opciones: { sondeo?: boolean } = {}): Promi
     llegadoEn = performance.now()
     ruta.hydrateTrip({ ...r.viaje, uiState: { ...r.viaje.uiState, mode: ruta.mode, activeDayId: diaAbierto } })
     rutaVista.set(tripId, r.canonica)
+    reservasVistas.set(tripId, r.canonicaReservas)
     ecoRemoto = JSON.stringify(sinCopiaOriginal(useRouteStore.getState().route)) // (V37) sin la copia original: lo que se guardaría es lo mismo
     const lista = useSyncStore.getState().savedTrips
     if (lista) useSyncStore.getState().setSavedTrips(lista.map((v) => (v.id === tripId ? r.viaje : v)))

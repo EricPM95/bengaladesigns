@@ -124,7 +124,7 @@ export function TarjetaDeCoche({
   const iconos = (abrir: () => void): ReactNode => (
     <>
       {/* (V129s §5) Fuera no hay botón grande: se sube desde este icono (blanco si el papel está, gris con «+» si no). */}
-      {!propio && coche && <IconoDeDocumento hay={hayArchivo} tipo="reserva" onAbrir={() => setViendoArchivo(true)} onAnadir={abrir} datos={`coche-${indice + 1}`} />}
+      {!propio && coche && <IconoDeDocumento hay={hayArchivo} tipo="reserva" onAbrir={() => setViendoArchivo(true)} onAnadir={abrir} abre="input[data-reserva-coche-archivo]" datos={`coche-${indice + 1}`} />}
       {viendoArchivo && archivoSubido && <VisorDeDocumento url={archivoSubido.url} titulo="La reserva" onClose={() => setViendoArchivo(false)} />}
       <LapizDeReserva onClick={() => onEditar(null)} etiqueta="Cambiar el coche" datos={`coche-${indice + 1}-arriba`} />
       {paraTodos ? (

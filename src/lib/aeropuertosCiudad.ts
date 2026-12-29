@@ -318,6 +318,22 @@ export async function etiquetaDeCiudadCompleta(ciudad: string | null | undefined
 const IATA_DE_CORTO = new Map<string, string>(Object.entries(CORTOS_VARIOS).map(([iata, corto]) => [normalizarCiudad(corto), iata]))
 
 /**
+ * (V129z §6) El lado de una ruta en CÓDIGO de aeropuerto, siempre que se sepa: el aeropuerto elegido («Roma (Fiumicino)» → «FCO») o el de una ciudad que solo tiene uno («Barcelona» → «BCN»).
+ * Una ciudad con varios escrita a secas («Roma») se queda con su nombre. Síncrona (solo la tabla corta).
+ */
+export function codigoDeLado(lado: string | null | undefined): string {
+  const t = (lado ?? '').replace(/\s+/g, ' ').trim()
+  const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(t)
+  const ciudad = m ? m[1].trim() : t
+  const punto = m ? m[2].trim() : ''
+  if (/^[A-Z]{3}$/.test(punto)) return punto
+  const elegido = punto ? IATA_DE_CORTO.get(normalizarCiudad(punto)) : null
+  if (elegido) return elegido
+  const c = ciudadCorta(ciudad)
+  return c && c.iatas.length === 1 ? c.iatas[0] : ciudad
+}
+
+/**
  * (V111k, Design «billete cerrado») El lado de un trayecto en el billete, CORTO y en una línea: «Barcelona (El Prat)» → «Barcelona» (la ciudad solo tiene un aeropuerto: no hace falta); «Roma (Fiumicino)» → «Roma · FCO» (la ciudad tiene varios: el código dice cuál);
  * una estación u otro punto que no conocemos («Roma (Termini)») → «Roma · Termini». Sin paréntesis, tal cual. Síncrona (solo la tabla corta).
  */

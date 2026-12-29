@@ -17,6 +17,7 @@ import { iniciarEspejoDeBilletes } from './lib/espejoDeBilletes'
 import { iniciarPersonasSinJutrip } from './lib/personasSinJutrip.ts'
 import { iniciarQuienSeFue } from './lib/quienSeFue.ts'
 import { iniciarLimpiezaDeTramos } from './lib/borrarTramo.ts'
+import { iniciarLimpiezaDeHoteles } from './lib/limpiarHotelBorrado'
 import { iniciarUbicacionEnLaCuenta } from './lib/ubicacionEnLaCuenta.ts'
 import { iniciarCierreDeDias } from './lib/iniciarCierreDeDias.ts'
 
@@ -30,6 +31,7 @@ iniciarEspejoDeBilletes()
 iniciarPersonasSinJutrip()
 iniciarQuienSeFue()
 iniciarLimpiezaDeTramos()
+iniciarLimpiezaDeHoteles()
 iniciarUbicacionEnLaCuenta()
 iniciarCierreDeDias()
 

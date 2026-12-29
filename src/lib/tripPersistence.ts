@@ -232,10 +232,11 @@ export async function viajeEntero(viaje: SavedTrip): Promise<SavedTrip> {
   const lista = useSyncStore.getState().savedTrips
   if (lista) useSyncStore.getState().setSavedTrips(lista.map((v) => (v.id === viaje.id ? r.viaje : v)))
   rutaVista.set(viaje.id, r.canonica)
+  reservasVistas.set(viaje.id, r.canonicaReservas)
   return r.viaje
 }
 
-export async function loadOneTrip(travelerId: string, tripId: string): Promise<{ viaje: SavedTrip; canonica: string } | null | undefined> {
+export async function loadOneTrip(travelerId: string, tripId: string): Promise<{ viaje: SavedTrip; canonica: string; canonicaReservas: string } | null | undefined> {
   if (!supabase) return undefined
   const { data, error } = await supabase.from('trips').select('id, traveler_id, guardado_en, updated_at, route, bookings, wishlist, ui_state, generation_state').eq('id', tripId).maybeSingle()
   if (error) return undefined
@@ -245,7 +246,7 @@ export async function loadOneTrip(travelerId: string, tripId: string): Promise<{
   const viaje = filaAViaje(fila, travelerId, cuentasActivas())
   recordarBase(tripId, viaje.route)
   apuntarHuella(tripId, viaje.route, viaje.bookings, viaje.wishlist)
-  return { viaje, canonica: canonico(fila.route) }
+  return { viaje, canonica: canonico(fila.route), canonicaReservas: canonico(fila.bookings) }
 }
 
 /**
@@ -306,6 +307,8 @@ function recordarGuardado(tripId: string, canonica: string): void {
 export const fueGuardadaAqui = (tripId: string, canonica: string): boolean => (recientes.get(tripId) ?? []).includes(canonica)
 /** La ruta de la nube (en forma canónica) que esta pestaña cargó o puso por última vez, por viaje. */
 export const rutaVista = new Map<string, string>()
+/** (V131a §6) Las reservas de la nube que esta pestaña guardó o puso por última vez: si cambian, no es un eco aunque la ruta sea la misma. */
+export const reservasVistas = new Map<string, string>()
 export const rutaGuardadaAqui = (tripId: string): string | undefined => ultimoGuardado.get(tripId)
 
 /**
@@ -373,6 +376,7 @@ export async function saveTrip(travelerId: string, tripId: string | null, payloa
           avisarFallo('Por ahora el vuelo y el alojamiento solo los puede cambiar el administrador.')
         }
         if (error) throw error
+        if (tocadas.length > 0) reservasVistas.set(tripId, canonico(reservas.bookings))
         apuntarSelloPropio(tripId, hecho)
         recordarBase(tripId, ruta)
         apuntarHuella(tripId, ruta, payload.bookings, payload.wishlist)
@@ -383,6 +387,7 @@ export async function saveTrip(travelerId: string, tripId: string | null, payloa
       const sb = supabase
       const { data: hecho, error } = await escribirConCopia(payload.route?.id, (extra) => sb.from('trips').update({ ...row, route: ruta, ...extra }).eq('id', tripId).eq('traveler_id', travelerId).select('id, updated_at, guardado_en'))
       if (error) throw error
+      reservasVistas.set(tripId, canonico(payload.bookings))
       apuntarSelloPropio(tripId, hecho)
       recordarBase(tripId, ruta)
       apuntarHuella(tripId, ruta, payload.bookings, payload.wishlist)

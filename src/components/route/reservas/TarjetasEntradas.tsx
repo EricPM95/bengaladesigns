@@ -31,9 +31,10 @@ function tono(nombre: string): number {
   return h
 }
 
-function Miniatura({ nombre, lado, parada, ciudad = '', freeTour = false, children }: { nombre: string; lado?: number; parada?: Stop | null; ciudad?: string; freeTour?: boolean; children: React.ReactNode }) {
+function Miniatura({ nombre, lado, parada, ciudad = '', freeTour = false, fotoFija, children }: { fotoFija?: string | null; nombre: string; lado?: number; parada?: Stop | null; ciudad?: string; freeTour?: boolean; children: React.ReactNode }) {
   const h = tono(nombre)
-  const foto = useFotoDeLaEntrada(parada, nombre, ciudad, freeTour)
+  const deLaParada = useFotoDeLaEntrada(parada, nombre, ciudad, freeTour)
+  const foto = fotoFija || deLaParada
   return (
     <span className="relative block flex-none" style={lado ? undefined : { alignSelf: 'stretch' }}>
       <span
@@ -97,7 +98,13 @@ export function TarjetaPorReservar({
   yaLaTengo = false,
   onSubir,
   entran,
+  verbo = 'entran',
+  foto,
 }: {
+  /** (V129z §1) En excursiones: «Ya salen a las …». */
+  verbo?: 'entran' | 'salen'
+  /** La foto de la excursión (no tiene parada). */
+  foto?: string | null
   /** (V120e) Quienes ya tienen esta entrada, por hora: «(E)(A)(L) Ya entran a las 09:00». */
   entran?: { hora: string; gente: Persona[] }[]
   /** (V113g) La línea discreta de abajo «Solo la veré por fuera»; sin ella (museos que solo se ven por dentro), no sale. */
@@ -126,7 +133,7 @@ export function TarjetaPorReservar({
       style={delGrupo ? { ...TARJETA_BLANCA, border: '1.5px solid rgba(233,199,122,.7)' } : TARJETA_BLANCA}
     >
       <div className="flex gap-3">
-      <Miniatura nombre={name} parada={parada} ciudad={ciudad} freeTour={freeTour}>
+      <Miniatura nombre={name} parada={parada} ciudad={ciudad} freeTour={freeTour} fotoFija={foto}>
         <span className="absolute flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ left: 6, top: 6, background: '#1C2230', border: `1.5px solid ${ORO}` }} aria-hidden="true">
           <Icono nombre={freeTour ? 'free' : 'reservas'} size={13} style={{ color: '#F3D88F' }} />
         </span>
@@ -176,7 +183,7 @@ export function TarjetaPorReservar({
         <div key={g.hora} data-ya-entran={g.hora} className="flex items-center justify-center gap-2 pt-2" style={{ borderTop: '1px dashed rgba(28,34,48,.16)' }}>
           <CarasPequenas gente={g.gente} tam={22} />
           <span style={{ font: "600 12.5px 'Geist'", color: '#1C2230' }}>
-            {g.gente.length > 1 ? 'Ya entran' : 'Ya entra'} a las {g.hora}
+            {verbo === 'salen' ? (g.gente.length > 1 ? 'Ya salen' : 'Ya sale') : g.gente.length > 1 ? 'Ya entran' : 'Ya entra'} a las {g.hora}
           </span>
         </div>
       ))}

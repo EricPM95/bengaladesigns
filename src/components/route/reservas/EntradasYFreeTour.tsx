@@ -36,7 +36,7 @@ import { useEntradasDelGrupo, useReservasParaMi, reservaDelDuenoDe } from '../..
 import { useReservasGrupoUi } from '../../../store/useReservasGrupoUi'
 import { entradasQueNoCuadran, idsIncluidos } from '../../../lib/reservasGrupo'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { aOtraHora, quienesLaTienen, yaNoEstan, type EntradaDeAlguien } from '../../../lib/entradasDelGrupo'
+import { aOtraHora, conSoloHoras, quienesLaTienen, yaNoEstan, type EntradaDeAlguien } from '../../../lib/entradasDelGrupo'
 import { CarasPequenas } from './ReservaEnGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { RotuloDeBloqueDeOtro } from './EntradaEnGrupo'
@@ -146,7 +146,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   const adminId = grupo.gente.find((p) => p.esAdmin)?.id ?? ''
   // (V129p §2) Las «solo para mí» de otros (solo la hora): sin ellas, quien compraba antes no veía que la otra persona entraba a otra hora.
   const otrasSoloHora = useLoSuyo((s) => s.otrasHoras)
-  const todas: EntradaDeAlguien[] = [...grupo.deOtros, ...otrasSoloHora.filter((g) => g.userId !== grupo.yoId).flatMap((g) => g.reservas.filter((r) => !grupo.deOtros.some((x) => x.reserva.id === r.id)).map((reserva) => ({ reserva, compradorId: g.userId }))), ...(grupo.esInvitado ? grupo.mias.map((reserva) => ({ reserva, compradorId: grupo.yoId ?? '' })) : grupo.reservasDelDueno.map((reserva) => ({ reserva, compradorId: adminId })))]
+  const todas: EntradaDeAlguien[] = conSoloHoras(grupo.deOtros, otrasSoloHora, grupo.yoId)
   // (V129w §4) Cuentan todas las de otros, también sus «solo para mí» (de esas llega el sitio, el día, la hora y quién).
   const deOtrosDe = (item: BloqueEntrada) => (grupo.compartido && !item.reservation ? todas.filter((x) => x.compradorId !== grupo.yoId && reservaDelDuenoDe([x.reserva], item)) : [])
   const delDuenoDe = (item: BloqueEntrada) => deOtrosDe(item)[0]?.reserva ?? null

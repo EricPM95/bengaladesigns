@@ -1,4 +1,5 @@
 import { tonoDePersona } from '../../../lib/ninos'
+import { cosaDe, yaVasEn } from '../../../lib/yaVas'
 import { localizadorDeLaTarjeta } from '../../../lib/localizador'
 import { leerReservaParaLaHoja, volverSiEsLaMisma } from './LlegadaYVuelta'
 import { textoDelAviso } from '../../../../shared/avisos/textos.js'
@@ -92,6 +93,9 @@ export function avisarDeOtro(mensaje: string): void {
 
 export const Cara = ({ p, tam = 36 }: { p: Persona | undefined; tam?: number }) => <Avatar foto={p?.foto ?? null} inicial={inicialDe(p as never) || '·'} tam={tam} fondo={p ? tonoDePersona(p).fondo : '#F3E7CF'} color={p ? tonoDePersona(p).texto : '#6E5018'} />
 export const nombre = (p: Persona | undefined): string => (nombreDe(p) || 'Alguien del viaje').toUpperCase()
+
+/** (V129z §3) ¿He entrado por mi cuenta (mi propia respuesta de «sí voy», de esa marca o posterior)? */
+const meUniYo = (fila: DocumentoGuardado | undefined, yoId: string, marca: string): boolean => Boolean(fila && fila.subidoPor === yoId && fila.datos?.respuesta?.va && fila.datos.respuesta.en >= marca)
 
 /** La tarjeta de las dos preguntas: la misma forma y el mismo estilo. */
 export function TarjetaDePregunta({ titulo, linea, si, no, datos }: { titulo: string; linea: ReactNode; si: { texto: string; hacer: () => void }; no: { texto: string; hacer: () => void }; datos: Record<string, string> }) {
@@ -376,7 +380,8 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     const jefe = vanDe(leg.kind).find((p) => p.esAdmin) ?? vanDe(leg.kind)[0]
     const de = nombre(gente.find((p) => p.id === (o.otro ? o.ids[0] : jefe?.id)))
     const plural = pares[0][0].mode === pares[1][0].mode ? PLURAL_DE_MEDIO[leg.mode] : 'trayectos'
-    avisarAlta(`Ya vas en los ${plural} de ${de}`, o.otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
+    const dueno = o.otro ? o.ids[0] : quienLoCompro(rutaDe(leg.kind), claveDeLeg(leg.kind), ids, gente.find((p) => p.esAdmin)?.id ?? null)
+    avisarAlta(yaVasEn(cosaDe(plural, false, true), dueno === yoId, de), o.otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
   }
   const unirse = (leg: LegState, id: string, otro?: OtroVuelo) => {
     if (!tripId) return
@@ -386,7 +391,8 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     apuntarEn(leg, id, otro)
     if (id === yoId) {
       const de = nombre(gente.find((p) => p.id === (otro ? otro.ids[0] : jefe?.id)))
-      avisarAlta(`Ya vas en el ${noun} de ${de}`, otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
+      const dueno = otro ? otro.ids[0] : quienLoCompro(rutaDe(leg.kind), claveDeLeg(leg.kind), ids, gente.find((p) => p.esAdmin)?.id ?? null)
+      avisarAlta(yaVasEn(cosaDe(noun), dueno === yoId, de), otro ? undefined : { texto: 'Poner lo que te costó', hacer: () => setCosto(leg.kind) })
     } else avisarAlta(`${nombre(quien)} va en ${voy(leg.kind) ? 'tu' : 'este'} ${noun}`)
   }
   const decirNo = (leg: LegState) => {
@@ -456,7 +462,7 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     const comunes = vanDe(kind).map((p) => p.id)
     if (!enComun && mio && leg.done && comunes.length > 0) lineas.push({ clave: 'comun', ids: comunes, vuelo: comunDe(leg) })
     const sinVuelo = puedeEditar && leg.done
-      ? gente.filter((p) => p.id !== yoId && !comunes.includes(p.id) && !route.preguntasQuitadas?.includes(`${claveDeLeg(kind)}:${p.id}`) && !vaAparte(route, kind, p.id, datosDe(kind)(p.id)) && !haDichoQueNo(route, kind, p.id, datosDe(kind)(p.id)))
+      ? gente.filter((p) => p.id !== yoId && !comunes.includes(p.id) && !route.preguntasQuitadas?.includes(`${claveDeLeg(kind)}:${p.id}`) && !vaAparte(route, kind, p.id, datosDe(kind)(p.id)) && (!haDichoQueNo(route, kind, p.id, datosDe(kind)(p.id)) || Boolean(datosDe(kind)(p.id)?.seBajo)))
       : []
     const preguntas = opcionesDe(leg).filter((o) => !yaPreguntadas.has(`${kind}|${o.clave}`)).slice(0, 2)
     return (
@@ -512,15 +518,16 @@ export function useCasosDeVuelo(route: Route, info: ArrivalInfo, ciudad: string)
     if (leido?.numero && comunPuesto(kind) && sinEspacios(leido.numero) === sinEspacios(numeroDelGrupo) && (!leido.fecha || !leg.dateIso || leido.fecha === leg.dateIso)) {
       unirse(leg, yoId!)
       // Otro localizador y sin más nombres en el papel: comprado aparte, con su precio en la cuenta de cada uno.
+      const esMio = quienLoCompro(rutaDe(kind), claveDeLeg(kind), ids, gente.find((p) => p.esAdmin)?.id ?? null) === yoId
       const jefe = vanDe(kind).find((p) => p.esAdmin) ?? vanDe(kind)[0]
       const suyo = jefe && tripId ? (filaDe(tripId, kind, jefe.id)?.localizador ?? '') : ''
       if (tripId && leido.total && (leido.pasajeros?.length ?? 0) <= 1 && suyo && leido.localizador && sinEspacios(suyo) !== sinEspacios(leido.localizador)) {
         const importe = leido.total
         cambiarFila(tripId, leg, yoId!, { precio: importe, pagadoPor: [yoId!] }, { localizador: leido.localizador })
-        avisarDeOtro(`Ya vas en el ${legWord(leg.mode).noun} de ${nombre(jefe)} · Tu billete, comprado aparte: ${precioEnVista(importe)}`)
+        avisarDeOtro(`${yaVasEn(cosaDe(legWord(leg.mode).noun), esMio, nombre(jefe))} · Tu billete, comprado aparte: ${precioEnVista(importe)}`)
       } else {
         // (V129q §1) El aviso de haber entrado en ese vuelo, también arriba.
-        avisarDeOtro(`Ya vas en el ${legWord(leg.mode).noun} de ${nombre(jefe)}`)
+        avisarDeOtro(yaVasEn(cosaDe(legWord(leg.mode).noun), esMio, nombre(jefe)))
       }
       return true
     }
@@ -583,7 +590,7 @@ export function AvisosDeVuelosDelGrupo() {
     // (V120d) «ERIC te ha añadido a su alojamiento» (con la marca de quien guarda el viaje).
     for (const [clave, marcas] of Object.entries(route.quienVaEn ?? {})) {
       const en = clave.startsWith('aloj-') ? marcas[yoId] : undefined
-      if (!en || !reciente(en) || !vaEnLaClave(route, clave, yoId, docs.find((d) => d.tipo === 'alojamiento' && d.refId === clave.slice(5) && d.clave === yoId)?.datos) || !primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) continue
+      if (!en || !reciente(en) || meUniYo(docs.find((d) => d.tipo === 'alojamiento' && d.refId === clave.slice(5) && d.clave === yoId), yoId, en) || !vaEnLaClave(route, clave, yoId, docs.find((d) => d.tipo === 'alojamiento' && d.refId === clave.slice(5) && d.clave === yoId)?.datos) || !primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) continue
       avisarDeOtro(textoDelAviso({ tipo: 'reserva_grupo', payload: { caso: 'anadido', quien: nombreDe(admin) || '', cosa: 'alojamiento' } }))
       return
     }
@@ -592,7 +599,7 @@ export function AvisosDeVuelosDelGrupo() {
       const en = route.quienVaEn?.[clave]?.[yoId]
       const hora = kind === 'arrival' ? route.arrivalFlightTime : route.departureFlightTime
       const datos = docs.find((d) => d.refId === kind && d.clave === yoId)?.datos
-      if (en && hora && reciente(en) && route.cuentasEntre?.[clave]?.includes(yoId) && esDelVuelo(route, kind, yoId, datos) && primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) {
+      if (en && hora && reciente(en) && !meUniYo(docs.find((d) => d.refId === kind && d.clave === yoId), yoId, en) && route.cuentasEntre?.[clave]?.includes(yoId) && esDelVuelo(route, kind, yoId, datos) && primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) {
         const modo = tripModes(route)[kind]
         const noun = legWord(modo).noun
         // (V129g §3) El mismo texto que la campana: «ERIC te ha añadido al vuelo de ida a Roma».

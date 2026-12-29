@@ -1,4 +1,5 @@
 import { guardarReservaDelVuelo } from './EsLaReserva'
+import { cosaDe, yaVasEn } from '../../../lib/yaVas'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import type { Route } from '../../../lib/types'
@@ -428,8 +429,10 @@ export async function volverAEsaReserva(tripId: string | null, yoId: string | nu
   const gente = useViajeCompartido.getState().gente
   const jefe = quienLoCompro(route, claveDeLeg(fuera[0]), gente.filter((p) => p.id !== yoId).map((p) => p.id), gente.find((p) => p.esAdmin)?.id ?? null)
   const medio = tripModes(route)[fuera[0]]
-  const que = medio === 'coche' ? 'ese viaje' : fuera.length > 1 ? 'los ' + PLURAL_DE_MEDIO[medio] : 'el ' + legWord(medio).noun
-  avisarDeOtro(`Ya vas en ${que} de ${(nombreDe(gente.find((p) => p.id === jefe)) || 'el grupo').toUpperCase()}`)
+  const cosa = medio === 'coche' ? cosaDe('viaje') : fuera.length > 1 ? cosaDe(PLURAL_DE_MEDIO[medio], false, true) : cosaDe(legWord(medio).noun)
+  // (V129z §3) Si la compré yo, sin nombrar a nadie.
+  const comprador = quienLoCompro(route, claveDeLeg(fuera[0]), gente.map((p) => p.id), gente.find((p) => p.esAdmin)?.id ?? null)
+  avisarDeOtro(yaVasEn(cosa, comprador === yoId, (nombreDe(gente.find((p) => p.id === jefe)) || 'el grupo').toUpperCase()))
 }
 
 /**
