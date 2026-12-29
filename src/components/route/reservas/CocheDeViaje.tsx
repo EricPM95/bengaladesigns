@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { yaCompartes } from '../../../lib/yaVas'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useExploreAperturaStore } from '../../../store/useExploreAperturaStore'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
@@ -246,7 +247,7 @@ function PreguntaDelCoche({ ajeno }: { ajeno: CocheAjeno }) {
           const antes = useRouteStore.getState().route?.cuentasEntre?.[ajeno.clave] ?? null
           const entra = puedeEditar && !ajeno.quienes.includes(yoId)
           if (entra) useRouteStore.getState().setCuentasEntre(ajeno.clave, [...ajeno.quienes, yoId])
-          avisarVuelo(`Ya estás en el coche de ${nombre}`, () => {
+          avisarVuelo(yaCompartes('coche', nombre), () => {
             devolver()
             if (entra) useRouteStore.getState().setCuentasEntre(ajeno.clave, antes)
           })

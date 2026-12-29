@@ -70,7 +70,7 @@ export function ReservaPlegable({
   /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Datos de la entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
   billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: ReactNode; tituloAbierto: string; /** (V111k) El lápiz de los datos: se ve al lado de la flecha con el billete abierto. */ accion?: ReactNode }
   /** (V111b, Design M y M2) El alojamiento con LUNAS: «TU ALOJAMIENTO», el nombre, la entrada y la salida en azul noche y una luna por noche. */
-  lunas?: { /** (V129x §4) No hay nada que desplegar. */ sinNada?: boolean; entrada: string | null; salida: string | null; noches: number; textoAbajo: ReactNode; /** (V113v) «ENTRADA 14:00» / «SALIDA 11:00» (coche: «RECOGIDA» / «DEVOLUCIÓN»): la hora va debajo de la fecha grande. */ horas?: { entrada?: string | null; salida?: string | null }; /** (V113v) El rótulo de arriba: «TU ALOJAMIENTO» o «HOTEL DE LUIS». */ rotulo?: string; /** (V113v) La línea gris bajo el nombre: «Habitación 1 · Eric y Alicia». */ subtitulo?: string | null; /** (V113f) El mismo bloque para el COCHE: «TU COCHE», una línea bajo el nombre, «RECOGIDA» / «DEVOLUCIÓN», un coche entre las dos fechas y «3 DÍAS»; `sinFila` = «Mi coche» (sin desplegable). */ coche?: { rotulo: string; subtitulo: string | null; dias: number; sinFila?: boolean } }
+  lunas?: { /** (V129z §5) Solo la zona: ni fila de «Tu reserva» ni nada debajo. */ sinFila?: boolean; /** (V129x §4) No hay nada que desplegar. */ sinNada?: boolean; entrada: string | null; salida: string | null; noches: number; textoAbajo: ReactNode; /** (V113v) «ENTRADA 14:00» / «SALIDA 11:00» (coche: «RECOGIDA» / «DEVOLUCIÓN»): la hora va debajo de la fecha grande. */ horas?: { entrada?: string | null; salida?: string | null }; /** (V113v) El rótulo de arriba: «TU ALOJAMIENTO» o «HOTEL DE LUIS». */ rotulo?: string; /** (V113v) La línea gris bajo el nombre: «Habitación 1 · Eric y Alicia». */ subtitulo?: string | null; /** (V113f) El mismo bloque para el COCHE: «TU COCHE», una línea bajo el nombre, «RECOGIDA» / «DEVOLUCIÓN», un coche entre las dos fechas y «3 DÍAS»; `sinFila` = «Mi coche» (sin desplegable). */ coche?: { rotulo: string; subtitulo: string | null; dias: number; sinFila?: boolean } }
 }) {
   const [abierta, setAbierta] = useState(abiertaAlInicio)
   const h = tono(nombre)
@@ -146,7 +146,7 @@ export function ReservaPlegable({
           datos={datos}
           estilo={{ background: 'linear-gradient(160deg,#FFFFFF 55%,#FFF8E8)' }}
           abajo={
-            lunas.coche?.sinFila ? undefined : (
+            lunas.sinFila || lunas.coche?.sinFila ? undefined : (
               <>
                 <div data-alojamiento-fila className="-mx-0">
                   <FilaQueDespliega sinNada={lunas.sinNada} abierta={abierta && !lunas.sinNada} onToggle={() => setAbierta((x) => !x)} datos={datos} atributos={{ 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva', 'data-reserva-flecha': datos }}>

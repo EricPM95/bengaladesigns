@@ -1,4 +1,5 @@
 import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
+import { cosaDe, yaVasEn } from '../../../lib/yaVas'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { precioEnVista } from '../../../lib/moneda'
 import { avisarDeOtro } from './VuelosDelGrupo'
@@ -982,7 +983,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
             const antes = yaEstaba.paraQuien && yaEstaba.paraQuien.length > 0 ? yaEstaba.paraQuien : personasDelViaje.map((p) => p.id)
             useRouteStore.setState((s) => ({ reservations: s.reservations.map((r) => (r.id === yaEstaba.id ? { ...r, paraQuien: [...new Set([...antes, yoId])] } : r)) }))
           }
-          avisarDeOtro(`Ya vas en la ${isExcursion ? 'excursión' : 'entrada'} de ${jefe}${!juntos && precio.importe ? ` · La tuya, comprada aparte: ${precioEnVista(precio.importe)}` : ''}`)
+          avisarDeOtro(`${yaVasEn(cosaDe(isExcursion ? 'excursión' : 'entrada', true), adminId === yoId, jefe)}${!juntos && precio.importe ? ` · La tuya, comprada aparte: ${precioEnVista(precio.importe)}` : ''}`)
         })
         onClose()
         return

@@ -61,6 +61,8 @@ export interface DatosDeUnBillete {
   revisado?: boolean
   /** (V120c) Los casos raros de los vuelos (ver `vuelosDelGrupo.ts`): lo que contestó, su vuelo aparte y el dinero de SU billete. */
   respuesta?: { va: boolean; en: string } | null
+  /** (V129z §4) Se ha bajado por su cuenta ([Solo el mío]): a los demás de ese vuelo les sale «Aún no tiene vuelo», y a ella no se le pregunta. */
+  seBajo?: boolean | null
   vuelo?: VueloAparte | null
   precio?: Importe | null
   pagadoPor?: string[] | null

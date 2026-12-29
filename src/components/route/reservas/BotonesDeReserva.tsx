@@ -5,7 +5,7 @@ import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { ICONOS } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
-import { BotonHoja, DosBotonesHoja, EnlaceHoja, Hoja } from '../../ui/Hoja'
+import { BotonHoja, DosBotonesHoja, Hoja } from '../../ui/Hoja'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { useSyncStore } from '../../../store/useSyncStore'
 
@@ -187,7 +187,6 @@ function HojaSoloLoMio({ pregunta, boton, datos, onSolo, onTodos, onCerrar }: { 
           Para todos
         </button>
       </DosBotonesHoja>
-      <EnlaceHoja onClick={onCerrar} datos="eliminar-cancelar">Cancelar</EnlaceHoja>
     </Hoja>
   )
 }
@@ -251,7 +250,7 @@ const D_RESERVA = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
  * Dorado: al tocarlo se abre en grande (`onAbrir`: `CodigoPantallaCompleta`). Gris: hace lo mismo que el botón de borde «+ Añade/Sube…» de la misma tarjeta (con su aviso del pase si no hay pase): busca ese botón en la tarjeta y lo toca.
  * Regla de la V45: solo se AÑADE; el documento se sube DESPUÉS de guardar, nunca en la hoja.
  */
-export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta, datos = 'documento', grande = false, directo = false }: { hay: boolean; tipo?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir?: () => void; etiqueta?: string; datos?: string; /** (V70) El QR de HOY como el dibujo de Design: el círculo de 52 px (icono de 26) sobre la foto de la tarjeta de llegada y de vuelta. */ grande?: boolean; /** (V129f) El billete: va DIRECTO a elegir el archivo (no abre ninguna hoja). */ directo?: boolean }) {
+export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta, datos = 'documento', grande = false, directo = false, abre }: { /** (V129z §8) El `input` de archivos de la tarjeta que se abre directamente. */ abre?: string; hay: boolean; tipo?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir?: () => void; etiqueta?: string; datos?: string; /** (V70) El QR de HOY como el dibujo de Design: el círculo de 52 px (icono de 26) sobre la foto de la tarjeta de llegada y de vuelta. */ grande?: boolean; /** (V129f) El billete: va DIRECTO a elegir el archivo (no abre ninguna hoja). */ directo?: boolean }) {
   // (V129f) Sin papel: gris con «+», sin candado, con y sin pase.
   const nombre = etiqueta ?? (hay ? (tipo === 'qr' ? 'Ver el código en grande' : 'Ver tu reserva') : tipo === 'qr' ? 'Añadir el código' : 'Añadir tu reserva')
   return (
@@ -262,6 +261,11 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
         if (hay) return onAbrir?.()
         if (directo) return onAnadir?.()
         const tarjeta = (event.currentTarget as HTMLElement).closest('[data-billete-marmol]')
+        // (V129z §8) Directo al selector de archivos: se despliega la tarjeta y se toca su `input`, en el mismo gesto.
+        if (abre) {
+          flushSync(() => onAnadir?.())
+          return tarjeta?.querySelector<HTMLInputElement>(abre)?.click()
+        }
         let p = (event.currentTarget as HTMLElement).parentElement
         while (p) {
           const boton = p.querySelector<HTMLElement>('[data-anadir-doc]')

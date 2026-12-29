@@ -95,7 +95,7 @@ export function salirDelTramo(kind: LegDelBillete): void {
     localizador: null,
     personas: null,
     codigo: null,
-    datos: { respuesta: { va: false, en: new Date().toISOString() } },
+    datos: { respuesta: { va: false, en: new Date().toISOString() }, seBajo: true },
   })
   if (yo.esAdmin || yo.permiso !== 'recomendar') {
     const clave = kind === 'arrival' ? 'llegada' : 'vuelta'
@@ -105,6 +105,9 @@ export function salirDelTramo(kind: LegDelBillete): void {
     if (clave === 'llegada' && !route.cuentasEntre?.vuelta) store.setCuentasEntre('vuelta', route.cuentasEntre?.llegada ?? null)
     const lista = (route.cuentasEntre?.[clave] ?? (clave === 'vuelta' ? route.cuentasEntre?.llegada : undefined) ?? todos).filter((id) => id !== yo.id)
     if (lista.length > 0) store.setCuentasEntre(clave, lista)
+    // (V129z §4) Si antes se quitó la pregunta de su vuelo, vuelve a salir: se ha bajado ahora.
+    const ahora = useRouteStore.getState().route
+    if (ahora?.preguntasQuitadas?.includes(`${clave}:${yo.id}`)) useRouteStore.setState({ route: { ...ahora, preguntasQuitadas: ahora.preguntasQuitadas.filter((x) => x !== `${clave}:${yo.id}`) } })
   }
   avisar('Has salido de este vuelo', route, () => {
     if (antes.tripId && mias.length === 0) useDocumentosDeEntrada.getState().quitar(antes.tripId, { tipo, refId: kind, clave: yo.id })

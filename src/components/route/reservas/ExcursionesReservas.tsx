@@ -13,16 +13,19 @@ import type { DestinationExcursions } from '../../../lib/destinationExcursions'
 import { buildExcursionRow, dateOfDay, dayOfReservation, excursionesDeLaRuta, type Reservation } from '../../../lib/bookings'
 import { buildActivitySearchUrl } from '../../../lib/affiliateLinks'
 import { useEntradasDelGrupo, useReservasParaMi } from '../../../hooks/useEntradasDelGrupo'
-import { textoQuienVa, idsIncluidos } from '../../../lib/reservasGrupo'
+import { idsIncluidos } from '../../../lib/reservasGrupo'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { BloqueClaro } from './PiezasDesignReservas'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
-import { EntradaCard } from './EntradaCard'
+import { EntradaCard, openTicketShop } from './EntradaCard'
+import { conSoloHoras, quienesLaTienen } from '../../../lib/entradasDelGrupo'
+import { useLoSuyo } from '../../../store/useLoSuyo'
+import { nombreDe } from '../../../store/useViajeCompartido'
 import { AddReservationSheet, type ReservationTarget } from './AddReservationSheet'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { enTuRuta, cuandoDeLaReserva, diaEnCajas } from './EntradasYFreeTour'
 import { fechaDeReserva } from '../../../lib/enlaceDeReserva'
-import { ROTULO } from './TarjetasEntradas'
+import { ROTULO, TarjetaPorReservar } from './TarjetasEntradas'
 import { Icono } from '../../ui/Icono'
 import { VolverExcursionARuta } from './VolverExcursionARuta'
 import { TarjetaExcursionDesign } from './ExcursionConBillete'
@@ -101,6 +104,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   // (Tanda 10N §8: las excursiones también son de cada uno; quien mira el viaje de otra persona ve las suyas.)
   const reservations = useReservasParaMi()
   const grupo = useEntradasDelGrupo()
+  // (V129z §1) De lo que la base de datos no manda entero (las «solo para mí» de otras personas) llega sitio, día, hora y quién.
+  const otrasSoloHora = useLoSuyo((s) => s.otrasHoras)
   const { puedeEditar, soloRecomienda } = usePermisosDelViaje()
   
   const [lista, setLista] = useState(false)
@@ -182,9 +187,41 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const fuera = añadidas.filter((r) => r.noMueve).length
   const textoFuera = `${fuera} reservada${fuera === 1 ? '' : 's'} · fuera de tu ruta`
   const soloConTransporte = deLaRuta.filter((x) => !x.reservation && x.unidas.length > 0)
-  const delGrupoDe = (id: string) =>
-    (grupo.esInvitado ? grupo.reservasDelDueno.find((r) => r.kind === 'excursion' && r.refId === id) : null) ?? grupo.deOtros.find((x) => x.reserva.kind === 'excursion' && x.reserva.refId === id)?.reserva ?? null
-  const pendientesEnOrden = [...pendientes].sort((x, y) => Number(Boolean(delGrupoDe(y.excursion.id))) - Number(Boolean(delGrupoDe(x.excursion.id))))
+  // (V129z §1) «Tu grupo ya las tiene»: las excursiones que tiene otra persona y yo no.
+  const deGrupo = grupo.compartido
+    ? conSoloHoras(grupo.deOtros, otrasSoloHora, grupo.yoId).filter((x) => x.reserva.kind === 'excursion' && x.compradorId !== grupo.yoId && !reservations.some((m) => m.kind === 'excursion' && m.refId === x.reserva.refId))
+    : []
+  const delGrupo = [...new Set(deGrupo.map((x) => x.reserva.refId))]
+  const porReservar = pendientes.filter((x) => !delGrupo.includes(x.excursion.id))
+  const personasDe = (ids: readonly string[]) => ids.map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
+  const filaDelGrupo = (refId: string) => {
+    const suyas = deGrupo.filter((x) => x.reserva.refId === refId)
+    const reserva = suyas[0].reserva
+    const excursion = info.excursions.find((e) => e.id === refId) ?? reserva.excursionData ?? null
+    const day = deLaRuta.find((x) => x.excursion.id === refId)?.day ?? dayOfReservation(route, reserva) ?? null
+    const nombre = excursion?.title ?? reserva.name
+    const porHora = new Map<string, Set<string>>()
+    for (const x of suyas) for (const id of quienesLaTienen(x)) porHora.set(x.reserva.time, (porHora.get(x.reserva.time) ?? new Set()).add(id))
+    const salen = [...porHora].sort(([a], [b]) => String(a).localeCompare(String(b))).map(([hora, ids]) => ({ hora, gente: personasDe([...ids]) })).filter((x) => x.hora && x.gente.length > 0)
+    const quien = nombreDe(grupo.gente.find((p) => p.id === suyas[0].compradorId)) || grupo.nombreAdmin || 'El dueño'
+    const abrir = (modo: 'comprar' | 'tengo') => setTarget({ kind: 'excursion', refId, name: nombre, placeNames: [], excursion, currentDayId: day?.id ?? null, igualQue: { reserva, quien, modo } })
+    return (
+      <div key={refId} data-excursion-del-grupo={refId}>
+        <TarjetaPorReservar
+          eyebrow={['Excursión', day ? enTuRuta(route, day) : null].filter(Boolean).join(' · ')}
+          name={nombre}
+          buyLabel="Reservar excursión"
+          delGrupo
+          verbo="salen"
+          entran={salen}
+          foto={excursion ? fotoDeLaExcursion(excursion, [...actividades, ...todas]) : null}
+          ciudad={route.destination}
+          onBuy={() => openTicketShop(excursion?.page?.affiliateUrl ?? excursion?.bookUrl ?? buildActivitySearchUrl(`${nombre} ${route.destination}`))}
+          onAdd={() => abrir('tengo')}
+        />
+      </div>
+    )
+  }
 
   return (
     <>
@@ -273,28 +310,36 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
             </div>
           )
         })}
-        {/* (V129p §1) El orden: las reservadas en las que vas (arriba) · las que tu grupo ya tiene y a ti te faltan · las de nadie. */}
-        {pendientesEnOrden.map(({ day, excursion }, i) => {
-          const delGrupo = delGrupoDe(excursion.id)
-          return (
-            <EntradaCard
-              key={excursion.id}
-              eyebrow="Excursión"
-              when={enTuRuta(route, day)}
-              fechaReserva={fechaDeReserva(day?.dayNumber)}
-              name={excursion.title}
-              delGrupo={Boolean(delGrupo)}
-              claro={i > 0 /* (V100c) un solo dorado en la lista: la primera */}
-              notes={delGrupo ? [{ text: textoQuienVa(grupo.nombreAdmin, route, delGrupo) }] : []}
-              buyLabel={delGrupo ? 'Reservar la mía' : 'Reservar excursión'}
-              botonYaLaTengo
-              buyHref={excursion.page?.affiliateUrl ?? excursion.bookUrl ?? buildActivitySearchUrl(`${excursion.title} ${route.destination}`)}
-              reservedTime={null}
-              onAdd={() => setTarget({ kind: 'excursion', refId: excursion.id, name: excursion.title, placeNames: [], excursion, currentDayId: day.id })}
-              onChange={() => undefined}
-            />
-          )
-        })}
+        {/* (V129p §1; V129z §1) El orden, como en Entradas: las reservadas en las que vas (arriba) · las que tu grupo ya tiene y a ti te faltan · las de nadie. */}
+        {delGrupo.length > 0 && (
+          <>
+            <span data-seccion-del-grupo style={ROTULO}>
+              Tu grupo ya las tiene · {delGrupo.length}
+            </span>
+            {delGrupo.map(filaDelGrupo)}
+          </>
+        )}
+        {porReservar.length > 0 && (añadidas.length > 0 || delGrupo.length > 0) && (
+          <span data-seccion-por-reservar style={ROTULO}>
+            Por reservar · {porReservar.length}
+          </span>
+        )}
+        {porReservar.map(({ day, excursion }, i) => (
+          <EntradaCard
+            key={excursion.id}
+            eyebrow="Excursión"
+            when={enTuRuta(route, day)}
+            fechaReserva={fechaDeReserva(day?.dayNumber)}
+            name={excursion.title}
+            claro={i > 0 /* (V100c) un solo dorado en la lista: la primera */}
+            buyLabel="Reservar excursión"
+            botonYaLaTengo
+            buyHref={excursion.page?.affiliateUrl ?? excursion.bookUrl ?? buildActivitySearchUrl(`${excursion.title} ${route.destination}`)}
+            reservedTime={null}
+            onAdd={() => setTarget({ kind: 'excursion', refId: excursion.id, name: excursion.title, placeNames: [], excursion, currentDayId: day.id })}
+            onChange={() => undefined}
+          />
+        ))}
         {/* (V42 §2; V105c) El carrusel de excursiones y actividades (las mismas tarjetas que la página del destino, sin entradas), [Ver todas] y «¿Ya tienes una? Añádela» una sola vez. */}
         {actividades.length > 0 && (
           <div data-carrusel-actividades-reservas className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 pt-1" style={{ scrollbarWidth: 'none' }}>

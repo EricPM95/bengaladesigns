@@ -26,6 +26,12 @@ export function todasLasEntradas(e: { adminId: string | null; reservasDelDueno: 
   return salida
 }
 
+/** (V129z §1) Todo lo de las demás personas que se sabe: lo que llega entero y, de lo que la base de datos no manda, solo sitio, día, hora y quién. */
+export function conSoloHoras(deOtros: readonly EntradaDeAlguien[], otrasHoras: readonly { userId: string; reservas: readonly Reservation[] }[], yoId: string | null): EntradaDeAlguien[] {
+  const extra = otrasHoras.filter((g) => g.userId !== yoId).flatMap((g) => g.reservas.filter((r) => !deOtros.some((x) => x.reserva.id === r.id)).map((reserva) => ({ reserva, compradorId: g.userId })))
+  return [...deOtros, ...extra]
+}
+
 /** Los ids de quienes tienen esta entrada: los marcados (sin lista, solo quien la compró). */
 export const quienesLaTienen = (x: EntradaDeAlguien): string[] => (x.reserva.paraQuien && x.reserva.paraQuien.length > 0 ? x.reserva.paraQuien : [x.compradorId])
 

@@ -1,4 +1,5 @@
 import { avisarFallo } from '../../../lib/avisoDeFallo'
+import { conQuienCompartes, yaCompartes } from '../../../lib/yaVas'
 import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { quienesVan } from '../../../lib/reservaCompartida'
@@ -37,7 +38,7 @@ import { MapaDelAlojamiento, MapaPequenoDelAlojamiento, MapaSinPunto, type Punto
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { dateOfDay } from '../../../lib/bookings'
 import { fichaDeDia } from '../../../lib/reservasExtra'
-import { useViajeCompartido } from '../../../store/useViajeCompartido'
+import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
 
 /**
@@ -374,7 +375,7 @@ export function HojaReservaCoche({
             for (const x of nuevos) ponerFilaDeReserva('coche', ref, x, { respuesta: { va: true, en }, ...(!juntos && importe && x === yoId ? { precio: importe, pagadoPor: [x], para: [x] } : {}) })
           }
           if (nuevos.length === 0) return avisarFallo('Esta reserva ya estaba en tu viaje.')
-          avisarDeOtro(`Ya vas en ese coche${!juntos && importe ? ` · Tu reserva, comprada aparte: ${precioEnVista(importe)}` : ''}`)
+          avisarDeOtro(`${nuevos.includes(yoId) ? yaCompartes('coche', (nombreDe(conQuienCompartes(useViajeCompartido.getState().gente, estan, yoId)) || 'el grupo').toUpperCase()) : 'Ese coche ya estaba: no se repite'}${!juntos && importe ? ` · Tu reserva, comprada aparte: ${precioEnVista(importe)}` : ''}`)
         })
         onClose()
         return

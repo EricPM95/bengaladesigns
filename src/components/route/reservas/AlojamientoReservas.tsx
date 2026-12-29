@@ -1,4 +1,5 @@
 import { MasDatosPlegable } from './BilletesEnGrupo'
+import { yaCompartes } from '../../../lib/yaVas'
 import { quienLoCompro } from '../../../lib/vuelosDelGrupo'
 import { preguntaQuitarMiAlojamiento, preguntaQuitarMiSitio } from '../../../lib/queEliminar'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
@@ -182,7 +183,7 @@ export function AlojamientoReservas({
     if (!yoId) return
     ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: true, en: new Date().toISOString() } })
     const de = mayus(idsDe(a.clave).includes(adminId ?? '') ? adminId : (idsDe(a.clave)[0] ?? null))
-    avisarAlta(`Ya estás en el alojamiento de ${de}`, { texto: 'Poner lo que te costó', hacer: () => setCosto(a.clave) })
+    avisarAlta(yaCompartes('alojamiento', de), { texto: 'Poner lo que te costó', hacer: () => setCosto(a.clave) })
   }
   const noMeAlojo = (a: AlojamientoDelViaje) => {
     if (!yoId) return
@@ -378,6 +379,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
   const hayGrupo = g.gente.length >= 2
   // (V129b §1) La papelera: «Para todos» solo administrador o «Puede editar» (o si el hotel es solo mío); los demás, solo lo suyo.
   const { puedeEditar: puedoEditarElViaje } = usePermisosDelViaje()
+  const puedoEditarZona = puedoEditarElViaje
   const papeleraDelHotel = (borrar: () => void) => {
     const voy = hayGrupo && Boolean(yoId) && ids.includes(yoId as string)
     const quedanMas = ids.some((id) => id !== yoId)
@@ -413,17 +415,19 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
             icono="cama"
             nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
             linea={fechas}
-            lunas={{ sinNada: !(hayGrupo && mio?.respuesta?.va && !mio.sumado) && !dirTexto && !localizador && !reserva?.telefono && !zonaCajaTexto && precioMostrado === null && !hayArchivo, entrada: a.entrada, salida: a.salida, noches: a.noches, horas: { entrada: reserva?.horaEntrada ?? null, salida: reserva?.horaSalida ?? null }, rotulo: hayGrupo ? textos.rotuloDeBloque : undefined, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="alojamiento" rotulo={textos.rotuloDeFila} caras={<CarasPequenas gente={quienes} tam={24} />} /> : reserva ? <TextoDeFilaConDocumento tipo="alojamiento" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos del alojamiento' }}
-            iconos={(abrir) => (
+            lunas={{ sinFila: !hotel, sinNada: !(hayGrupo && mio?.respuesta?.va && !mio.sumado) && !dirTexto && !localizador && !reserva?.telefono && !zonaCajaTexto && precioMostrado === null && !hayArchivo, entrada: a.entrada, salida: a.salida, noches: a.noches, horas: { entrada: reserva?.horaEntrada ?? null, salida: reserva?.horaSalida ?? null }, rotulo: hayGrupo ? textos.rotuloDeBloque : undefined, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="alojamiento" rotulo={textos.rotuloDeFila} caras={<CarasPequenas gente={quienes} tam={24} />} /> : reserva ? <TextoDeFilaConDocumento tipo="alojamiento" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos del alojamiento' }}
+            iconos={() => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
-                {puedeCambiar && hotel && <IconoDeDocumento hay={Boolean(reserva) || docs.some((d) => d.tipo === 'alojamiento' && d.refId === clave && d.datos?.archivo)} tipo="reserva" onAbrir={archivoDelHotel ? () => setViendoArchivo(archivoDelHotel.url) : abrirDatos} onAnadir={abrir} datos="aloj" />}
+                {puedeCambiar && hotel && <IconoDeDocumento hay={hayArchivo} tipo="reserva" onAbrir={archivoDelHotel ? () => setViendoArchivo(archivoDelHotel.url) : abrirDatos} directo onAnadir={subirOtra} datos="aloj" />}
                 {viendoArchivo && <VisorDeDocumento url={viendoArchivo} titulo="La reserva" onClose={() => setViendoArchivo(null)} />}
                 <LapizDeReserva onClick={() => abrirTuAlojamiento(clave)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
                 {hotel && papeleraDelHotel(() => quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(clave)))}
+                {/* (V129z §5) La tarjeta que es solo la zona también se puede quitar. */}
+                {!hotel && puedoEditarZona && <PapeleraRoja etiqueta="Quitar la zona" que="la zona de tu alojamiento" datos="alojamiento" onClick={() => useRouteStore.getState().setAccommodationZone(null)} />}
               </>
             )}
-            siempre={<AvisoDeDocumentoDeReserva clave={`aloj:${clave}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}
+            siempre={hotel && <AvisoDeDocumentoDeReserva clave={`aloj:${clave}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}
           >
             <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida && !esExtra ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
               {/* (V113v) Las fechas, las horas y las noches ya se ven en grande: la lista NO las repite. Dirección, localizador, teléfono y, la última, el precio («Tu parte · 120 €» en grupo). Con 2 o más personas va plegada en «Más datos»; solo, abierta. */}

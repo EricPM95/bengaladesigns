@@ -1,4 +1,5 @@
 import { avisarFallo } from '../../../lib/avisoDeFallo'
+import { conQuienCompartes, yaCompartes } from '../../../lib/yaVas'
 import type { Importe } from '../../../lib/dinero'
 import { avisarDeOtro } from '../reservas/VuelosDelGrupo'
 import { esOtroNombre } from '../../../lib/reservaEnGrupo'
@@ -111,7 +112,7 @@ export function AlojamientoHost() {
     }
     // (V129w §8) Ya estaba y yo ya voy: la frase de todas las reservas.
     if (nuevos.length === 0 && yoId && estan.includes(yoId)) return avisarFallo('Esta reserva ya estaba en tu viaje.')
-    avisarDeOtro(yoId && !quienes.includes(yoId) ? 'Ese alojamiento ya estaba: no se repite' : `Ya estás en el alojamiento de ${de}${!juntos && precio ? ` · Tu reserva, comprada aparte: ${precioEnVista(precio as never)}` : ''}`)
+    avisarDeOtro(yoId && !quienes.includes(yoId) ? 'Ese alojamiento ya estaba: no se repite' : `${yaCompartes('alojamiento', (nombreDe(conQuienCompartes(gente, estan, yoId)) || 'el grupo').toUpperCase())}${!juntos && precio ? ` · Tu reserva, comprada aparte: ${precioEnVista(precio as never)}` : ''}`)
   }
 
   const estancias = estanciasDelViaje(route)

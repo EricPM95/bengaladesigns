@@ -226,6 +226,12 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
   const otroArchivo = useRef<HTMLInputElement>(null)
   const subirOtro = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V129z §8) Es también el selector del icono gris: sin pase, el papel solo se guarda, como con el botón.
+    if (estadoDelPaseParaDocumentos() === 'sin') {
+      void guardarArchivoDeReserva('alojamiento', segmentDayId, archivo)
+      if (otroArchivo.current) otroArchivo.current.value = ''
+      return
+    }
     try {
       const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
       if (leidos.leida || !leidos.aviso) abrirLeida({ ...leidos, archivo })

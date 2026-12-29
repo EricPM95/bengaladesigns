@@ -1,3 +1,4 @@
+import { codigoDeLado } from '../../../lib/aeropuertosCiudad'
 import { GRIS_ES_UNA_TARJETA, TITULO_ES_UNA_TARJETA } from '../../../lib/reservaDelVuelo'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { localizadorDeLaTarjeta } from '../../../lib/localizador'
@@ -273,9 +274,14 @@ export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, a
       {tarjeta.nodos}
       {reserva.nodos}
       {foto && (
-        <button type="button" onClick={() => onCambia({ codigo: null })} data-billete-quitar-codigo className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
-          Quitar
-        </button>
+        // (V129z §9) Sin enlaces de texto para quitar: la papelera, que pregunta.
+        <ConHojaDeEliminar que="el código" datos="billete-codigo" onEliminar={() => onCambia({ codigo: null })}>
+          {(abrir) => (
+            <button type="button" onClick={abrir} data-billete-quitar-codigo aria-label="Quitar el código" className="zona-toque flex h-9 w-9 items-center justify-center self-end rounded-full border-none" style={{ background: 'rgba(184,58,58,.1)', color: '#B83A3A' }}>
+              <Icono nombre="papelera" size={16} />
+            </button>
+          )}
+        </ConHojaDeEliminar>
       )}
       {aviso && <p role="status" className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {viendo && foto &&
@@ -297,8 +303,6 @@ export function HojaDelVuelo({
   lados,
   extra,
   onGuardar,
-  onQuitar,
-  textoQuitar = 'Quitar el mío',
   onClose,
   ladoInicial = 'ida',
   datos = 'mi-vuelo',
@@ -332,8 +336,6 @@ export function HojaDelVuelo({
   lados: { ida: LadoDeHoja; vuelta: LadoDeHoja }
   extra?: ReactNode | ((lado: 'ida' | 'vuelta') => ReactNode)
   onGuardar: (ida: LadoGuardado, vuelta: LadoGuardado) => void
-  onQuitar?: () => void
-  textoQuitar?: string
   onClose: () => void
   ladoInicial?: 'ida' | 'vuelta'
   datos?: string
@@ -584,16 +586,6 @@ export function HojaDelVuelo({
         {l.cabecera?.boton ?? textoGuardar}
       </button>
       <AyudaDeGuardar falta={!puedeGuardar} faltan={loQueFalta} alTocar={() => setLado(ladoQueFalta)} />
-      {onQuitar && (
-        // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
-        <ConHojaDeEliminar que="tu vuelo" datos="vuelo-hoja" onEliminar={onQuitar}>
-          {(abrir) => (
-            <button type="button" onClick={abrir} data-mi-vuelo-quitar className="mt-1.5 w-full py-2 text-center text-[13px] font-semibold text-text/60 underline underline-offset-2">
-              {textoQuitar}
-            </button>
-          )}
-        </ConHojaDeEliminar>
-      )}
     </>
   )
   const tituloDeLado = (texto: string, nota: 'opcional' | 'obligatoria' | null) => (
@@ -730,6 +722,16 @@ export function HojaDelVuelo({
       )}
     </div>
   )
+  /** (V129z §6) «Barcelona → Roma» en códigos con lo que se sabe de cada lado: «BCN → FCO». */
+  const rutaEnCodigos = (texto: string): string => {
+    const [de, a] = texto.split(' → ')
+    if (!de || !a) return texto
+    const esIda = lado === 'ida'
+    const casa = b.otroPunto.trim() || l.extras?.otroPuntoPorDefecto || (esIda ? de : a)
+    const ciudad = esIda ? a : de
+    const alli = b.punto ? `${ciudadSola(ciudad)} (${b.punto})` : ciudad
+    return esIda ? `${codigoDeLado(casa)} → ${codigoDeLado(alli)}` : `${codigoDeLado(alli)} → ${codigoDeLado(casa)}`
+  }
   const tituloDeTrayecto = (de: string, a: string): string => {
     const x = ciudadSola(de)
     const y = ciudadSola(a)
@@ -1150,7 +1152,7 @@ export function HojaDelVuelo({
             })
           }}
           grande={{
-            titulo: escalas ? (lado === 'ida' ? `${ciudadSola(escalas.casa)} → ${ciudadSola(escalas.destino)}` : `${ciudadSola(escalas.destino)} → ${ciudadSola(escalas.casa)}`) : titulo,
+            titulo: escalas ? (lado === 'ida' ? `${ciudadSola(escalas.casa)} → ${ciudadSola(escalas.destino)}` : `${ciudadSola(escalas.destino)} → ${ciudadSola(escalas.casa)}`) : esVuelo ? rutaEnCodigos(titulo) : titulo,
             cuando: diaEntero(b.fecha ?? l.fecha),
             vuelta: lado === 'vuelta',
             datos: ([[esVuelo ? 'VUELO' : 'TREN', b.codigo], ['EMBARQUE', b.embarque], ['TERMINAL', b.terminal]] as const).flatMap(([rotulo, v]) => ((v ?? '').trim() ? [{ rotulo, valor: (v ?? '').trim() }] : [])),
