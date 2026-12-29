@@ -17,6 +17,7 @@ import { useRouteStore } from '../../../store/useRouteStore'
  *   · `solo` (viajando solo): ninguna pregunta de personas, solo el precio.
  *   · `tipo="gasto"` (V130h §5): en la cuenta común, «¿Para quién es?» con todos marcados de entrada y «¿Quién lo ha pagado?», debajo del precio; sin la línea de a dónde va.
  *   · «¿Quién lo ha pagado?» solo si es para más de uno y hay precio; cuadrados más grandes.
+ *   · (V131c) En las hojas de RESERVA no sale ninguna caja ni línea de a dónde va el dinero ni del reparto (se ve solo en la cartera); solo en «Añadir gasto».
  *   · Línea pequeña: «90 € cada uno · Va a la cuenta conjunta» · «Va a Mi cuenta» + «Solo lo ves tú» · «Se lo enviamos a Eric» (quien solo recomienda). (V116b) Quien edita no lleva segunda línea.
  */
 export type TipoDeHoja = 'vuelo' | 'alojamiento' | 'entradas' | 'freetour' | 'excursion' | 'coche' | 'gasto'
@@ -154,7 +155,7 @@ export function BloqueDinero({
           {personas.length > 1 && <AyudaQuienVa cosa={cosa ?? (tipo as CosaReservada)} />}
         </div>
       )}
-      {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : tipo === 'vuelo' ? 'Solo entre los que van.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
+      {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
       {parte !== 'quien' && !solo && esGasto && !junto && (
         <div className="flex flex-col gap-2.5" data-para-quien-cuadrados>
           <span style={ESTILO_PREGUNTA}>¿Para quién es?</span>
@@ -167,9 +168,9 @@ export function BloqueDinero({
           <PersonasCuadradas personas={puedenPagar.map((p) => ({ ...p, desactivada: p.nino }))} marcados={pagadoPor} onAlternar={onPagadoPor} enLinea datos="pagado" etiqueta={quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'} />
         </div>
       )}
-      {/* (V123f §2) En una reserva, sin ningún número escrito no sale: no hay nada que resumir. */}
       {/* (V130h §5) En «Mi cuenta» no sale la caja (ya lo dice «Solo lo ves tú»); en un gasto del grupo se queda: dice cuánto toca a cada uno. */}
-      {parte !== 'quien' && (destino ?? (!sinLineas && (esGasto ? !solo && hayPrecio : hayPrecio) && lineas.length > 0 && <CajaDeDestino lineas={lineas} />))}
+      {/* (V131c) En una reserva, nada más del dinero que el precio y quién lo ha pagado. */}
+      {parte !== 'quien' && (destino ?? (!sinLineas && esGasto && !solo && hayPrecio && lineas.length > 0 && <CajaDeDestino lineas={lineas} />))}
     </div>
   )
 }

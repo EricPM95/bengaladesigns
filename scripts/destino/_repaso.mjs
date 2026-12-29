@@ -75,6 +75,8 @@ const PUNTOS = [
   ["R-E4", "La hoja de una entrada, en orden y sin flecha", [["V129o","orden en la entrada"],["V129t","las entradas, sin flecha"]]],
   ["R-E5", "Un QR por persona", [["V124b","4 QR para 4"],["V129o","fuera, el QR pequeño de ALI en vez del ✓"]]],
   ["R-E6", "Una para todos y menos QR que personas", [["V124b","con \\[Sí, para todos\\]"],["V124b","3 QR para 4"],["V129o","a quien le falta, «Aún sin entrada» con \\[Subir entrada\\]"]]],
+  ['R-V1', 'Hojas de reserva: sin la etiqueta «Va a la cuenta común»', [['V131c', 'vuelo · junto · niño: precio sin etiqueta'], ['V131c', 'hotel · suyo · amigos: precio sin etiqueta']]],
+  ['R-V2', 'Hojas de reserva: sin la línea del reparto bajo el precio', [['V131c', 'vuelo · suyo · niño: precio sin etiqueta ni reparto'], ['V131c', 'entrada · parejas · amigos: precio sin etiqueta ni reparto']]],
 ]
 const SIN_APP = new Set(['V129c', 'V126b_mapa', 'V126b_tarjetas'])
 
