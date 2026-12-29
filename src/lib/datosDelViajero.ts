@@ -48,6 +48,7 @@ const CAMPOS = [
   'enMiCuenta',
   'pagoCompartido',
   'modoDinero',
+  'quitadosSinPagos',
   'genteDeLasCuentas',
   'antesDeEntrar',
   'miembrosColocados',

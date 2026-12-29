@@ -68,7 +68,9 @@ export function PersonasCuadradas({
         const nombre = nombreVisible(p.nombre ?? '') || 'Alguien'
         const conOro = marcada && !bloqueada
         // (V130g §1) Cada persona con SU color, el mismo que en toda la app.
-        const tono = tonoDePersona(gente.find((g) => g.id === p.id) ?? { id: p.id, nombre: p.nombre ?? nombre })
+        const quien = gente.find((g) => g.id === p.id) ?? { id: p.id, nombre: p.nombre ?? nombre }
+        const tono = tonoDePersona(quien)
+        const esBebe = 'edad' in quien && quien.edad != null && quien.edad < 2
         return (
           <button
             key={p.id}
@@ -120,7 +122,7 @@ export function PersonasCuadradas({
               )}
               {p.nino && (
                 <span data-etiqueta-nino style={{ font: "600 9.5px/1 'Geist'", color: bloqueada ? GRIS : '#8A6420' }}>
-                  Niño
+                  {esBebe ? 'Bebé' : 'Niño'}
                 </span>
               )}
             </span>

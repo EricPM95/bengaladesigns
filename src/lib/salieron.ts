@@ -5,6 +5,8 @@
 import type { Aportacion, Cuentas } from './cuentasGrupo'
 
 export interface SalidaDelViaje {
+  /** (V130j) No consta que pagara nada: no se guarda aquí, desaparece de las cuentas. */
+  sinPagos?: boolean
   nombre: string
   en: string
   lineas: Aportacion[]
@@ -28,6 +30,23 @@ export function precioDeAhora(precios: ReadonlyMap<string, number | null>, salie
     const suyo = fuera.some((id) => l.id === `seguro-doc-${id}` || (l.id.startsWith('vuelo-aparte-') && l.id.endsWith(`-${id}`))) || (l.origen === 'reserva' && l.pagan.length > 0 && l.pagan.every((p) => fuera.includes(p)))
     return suyo ? l.centimos : null
   }
+}
+
+/** (V130j §1) ¿Consta en la app que ha pagado algo? (un gasto suyo, o un «Ya está pagado» que haya marcado o recibido). */
+export function constaQuePago(id: string, d: { aportaciones: readonly { pagan: readonly string[] }[]; gastos: readonly { ambito?: string; pagadoPor: readonly string[] }[]; pagos: readonly { deudorId: string; acreedorId: string; marcadoPor?: string | null }[]; enMiCuenta?: Readonly<Record<string, string>> }): boolean {
+  return (
+    d.aportaciones.some((a) => a.pagan.includes(id)) ||
+    d.gastos.some((g) => g.ambito !== 'mio' && g.pagadoPor.includes(id)) ||
+    d.pagos.some((x) => x.deudorId === id || x.acreedorId === id || x.marcadoPor === id) ||
+    Object.values(d.enMiCuenta ?? {}).includes(id)
+  )
+}
+
+/** (V130j §1) Quien se quitó sin haber pagado nada desaparece de las cuentas: su parte se reparte entre los que quedan. Si el gasto era solo suyo, se queda en quien lo pagó (nadie debe). */
+export function sinLosQueNoPagaron(a: Aportacion, fuera: ReadonlySet<string>): Aportacion {
+  if (!a.entre.some((id) => fuera.has(id))) return a
+  const entre = a.entre.filter((id) => !fuera.has(id))
+  return { ...a, entre: entre.length > 0 ? entre : [...a.pagan] }
 }
 
 /** La foto de lo suyo: los gastos que pagó o le tocaban, con «entre quién» ya escrito (vacío = todos los de entonces). */

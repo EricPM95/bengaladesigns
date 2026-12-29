@@ -28,6 +28,9 @@ export interface Tono {
 }
 /** (V130f) Todos los niños, el mismo verde pastel: la app no pregunta si es niño o niña. */
 export const VERDE_DE_NINO: Tono = { fondo: '#BFE3C6', texto: '#1C2230' }
+/** (V130j) El bebé (menos de 2 años), amarillo vainilla: ni el naranja de un adulto ni el verde de un niño. */
+export const VAINILLA_DE_BEBE: Tono = { fondo: '#F8EDB4', texto: '#1C2230' }
+export const esDeBebe = (p: Alguien): boolean => p.edad != null && p.edad < 2
 /** (V130g) Quien administra, azul noche, en todos los viajes. */
 const ADMIN: Tono = { fondo: '#1C2230', texto: '#F3D59A' }
 /** (V130g) Los demás adultos, por turnos: lila, naranja y rosa (el 4.º vuelve a lila). Ninguno es verde: ese color es solo de los niños. */
@@ -38,7 +41,7 @@ export const PASTELES_DE_ADULTO: Tono[] = [
 ]
 
 /** El color de un niño; `null` en un adulto. */
-export const tonoDeNino = (p: Alguien): Tono | null => (esDeNino(p) ? VERDE_DE_NINO : null)
+export const tonoDeNino = (p: Alguien): Tono | null => (esDeBebe(p) ? VAINILLA_DE_BEBE : esDeNino(p) ? VERDE_DE_NINO : null)
 
 /**
  * (V130g) EL TURNO de cada adulto. Se reparte una vez, en el orden de la lista (la misma en todos los móviles), y se guarda con el viaje (`route.turnosDeColor`): así quitar a alguien

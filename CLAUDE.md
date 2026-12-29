@@ -1024,3 +1024,7 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Ya no hay «Cuenta conjunta» ni «Cuenta del grupo»: «Cuenta común» para todos** (`cuentaDelViaje` solo da 'solo' o 'grupo'; migración 0120).
 - **El modo es un dato del viaje** (`route.modoDinero`, `lib/modoDinero.ts`): Todo junto (sin deudas, sin «Pagaste tú» ni «¿Para quién es?» / «¿Quién lo ha pagado?») · Cada uno lo suyo · Por parejas (grupos de `route.pagoCompartido`). Una sola hoja, `presupuesto/ComoLlevaisElDinero.tsx`, desde la pastilla del Presupuesto y desde la fila «El dinero» de Personas del viaje. «Pago compartido» ya no existe. Una pieza nueva que enseñe quién pagó o quién debe mira el modo.
 - **Todo gasto apuntado a mano lleva categoría** (Transporte · Alojamiento · Comida · Compras · Extras). `pruebaV130i` lo vigila.
+
+## V130j (Eric, 29-dic): quitar a quien no pagó nada, y «¿Quién es?»
+- Quitar a alguien que no consta que haya pagado nada (`constaQuePago`, `lib/salieron.ts`) lo saca de todos los repartos (`route.quitadosSinPagos`); quien pagó algo sigue en las cuentas con «Ya no está en el viaje».
+- Añadir sin la app y cambiar sus datos es UNA hoja (`HojaNombreYApellidos`) con «¿Quién es?»: Adulto · Niño · Bebé. El bebé (menos de 2) no paga y su cara es vainilla (`lib/ninos.ts`). `pruebaV130j` lo vigila.

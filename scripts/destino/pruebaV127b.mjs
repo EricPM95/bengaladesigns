@@ -173,7 +173,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await clic('[data-bebe-guardar]')
         await a.esp(1200)
         debe(!(await hay('[data-bloque-bebe]')) && /JULIETTE/i.test(await texto('[data-mi-vuelo-quien]')), '§4: añadido y en «¿Quién va?»')
-        debe(/NIÑO/i.test(await texto('[data-mi-vuelo-extra]')), '§4: en «¿Quién lo ha pagado?», NIÑO')
+        debe(/BEBÉ/i.test(await texto('[data-mi-vuelo-extra]')), '§4: en «¿Quién lo ha pagado?», BEBÉ (V130j)')
         if (!aMano) await foto('4_anadido')
         await cerrarTodo()
         await ev(`(() => { window.fetch = window.__real; return true })()`)

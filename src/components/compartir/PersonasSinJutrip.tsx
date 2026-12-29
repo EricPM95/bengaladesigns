@@ -3,7 +3,8 @@ import type { Persona } from '../../store/useViajeCompartido'
 import { BotonHoja, Hoja } from '../ui/Hoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
-import { esDeNino } from '../../lib/ninos'
+import { esDeNino, VAINILLA_DE_BEBE, VERDE_DE_NINO, PASTELES_DE_ADULTO } from '../../lib/ninos'
+import { quienEs, type QuienEs } from '../../lib/personasSinJutrip'
 
 /**
  * (V113u, V113z; Design «Reservas en grupo · alguien sin móvil» y «Personas del viaje · dos grupos») Las piezas de las personas que aún no tienen cuenta dentro de «Personas del viaje»:
@@ -11,7 +12,12 @@ import { esDeNino } from '../../lib/ninos'
  */
 
 /** «Niño · 6 años» (sin edad conocida, nada). */
-export const lineaDeEdad = (p: Persona): string => (p.edad == null ? '' : [p.edad <= 17 ? 'Niño' : '', `${p.edad} ${p.edad === 1 ? 'año' : 'años'}`].filter(Boolean).join(' · '))
+export const lineaDeEdad = (p: Persona): string => {
+  if (p.edad == null) return ''
+  if (p.edad < 2) return 'Bebé'
+  if (p.sinEdad) return p.edad <= 17 ? 'Niño' : ''
+  return [p.edad <= 17 ? 'Niño' : '', `${p.edad} años`].filter(Boolean).join(' · ')
+}
 
 /** El gris «Niño · 4 años» sobra si el nombre ya lo dice («Niño (4 años)»). */
 const edadRepetida = (p: Persona): boolean => /^niñ[oa] \(\d+ años?\)$/i.test((p.nombre ?? '').trim())
@@ -73,47 +79,28 @@ export function HojaAnadirAAlguien({ alCerrar, alInvitar, alSoloNombre }: { alCe
   )
 }
 
-/** Una hoja con SOLO el campo «Nombre» y su botón (añadir a alguien sin Jutrip). */
-export function HojaDeNombre({ etiqueta, titulo, inicial = '', boton, alCerrar, alGuardar }: { etiqueta: string; titulo: string; inicial?: string; boton: string; alCerrar: () => void; alGuardar: (nombre: string) => void }) {
-  const [nombre, setNombre] = useState(inicial)
-  const valido = nombre.trim().length > 0
-  return (
-    <Hoja onCerrar={alCerrar} etiqueta={etiqueta} titulo={titulo} datos="nombre-de-persona" z={95}>
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ font: "600 13px 'Geist'", color: '#1C2230' }}>Nombre</span>
-        <input
-          data-campo-nombre-persona
-          autoFocus
-          value={nombre}
-          maxLength={40}
-          onChange={(e) => setNombre(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && valido) alGuardar(nombre)
-          }}
-          className="campo-marmol"
-          style={{ height: 50, borderRadius: 14, padding: '0 14px', font: "500 16px 'Geist'", border: '1px solid rgba(181,138,46,.4)', background: '#fff', color: '#1C2230' }}
-        />
-      </label>
-      <BotonHoja tipo="principal" onClick={() => valido && alGuardar(nombre)} disabled={!valido} datos="guardar-nombre-persona">
-        {boton}
-      </BotonHoja>
-    </Hoja>
-  )
-}
-
 const CAMPO: React.CSSProperties = { height: 50, borderRadius: 14, padding: '0 14px', font: "500 16px 'Geist'", border: '1px solid rgba(181,138,46,.4)', background: '#fff', color: '#1C2230' }
 const AYUDA: React.CSSProperties = { font: "400 12px/1.4 'Geist'", color: 'rgba(28,34,48,.5)' }
 
+/** (V130j §2; Design «Nombre y apellidos · ¿Quién es?») Los tres botones, uno marcado. */
+const QUIENES: { id: QuienEs; nombre: string; linea: string; letra: string; fondo: string }[] = [
+  { id: 'adulto', nombre: 'Adulto', linea: '', letra: 'A', fondo: PASTELES_DE_ADULTO[1].fondo },
+  { id: 'nino', nombre: 'Niño', linea: '2 a 17 años', letra: 'N', fondo: VERDE_DE_NINO.fondo },
+  { id: 'bebe', nombre: 'Bebé', linea: 'menos de 2', letra: 'B', fondo: VAINILLA_DE_BEBE.fondo },
+]
+
 /**
- * (V130b; Design «Va sin la app · nombre y apellidos») Las dos cosas en UNA hoja: cómo se le llama (lo que se ve en la app) y su nombre y apellidos (privado, para reconocer sus billetes).
- * A quien sigue con el nombre genérico («Adulto 2») se le puede guardar solo el nombre y apellidos.
+ * (V130b; V130j) UNA sola hoja para añadir a alguien sin la app y para cambiar sus datos: cómo se le llama (lo que se ve en la app), su nombre y apellidos (privado, para reconocer sus billetes) y «¿Quién es?».
+ * Sin `persona`, está añadiendo. A quien sigue con el nombre genérico («Adulto 2») se le puede guardar solo el nombre y apellidos o quién es.
  */
-export function HojaNombreYApellidos({ persona, alCerrar, alGuardar }: { persona: Persona; alCerrar: () => void; alGuardar: (nombre: string, completo: string) => void }) {
-  const [nombre, setNombre] = useState(persona.generica ? '' : (persona.nombre ?? ''))
-  const [completo, setCompleto] = useState(persona.completo ?? '')
-  const valido = nombre.trim().length > 0 || (Boolean(persona.generica) && completo.trim().length > 0)
+export function HojaNombreYApellidos({ persona, alCerrar, alGuardar }: { persona?: Persona | null; alCerrar: () => void; alGuardar: (nombre: string, completo: string, quien: QuienEs) => void }) {
+  const [nombre, setNombre] = useState(!persona || persona.generica ? '' : (persona.nombre ?? ''))
+  const [completo, setCompleto] = useState(persona?.completo ?? '')
+  const antes = persona ? quienEs(persona) : 'adulto'
+  const [quien, setQuien] = useState<QuienEs>(antes)
+  const valido = nombre.trim().length > 0 || (Boolean(persona?.generica) && (completo.trim().length > 0 || quien !== antes))
   const guardar = () => {
-    if (valido) alGuardar(nombre, completo)
+    if (valido) alGuardar(nombre, completo, quien)
   }
   const campo = (rotulo: string, ayuda: string, dato: string, valor: string, poner: (v: string) => void, ejemplo: string, max: number) => (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -135,10 +122,26 @@ export function HojaNombreYApellidos({ persona, alCerrar, alGuardar }: { persona
     </label>
   )
   return (
-    <Hoja onCerrar={alCerrar} etiqueta={`${persona.sinApp ? 'Va sin la app' : 'Por completar'} · ${persona.nombre ?? ''}`} titulo="Nombre y apellidos" datos="nombre-y-apellidos" z={95}>
+    <Hoja onCerrar={alCerrar} etiqueta={persona ? `${persona.sinApp ? 'Va sin la app' : 'Por completar'} · ${persona.nombre ?? ''}` : 'Añadir a alguien'} titulo="Nombre y apellidos" datos="nombre-y-apellidos" z={95}>
       {campo('Cómo lo llamáis', 'El nombre que se ve en la app', 'data-campo-como-lo-llamais', nombre, setNombre, 'p. ej. ABUELO', 40)}
       {campo('Nombre y apellidos', 'El de su DNI o pasaporte', 'data-campo-nombre-completo', completo, setCompleto, 'p. ej. PEPE LÓPEZ', 80)}
       <span style={{ font: "400 13px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' }}>Para reconocer sus billetes y entradas.</span>
+      <div role="radiogroup" aria-label="¿Quién es?" data-quien-es={quien} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ font: "600 13px 'Geist'", color: '#1C2230' }}>¿Quién es?</span>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
+          {QUIENES.map((q) => {
+            const marcado = q.id === quien
+            return (
+              <button key={q.id} type="button" role="radio" aria-checked={marcado} data-quien={q.id} onClick={() => setQuien(q.id)} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '12px 4px 10px', borderRadius: 16, background: '#FFFDF8', color: '#1C2230', border: marcado ? '1.5px solid #B58A2E' : '1px solid rgba(28,34,48,.14)', cursor: 'pointer' }}>
+                <span aria-hidden="true" style={{ position: 'absolute', top: 6, right: 6, width: 16, height: 16, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "700 10px 'Geist'", color: '#FFFDF8', background: marcado ? 'linear-gradient(145deg,#E9C77A,#B58A2E)' : 'transparent', border: marcado ? 'none' : '1.5px solid rgba(28,34,48,.25)' }}>{marcado ? '✓' : ''}</span>
+                <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', background: q.fondo, font: "400 16px/1 'Instrument Serif',serif" }}>{q.letra}</span>
+                <span style={{ font: "700 13px/1.1 'Geist'" }}>{q.nombre}</span>
+                {q.linea && <span style={{ font: "400 10.5px/1.1 'Geist'", color: 'rgba(28,34,48,.55)' }}>{q.linea}</span>}
+              </button>
+            )
+          })}
+        </div>
+      </div>
       <BotonHoja tipo="principal" onClick={guardar} disabled={!valido} datos="guardar-nombre-persona">
         Guardar
       </BotonHoja>

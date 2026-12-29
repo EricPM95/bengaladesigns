@@ -4,10 +4,11 @@ import { supabase } from '../../lib/supabaseClient'
 import { useCuentasDelGrupo } from '../../hooks/useCuentasDelGrupo'
 import { nombreVisible } from '../../lib/nombrePersona'
 import { quitarReservasSinNadie } from '../../lib/reservasSinNadie'
-import { avisoDeDeuda, fotoDeSusCuentas, type SalidaDelViaje } from '../../lib/salieron'
+import { avisoDeDeuda, constaQuePago, fotoDeSusCuentas, type SalidaDelViaje } from '../../lib/salieron'
 import { cambiarPermiso, dejarDeVerElViaje, infoQuitar, lineaDelPermiso, quitarDelViaje, salirDelViaje, textoDelPermiso, type InfoQuitar } from '../../lib/personasViaje'
 import { useFotosDePerfil } from '../../hooks/useFotosDePerfil'
 import { usePermisosDelViaje } from '../../hooks/usePermisosDelViaje'
+import { useGastosCompartidos } from '../../store/useGastosCompartidos'
 import { useRouteStore } from '../../store/useRouteStore'
 import { useSyncStore } from '../../store/useSyncStore'
 import { usePersonasStore } from '../../store/usePersonasStore'
@@ -18,8 +19,8 @@ import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
 import { prepararCodigos } from '../../lib/codigosDeInvitacion'
 import { cuentasActivas } from '../../lib/cuentas'
-import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, ponerNombreCompleto, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
-import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, HojaNombreYApellidos, TituloDeParte } from './PersonasSinJutrip'
+import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, ponerNombreCompleto, ponerQuienEs, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
+import { FilaPorCompletar, HojaAnadirAAlguien, HojaNombreYApellidos, TituloDeParte } from './PersonasSinJutrip'
 import { esDeNino } from '../../lib/ninos'
 import { modoDelDinero } from '../../lib/modoDinero'
 import { CirculoMarmol } from '../ui/marmol'
@@ -201,13 +202,14 @@ function PersonasAbiertas() {
         />
       )}
       {soloNombre && (
-        <HojaDeNombre
-          etiqueta="Añadir a alguien"
-          titulo="Añadir sin la app"
-          boton="Añadir"
+        <HojaNombreYApellidos
           alCerrar={() => setSoloNombre(false)}
-          alGuardar={(n) => {
-            anadirSoloNombre(n)
+          alGuardar={(nombre, completo, quien) => {
+            const nueva = anadirSoloNombre(nombre)
+            if (nueva) {
+              if (completo.trim()) ponerNombreCompleto(nueva.id, completo)
+              ponerQuienEs(nueva.id, quien)
+            }
             setSoloNombre(false)
           }}
         />
@@ -216,10 +218,11 @@ function PersonasAbiertas() {
         <HojaNombreYApellidos
           persona={completando}
           alCerrar={() => setCompletando(null)}
-          alGuardar={(nombre, completo) => {
+          alGuardar={(nombre, completo, quien) => {
             // (V130b) Los mismos datos de siempre. El nombre que se ve solo se toca si ha cambiado (así una genérica sigue siéndolo).
             if (nombre.trim() && nombreVisible(nombre.trim()) !== nombreVisible(completando.nombre ?? '')) renombrarSinJutrip(completando.id, nombre)
             ponerNombreCompleto(completando.id, completo)
+            ponerQuienEs(completando.id, quien)
             setCompletando(null)
             setSinAbierta(null)
           }}
@@ -274,11 +277,13 @@ function PersonasAbiertas() {
               useRouteStore.setState((st) => {
                 if (!st.route) return st
                 const salieron = { ...(st.route.salieron ?? {}) }
-                if (s) salieron[id] = s
+                if (s && !s.sinPagos) salieron[id] = s
                 else delete salieron[id]
-                return { route: { ...st.route, salieron } }
+                const sinPagos = (st.route.quitadosSinPagos ?? []).filter((x) => x !== id)
+                if (s?.sinPagos) sinPagos.push(id)
+                return { route: { ...st.route, salieron, quitadosSinPagos: sinPagos.length > 0 ? sinPagos : undefined } }
               })
-            if (foto.lineas.length > 0) apuntar(foto)
+            if (foto.sinPagos || foto.lineas.length > 0) apuntar(foto)
             if (quitando.sinJutrip) {
               quitarReservasSinNadie(id)
               quitarSinJutrip(id)
@@ -379,7 +384,12 @@ export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase
   // (V121b §1) Si debe o le deben, se avisa (no se impide).
   const c = useCuentasDelGrupo()
   const yoId = personasDelPase.find((p) => p.esYo)?.id ?? null
-  const deuda = avisoDeDeuda(c.cuentas, persona.id, yoId, (id) => nombreVisible(c.nombreDe(id)) || 'Alguien', c.texto)
+  // (V130j §1) Solo quien ha pagado algo se queda en las cuentas; los demás desaparecen y se reparte entre los que quedan.
+  const gastos = useGastosCompartidos((s) => s.gastos)
+  const pagos = useGastosCompartidos((s) => s.pagos)
+  const enMiCuenta = useRouteStore((s) => s.route?.enMiCuenta)
+  const pago = constaQuePago(persona.id, { aportaciones: c.aportaciones, gastos, pagos, enMiCuenta })
+  const deuda = pago ? avisoDeDeuda(c.cuentas, persona.id, yoId, (id) => nombreVisible(c.nombreDe(id)) || 'Alguien', c.texto) : null
   const [info, setInfo] = useState<InfoQuitar | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -395,7 +405,7 @@ export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase
   const plaza = info?.plaza ?? null
   const quitar = async () => {
     setOcupado(true)
-    const fallo = await alQuitar({ nombre: nombreOInicial(persona), en: new Date().toISOString(), lineas: fotoDeSusCuentas(c.aportaciones, persona.id, personasDelPase.map((p) => p.id)), deudas: c.cuentas.pendientesSueltos.filter((x) => x.deudorId === persona.id).map((x) => ({ acreedor: x.acreedorId, nombre: nombreVisible(c.nombreDe(x.acreedorId)) || 'alguien', centimos: x.centimos })), meDeben: c.cuentas.pendientesSueltos.filter((x) => x.acreedorId === persona.id).map((x) => ({ deudor: x.deudorId, nombre: nombreVisible(c.nombreDe(x.deudorId)) || 'alguien', centimos: x.centimos })) })
+    const fallo = await alQuitar({ nombre: nombreOInicial(persona), en: new Date().toISOString(), sinPagos: !pago, lineas: pago ? fotoDeSusCuentas(c.aportaciones, persona.id, personasDelPase.map((p) => p.id)) : [], deudas: (pago ? c.cuentas.pendientesSueltos : []).filter((x) => x.deudorId === persona.id).map((x) => ({ acreedor: x.acreedorId, nombre: nombreVisible(c.nombreDe(x.acreedorId)) || 'alguien', centimos: x.centimos })), meDeben: (pago ? c.cuentas.pendientesSueltos : []).filter((x) => x.acreedorId === persona.id).map((x) => ({ deudor: x.deudorId, nombre: nombreVisible(c.nombreDe(x.deudorId)) || 'alguien', centimos: x.centimos })) })
     setOcupado(false)
     if (fallo) setError(fallo)
   }

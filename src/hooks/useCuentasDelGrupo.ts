@@ -1,5 +1,5 @@
 import { conLosDelCoche } from '../lib/reservaCompartida'
-import { conLoCongelado, precioDeAhora } from '../lib/salieron'
+import { conLoCongelado, precioDeAhora, sinLosQueNoPagaron } from '../lib/salieron'
 import { esNino, repartenEntre } from '../lib/quienVa'
 import { useMemo } from 'react'
 import { aCentimos, aportacionesDelViaje, calcularCuentas, posiblesDuplicados, type Aportacion, type Cuentas, type LineaQueEntraSola, type PosibleDuplicado } from '../lib/cuentasGrupo'
@@ -134,9 +134,11 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       return Boolean(route?.cuentasEntre?.[a.clave ?? a.id]?.length)
     }
     const sinDecir = todasLasAportaciones.filter((a) => !dicho(a)).map((a) => a.clave ?? a.id)
+    const quitados = new Set(route?.quitadosSinPagos ?? [])
     const aportaciones = todasLasAportaciones
       .filter((a) => !enSuCuenta.has(a.clave ?? a.id))
       .map((a) => (fijas[a.clave ?? a.id] && !dicho(a) ? { ...a, entre: fijas[a.clave ?? a.id] } : a))
+      .map((a) => sinLosQueNoPagaron(a, quitados))
       .map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
     const sinCambio = aportacionesSinCambio(entradaAportaciones)
     // (V124g §2) «Pago compartido»: en cada grupo representa a todos quien mira; si no, quien tiene cuenta.
@@ -151,7 +153,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       return viva ? { ...viva, salio: false } : ({ id: c.id, nombre: c.nombre || null, foto: null, esAdmin: false, salio: true } as Persona & { salio: boolean })
     })
     return { compartido, moneda, texto: (c: number) => formatearCentimosBase(c, { codigo: vista.moneda, cambio: vista.cambio }), monedaVista: vista.moneda, aproximado: vista.moneda !== MONEDA_BASE && Boolean(vista.cambio?.tasas?.[vista.moneda]), sinCambio, cuentas, personas, puedeMarcarPagos: cuentasOk, nombreDe: (id: string) => cuentas.personas.find((p) => p.id === id)?.nombre || gv.nombreDe(id), aportaciones, duplicados: posiblesDuplicados(aportaciones), sinDecir }
-  }, [route?.enMiCuenta, route?.antesDeEntrar, route?.pagoCompartido, route?.modoDinero, gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio, todosLosGastos, gastosLeidos])
+  }, [route?.enMiCuenta, route?.antesDeEntrar, route?.pagoCompartido, route?.modoDinero, route?.quitadosSinPagos, gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio, todosLosGastos, gastosLeidos])
 }
 
 /** Sin viaje compartido no se calcula nada. */
