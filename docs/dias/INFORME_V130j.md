@@ -15,13 +15,13 @@ Sin migración.
 - ✅ HECHO — «¿Quién es?»: Adulto (marcado) · Niño (2 a 17 años) · Bebé (menos de 2), y se cambia después desde la misma hoja.
 - ✅ HECHO — Niño: verde, «Niño», no paga, sin «Invitar a la app».
 - ✅ HECHO — Bebé: no paga, cara amarillo vainilla, «Bebé».
-- ❌ NO HECHO — «Va en brazos» ya marcada: el interruptor está en `src/components/route/reservas/`, que esta tanda no puede tocar. El interruptor sí le sale (👀), pero apagado.
+- ✅ HECHO — «Va en brazos» sale ya marcada para menos de 2 años (después, con permiso de Eric para tocar las reservas): hojas del vuelo, tren, bus y ferry; se puede quitar. Quien ya tiene asiento o tarjeta se queda como estaba. No cuenta como billete que falta, tampoco en el aviso al móvil.
 - ✅ HECHO — Sin pedir la edad; el color sale de `tonoDePersona`.
 - ✅ HECHO — Como el dibujo (pantallas 3, 4 y 5); el menú no cambia.
 
 ### 3. Pruebas
 - ✅ HECHO — Quitar sin pagos y con pagos (`pruebaV130j`, 84/0). Con dos personas con cuenta en el viaje imitado; quitadas, dos sin la app.
-- ❌ NO HECHO — «Va en brazos» en el vuelo (ver arriba).
+- ✅ HECHO — «Va en brazos» en el vuelo (`pruebaV127b` 68/0, `pruebaV130j` 88/0).
 - ✅ HECHO — Colores y «no paga» de adulto, niño y bebé.
 - ✅ HECHO — Roma y Lanzarote, nuestra ruta y «la hago yo».
 
@@ -30,5 +30,5 @@ Sin migración.
 En el repaso, `pruebaV127b` marcaba «NIÑO» donde ahora un bebé dice «Bebé»; puesta al día.
 
 ## Para volver a mirar en el repaso
-- «Va en brazos» ya marcada para un bebé.
+- «Va en brazos» en las hojas de tren, bus y ferry (mirado en el vuelo).
 - Quitar a alguien con cuenta, con dos móviles.

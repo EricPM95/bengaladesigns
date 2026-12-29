@@ -268,7 +268,9 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
       const { data: docs, error: e2 } = await admin.from('documentos_de_entrada').select('clave').eq('trip_id', aviso.trip_id).eq('tipo', medio === 'avion' ? 'vuelo' : medio).eq('ref_id', ida ? 'arrival' : 'departure')
       if (e2) return null
       const tienen = new Set((docs ?? []).map((d) => d.clave))
-      const sinBillete = gente.filter((g) => !tienen.has(g.id)).map((g) => g.nombre).filter(Boolean)
+      // (V130j) El bebé va en brazos: no le falta billete.
+      const bebes = new Set((route.personasSinJutrip ?? []).filter((x) => x.edad != null && x.edad < 2).map((x) => x.id))
+      const sinBillete = gente.filter((g) => !tienen.has(g.id) && !bebes.has(g.id)).map((g) => g.nombre).filter(Boolean)
       if (sinBillete.length === 0) return null
       return { titulo: BILLETE.titulo(medio === 'avion' ? 'avion' : medio), cuerpo: BILLETE.cuerpo(sinBillete) }
     }

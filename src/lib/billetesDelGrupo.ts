@@ -17,6 +17,9 @@ export const tipoDeTransporte = (mode: string | null | undefined): TipoDeTranspo
 // (V120b) Un nombre genérico («Adulto 3», «Persona 2») va entero.
 export const nombreDePila = (p: Pick<Persona, 'nombre'> | null | undefined): string => { const n = (p?.nombre ?? '').trim(); return /^(adulto|niño|persona)\s+\d+$/i.test(n) ? n : (n.split(/\s+/)[0] ?? '') }
 
+/** (V130j) «Va en brazos»: lo que se haya marcado; sin tocar, SÍ para menos de 2 años, salvo que ya tenga asiento o tarjeta. */
+export const vaEnBrazos = (doc: Pick<DocumentoGuardado, 'codigo' | 'datos'> | null | undefined, edad: number | null | undefined): boolean => doc?.datos?.enBrazos ?? (edad != null && edad < 2 && !doc?.datos?.asiento && !conCodigo(doc))
+
 /** ¿Es un billete de transporte con algo que enseñar (QR, asiento…)? */
 export const billeteConAlgoDelGrupo = (d: Pick<DocumentoGuardado, 'codigo' | 'localizador' | 'datos'> | null | undefined): boolean => {
   if (!d) return false
@@ -44,7 +47,7 @@ export interface BloqueDeOtroVuelo {
 /** (V127a §2) Para el botón de abajo: quiénes no tienen aún su tarjeta (el «TÚ» aparte). Puro. */
 export const faltanDelTramo = (g: { yo: FilaDeLosDeCadaUno | null; losDemas: FilaDeLosDeCadaUno[] }, yoId: string | null): { nombre: string; yo: boolean }[] =>
   [...(g.yo && g.losDemas.every((x) => x.persona.id !== g.yo!.persona.id) ? [g.yo] : []), ...g.losDemas]
-    .filter((f) => !f.tiene && !f.doc?.datos?.enBrazos)
+    .filter((f) => !f.tiene && !vaEnBrazos(f.doc, f.persona.edad))
     .map((f) => ({ nombre: (nombreDePila(f.persona) || 'esa persona').toLocaleUpperCase('es-ES'), yo: f.persona.id === yoId }))
 
 export interface GrupoDelTramo {
@@ -78,7 +81,7 @@ export function grupoDelTramo(docs: readonly DocumentoGuardado[], gente: readonl
   const filaDe = (p: Persona): FilaDeLosDeCadaUno => {
     const doc = docs.find((d) => d.clave === p.id) ?? null
     return { persona: p, doc, // (V125e §1) En un vuelo, el ✓ de cada persona es SU TARJETA DE EMBARQUE (la reserva es un papel para todos y no marca a nadie). Quien va en brazos no lleva.
-      tiene: doc?.tipo === 'vuelo' ? conCodigo(doc) || Boolean(doc.datos?.enBrazos) : billeteConAlgoDelGrupo(doc), asiento: asientoDe(doc) }
+      tiene: doc?.tipo === 'vuelo' ? conCodigo(doc) || vaEnBrazos(doc, p.edad) : billeteConAlgoDelGrupo(doc) || vaEnBrazos(doc, p.edad), asiento: asientoDe(doc) }
   }
   const todas = quienes.map(filaDe)
   const enOtro = todas.filter((f) => f.doc?.datos?.otroVuelo)
@@ -97,7 +100,7 @@ export function grupoDelTramo(docs: readonly DocumentoGuardado[], gente: readonl
     else bloques.push({ numero, hora, filas: [f], titular: nombreDePila(f.persona) })
   }
   // (V127b §4) Quien va en brazos no cuenta: va con su adulto.
-  const cuentan = delGrupo.filter((f) => !f.doc?.datos?.enBrazos)
+  const cuentan = delGrupo.filter((f) => !vaEnBrazos(f.doc, f.persona.edad))
   const total = cuentan.length
   const conBillete = cuentan.filter((f) => f.tiene).length
   return {

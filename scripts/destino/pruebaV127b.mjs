@@ -175,6 +175,15 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         debe(!(await hay('[data-bloque-bebe]')) && /JULIETTE/i.test(await texto('[data-mi-vuelo-quien]')), '§4: añadido y en «¿Quién va?»')
         debe(/BEBÉ/i.test(await texto('[data-mi-vuelo-extra]')), '§4: en «¿Quién lo ha pagado?», BEBÉ (V130j)')
         if (!aMano) await foto('4_anadido')
+        // (V130j) «Va en brazos» ya marcada en la hoja del vuelo, y se puede quitar.
+        await ev(`(() => { const f = [...document.querySelectorAll('[data-tarjeta-fila]')].find((x) => /JULIETTE/i.test(x.textContent)); f?.scrollIntoView({ block: 'center' }); f?.querySelector('[data-tarjeta-abrir]')?.click(); return true })()`)
+        await a.esp(900)
+        const sw = () => ev(`document.querySelector('[data-tarjeta-abierta=\\"1\\"] [data-va-en-brazos]')?.getAttribute('data-va-en-brazos') ?? 'NO ESTA'`)
+        debe((await sw()) === '1', `V130j: «Va en brazos» marcada de partida (${await sw()})`)
+        if (!aMano) await foto('4_brazos')
+        await clic('[data-va-en-brazos]')
+        await a.esp(600)
+        debe((await sw()) === '0', `V130j: y se puede quitar (${await sw()})`)
         await cerrarTodo()
         await ev(`(() => { window.fetch = window.__real; return true })()`)
       }
