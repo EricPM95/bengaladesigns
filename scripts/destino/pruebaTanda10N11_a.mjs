@@ -135,7 +135,7 @@ try {
   await a.esp(600)
   m = await medidas()
   debe(m.pagado && m.pagado.n === 2 && m.pagado.elegidas === 1, 'A1', `(V121b) «¿Quién lo ha pagado?» marcado solo con quien la pone (${JSON.stringify(m.pagado)})`)
-  debe(/90 € cada uno · Va a la cuenta conjunta/.test(m.texto), 'A1', '«90 € cada uno · Va a la cuenta conjunta»')
+  debe(!/cada uno|Va a la cuenta/.test(m.texto), 'A1', 'sin línea del reparto en la hoja de reserva (V131c)')
   debe(m.comoLlegar, 'A1', 'con la dirección, [Cómo llegar a tu alojamiento]')
   await a.captura(foto('01_hoja_con_pase_zona_elegida'))
   await clic('[data-guardar-alojamiento]')

@@ -152,7 +152,7 @@ if (process.argv[2] === 'app') {
         await a.esp(900)
         const tras = await dialogo()
         const puesto = await ev(`[...[...document.querySelectorAll('[role=dialog]')].filter((d) => d.innerText.includes('Guardar el vuelo')).pop().querySelectorAll('input')].map((i) => i.value)`)
-        debe(puesto.includes('205') && /102,50 € cada uno|Pagado por ERIC · 205/.test(tras), `la hoja suma sola: ${JSON.stringify(puesto)} ${tras.slice(-160)}`)
+        debe(puesto.includes('205') && !/102,50 € cada uno|Pagado por ERIC · 205/.test(tras), `la hoja suma sola, sin línea del reparto (V131c): ${JSON.stringify(puesto)} ${tras.slice(-160)}`)
         if (!aMano) await foto('7_hoja_205')
         await clic('[data-mi-vuelo-guardar]')
         await a.esp(1500)

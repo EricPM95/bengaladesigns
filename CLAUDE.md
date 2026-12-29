@@ -1029,6 +1029,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - Quitar a alguien que no consta que haya pagado nada (`constaQuePago`, `lib/salieron.ts`) lo saca de todos los repartos (`route.quitadosSinPagos`); quien pagó algo sigue en las cuentas con «Ya no está en el viaje».
 - Añadir sin la app y cambiar sus datos es UNA hoja (`HojaNombreYApellidos`) con «¿Quién es?»: Adulto · Niño · Bebé. El bebé (menos de 2) no paga y su cara es vainilla (`lib/ninos.ts`). `pruebaV130j` lo vigila.
 
+## V130k (Eric, 29-dic): «El dinero» en Personas del viaje
+- Es un bloque con tarjetas de caras (`BloqueElDinero`, `presupuesto/ComoLlevaisElDinero.tsx`), no una fila; «Va sin la app», a la derecha de la persona. `pruebaV130k` lo vigila.
+
 ## V130l (Eric, 29-dic): el presupuesto, por tipo y por día (cambia V123a y V130h)
 - Sin bloques «Ruta» ni «Extras»: SEIS categorías en todas partes (`CATEGORIAS_DE_GASTO`, `lib/lineasDelPresupuesto.ts`): Transporte · Alojamiento · Entradas · Comida · Compras · Extras. La lista es `presupuesto/ListaDeGastos.tsx`; los filtros y «¿Cuándo?», `DiasDelGasto.tsx` (`lib/diaDelGasto.ts`; migración 0121).
 - «¿Quién debe a quién?» es una fila que dice primero lo tuyo (`lib/resumenDeDeudas.ts`), en las dos pestañas. La hoja de añadir no lleva la etiqueta «Va a…». `pruebaV130l` lo vigila.
