@@ -1,3 +1,4 @@
+import { HojaPapelDiceOtra } from '../../ui/HojaPapelDiceOtra'
 import { seasonCardPending } from '../../../lib/seasonCard'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -337,6 +338,7 @@ function Encendido() {
       <ExpHost />
       <AvisoDeFalloAlGuardar />
       <AvisoDeLaReserva />
+      <HojaPapelDiceOtra />
     </Suspense>,
     document.body,
   )

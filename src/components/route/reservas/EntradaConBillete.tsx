@@ -12,7 +12,7 @@ import { entradaConCodigo } from '../../../store/useBilleteStore'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { preguntaQuitarEntrada, queEliminarEntrada } from '../../../lib/queEliminar'
 import type { Persona } from '../../../store/useViajeCompartido'
-import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
+import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { Trazo } from './PiezasDesignReservas'
 import { ReservaPlegable, useFotoDeLaEntrada } from './ReservaPlegable'
 import { CoincideDeReserva } from './CoincideConTuVisita'
@@ -117,7 +117,6 @@ export function TarjetaEntradaDesign({
   extra,
   reservaId,
   datos,
-  claveDeAviso,
   onSubirVarias,
   compro,
   documentos,
@@ -194,9 +193,6 @@ export function TarjetaEntradaDesign({
       if (otroArchivo.current) otroArchivo.current.value = ''
     }
   }
-  const pedirOtra = () => {
-    otroArchivo.current?.click()
-  }
   const docs: DocumentoDelBloque[] = documentos ?? deLaLista ?? (entradaConCodigo(billete) ? [{ clave: 'mio', codigo: billete.codigo, tuya: true }] : [])
   const conCodigo = docs.length > 0
   // (V129s §5) El icono de arriba es de QUIEN MIRA: mi código (o el único para todos); el de otra persona no lo pone en blanco.
@@ -251,7 +247,6 @@ export function TarjetaEntradaDesign({
         <>
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
           {avisoFuera}
-          <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_entrada" onSubir={pedirOtra} onEscribir={onLapizDatos} />
           {ampliado && <CodigoGrande faltan={faltanLista} onSubir={onSubirVarias} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
         </>
       }

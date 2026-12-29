@@ -193,7 +193,7 @@ function lienzo(w: number, h: number): HTMLCanvasElement {
 }
 
 /** (V75 §5b) `todas`: un documento con VARIAS entradas se lee entero (hasta 20 páginas, las que cabe en una lectura); con más de 8 páginas se bajan a 1400 px para no llenar la memoria del móvil. Sin `todas`, las 4 primeras de siempre. */
-async function paginasDe(archivo: File, todas = false): Promise<HTMLCanvasElement[]> {
+export async function paginasDe(archivo: File, todas = false): Promise<HTMLCanvasElement[]> {
   if (archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name)) {
     const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default
@@ -357,6 +357,23 @@ function aBase64(bytes: ArrayBuffer): string {
 }
 
 /** Lo que se manda al servidor: el PDF tal cual (si no pasa de ~4,5 MB; si no, su primera página) o la imagen reducida a 1600 px en jpeg. */
+/** (V131b §1) Varios archivos, en imágenes y en orden (un PDF aporta sus páginas): el servidor las lee todas en UNA sola llamada. Como mucho 10 imágenes. */
+async function imagenesDeVarios(archivos: File[]): Promise<{ media_type: string; data: string }[]> {
+  const salida: { media_type: string; data: string }[] = []
+  for (const f of archivos) {
+    for (const c of await paginasDe(f).catch(() => [] as HTMLCanvasElement[])) {
+      if (salida.length >= MAX_ARCHIVOS_A_LA_VEZ) return salida
+      const e = Math.min(1, 1400 / Math.max(c.width, c.height))
+      const sal = lienzo(c.width * e, c.height * e)
+      const ctx = sal.getContext('2d')
+      if (!ctx) continue
+      ctx.drawImage(c, 0, 0, sal.width, sal.height)
+      salida.push({ media_type: 'image/jpeg', data: sal.toDataURL('image/jpeg', 0.8).split(',')[1] })
+    }
+  }
+  return salida
+}
+
 async function paraElServidor(archivo: File, paginas: HTMLCanvasElement[]): Promise<{ media_type: string; data: string } | null> {
   const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name)
   if (esPdf && archivo.size <= 4_500_000) return { media_type: 'application/pdf', data: aBase64(await archivo.arrayBuffer()) }
@@ -407,11 +424,16 @@ interface RespuestaServidor<T> {
 /** (V127b §3) Las demás capturas que acompañan a la primera. */
 const capturasDe = new WeakMap<File, File[]>()
 
-/** (V127b §3) De lo elegido en el selector: la primera, con las demás capturas detrás (si hay un PDF, solo el primero). */
+/** (V131b §1) Como mucho, estos archivos de una vez. */
+export const MAX_ARCHIVOS_A_LA_VEZ = 10
+/** (V131b §1) Los demás archivos elegidos a la vez que este (vacío si venía solo). Van juntos: una lectura, una reserva. */
+export const acompanantesDe = (archivo: File): File[] => capturasDe.get(archivo) ?? []
+
+/** (V127b §3; V131b §1) De lo elegido en el selector: el primero, con los demás detrás (fotos o PDF, hasta 10). */
 export function conCapturas(files: FileList | null | undefined): File | undefined {
   const todos = Array.from(files ?? [])
   const primero = todos[0]
-  if (primero && todos.length > 1 && todos.every((f) => f.type.startsWith('image/'))) capturasDe.set(primero, todos.slice(1, 4))
+  if (primero && todos.length > 1) capturasDe.set(primero, todos.slice(1, MAX_ARCHIVOS_A_LA_VEZ))
   return primero
 }
 
@@ -434,7 +456,7 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
   const esPdfGrande = (archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name)) && archivo.size > 4_500_000
   // (V127b §3) Varias capturas del mismo correo: van juntas y cuentan como una lectura.
   const capturas = capturasDe.get(archivo) ?? []
-  const todasLasPaginas = capturas.length ? (await Promise.all([archivo, ...capturas].map(async (f) => paraElServidor(f, await paginasDe(f))))).filter((x): x is NonNullable<typeof x> => Boolean(x)) : tipo === 'entradas_varias' && esPdfGrande && paginas.length > 1 ? await paginasParaElServidor(paginas) : null
+  const todasLasPaginas = capturas.length ? await imagenesDeVarios([archivo, ...capturas]) : tipo === 'entradas_varias' && esPdfGrande && paginas.length > 1 ? await paginasParaElServidor(paginas) : null
   const adjunto = todasLasPaginas ? null : await paraElServidor(archivo, paginas)
   if (!adjunto && !todasLasPaginas?.length) return { datos: null, aviso: null }
   // (V129f) Sin pase no se lee con la IA (leer es del pase): el papel se guarda igual, sin avisos.

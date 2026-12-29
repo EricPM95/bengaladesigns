@@ -75,7 +75,7 @@ export function BotonAnadirReservaCoche({ onLeida, año, onAMano, soloGuardar }:
   }
   return (
     <div className="flex flex-col gap-2.5" data-reserva-coche-anadir-envoltorio>
-      <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-coche-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
+      <input ref={ref} type="file" multiple accept="application/pdf,image/*" className="hidden" data-reserva-coche-archivo onChange={async (e) => void alElegir(await import('../../../lib/billeteLeer').then((m) => m.conCapturas(e.target.files)))} />
       <BotonAnadirDocumento
         texto={leyendo ? 'Leyendo tu reserva…' : 'Sube tu reserva'}
         clave="documento_coche"

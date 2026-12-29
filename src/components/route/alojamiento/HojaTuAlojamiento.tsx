@@ -1,3 +1,4 @@
+import { cambioSi, preguntarSiCambiar } from '../../../lib/papelDiceOtra'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
@@ -249,10 +250,37 @@ export function HojaTuAlojamiento({
   const [habitacion] = useState(rAntes?.habitacion ?? '')
   const [masAbierto, setMasAbierto] = useState(abrirMasDatos || Boolean(leida) || Boolean(rAntes?.horaEntrada || rAntes?.horaSalida || rAntes?.telefono || rAntes?.habitacion || localizadorActual))
   const [cubreTodo, setCubreTodo] = useState(false)
+  /** (V131b §2) Las fechas o el nº de reserva del papel contradicen lo guardado: se pregunta; con [No] vuelve lo guardado. */
+  const preguntarPorElHotel = (d: DatosReservaLeida) => {
+    const antes = actual?.estancia ?? null
+    const cambios = [
+      ...cambioSi('dia', 'Entrada', antes?.entrada, d.entrada),
+      ...cambioSi('dia', 'Salida', antes?.salida, d.salida),
+      ...cambioSi('reserva', 'Nº de reserva', localizadorActual, d.localizador),
+    ]
+    void preguntarSiCambiar('reserva', cambios).then((si) => {
+      if (si) return
+      if (antes) {
+        setEntrada(antes.entrada)
+        setSalida(antes.salida)
+        setNochesTocadas(true)
+      }
+      if (localizadorActual) setNumeroDeReserva(localizadorActual)
+    })
+  }
+  const yaPreguntado = useRef(false)
+  useEffect(() => {
+    if (yaPreguntado.current || !leidos) return
+    yaPreguntado.current = true
+    preguntarPorElHotel(leidos)
+    // Solo al abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const alLeer = (d: DatosReservaLeida, archivo: File) => {
     archivoNuevo.current = archivo
     if (!d.leida) return
     setLeidaAqui(d)
+    preguntarPorElHotel(d)
     if (d.nombre) setNombre(d.nombre)
     if (d.direccion) {
       setDireccion(d.direccion)

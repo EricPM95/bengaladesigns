@@ -14,7 +14,7 @@ import { diaEntero } from '../../../lib/billete'
 import type { BilleteGuardado, CodigoDelBillete } from '../../../store/useBilleteStore'
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
-import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio, type SoloLoMio } from './BotonesDeReserva'
+import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio, type SoloLoMio } from './BotonesDeReserva'
 import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, resumenDeFilas, textoAnadir, type CajaGrande, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
@@ -200,7 +200,6 @@ export function TarjetaBillete({
   onAmpliar,
   onDatos,
   miQr,
-  avisoDeFecha,
   rotulo,
   clave,
   precio,
@@ -236,7 +235,6 @@ export function TarjetaBillete({
   /** (B2c) Con la Ida ya pasada, tocar la cabecera la pliega. */
   onToggle?: () => void
   /** (V45 §6) «⚠ Esta tarjeta es del viernes 13 y tu vuelo es el lunes 23. Revisa que sea la buena» con [Es correcta]: dentro de la tarjeta, junto al QR. */
-  avisoDeFecha?: { texto: string; onCorrecta: () => void } | null
 }) {
   const esIda = leg.kind === 'arrival'
   const conCodigo = Boolean(billete?.codigo && (billete.codigo.dibujo || billete.codigo.imagen))
@@ -322,11 +320,6 @@ export function TarjetaBillete({
             </FilaQueDespliega>
             {/* (V129o) Fuera de lo desplegado: el QR gris de una tarjeta cerrada también abre el selector. */}
             <div data-billete-extra className="empty:hidden">{subirTarjetas.nodos}</div>
-            {avisoDeFecha && (
-              <div data-billete-extra className="px-4 pb-3">
-                <LineaNaranjaDeDocumento texto={avisoDeFecha.texto} onCorrecta={avisoDeFecha.onCorrecta} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onDatos} />
-              </div>
-            )}
             {abierto && (
               <div data-reserva-abierta={`vuelo-${clave ?? leg.kind}`} className="flex flex-col gap-3 px-4 pb-4 pt-1">
                 {/* (V119b §1) Cada bloque entre su raya de arriba y la de abajo: las 3 cajas · «Más datos» · los de cada uno. El botón de añadir, fuera. */}

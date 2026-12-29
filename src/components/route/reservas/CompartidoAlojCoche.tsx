@@ -1,3 +1,5 @@
+import { acompanantesDe, paginasDe } from '../../../lib/billeteLeer'
+import { juntarPaginas } from '../../../lib/variosArchivos'
 import { tonoDePersona } from '../../../lib/ninos'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useEffect, useState } from 'react'
@@ -74,9 +76,20 @@ async function imagenPequena(archivo: File): Promise<string> {
 }
 
 /** (V120e) El archivo listo para guardar (foto reducida o el documento tal cual). `null`: demasiado grande o no se puede leer. Nunca lanza. */
+/** El documento tal como se guarda. (V131b §1) Con varios archivos elegidos a la vez, uno solo con todas sus páginas. */
+async function comoDocumento(archivo: File): Promise<string> {
+  const demas = acompanantesDe(archivo)
+  if (demas.length === 0) return archivo.type.startsWith('image/') ? imagenPequena(archivo) : comoTexto(archivo)
+  const paginas: HTMLCanvasElement[] = []
+  for (const f of [archivo, ...demas]) paginas.push(...(await paginasDe(f)))
+  const url = juntarPaginas(paginas.slice(0, 20), TOPE_DE_ARCHIVO)
+  if (!url) throw new Error('demasiado grande')
+  return url
+}
+
 export async function archivoParaGuardar(archivo: File): Promise<{ nombre: string; url: string } | null> {
   try {
-    const url = archivo.type.startsWith('image/') ? await imagenPequena(archivo) : await comoTexto(archivo)
+    const url = await comoDocumento(archivo)
     return url.length > TOPE_DE_ARCHIVO ? null : { nombre: archivo.name.slice(0, 80) || 'Reserva', url }
   } catch {
     return null
@@ -106,7 +119,7 @@ export function quitarLaGemela(ref: string): () => void {
 /** Guarda «La reserva» (el archivo que se ha subido). Nunca lanza; si es demasiado grande, no se guarda (los datos leídos sí). */
 export async function guardarArchivoDeReserva(tipo: TipoDeReservaComun, ref: string, archivo: File): Promise<void> {
   try {
-    const url = archivo.type.startsWith('image/') ? await imagenPequena(archivo) : await comoTexto(archivo)
+    const url = await comoDocumento(archivo)
     if (url.length > TOPE_DE_ARCHIVO) return
     ponerLaReservaSola(tipo, ref, { nombre: archivo.name.slice(0, 80) || 'Reserva', url })
   } catch {

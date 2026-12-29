@@ -1,3 +1,4 @@
+import { cambioSi, preguntarSiCambiar } from '../../../lib/papelDiceOtra'
 import { aplicarLoLeidoDeLaTarjeta } from '../../../lib/tarjetaLeida'
 import { yaEstanTodas } from '../../../lib/yaEstanTodas'
 import { codigoDeLado } from '../../../lib/aeropuertosCiudad'
@@ -60,6 +61,8 @@ export interface LadoDeHoja {
   fecha: string | null
   /** Ya había algo guardado en este lado. */
   hecho: boolean
+  /** (V131b §2) Lo que ya estaba guardado, cuando la hoja llega rellena con un papel: si no cuadra, se pregunta. */
+  antes?: { fecha: string | null; leido: string | null; hora: string | null; otraHora: string | null; localizador: string }
   /** Los días que se ofrecen (el invitado: los tres primeros o últimos). Con `diasFijos`, solo el del viaje y no se puede cambiar. */
   dias: { iso: string; texto: string }[]
   diasFijos?: boolean
@@ -366,6 +369,22 @@ export function HojaDelVuelo({
     return { ida: de('ida'), vuelta: de('vuelta') }
   }
   const [con, setCon] = useState<{ ida: LadoCon; vuelta: LadoCon }>(conDeInicio)
+  // (V131b §2) La hoja que llega rellena con un papel y había algo guardado distinto: se pregunta una vez, al abrirse.
+  const yaPreguntado = useRef(false)
+  useEffect(() => {
+    if (yaPreguntado.current) return
+    yaPreguntado.current = true
+    const con = (['ida', 'vuelta'] as const).filter((k) => lados[k].antes)
+    const cambios = con.flatMap((k) => cambiosDeUnLado(k, lados[k].antes!, { ...borrador[k], fecha: lados[k].antes!.leido }, con.length > 1))
+    void preguntarSiCambiar('reserva', cambios).then((si) => {
+      if (si) return
+      for (const k of con) {
+        const a = lados[k].antes!
+        cambia(k, { hora: a.hora, otraHora: a.otraHora, ...(a.localizador ? { localizador: a.localizador } : {}) })
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const tocar = (k: 'ida' | 'vuelta') => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], tocado: true } }))
   const cambiaCon = (k: 'ida' | 'vuelta', cambio: Partial<LadoCon>) => {
     setCon((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio } }))
@@ -971,10 +990,20 @@ export function HojaDelVuelo({
     if (r.hoja) return r.hoja
     if (r.aviso) return r.aviso
     const activos = (['ida', 'vuelta'] as const).filter((k) => r[k] && lados[k].activo)
+    // (V131b §2) Si no cuadra el día, la hora o el nº de reserva con lo escrito, se pregunta antes de tocar nada.
+    const distintos = activos.flatMap((k) => cambiosDeUnLado(k, { ...borrador[k], fecha: lados[k].hecho || borrador[k].tocado ? borrador[k].fecha : null }, r[k]!, activos.length > 1))
+    const usarElPapel = await preguntarSiCambiar('reserva', distintos)
     for (const k of activos) {
-      const { localizador, asiento, ...resto } = r[k]!
+      const { localizador, asiento, ...todo } = r[k]!
+      const resto = { ...todo }
+      // El día lo marcan las fechas del viaje.
+      if (lados[k].hecho) delete (resto as { fecha?: unknown }).fecha
+      if (!usarElPapel) {
+        if ((borrador[k].hora ?? '') !== '') delete (resto as { hora?: unknown }).hora
+        if ((borrador[k].otraHora ?? '') !== '') delete (resto as { otraHora?: unknown }).otraHora
+      }
       // (V123f) El localizador que ya hay no se sobrescribe. Con tarjetas, el asiento es el de cada persona.
-      cambia(k, { ...resto, ...(asiento && codigos.length === 0 ? { asiento } : {}), ...(localizador && !borrador[k].localizador.trim() ? { localizador } : {}) })
+      cambia(k, { ...resto, ...(asiento && codigos.length === 0 ? { asiento } : {}), ...(localizador && (!borrador[k].localizador.trim() || usarElPapel) ? { localizador } : {}) })
       tocar(k)
       const lista = r.escalas?.[k]
       if (escalas && lista?.length) cambiaCon(k, ladoConInicial(k === 'vuelta', lista, escalas.casa, resto.otroPunto ?? borrador[k].otroPunto, resto.otraHora ?? null))
@@ -1161,11 +1190,14 @@ export function HojaDelVuelo({
             // (V131a §4) La tarjeta se guarda al momento: lo suyo del vuelo (terminal, embarque, puerta) también, sin esperar a [Guardar].
             aplicarLoLeidoDeLaTarjeta(tramoDe(lado), d, null)
             const hay = (v: string | null | undefined) => (v ?? '').trim()
+            void preguntarSiCambiar('billete', cambioSi('reserva', 'Localizador', borrador[lado].localizador, d.localizador)).then((si) => {
+              if (si && hay(d.localizador)) cambia(lado, { localizador: hay(d.localizador) })
+            })
             cambia(lado, {
               ...(hay(d.origen.terminal) ? { terminal: hay(d.origen.terminal) } : {}),
               ...(hay(d.origen.puerta) ? { puerta: hay(d.origen.puerta) } : {}),
               ...(hay(d.horaEmbarque) ? { embarque: hay(d.horaEmbarque) } : {}),
-              // (V123f) El localizador que ya hay no se sobrescribe.
+              // (V131b §2) Un localizador distinto del escrito se pregunta (arriba).
               ...(hay(d.localizador) && !hay(borrador[lado].localizador) ? { localizador: hay(d.localizador) } : {}),
               // El mismo número escrito de otra forma («VY6100» y «VY 6100») se queda como está.
               ...(hay(d.numero) && hay(d.numero).replace(/\s/g, '').toUpperCase() !== borrador[lado].codigo.replace(/\s/g, '').toUpperCase() ? { codigo: hay(d.numero) } : {}),
@@ -1199,4 +1231,17 @@ export function HojaDelVuelo({
       )}
     </HojaAbajo>
   )
+}
+
+/** (V131b §2) Lo de un lado que el papel contradice: el día, la hora de salida, la de llegada y el localizador. En la ida, la salida es la hora de fuera; en la vuelta, la de aquí. */
+function cambiosDeUnLado(k: 'ida' | 'vuelta', escrito: { fecha?: string | null; hora?: string | null; otraHora?: string | null; localizador?: string }, leido: { fecha?: string | null; hora?: string | null; otraHora?: string | null; localizador?: string | null }, los2: boolean) {
+  const de = los2 ? ` de la ${k}` : ''
+  const salida = k === 'ida' ? 'otraHora' : 'hora'
+  const llegada = k === 'ida' ? 'hora' : 'otraHora'
+  return [
+    ...cambioSi('dia', `Día${de}`, escrito.fecha, leido.fecha).map((c) => ({ ...c, fijo: true })),
+    ...cambioSi('hora', `Salida${de}`, escrito[salida], leido[salida], `la ${k} sale`),
+    ...cambioSi('hora', `Llegada${de}`, escrito[llegada], leido[llegada], `la ${k} llega`),
+    ...cambioSi('reserva', `Localizador${de}`, escrito.localizador, leido.localizador),
+  ]
 }

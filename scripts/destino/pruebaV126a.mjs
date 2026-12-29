@@ -146,6 +146,9 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
           await clic('[data-ventana-subir-boton]')
           await a.esp(500)
           await archivoEn('[data-subir-en-hoja-archivo]')
+          // (V131b §2) Si la hora leída no es la escrita, sale la alerta: se contesta [Sí].
+          for (let i = 0; i < 12 && !(await hay('[data-papel-dice-si]')); i++) await a.esp(250)
+          if (await hay('[data-papel-dice-si]')) await clic('[data-papel-dice-si]')
           for (let i = 0; i < 24 && !/Actualizado con (la reserva|la entrada|la tarjeta de embarque)/.test(await texto('[data-actualizado-en-hoja]')); i++) await a.esp(500)
           await a.esp(600)
           const l = await texto('[data-actualizado-en-hoja]')
@@ -164,6 +167,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
           await clic('[data-ventana-subir-boton]')
           await archivoEn('[data-subir-en-hoja-archivo="documento_alojamiento"]')
           await a.esp(2500)
+          if (await hay('[data-papel-dice-si]')) await clic('[data-papel-dice-si]')
           debe((await ev(`document.querySelector('[data-alojamiento-nombre]')?.value`)) === 'Hotel de Prueba' && /Actualizado con (la reserva|la entrada|la tarjeta de embarque):/.test(await texto('[data-actualizado-en-hoja]')), `el hotel se rellena: ${await texto('[data-actualizado-en-hoja]')}`)
           debe((await ev("[...document.querySelectorAll('input')].some((x) => x.value === '640')")) === true, 'V129c: el precio leído (640) llega al campo del precio')
           if (!aMano) await foto('a_hotel')

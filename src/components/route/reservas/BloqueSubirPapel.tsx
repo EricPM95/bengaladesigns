@@ -33,6 +33,7 @@ export function BloqueSubirPapel({
   icono = 'documento',
   datos,
   accept = 'image/*,application/pdf',
+  varios = false,
   leyendo = false,
   textoLeyendo = 'Leyendo…',
   onPedir,
@@ -50,6 +51,8 @@ export function BloqueSubirPapel({
   /** Para `data-bloque-papel`. */
   datos: string
   accept?: string
+  /** (V131b §1) «La reserva»: se pueden elegir varias fotos o archivos de una vez. */
+  varios?: boolean
   leyendo?: boolean
   textoLeyendo?: string
   /** Antes de abrir el selector: devolver `false` para no abrirlo. */
@@ -72,7 +75,7 @@ export function BloqueSubirPapel({
   return (
     <div className="flex flex-col gap-2.5" data-bloque-papel={datos}>
       {seccion ? <TituloDeSeccionDeHoja datos={`papel-${datos}`}>{titulo}</TituloDeSeccionDeHoja> : <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{titulo}</span>}
-      <input ref={archivo} type="file" accept={accept} className="hidden" {...atributosArchivo} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onArchivo(f) }} />
+      <input ref={archivo} type="file" accept={accept} className="hidden" {...atributosArchivo} multiple={varios} onChange={(e) => { const elegidos = Array.from(e.target.files ?? []); e.target.value = ''; const f = elegidos[0]; if (!f) return; if (elegidos.length === 1) return onArchivo(f); void import('../../../lib/billeteLeer').then((m) => onArchivo(m.conCapturas(elegidos as unknown as FileList)!)) }} />
       {lleno ? (
         <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-papel-puesto style={caja}>
           {lleno.miniatura ?? (

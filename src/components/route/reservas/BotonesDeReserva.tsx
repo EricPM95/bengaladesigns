@@ -1,13 +1,10 @@
 import { flushSync } from 'react-dom'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { sinDeshacer } from '../../../store/useAddFlowStore'
-import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { ICONOS } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { BotonHoja, DosBotonesHoja, Hoja } from '../../ui/Hoja'
-import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
-import { useSyncStore } from '../../../store/useSyncStore'
 
 /**
  * LAS PIEZAS COMPARTIDAS DE LOS BLOQUES DE RESERVAS (Tanda 10S8, agente C; `Piezas/Billete Reservas` y `Piezas/Entradas Billete`): las usan Llegada y vuelta, Entradas y Free Tour y Alojamiento.
@@ -318,39 +315,4 @@ export function LapizDeReserva({ onClick, etiqueta, datos = 'lapiz', atributos }
       </span>
     </button>
   )
-}
-
-/**
- * (V45 §6, V52 §5b y V64 §2) LA LÍNEA NARANJA DE UN DOCUMENTO QUE NO CUADRA, UNA SOLA PIEZA: «⚠ Esta tarjeta de embarque es del viernes 13 y tu vuelo es el martes 24. Si no es la buena, súbela otra vez o cambia los datos a mano.»
- * y, debajo, dos botones pequeños: [Es correcta] y [Cambiar] (abre la hoja de «añadir un documento»: subir otra vez o escribir los datos), DENTRO de la tarjeta.
- * La usan el vuelo/tren/barco, la entrada, la excursión y el alojamiento. Se queda hasta cambiar el documento o pulsar [Es correcta]. Sin `onSubir` ni `onEscribir` (una tarjeta que aún no los trae) no sale [Cambiar].
- */
-export function LineaNaranjaDeDocumento({ texto, onCorrecta, clave, onSubir, onEscribir }: { texto: string; onCorrecta: () => void; /** Qué documento es, para los textos de la hoja de [Cambiar]. */ clave?: ClaveDocumento; onSubir?: () => void; onEscribir?: () => void }) {
-  const [hoja, setHoja] = useState(false)
-  const puedeCambiar = Boolean(clave && (onSubir || onEscribir))
-  const botonPequeno = { background: '#fff', border: '1px solid rgba(194,88,28,.4)', color: '#9A4A12' }
-  return (
-    <div data-aviso-documento="fecha" role="status" className="flex flex-col gap-2 rounded-[14px] px-3 py-2.5" style={{ background: '#FDECD9', border: '1px solid rgba(194,88,28,.4)' }}>
-      <span className="text-[13px] font-semibold leading-[1.3]" style={{ color: '#9A4A12' }}>⚠ {texto}</span>
-      <span className="flex gap-2">
-        <button type="button" onClick={onCorrecta} data-aviso-documento-correcta className="zona-toque rounded-full px-3 py-1.5 text-[12.5px] font-bold" style={botonPequeno}>
-          Es correcta
-        </button>
-        {puedeCambiar && (
-          <button type="button" onClick={() => setHoja(true)} data-aviso-documento-cambiar className="zona-toque rounded-full px-3 py-1.5 text-[12.5px] font-bold" style={botonPequeno}>
-            Cambiar
-          </button>
-        )}
-      </span>
-      {hoja && clave && <HojaAnadirDocumento clave={clave} onSubir={() => onSubir?.()} onEscribir={() => onEscribir?.()} onClose={() => setHoja(false)} />}
-    </div>
-  )
-}
-
-/** (V52 §5b) La línea naranja de la entrada, la excursión o el alojamiento: lee el aviso guardado de ese documento (clave = el id de la reserva o aloj:tramo) y no pinta nada si no hay. */
-export function AvisoDeDocumentoDeReserva({ clave, documento, onSubir, onEscribir }: { clave: string | null | undefined; /** (V64 §2) Qué documento es y cómo se cambia: [Cambiar] abre la hoja de añadir un documento. */ documento?: ClaveDocumento; onSubir?: () => void; onEscribir?: () => void }) {
-  const tripId = useSyncStore((s) => s.activeTripId)
-  const texto = useAvisoDeDocumento(tripId, clave ?? '')
-  if (!clave || !texto) return null
-  return <LineaNaranjaDeDocumento texto={texto} onCorrecta={() => quitarAvisoDeDocumento(tripId, clave)} clave={documento} onSubir={onSubir} onEscribir={onEscribir} />
 }

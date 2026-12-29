@@ -12,7 +12,7 @@ import { leerExcursion, type DatosExcursionLeida } from '../../../lib/billeteLee
 import { excursionConCodigo, type BilleteDeExcursion } from '../../../store/useBilleteStore'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
-import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
+import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { preguntaQuitarExcursion, queEliminarExcursion } from '../../../lib/queEliminar'
 import { Trazo } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
@@ -85,7 +85,6 @@ export function TarjetaExcursionDesign({
   año,
   extra,
   reservaId,
-  claveDeAviso,
   onSubirVarias,
   compro,
   documentos,
@@ -155,9 +154,6 @@ export function TarjetaExcursionDesign({
       if (otroArchivo.current) otroArchivo.current.value = ''
     }
   }
-  const pedirOtra = () => {
-    otroArchivo.current?.click()
-  }
   const docs: DocumentoDelBloque[] = documentos ?? deLaLista ?? (excursionConCodigo(billete) ? [{ clave: 'mio', codigo: billete.codigo, tuya: true }] : [])
   const conCodigo = docs.length > 0
   // (V129s §5) El icono de arriba es de QUIEN MIRA: mi código (o el único para todos); el de otra persona no lo pone en blanco.
@@ -210,7 +206,6 @@ export function TarjetaExcursionDesign({
         <>
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
           {extra && <LineaFueraDeRuta>{extra}</LineaFueraDeRuta>}
-          <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_excursion" onSubir={pedirOtra} onEscribir={onLapizDatos} />
           {ampliado && <CodigoGrande faltan={faltanLista} onSubir={onSubirVarias} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Excursión" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
         </>
       }

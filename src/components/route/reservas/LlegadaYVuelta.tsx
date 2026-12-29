@@ -65,8 +65,6 @@ import { BuscarVuelos } from './BuscarVuelos'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { HojaPrecio } from './HojaPrecio'
-import { ponerAvisoDeDocumento, quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
-import { fechaEnProsa } from '../../../lib/nombreDeDia'
 import { claveDeEscala, escalasDe, etiquetaDeUnion, unidasA, type SitioDeLlegada, type TramoDeEscala } from '../../../lib/escalasYUnion'
 import type { Reservation } from '../../../lib/bookings'
 import type { ReservaExtra } from '../../../lib/reservasExtra'
@@ -261,7 +259,6 @@ export function HojaVueloDelAdmin({
     const leidoAqui = leidoDe(leg.kind)
     const l = leidoAqui ? ladoDesdeBillete(leg, leidoAqui.datos, ciudadFuera) : null
     const b = billeteDeLa(leg)
-    const distinta = Boolean(l && leidoAqui && fechaDeDocumento(leg, leidoAqui.datos) && leg.dateIso && fechaDeDocumento(leg, leidoAqui.datos) !== leg.dateIso)
     const medio = medios[leg.kind]
     const enCoche = leg.mode === 'coche'
     const nombreDelMedio = NOMBRE_DE_MEDIO[medio]
@@ -277,7 +274,8 @@ export function HojaVueloDelAdmin({
       icono: iconoDeMedio(medio),
     },
     tocado: Boolean(l),
-    hora: (distinta ? null : l?.hora) ?? leg.time,
+    antes: l && leidoAqui && leg.done && !enCoche ? { fecha: leg.dateIso ?? null, leido: fechaDeDocumento(leg, leidoAqui.datos) ?? null, hora: leg.time ?? null, otraHora: leg.otraHora ?? null, localizador: b?.localizador ?? '' } : undefined,
+    hora: l?.hora ?? leg.time,
     punto: l?.punto ?? (leg.point ? puntoCorto(leg.point) : null),
     fecha: leg.dateIso,
     hecho: enCoche ? Boolean(leg.time) : leg.done,
@@ -299,7 +297,7 @@ export function HojaVueloDelAdmin({
       // (10S6) Con varios aeropuertos (o estaciones) la casilla va VACÍA con un ejemplo en gris («Londres (Heathrow)»); con uno solo, rellena como siempre.
       otroPuntoEjemplo,
       otroPuntoPorDefecto: otroPuntoEjemplo ? '' : leg.mode === 'avion' ? etiquetaDeCiudadConPunto(ciudadFuera) : leg.mode === 'tren' ? etiquetaDeCiudadConEstacion(ciudadFuera) : ciudadFuera,
-      otraHora: (distinta ? null : l?.otraHora) ?? leg.otraHora,
+      otraHora: l?.otraHora ?? leg.otraHora,
       privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: (l?.localizador ?? b?.localizador) || (docs.filter((d) => d.tipo === tipoDelTramo(leg.kind) && d.refId === leg.kind).map((d) => localizadorDeLaTarjeta(d)).find(Boolean) ?? ''), terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: (l ? leidoAqui?.datos.horaEmbarque : null) ?? b?.embarque ?? null, puerta: (l ? leidoAqui?.datos.origen.puerta : null) ?? b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
       // (V129a §5) El de toda la reserva: lo que dice el papel manda.
       equipajeReserva: (l ? leidoAqui?.datos.equipaje : null) ?? (leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje) ?? '',
@@ -500,12 +498,6 @@ export function HojaVueloDelAdmin({
               dueno: yoId,
             })
           } else if (previo) quitarBillete(tripId, leg.kind)
-          // (V45 §6, V64 §2) Un documento de otro día: la línea naranja dentro de la tarjeta (con [Es correcta] y [Cambiar]); si cuadra, se quita la que hubiera.
-          if (nuevo) {
-            const fechaDoc = fechaDeDocumento(leg, nuevo)
-            if (fechaDoc && leg.dateIso && fechaDoc !== leg.dateIso) ponerAvisoDeDocumento(tripId, leg.kind, `${leg.mode === 'avion' ? 'Esta tarjeta de embarque' : 'Este billete'} es del ${fechaEnProsa(fechaDoc)} y tu ${noun} es el ${fechaEnProsa(leg.dateIso)}. Si no es la buena, súbela otra vez o cambia los datos a mano.`)
-            else quitarAvisoDeDocumento(tripId, leg.kind)
-          }
         }
         // (V120c) «Cambiado a Ciampino, como pone tu billete»: el billete leído manda sobre lo puesto a mano.
         const antesDeGuardar = leido ? { leg: leido.kind === 'arrival' ? ida : vuelta, g: leido.kind === 'arrival' ? gIda : gVuelta } : null
@@ -584,8 +576,6 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   const [ampliado, setAmpliado] = useState(false)
   const [verDe, setVerDe] = useState<string | null>(null)
   const [plegadaAbierta, setPlegadaAbierta] = useState(false)
-  const tripIdAviso = useSyncStore((s) => s.activeTripId)
-  const avisoDeFecha = useAvisoDeDocumento(tripIdAviso, leg.kind)
   const ciudadFuera = ciudadDeSalida(route)
   const trayecto = trayectoDeLaMitad({ kind: esIda ? 'llegada' : 'vuelta', ciudadFuera, otroPunto: leg.otroPunto, ciudadRoma: ciudad, puntoRoma: leg.point })
   const horaFuera = leg.otraHora
@@ -624,7 +614,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
           <CabeceraDeMitad leg={leg} fecha={diaEntero(leg.dateIso) || fecha} resto={[leg.time, leg.point ? puntoCorto(leg.point) : ''].filter(Boolean).join(' · ')} onCambiar={onCambiar} onToggle={() => setPlegadaAbierta(true)} pasada />
         </div>
       ) : (
-        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={tocar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={escribir} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} papelera={papelera} />
+        <TarjetaBillete precio={precio} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={tocar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={escribir} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} papelera={papelera} />
       )}
       {/* (V113z) CADA UNO VE SOLO LO SUYO: el vuelo de quien va en otro ya no sale en ningún bloque. */}
       {grupoActivo && sub.nodos}

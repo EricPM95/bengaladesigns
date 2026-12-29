@@ -17,8 +17,6 @@ import {
   type ReservaAlojamiento,
 } from '../../../lib/reservaAlojamiento'
 import { BotonAnadirDocumento } from './BotonesDeReserva'
-import { fechaEnProsa } from '../../../lib/nombreDeDia'
-import { ponerAvisoDeDocumento, quitarAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { Trazo as TrazoDesign } from './PiezasDesignReservas'
 import { PuertaSubirReserva } from './PuertaSubirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
@@ -131,7 +129,7 @@ export function BotonAnadirReserva({ onLeida, año, onAMano, soloGuardar }: { /*
   }
   return (
     <div className="flex flex-col gap-2.5">
-      <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
+      <input ref={ref} type="file" multiple accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo onChange={async (e) => void alElegir(await import('../../../lib/billeteLeer').then((m) => m.conCapturas(e.target.files)))} />
       <BotonAnadirDocumento estilo="fila" texto={leyendo ? 'Leyendo tu reserva…' : 'Sube tu reserva'} clave="documento_alojamiento" datos="reserva-aloj-anadir" icono={<TrazoDesign d="cama" size={18} color="#4A3510" grosor={1.9} />} onAnadir={() => !leyendo && ref.current?.click()} aMano={onAMano} />
       {aviso && (
         <span role="status" data-reserva-aloj-error className="text-center text-[12.5px] leading-snug text-accent-red">
@@ -198,14 +196,6 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
     useRouteStore.getState().setAccommodationHotel(segmentDayId, { ...hotel, reserva: { ...(hotel.reserva ?? reservaVacia()), localizador: mioSinCompartir } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mioSinCompartir, segmentDayId])
-  // (V52 §5b) Una reserva cuyas fechas caen fuera del viaje: línea naranja «Esta reserva es del… Revisa que sea la buena» + [Es correcta] dentro de la tarjeta del alojamiento.
-  const avisarSiNoCuadra = (leidos: DatosReservaLeida) => {
-    const rango = useRouteStore.getState().route?.answers.dateRange
-    const clave = `aloj:${segmentDayId}`
-    if (leidos.leida && leidos.entrada && rango && (leidos.entrada > rango.end || (leidos.salida ?? leidos.entrada) < rango.start)) {
-      ponerAvisoDeDocumento(tripId, clave, `Esta reserva es del ${fechaEnProsa(leidos.entrada)}${leidos.salida ? ` al ${fechaEnProsa(leidos.salida)}` : ''} y tu viaje es del ${fechaEnProsa(rango.start)} al ${fechaEnProsa(rango.end)}. Revisa que sea la buena`)
-    } else quitarAvisoDeDocumento(tripId, clave)
-  }
   /** (V107b) La lectura de la puerta «Subir reserva»: lo mismo que [Añade tu reserva], pero devolviendo qué parece el documento. Si ya hay un hotel con esas fechas, «Revisa los datos» la completa (no crea otro: hay un solo alojamiento por estancia). */
   const leerReserva = async (archivo: File) => {
     const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
@@ -218,7 +208,6 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
       setOtroSitio(leidos)
       return
     }
-    avisarSiNoCuadra(leidos)
     if (leidos.archivo) void guardarArchivoDeReserva('alojamiento', segmentDayId, leidos.archivo)
     abrirHoja(leidos)
   }
@@ -241,7 +230,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
   }
   return (
     <>
-      <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={(e) => void subirOtro(e.target.files?.[0])} />
+      <input ref={otroArchivo} type="file" multiple accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={async (e) => void subirOtro(await import('../../../lib/billeteLeer').then((m) => m.conCapturas(e.target.files)))} />
       {puerta && puertaVisible && <PuertaSubirReserva bloque="alojamiento" clave="documento_alojamiento" kicker="Alojamiento" titulo="Tu alojamiento" onMano={puerta.onMano} leer={leerReserva} alIrAOtroBloque={mandarAOtroBloque} onClose={() => setPuertaVisible(false)} />}
       {children({ reserva, localizador, puedeCambiar: puedeEditar, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => otroArchivo.current?.click(), botonAnadir: puedeEditar && !reserva ? <BotonAnadirReserva año={año} soloGuardar={(f) => void guardarArchivoDeReserva('alojamiento', segmentDayId, f)} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
       {otroSitio && (
@@ -261,7 +250,6 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
           onNo={() => {
             const l = otroSitio
             setOtroSitio(null)
-            avisarSiNoCuadra(l)
             abrirHoja(l)
           }}
         />

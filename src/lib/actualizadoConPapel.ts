@@ -13,9 +13,13 @@ export interface CambioDelPapel {
 /** (V129x §2) Solo lo leído que CAMBIA algo que ya estaba escrito: rellenar huecos no cuenta. `null` si no cambia nada. */
 export type DeDonde = 'la reserva' | 'la tarjeta de embarque' | 'la entrada'
 
+/** (V131b §2) El día, la hora y el nº de reserva no van en la línea gris: se preguntan en la alerta (`lib/papelDiceOtra.ts`) y, con [Sí], se cambian sin más líneas. */
+const SE_PREGUNTAN = new Set(['día', 'hora', 'salida', 'llegada', 'entrada', 'localizador', 'nº de reserva'])
+
 export function lineaDeCambios(cambios: readonly CambioDelPapel[], de: DeDonde = 'la reserva'): string | null {
   const limpio = (v: string | number | null | undefined) => String(v ?? '').trim()
   const trozos = cambios
+    .filter((c) => !SE_PREGUNTAN.has(c.rotulo.toLowerCase()))
     .filter((c) => limpio(c.antes) && limpio(c.despues) && limpio(c.despues).toUpperCase() !== limpio(c.antes).toUpperCase())
     .map((c) => `${c.rotulo} ${limpio(c.antes)} → ${limpio(c.despues)}`)
   return trozos.length ? `Actualizado con ${de}: ${trozos.join(', ')}` : null

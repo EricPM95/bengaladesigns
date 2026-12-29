@@ -340,7 +340,7 @@ export function registrarLeerBillete(app, deps) {
     const esVarias = tipo === 'entradas_varias' // V65: un documento con varias entradas, una por persona
     const archivoValido = (f) => f && typeof f.data === 'string' && ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(f.media_type)
     // (V75 §5b) Un PDF grande con varias entradas llega como una imagen por página (`files`, hasta 20): UNA sola lectura (la puerta ya apuntó una), con todas las páginas en la misma llamada.
-    const paginasSueltas = Array.isArray(files) ? files.slice(0, esVarias ? 20 : 4) : null
+    const paginasSueltas = Array.isArray(files) ? files.slice(0, esVarias ? 20 : 10) : null
     const hayArchivo = paginasSueltas ? paginasSueltas.length > 0 && paginasSueltas.every((f) => archivoValido(f) && f.media_type !== 'application/pdf') : archivoValido(file)
     if (!hayArchivo) {
       await devolver()

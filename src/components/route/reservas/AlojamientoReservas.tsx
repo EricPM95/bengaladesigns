@@ -39,7 +39,6 @@ import { TimeListWheel } from '../../ui/TimeListWheel'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { ReservaDelAlojamiento } from './ReservaDelAlojamiento'
 import { FilaConComoLlegar } from './FilaConComoLlegar'
-import { AvisoDeDocumentoDeReserva } from './BotonesDeReserva'
 import { reservaConDatos } from '../../../lib/reservaAlojamiento'
 import { ajustesDeNoches, alojamientosDelViaje, avisosDeAlojamiento, cuentaDeNoches, fechasCortas, fechasDelHotel, fechasParaUnoNuevo, lugarDelHotel, nochesDeFechas, nuevaClaveExtra, type AlojamientoDelViaje } from '../../../lib/alojamientosDelViaje'
 import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
@@ -428,8 +427,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
                 {!hotel && puedoEditarZona && <PapeleraRoja etiqueta="Quitar la zona" que="la zona de tu alojamiento" datos="alojamiento" onClick={() => useRouteStore.getState().setAccommodationZone(null)} />}
               </>
             )}
-            siempre={hotel && <AvisoDeDocumentoDeReserva clave={`aloj:${clave}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}
-          >
+                      >
             <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida && !esExtra ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
               {/* (V113v) Las fechas, las horas y las noches ya se ven en grande: la lista NO las repite. Dirección, localizador, teléfono y, la última, el precio («Tu parte · 120 €» en grupo). Con 2 o más personas va plegada en «Más datos»; solo, abierta. */}
               <div className="bloques-del-billete">

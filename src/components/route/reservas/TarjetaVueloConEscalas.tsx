@@ -8,7 +8,6 @@ import type { LegState } from '../../../lib/reservasLegs'
 import { legWord } from '../../../lib/reservasLegs'
 import type { Route } from '../../../lib/types'
 import { excursionConCodigo, type CodigoDelBillete } from '../../../store/useBilleteStore'
-import { useSyncStore } from '../../../store/useSyncStore'
 import { useBillete } from '../../../hooks/useBillete'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { subirTarjetaDeEscala } from '../../../hooks/useTarjetasDelVuelo'
@@ -19,10 +18,9 @@ import { ciudadDeSalida, diaEntero } from '../../../lib/billete'
 import { puntoCorto } from '../../../lib/arrivalReturn'
 import { fechaLarga } from '../../../lib/fechaLarga'
 import { queEliminarTramo } from '../../../lib/queEliminar'
-import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
-import { IconoDeDocumento, LapizDeReserva, LineaNaranjaDeDocumento, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva, PapeleraRoja, } from './BotonesDeReserva'
 import { cajasDelBillete, CodigoPantallaCompleta } from './TarjetaBillete'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { ReservaDelTramo, useEsLaReserva } from './EsLaReserva'
@@ -138,11 +136,9 @@ function MasDias({ n }: { n: number }) {
 }
 
 /** Un vuelo del viaje con escala: quién es, de dónde a dónde, sus horas y SU tarjeta de embarque. */
-function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { route: Route; leg: LegState; v: VueloDelViaje; ultimo: boolean; onAnadirTarjeta: () => void; onEscribir: () => void }) {
+function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta }: { route: Route; leg: LegState; v: VueloDelViaje; ultimo: boolean; onAnadirTarjeta: () => void; onEscribir: () => void }) {
   const excursiones = useBilletesDeExcursiones()
   const { billete } = useBillete(leg.kind, leg.time)
-  const tripId = useSyncStore((s) => s.activeTripId)
-  const aviso = useAvisoDeDocumento(tripId, leg.kind)
   const archivo = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -208,7 +204,6 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
       <div><CajasGrandes cajas={tres} datos={clave ?? 'principal'} /></div>
       <ListaFinaDeDatos filas={cajas.map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d }))} datos={clave ?? 'principal'} />
       </div>
-      {v.principal && aviso && <LineaNaranjaDeDocumento texto={aviso} onCorrecta={() => quitarAvisoDeDocumento(tripId, leg.kind)} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onEscribir} />}
       {codigo ? (
         <div className="flex items-center gap-1.5">
           <IconoDeDocumento hay onAbrir={() => setAmpliado(true)} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} />

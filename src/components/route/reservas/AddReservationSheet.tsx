@@ -1,3 +1,4 @@
+import { cambioSi, preguntarSiCambiar } from '../../../lib/papelDiceOtra'
 import { resaltarReserva } from '../../../lib/resaltarReserva'
 import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
 import { cosaDe, yaVasEn } from '../../../lib/yaVas'
@@ -53,8 +54,6 @@ import { horasDeInicio, sePuedeElegir } from '../../../lib/horasDeInicio'
 import { useLlegadaUtil } from '../../../lib/horaUtilDeLlegada'
 import { lugarCon } from '../../../lib/articulos'
 import { cargaDatosDeHorario, useDatosDeHorario } from '../../../lib/horarioDeParada'
-import { ponerAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
-import { useSyncStore } from '../../../store/useSyncStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 import { llegadaVueltaDe } from '../../../lib/llegadaVuelta'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
@@ -371,12 +370,33 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     meetingPoint: target.lecturaExcursion?.puntoEncuentro ?? existing?.meetingPoint ?? '',
     locator: existing?.locator ?? '',
   }))
+  /** (V131b §2) El papel dice otro día, otra hora u otro nº de reserva que lo guardado: se pregunta todo junto; con [No] vuelve lo guardado. */
+  const preguntarPorElPapel = (l: { fecha?: string | null; hora?: string | null; localizador?: string | null }) => {
+    if (!existing) return
+    const guardado = isExcursion ? (existing.locator ?? '') : (billeteDeAntes?.localizador ?? existing.locator ?? '')
+    const cambios = [
+      ...cambioSi('dia', 'Día', hasDates ? existing.dateIso : null, l.fecha),
+      ...cambioSi('hora', 'Hora', existing.time, l.hora),
+      ...cambioSi('reserva', 'Nº de reserva', guardado, l.localizador),
+    ]
+    void preguntarSiCambiar(isExcursion ? 'reserva' : 'entrada', cambios).then((si) => {
+      if (si) return
+      setFields((previo) => ({ ...previo, dateIso: existing.dateIso ?? previo.dateIso, time: existing.time ?? previo.time }))
+      setHoraLeida(null)
+      if (guardado) (isExcursion ? setLocalizadorEx : setLocalizadorDeEntrada)(guardado)
+    })
+  }
   // (La lectura que llega ya hecha —desde la tarjeta de una entrada reservada— pone su día y su hora.)
   useEffect(() => {
     // (V115a) Una excursión NUEVA leída de su documento toma también su día; una ya reservada no cambia de día.
     if (lecturaEx && !existing && hasDates && lecturaEx.fecha) setFields((previous) => ({ ...previous, dateIso: lecturaEx.fecha! }))
-    if (!lectura) return
+    if (!lectura) {
+      // (V131b §2) Una excursión ya guardada, con un papel que dice otra hora o nº.
+      if (lecturaEx && existing) preguntarPorElPapel(lecturaEx)
+      return
+    }
     setFields((previous) => ({ ...previous, dateIso: hasDates && lectura.fecha ? lectura.fecha : previous.dateIso, time: lectura.hora ?? previous.time }))
+    if (existing) preguntarPorElPapel(lectura)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // La hoja de la hora (Tanda 6m) es lo primero para una entrada; el formulario de siempre (email, captura, a mano) sigue detrás de «Rellenar desde el email o el PDF» y para las excursiones.
@@ -879,6 +899,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const noVale = revisarFechasDelPapel([l.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination, 'Esta entrada')
     if (noVale) return noVale
     const punto = (l as Partial<DatosExcursionLeida>).puntoEncuentro ?? null
+    if (existing) preguntarPorElPapel(l)
     setFields((previo) => ({ ...previo, dateIso: hasDates && l.fecha ? l.fecha : previo.dateIso, time: l.hora ?? previo.time, meetingPoint: punto ?? previo.meetingPoint }))
     if (l.hora) setHoraLeida(l.hora)
     if (punto) setPuntoTocado(true)
@@ -1035,7 +1056,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     if (forzada) {
       // Guardada igualmente: queda en RESERVAS con su línea naranja (la misma frase) y NO entra en el día como si cupiera.
       reservation.revisarHoras = true
-      ponerAvisoDeDocumento(useSyncStore.getState().activeTripId, reservation.id, forzada.texto)
     }
     let aviso: string | null = null
     const sitio = fichasSitiosGrandes.find((s) => s.nombre === bigPlace)?.el ?? 'el sitio'

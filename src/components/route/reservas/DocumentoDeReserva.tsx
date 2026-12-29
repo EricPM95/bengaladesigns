@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { esVarias, paginasDeVarias } from '../../../lib/variosArchivos'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_CLARO } from '../../ui/botonesOro'
@@ -31,6 +32,8 @@ function lectorDePdf() {
 function usePaginas(url: string, ancho: number, hasta: number): string[] | null {
   const [hechas, setHechas] = useState<{ url: string; paginas: string[] } | null>(null)
   const pdf = esPdf(url)
+  // (V131b §1) Varios archivos guardados juntos: sus páginas, una debajo de otra (la miniatura, la primera).
+  const juntas = useMemo(() => (esVarias(url) ? paginasDeVarias(url).slice(0, hasta) : null), [url, hasta])
   useEffect(() => {
     if (!pdf) return
     let vivo = true
@@ -64,6 +67,7 @@ function usePaginas(url: string, ancho: number, hasta: number): string[] | null 
       vivo = false
     }
   }, [url, pdf, ancho, hasta])
+  if (juntas) return juntas
   if (!pdf) return [url]
   return hechas?.url === url ? hechas.paginas : null
 }
