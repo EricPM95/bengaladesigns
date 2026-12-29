@@ -12,6 +12,19 @@ export const ladoDe = (l: Pick<LadosDeCuentas, 'grupos'>, id: string): readonly 
 
 export const nombreDelLado = (l: LadosDeCuentas, id: string): string => juntarNombres(ladoDe(l, id).map(l.nombreDe))
 
+/** (V130h §1) Nunca se nombra a quien mira: en una lista de personas, mi fila dice «TÚ», la primera. */
+export const ladoParaMi = (l: LadosDeCuentas, id: string): string => {
+  const lado = ladoDe(l, id)
+  return juntarNombres([...(l.yoId && lado.includes(l.yoId) ? ['TÚ'] : []), ...lado.filter((p) => p !== l.yoId).map(l.nombreDe)])
+}
+
+/** (V130h §1-2) «Pagaste tú», «Pagó ALI», «Pagasteis tú y ALI», «Pagaron ALI y PEPE». */
+export function quienPago(yoId: string | null, pagan: readonly string[], nombreDe: (id: string) => string): string {
+  const otros = pagan.filter((p) => p !== yoId).map(nombreDe)
+  if (yoId && pagan.includes(yoId)) return otros.length === 0 ? 'Pagaste tú' : `Pagasteis ${juntarNombres(['tú', ...otros])}`
+  return `${otros.length > 1 ? 'Pagaron' : 'Pagó'} ${juntarNombres(otros)}`
+}
+
 export const esMiLado = (l: LadosDeCuentas, id: string): boolean => Boolean(l.yoId) && ladoDe(l, l.yoId as string).includes(id)
 
 /** «ALI te debe 100 €», «PEPE y MARTA os deben 200 €», «Debes 20 € a ALI», «ALI debe 25 € a LUIS». `signo`: 1 me deben, -1 debo, 0 de otros. */

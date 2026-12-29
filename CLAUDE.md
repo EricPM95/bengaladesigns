@@ -1014,3 +1014,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Colores (cambia la V130b/f):** administrador azul noche, niños verde pastel, demás adultos por turnos lila · naranja · rosa (guardados en `route.turnosDeColor`). Todo círculo de persona usa `tonoDePersona` (`lib/ninos.ts`); nunca un color por posición ni escrito a mano.
 - **«Solo por fuera» conserva su botón de la entrada** (cambia la V113g): hoja con Reservar entrada · Ya la tengo · Quiero entrar.
 - **Nada acaba después de la hora de salir** el último día, ni lo que se junta después del motor. «Van juntos» vale también en coche. `pruebaV130g` lo vigila.
+
+## V130h (Eric, 28-dic): el presupuesto nuevo
+- **A quien mira nunca se le nombra** en la cartera: «Pagaste tú», «PEPE te debe», «Debes X a ALI», «TÚ» en las listas (`lib/frasesDeCuentas.ts` · `quienPago`, `ladoParaMi`).
+- La línea de un gasto: nombre y debajo «200 € entre 4» + pastilla; a la derecha, en «Mi cuenta» tu parte y en la común el total. «Ruta» y «Extras», cada bloque con su total.
+- En la cuenta común, «¿Quién debe a quién?» es UNA fila (sustituye a la V122, una tarjeta por persona). Ya no existen «Entra solo desde RESERVAS» ni «Solo para algunos». `pruebaV130h` lo vigila.

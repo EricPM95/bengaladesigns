@@ -20,7 +20,7 @@ const orden = ['data-mi-vuelo-lados={lado}', 'data-mi-vuelo-quien', '<TarjetasDe
 debe(orden.every((i, k) => i > 0 && (k === 0 || i > orden[k - 1])), `§1: datos → quién va → tarjetas → más datos → precio (${orden})`)
 debe(!/Tu billete"/.test(hoja) && !/titulo="Tu billete"/.test(hoja), '§1: sin el bloque «Tu billete»')
 debe(/localizador: previo\?\.localizador \?\? b\?\.localizador/.test(R_('ComprobarTarjeta')), '§1: el localizador que hay no se sobrescribe')
-debe(/\(esGasto \|\| hayPrecio\)/.test(leer('src/components/route/presupuesto/BloqueDinero.tsx')), '§2: sin número no sale el resumen')
+debe(/\(esGasto \? !solo && hayPrecio : hayPrecio\)/.test(leer('src/components/route/presupuesto/BloqueDinero.tsx')), '§2: sin número no sale el resumen')
 const qr = R_('BotonesDeReserva').match(/D_QR = '([^']*)'/)?.[1] ?? ''
 debe((qr.match(/h6v6h-6z/g) ?? []).length === 3 && (qr.match(/h\.01/g) ?? []).length > 8, '§3: el QR tiene sus tres esquinas y puntitos')
 const fuentes = []

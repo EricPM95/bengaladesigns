@@ -25,10 +25,9 @@ import { MONEDA_BASE, useMonedaViajero } from '../../../lib/moneda'
 import { PantallaCuentas, TarjetaCuentas } from './PantallaCuentas'
 import type { CuentaComun } from './BloqueDinero'
 import { cuentaDelViaje, nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
-import { esNino } from '../../../lib/quienVa'
-import { ladoDe } from '../../../lib/frasesDeCuentas'
+import { ladoDe, quienPago } from '../../../lib/frasesDeCuentas'
 import { sinLineaEnLaComun } from '../../../lib/cuentaPersonal'
-import { CATEGORIA, ESTILO_DE_GASTO, IconoDeGasto, TituloDeGasto, type CategoriaDeGasto } from './TarjetaDeGasto'
+import { CATEGORIA, DetalleDeGasto, ESTILO_DE_GASTO, IconoDeGasto, TituloDeGasto, aspectoDelGasto, type CategoriaDeGasto } from './TarjetaDeGasto'
 import { partesDeUnaPersona, type ParteDeUnGasto } from '../../../lib/miCuenta'
 import { rangoDePastilla } from '../../logros/momentos/hoja/textosHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
@@ -38,20 +37,19 @@ import type { GastoCompartido } from '../../../lib/gastosCompartidos'
 /** La sombra de las cajas de la pantalla. */
 const caja = { border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 1px 2px rgba(28,34,48,.05),0 12px 30px -22px rgba(28,34,48,.35)' }
 
-/** Una línea del presupuesto (V120g §1): «Categoría · Concepto» y el importe. En «Mi cuenta», además, «tu parte» o «solo tuyo»; en otra moneda, «≈ 41 €» con «800 MXN» (o «Sin cambio a tu moneda»). */
-function Linea({ linea, categoria, titulo, moneda, nota, pago, de, parte, onClick }: { linea: LineaPresupuesto; categoria: CategoriaDeGasto; titulo: string; moneda: string; nota?: string; /** (V129n) «Pagó ALI» y, en «Mi cuenta», lo que costó entero. */ pago?: string; de?: Importe; /** Mi parte de algo común (en vez del precio entero). */ parte?: Importe; onClick?: () => void }) {
+/** Una línea del presupuesto (V130h §2): el nombre y, debajo, «200 € entre 4» y quién lo pagó; a la derecha, el importe (en «Mi cuenta», mi parte). En otra moneda, «≈ 41 €» con «800 MXN». */
+function Linea({ linea, categoria, titulo, moneda, nota, pago, pagoPrimero, detalle, parte, onClick }: { linea: LineaPresupuesto; categoria: CategoriaDeGasto; titulo: string; moneda: string; nota?: string; /** «Pagaste tú», «Pagó ALI». */ pago?: string; pagoPrimero: boolean; /** «200 € entre 4». */ detalle?: string; /** Mi parte de algo común (en vez del precio entero). */ parte?: Importe; onClick?: () => void }) {
   const otraMoneda = !parte && linea.precio.currency !== moneda
   const contenido = (
     <>
-      <IconoDeGasto categoria={categoria} />
-      <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <TituloDeGasto categoria={categoria} nombre={titulo} />
+      <IconoDeGasto categoria={categoria} aspecto={aspectoDelGasto(categoria, linea.nombre, linea.abrir.tipo)} />
+      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <TituloDeGasto nombre={titulo} />
+        <DetalleDeGasto detalle={detalle} pago={pago ? <EtiquetaPago texto={pago} /> : null} pagoPrimero={pagoPrimero} />
       </span>
       {nota && <span data-linea-nota className={nota === 'Mi cuenta' ? 'flex-none rounded-full bg-[#EDE8DE] px-2 py-0.5 text-[10.5px] font-semibold text-text/65' : 'flex-none text-[12px] text-text/55'}>{nota}</span>}
-      {pago && <EtiquetaPago texto={pago} />}
       <span className="flex flex-none flex-col items-end gap-px">
-        <span style={{ font: "600 13px 'Geist Mono',monospace" }}>{parte ? formatoImporte(parte) : linea.enMonedaViajero && linea.precio.currency !== moneda ? `≈ ${formatoImporte(linea.enMonedaViajero)}` : formatoImporte(linea.precio)}</span>
-        {de && <span data-linea-de className="text-[11px] text-text/55">de {formatoImporte(de)}</span>}
+        <span data-linea-importe style={{ font: "600 14px 'Geist Mono',monospace" }}>{parte ? formatoImporte(parte) : linea.enMonedaViajero && linea.precio.currency !== moneda ? `≈ ${formatoImporte(linea.enMonedaViajero)}` : formatoImporte(linea.precio)}</span>
         {otraMoneda && (
           <span className="text-[11px] text-text/55" style={{ font: "500 11px 'Geist Mono',monospace" }}>
             {linea.enMonedaViajero ? formatoImporte(linea.precio) : 'Sin cambio a tu moneda'}
@@ -86,14 +84,14 @@ function Extras({ bloque, moneda, route }: { bloque: BloquePresupuesto | null; m
   const [formAbierto, setFormAbierto] = useState(false)
   return (
     <div className="flex flex-none flex-col gap-3.5">
-      <CajaDeBloque grupo="extras" vacio={lineas.length === 0 ? VACIO_DE_EXTRAS : null}>
+      <CajaDeBloque grupo="extras" vacio={lineas.length === 0 ? VACIO_DE_EXTRAS : null} total={bloque ? formatoImporte(bloque.suma) : undefined}>
       <div className="flex flex-col gap-2" data-blk="extras">
       {lineas.map((linea) => {
         const extra = (route.gastosExtras ?? []).find((candidato) => `extra-${candidato.id}` === linea.id)
         return (
           <div key={linea.id} data-linea-presupuesto={linea.nombre} className="flex min-h-[52px] items-center gap-2.5 py-2 pl-3 pr-1" style={ESTILO_DE_GASTO}>
-            <IconoDeGasto categoria="extras" />
-            <span className="min-w-0 flex-1"><TituloDeGasto categoria="extras" nombre={linea.nombre} /></span>
+            <IconoDeGasto categoria="extras" aspecto={aspectoDelGasto('extras', linea.nombre)} />
+            <span className="min-w-0 flex-1"><TituloDeGasto nombre={linea.nombre} /></span>
             <span className="flex flex-none flex-col items-end gap-px">
               <span style={{ font: "600 13px 'Geist Mono',monospace" }}>{linea.enMonedaViajero && linea.precio.currency !== moneda ? `≈ ${formatoImporte(linea.enMonedaViajero)}` : formatoImporte(linea.precio)}</span>
               {linea.precio.currency !== moneda && (
@@ -228,7 +226,6 @@ export function PantallaPresupuesto() {
   // (V124g §5) Lo que cuenta en las deudas también tiene su línea en la común: un billete comprado aparte sin línea propia ni la del vuelo del grupo.
   const sinLinea = sinLineaEnLaComun(cuentas.aportaciones, presupuesto.bloques.flatMap((b) => b.lineas), gv.yoId)
   const totalComun = sinLinea.length > 0 ? sumar([presupuesto.total, ...sinLinea.map((a) => aMiMoneda(a.centimos))], moneda) : presupuesto.total
-  const importeArriba = enMia ? totalMio : totalComun
   const hayComunes = cuentas.cuentas.hayGastos
 
   const todasLasLineas = presupuesto.bloques.flatMap((b) => b.lineas)
@@ -249,9 +246,18 @@ export function PantallaPresupuesto() {
   }
   const lineasSueltas: LineaPresupuesto[] = sinLinea.map((a) => ({ id: a.clave ?? a.id, nombre: a.nombre, precio: aMiMoneda(a.centimos), enMonedaViajero: aMiMoneda(a.centimos), abrir: { tipo: 'extra' as const, id: a.id }, compartido: { gastoId: null, vista: 'grupo' as const, autorId: null, pagadoPor: a.pagan } }))
   if (!enMia) for (const [i, l] of lineasSueltas.entries()) categoriaSinLinea.set(l.id, categoriaDeAportacion(sinLinea[i]))
-  const lineasDeAhora = enMia ? [...comunesMias, ...enMiCuentaMias, ...loMio] : [...todasLasLineas, ...lineasSueltas]
+  // (V130h §2) Un gasto apuntado en la cuenta del grupo que es solo mío (lo pago yo y es para mí) no entra en las deudas, pero sí es mío: sale también en «Mi cuenta», entero.
+  const soloMiasDelGrupo = enMia && gv.compartido ? todasLasLineas.filter((l) => {
+    const g = todosLosGastos.find((x) => x.id === l.compartido?.gastoId)
+    if (!g || l.compartido?.vista !== 'grupo' || misPartes.has(l.id) || !gv.yoId) return false
+    const pagan = g.pagadoPor?.length ? g.pagadoPor : [g.autorId]
+    return g.entre?.length === 1 && g.entre[0] === gv.yoId && pagan.length === 1 && pagan[0] === gv.yoId
+  }) : []
+  const lineasDeAhora = enMia ? [...comunesMias, ...soloMiasDelGrupo, ...enMiCuentaMias, ...loMio] : [...todasLasLineas, ...lineasSueltas]
   const categoriaDe = (l: LineaPresupuesto): Categoria => categoriaSinLinea.get(l.id) ?? categoriaDeLinea(l, reservations)
   // En las pestañas comunes solo suma lo del grupo (ni lo pendiente ni lo «solo para mí»).
+  const totalConLoMio = soloMiasDelGrupo.length > 0 ? sumar([totalMio, ...soloMiasDelGrupo.flatMap((l) => (l.enMonedaViajero ? [l.enMonedaViajero] : []))], moneda) : totalMio
+  const importeArriba = enMia ? totalConLoMio : totalComun
   const sumaEnPantalla = (ls: LineaPresupuesto[]) => sumar(ls.filter((l) => enMia || lineaCuenta(l)).flatMap((l) => {
     const i = enMia ? (misPartes.get(l.id) ?? l.enMonedaViajero) : l.enMonedaViajero
     return i ? [i] : []
@@ -270,27 +276,30 @@ export function PantallaPresupuesto() {
   const hayGastos = tarjetas.length > 0
   // (V120g §1) Sin «pagó X»: quién pagó y quién debe va en «¿Quién debe a quién?». Solo «Mi cuenta» dice qué es mi parte y qué es solo mío.
   const notaDe = (l: LineaPresupuesto): string | undefined => (conInterruptor && l.miCuenta ? 'Mi cuenta' : enMia && !misPartes.has(l.id) ? 'solo tuyo' : undefined)
-  // (V129n §2 y §4) «Pagó ALI» en lo compartido y, en «Mi cuenta», mi parte «de» lo que costó.
-  const pagoDe = (l: LineaPresupuesto): string | undefined => {
+  // (V129n; V130h §1-2) «Pagaste tú» / «Pagó ALI» y, debajo del nombre, lo que costó y entre cuántos.
+  const aportacionComun = (l: LineaPresupuesto) => {
     if (!gv.compartido || l.miCuenta) return undefined
-    const a = parteDe.get(l.id)?.aportacion ?? aportacionDe(l)
-    if (!a || (a.entre.length === 1 && a.pagan.length === 1 && a.entre[0] === a.pagan[0])) return undefined
-    return `Pagó ${a.pagan.map(cuentas.nombreDe).join(' y ')}`
+    const x = parteDe.get(l.id)?.aportacion ?? aportacionDe(l)
+    return !x || (x.entre.length === 1 && x.pagan.length === 1 && x.entre[0] === x.pagan[0]) ? undefined : x
   }
-  const deCuanto = (l: LineaPresupuesto): Importe | undefined => {
-    const p = enMia ? parteDe.get(l.id) : undefined
-    return p && p.centimos < p.aportacion.centimos ? aMiMoneda(p.aportacion.centimos) : undefined
+  const pagoDe = (l: LineaPresupuesto): string | undefined => {
+    const x = aportacionComun(l)
+    return x ? quienPago(gv.yoId, x.pagan, cuentas.nombreDe) : undefined
+  }
+  const detalleDe = (l: LineaPresupuesto): string | undefined => {
+    const x = aportacionComun(l)
+    if (!x || x.entre.length < 2) return undefined
+    return enMia ? `${formatoImporte(aMiMoneda(x.centimos))} entre ${x.entre.length}` : `entre ${x.entre.length}`
   }
   // Si dos líneas se leerían igual (dos coches de la misma compañía), se distinguen por quién la pagó (Design «Coche compartido»).
   const repetidos = new Set(tarjetas.flatMap((t) => t.lineas.map((l) => `${t.id}|${l.nombre}`)).filter((k, i, todas) => todas.indexOf(k) !== i))
   const tituloDe = (l: LineaPresupuesto, categoria: CategoriaDeGasto): string => {
     const quien = repetidos.has(`${categoria}|${l.nombre}`) ? aportacionDe(l)?.pagan[0] : undefined
-    return quien ? `${l.nombre} · ${cuentas.nombreDe(quien)}` : l.nombre
+    return quien ? `${l.nombre} · ${quien === gv.yoId ? 'tú' : cuentas.nombreDe(quien)}` : l.nombre
   }
   const rango = route.answers?.dateRange
-  // (V120g §2) Con niños, lo común se reparte entre los adultos (Design «Gente sin la app»).
-  const adultos = gv.personas.filter((p) => !esNino(p)).length
-  const juntoAlTotal = !conInterruptor ? '' : enMia ? [route.destination, rango?.start && rango?.end ? rangoDePastilla(rango.start, rango.end) : ''].filter(Boolean).join(' · ') : adultos > 0 && adultos < gv.personas.length ? `${adultos} ${adultos === 1 ? 'adulto' : 'adultos'}` : `${gv.personas.length} personas`
+  // (V130h) En las dos pestañas, el destino y las fechas (el dibujo): «cuántos» ya sale en cada línea («entre 4»).
+  const juntoAlTotal = !conInterruptor ? '' : [route.destination, rango?.start && rango?.end ? rangoDePastilla(rango.start, rango.end) : ''].filter(Boolean).join(' · ')
 
   // (V123a §4) Tocar una línea: un gasto apuntado a mano abre su hoja de siempre; lo que viene de una reserva, la ventanita del precio (bloqueada sin permiso).
   const lineaDe = (id: string) => [...todasLasLineas, ...loMio, ...enMiCuentaMias].find((l) => l.id === id)
@@ -381,14 +390,14 @@ export function PantallaPresupuesto() {
           </div>
 
           {/* (10N10 §5b) «¿Quién debe a quién?»: solo en las pestañas comunes y cuando hay gastos comunes. */}
-          {conInterruptor && !enMia && hayComunes && <TarjetaCuentas onAbrir={(deudor) => setCuentasAbiertas(deudor ?? true)} />}
+          {conInterruptor && !enMia && hayComunes && <TarjetaCuentas onAbrir={() => setCuentasAbiertas(true)} />}
 
           {/* (V123a §3) Dos bloques, siempre los dos: «Ruta» (lo de la ruta y las reservas, sin cruz) y «Extras» (lo apuntado a mano). */}
-          <CajaDeBloque grupo="ruta" vacio={deLaRuta.length === 0 ? VACIO_DE_RUTA : null}>
+          <CajaDeBloque grupo="ruta" vacio={deLaRuta.length === 0 ? VACIO_DE_RUTA : null} sub={!conInterruptor ? undefined : enMia ? 'Lo que te toca de cada gasto' : 'Lo que ha costado cada gasto'} total={formatoImporte(sumar(deLaRuta.map((t) => t.suma), moneda))}>
             {deLaRuta.map((t) => (
               <div key={t.id} className="flex flex-none flex-col gap-2" data-blk={t.id}>
                 {t.lineas.map((linea) => (
-                  <Linea key={linea.id} linea={linea} categoria={t.id} titulo={tituloDe(linea, t.id)} moneda={moneda} nota={notaDe(linea)} pago={pagoDe(linea)} de={deCuanto(linea)} parte={enMia ? misPartes.get(linea.id) : undefined} onClick={alTocar(linea)} />
+                  <Linea key={linea.id} linea={linea} categoria={t.id} titulo={tituloDe(linea, t.id)} moneda={moneda} nota={notaDe(linea)} pago={pagoDe(linea)} pagoPrimero={!enMia} detalle={detalleDe(linea)} parte={enMia ? misPartes.get(linea.id) : undefined} onClick={alTocar(linea)} />
                 ))}
               </div>
             ))}
@@ -398,7 +407,7 @@ export function PantallaPresupuesto() {
             <ExtrasCompartidos
               partes={enMia ? misPartes : undefined}
               pagoDe={pagoDe}
-              deCuanto={deCuanto}
+              detalleDe={detalleDe}
               bloque={extrasVisibles}
               gv={gv}
               moneda={moneda}

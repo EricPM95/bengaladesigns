@@ -13,7 +13,7 @@ import { nombreVisible } from '../../../lib/nombrePersona'
  *
  * Reglas (apartado 6 del prompt):
  *   · `solo` (viajando solo): ninguna pregunta de personas, solo el precio.
- *   · `tipo="gasto"`: sin «¿Para quién…?» (va a la pestaña desde la que se abre); en `cuenta="grupo"` la opción pequeña «Solo para algunos» abre los nombres.
+ *   · `tipo="gasto"` (V130h §5): en la cuenta común, «¿Para quién es?» con todos marcados de entrada y «¿Quién lo ha pagado?», debajo del precio; sin la línea de a dónde va.
  *   · «¿Quién lo ha pagado?» solo si es para más de uno y hay precio; cuadrados más grandes.
  *   · Línea pequeña: «90 € cada uno · Va a la cuenta conjunta» · «Va a Mi cuenta» + «Solo lo ves tú» · «Se lo enviamos a Eric» (quien solo recomienda). (V116b) Quien edita no lleva segunda línea.
  */
@@ -36,11 +36,12 @@ export function tituloAnadirGasto(pestana: 'mia' | CuentaComun | 'total'): strin
 export const nombreDeCuenta = (cuenta: CuentaComun): string => (cuenta === 'grupo' ? 'la cuenta del grupo' : 'la cuenta conjunta')
 
 /** Las dos líneas pequeñas de debajo: la de a dónde va el dinero y, si hace falta, la segunda («Solo lo ves tú», «Se lo enviamos a Eric»…). Pura, para las pruebas. */
-export function lineasDeDestino(a: { solo: boolean; marcados: readonly string[]; yoId: string | null; precio: Importe | null; cuenta: CuentaComun; permiso: 'admin' | 'editar' | 'recomendar'; nombreAdmin: string; /** (V120b §3) Los niños marcados no pagan. */ ninos?: ReadonlySet<string>; /** Nombre de quien lo ha pagado. */ pagador?: string | null }): string[] {
+export function lineasDeDestino(a: { solo: boolean; marcados: readonly string[]; yoId: string | null; precio: Importe | null; cuenta: CuentaComun; permiso: 'admin' | 'editar' | 'recomendar'; nombreAdmin: string; /** (V120b §3) Los niños marcados no pagan. */ ninos?: ReadonlySet<string>; /** Nombre de quien lo ha pagado. */ pagador?: string | null; /** (V130h §1) Lo ha pagado quien mira: no se le nombra. */ pagasteTu?: boolean }): string[] {
   if (a.solo) return []
   const soloYo = Boolean(a.yoId) && a.marcados.length === 1 && a.marcados[0] === a.yoId
   // (V120b §3) Para una sola persona: «Pagado por ALI · 120 €».
-  if (a.marcados.length === 1 && a.precio && a.pagador) return soloYo ? [`Pagado por ${a.pagador} · ${formatoImporte(a.precio)}`, 'Solo lo ves tú'] : [`Pagado por ${a.pagador} · ${formatoImporte(a.precio)}`]
+  const pago = a.pagasteTu ? 'Pagaste tú' : `Pagado por ${a.pagador}`
+  if (a.marcados.length === 1 && a.precio && a.pagador) return soloYo ? [`${pago} · ${formatoImporte(a.precio)}`, 'Solo lo ves tú'] : [`${pago} · ${formatoImporte(a.precio)}`]
   if (soloYo) return ['Va a Mi cuenta', 'Solo lo ves tú']
   const adultos = a.marcados.filter((id) => !a.ninos?.has(id)).length
   const hayNinos = adultos < a.marcados.length
@@ -80,8 +81,6 @@ export function BloqueDinero({
   cuenta = 'conjunta',
   permiso = 'admin',
   nombreAdmin = '',
-  soloParaAlgunos = false,
-  onSoloParaAlgunos,
   destino,
   pregunta,
   sinParaQuien = false,
@@ -105,7 +104,7 @@ export function BloqueDinero({
   solo?: boolean
   personas: PersonaElegible[]
   yoId: string | null
-  /** Marcados en «¿Para quién…?» (en un `gasto`, quien está en «Solo para algunos»). */
+  /** Marcados en «¿Para quién…?». */
   paraQuien: string[]
   onParaQuien: (id: string) => void
   precio: EstadoPrecio
@@ -114,9 +113,6 @@ export function BloqueDinero({
   cuenta?: CuentaComun
   permiso?: 'admin' | 'editar' | 'recomendar'
   nombreAdmin?: string
-  /** Solo en `gasto` de la cuenta del grupo: «Solo para algunos» está abierto. */
-  soloParaAlgunos?: boolean
-  onSoloParaAlgunos?: (abierto: boolean) => void
   /** Sustituye las líneas pequeñas de destino (por si la hoja tiene un caso especial). */
   destino?: ReactNode
   pregunta?: string
@@ -130,16 +126,17 @@ export function BloqueDinero({
   const textoPregunta = pregunta ?? (cosa ? PREGUNTA_QUIEN_VA[cosa] : preguntaParaQuien(tipo))
   const ninos = new Set(personas.filter((p) => p.nino).map((p) => p.id))
   const esGasto = tipo === 'gasto'
-  // Los marcados reales: en un gasto sin «Solo para algunos», es para todos; en «Mi cuenta» (cuenta no común) no se pregunta nada.
-  const marcados = esGasto && !soloParaAlgunos ? personas.map((p) => p.id) : paraQuien
+  // En «Mi cuenta» (cuenta no común) no se pregunta nada.
+  const marcados = paraQuien
   const hayPrecio = precio.importe !== null
   // (V45 §4) En la hoja de dos pasos, con la cuenta conjunta o del grupo, «¿Quién la ha pagado?» sale siempre (con todos los viajeros), aunque el precio aún no se haya escrito.
   const unoSoloOtro = marcados.length === 1 && marcados[0] !== yoId
-  const variosYPrecio = !sinPrecio && !solo && (marcados.length > 1 || unoSoloOtro) && (hayPrecio || quienSinPrecio)
+  // (V130h §5) En un gasto del grupo, las dos preguntas salen siempre.
+  const variosYPrecio = !sinPrecio && !solo && (esGasto || ((marcados.length > 1 || unoSoloOtro) && (hayPrecio || quienSinPrecio)))
   const pagador = personas.filter((p) => pagadoPor.includes(p.id)).map((p) => p.nombre || 'Alguien').join(' y ')
-  const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin, ninos, pagador })
+  const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin, ninos, pagador, pagasteTu: pagadoPor.length === 1 && pagadoPor[0] === yoId })
   // Quién puede haber pagado: los que van; si solo va otra persona (o solo niños), cualquiera del viaje.
-  const puedenPagar = unoSoloOtro || marcados.every((id) => ninos.has(id)) ? personas : personas.filter((p) => marcados.includes(p.id) || pagadoPor.includes(p.id))
+  const puedenPagar = esGasto || unoSoloOtro || marcados.every((id) => ninos.has(id)) ? personas : personas.filter((p) => marcados.includes(p.id) || pagadoPor.includes(p.id))
   return (
     <div className="flex flex-col gap-5" data-bloque-dinero={tipo} data-bloque-parte={parte}>
       {parte !== 'dinero' && !solo && !esGasto && textoPregunta && !sinParaQuien && (
@@ -150,12 +147,10 @@ export function BloqueDinero({
         </div>
       )}
       {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : tipo === 'vuelo' ? 'Solo entre los que van.' : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
-      {parte !== 'quien' && !solo && esGasto && cuenta === 'grupo' && (
-        <div className="flex flex-col gap-2.5" data-solo-para-algunos>
-          <button type="button" onClick={() => onSoloParaAlgunos?.(!soloParaAlgunos)} aria-expanded={soloParaAlgunos} className="self-start text-[13px] font-semibold underline underline-offset-2" style={{ color: '#6F4E37' }}>
-            Solo para algunos
-          </button>
-          {soloParaAlgunos && <PersonasCuadradas personas={personas} marcados={paraQuien} onAlternar={onParaQuien} datos="solo-para-algunos" etiqueta="Solo para algunos" />}
+      {parte !== 'quien' && !solo && esGasto && (
+        <div className="flex flex-col gap-2.5" data-para-quien-cuadrados>
+          <span style={ESTILO_PREGUNTA}>¿Para quién es?</span>
+          <PersonasCuadradas enLinea personas={personas} marcados={paraQuien} onAlternar={onParaQuien} datos="para-quien" etiqueta="¿Para quién es?" />
         </div>
       )}
       {parte !== 'quien' && variosYPrecio && (
@@ -165,7 +160,8 @@ export function BloqueDinero({
         </div>
       )}
       {/* (V123f §2) En una reserva, sin ningún número escrito no sale: no hay nada que resumir. */}
-      {parte !== 'quien' && (destino ?? (!sinLineas && (esGasto || hayPrecio) && lineas.length > 0 && <CajaDeDestino lineas={lineas} />))}
+      {/* (V130h §5) En «Mi cuenta» no sale la caja (ya lo dice «Solo lo ves tú»); en un gasto del grupo se queda: dice cuánto toca a cada uno. */}
+      {parte !== 'quien' && (destino ?? (!sinLineas && (esGasto ? !solo && hayPrecio : hayPrecio) && lineas.length > 0 && <CajaDeDestino lineas={lineas} />))}
     </div>
   )
 }

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { HojaAbajo } from '../reservas/HojaAbajo'
 import { InterruptorMiCuenta } from './InterruptorMiCuenta'
-import { BloqueDinero, CajaDeDestino, lineasDeDestino, textoDelBoton, tituloAnadirGasto, type CuentaComun } from './BloqueDinero'
+import { BloqueDinero, textoDelBoton, tituloAnadirGasto, type CuentaComun } from './BloqueDinero'
 import { estadoInicial, type AmbitoGasto, type GastoCompartido } from '../../../lib/gastosCompartidos'
 import type { GastosDelViaje } from '../../../hooks/useGastosDelViaje'
 import { useGastosCompartidos } from '../../../store/useGastosCompartidos'
 import { usePrecioEditable } from '../../../lib/useMoneda'
-import { nombreDe } from '../../../store/useViajeCompartido'
+import { inicialDe, nombreDe } from '../../../store/useViajeCompartido'
+import { Icono } from '../../ui/Icono'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
 import { esNino } from '../../../lib/quienVa'
@@ -28,8 +29,8 @@ export function InicialDePersona({ nombre, esAdmin, tam = 20 }: { nombre: string
 /**
  * «AÑADIR A MI CUENTA» / «AÑADIR A LA CUENTA CONJUNTA» / «AÑADIR A LA CUENTA DEL GRUPO» (Tanda 10N10 §6; cambia la 10N5 y la 10N7). El gasto suelto del presupuesto NO pregunta «¿Para quién es?»: va a la pestaña desde la que se abre,
  * y el título lo dice. Orden: 1) concepto; 3) «¿Cuánto ha costado en total?» con su moneda; 4) «¿Quién lo ha pagado?» (cuadrados, si es común y para más de uno); 5) la línea pequeña de a dónde va el dinero; 6) el botón.
- *   · «Mi cuenta»: solo el concepto y el precio («Va a Mi cuenta» · «Solo lo ves tú»).
- *   · cuenta del grupo: la opción pequeña «Solo para algunos» abre los nombres (el taxi de Ana y tuyo, no de Luis).
+ *   · «Mi cuenta»: solo el concepto y el precio; bajo el título, «Solo lo ves tú» (V130h).
+ *   · cuenta común: «Lo ve todo el grupo», «¿Para quién es?» (todos marcados) y «¿Quién lo ha pagado?».
  *   · `editar`: la misma hoja para cambiar el precio, la cuenta o quién lo pagó, o quitarlo; al guardar todo se recalcula.
  */
 export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta = 'conjunta' }: { gv: GastosDelViaje; moneda: string; onClose: () => void; editar?: GastoCompartido; pestana?: 'mia' | 'comun'; cuenta?: CuentaComun }) {
@@ -48,11 +49,10 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
   const personasConYoPrimero = [...gv.personas].sort((a, b) => Number(b.id === gv.yoId) - Number(a.id === gv.yoId))
   const lista = [...personasConYoPrimero, ...idsDeSalidas.map((id) => ({ id, nombre: exMiembros.find((e) => e.id === id)?.nombre ?? null, foto: null, esAdmin: false }))]
   // (V120g §2) Los niños salen con su etiqueta: van en el gasto, pero no pagan ni cuentan al repartir.
-  const personas = lista.map((p) => ({ id: p.id, nombre: nombreDe(p), nino: esNino(p as { edad?: number | null }) }))
+  // (V130h §1) Mi casilla dice «TÚ» (con mi inicial).
+  const personas = lista.map((p) => ({ id: p.id, nombre: p.id === gv.yoId ? 'TÚ' : nombreDe(p), inicial: p.id === gv.yoId ? inicialDe({ ...p, nombre: nombreDe(p) || null, inicial: null }) : undefined, nino: esNino(p as { edad?: number | null }) }))
   const [pagadoPor, setPagadoPor] = useState<string[]>(editar && editar.pagadoPor.length > 0 ? editar.pagadoPor : gv.yoId ? [gv.yoId] : [])
-  // «Solo para algunos» (cuenta del grupo): abierto si el gasto ya era entre unos pocos.
-  const eraParaAlgunos = Boolean(editar && editar.entre.length > 0 && editar.entre.length < todosIds.length)
-  const [soloAlgunos, setSoloAlgunos] = useState(eraParaAlgunos)
+  // (V130h §5) «¿Para quién es?»: todos marcados de entrada.
   const [entre, setEntre] = useState<string[]>(editar && editar.entre.length > 0 ? editar.entre : todosIds)
   const [enCurso, setEnCurso] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -63,7 +63,8 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
   const admin = nombreVisible(gv.nombreAdmin) || 'el administrador'
   const alternar = (lista: string[], id: string) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id])
 
-  const entreFinal = !comun ? [] : cuenta === 'grupo' && soloAlgunos && entre.length > 0 && entre.length < todosIds.length ? entre : cuenta === 'grupo' ? todosIds : []
+  const paraTodos = todosIds.every((id) => entre.includes(id))
+  const entreFinal = !comun || entre.length === 0 ? [] : !paraTodos ? entre : cuenta === 'grupo' ? todosIds : []
   const pagadoFinal = comun ? (pagadoPor.length > 0 ? pagadoPor : gv.yoId ? [gv.yoId] : []) : []
   const listo = Boolean(nombre.trim()) && precio !== null && (!comun || pagadoFinal.length > 0)
   const marcadosParaLinea = comun ? (entreFinal.length > 0 ? entreFinal : todosIds) : gv.yoId ? [gv.yoId] : []
@@ -100,14 +101,17 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
     else onClose()
   }
 
-  const destinoMia = <CajaDeDestino lineas={lineasDeDestino({ solo: false, marcados: gv.yoId ? [gv.yoId] : [], yoId: gv.yoId, precio, cuenta, permiso: 'admin', nombreAdmin: gv.nombreAdmin })} />
-
   return (
     <HojaAbajo titleId="hoja-anadir-gasto" onClose={onClose} capa={100}>
       <h2 data-titulo-de-hoja="1" id="hoja-anadir-gasto" data-titulo-hoja-gasto className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text">
         {titulo}
       </h2>
-      <div className="mt-4 flex flex-col gap-5">
+      {/* (V130h §5) Quién lo ve, bajo el título. */}
+      <p data-quien-lo-ve={comun ? 'grupo' : 'yo'} className="mt-1.5 flex items-center gap-1.5 text-[12px] text-text/50">
+        <Icono nombre={comun ? 'compartido' : 'candado'} size={13} />
+        {comun ? 'Lo ve todo el grupo' : 'Solo lo ves tú'}
+      </p>
+      <div className="mt-3 flex flex-col gap-5">
         {editar && (
           <InterruptorMiCuenta
             datos="gasto-cuenta"
@@ -132,13 +136,6 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
           cuenta={cuenta}
           permiso={gv.puedeDecidir ? 'editar' : 'recomendar'}
           nombreAdmin={admin}
-          soloParaAlgunos={soloAlgunos}
-          onSoloParaAlgunos={(abierto) => {
-            setSoloAlgunos(abierto)
-            if (abierto && gv.yoId) setEntre([gv.yoId])
-            if (!abierto) setEntre(todosIds)
-          }}
-          destino={!comun ? destinoMia : undefined}
         />
         {error && (
           <p role="alert" className="text-[13px] text-accent-red">

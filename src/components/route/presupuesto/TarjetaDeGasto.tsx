@@ -1,4 +1,5 @@
-import type { BloqueId } from '../../../lib/presupuesto'
+import type { ReactNode } from 'react'
+import type { BloqueId, LineaPresupuesto } from '../../../lib/presupuesto'
 import type { NombreIcono } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
 import { ESTILO_TARJETA } from '../../ui/marmol'
@@ -21,20 +22,44 @@ export const CATEGORIA: Record<CategoriaDeGasto, { nombre: string; color: string
 
 export const ESTILO_DE_GASTO = { ...ESTILO_TARJETA, borderRadius: 16 }
 
-export function IconoDeGasto({ categoria }: { categoria: CategoriaDeGasto }) {
-  const c = CATEGORIA[categoria]
+/** (V130h §2) El icono es el de lo que es (coche, avión, cama, cubiertos…), no solo el de su categoría. */
+export function aspectoDelGasto(categoria: CategoriaDeGasto, nombre: string, abrir?: LineaPresupuesto['abrir']['tipo']): { icono: NombreIcono; fondo: string; tinta: string } {
+  const de = (icono: NombreIcono, c: CategoriaDeGasto = categoria) => ({ icono, fondo: CATEGORIA[c].fondo, tinta: CATEGORIA[c].tinta })
+  if (/\b(cena|comida|almuerzo|desayuno|merienda|restaurante|tapas|pizza|caf[eé]|bar)\b/i.test(nombre)) return de('comida', 'entradas')
+  if (/\b(tren)\b/i.test(nombre)) return de('tren', 'transporte')
+  if (/\b(bus|autob[uú]s)\b/i.test(nombre)) return de('bus', 'transporte')
+  if (/\b(ferry|barco)\b/i.test(nombre)) return de('barco', 'transporte')
+  if (abrir === 'coche' || /\b(coche|taxi|gasolina|parking|aparcamiento|peaje)\b/i.test(nombre)) return de('coche', 'transporte')
+  if (abrir === 'alojamiento' || /\b(hotel|alojamiento|apartamento|hostal)\b/i.test(nombre)) return de('cama', 'alojamiento')
+  if (/\b(vuelo|avi[oó]n|billete)\b/i.test(nombre) || abrir === 'llegada' || abrir === 'vuelta') return de('avion', 'transporte')
+  return de(CATEGORIA[categoria].icono)
+}
+
+export function IconoDeGasto({ categoria, aspecto }: { categoria: CategoriaDeGasto; aspecto?: { icono: NombreIcono; fondo: string; tinta: string } }) {
+  const c = aspecto ?? CATEGORIA[categoria]
   return (
-    <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px]" style={{ background: c.fondo, color: c.tinta }}>
+    <span aria-hidden="true" data-icono-gasto={c.icono} className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px]" style={{ background: c.fondo, color: c.tinta }}>
       <Icono nombre={c.icono} size={16} />
     </span>
   )
 }
 
-export function TituloDeGasto({ categoria, nombre }: { categoria: CategoriaDeGasto; nombre: string }) {
+export function TituloDeGasto({ nombre }: { nombre: string }) {
   return (
-    <span data-gasto-titulo className="text-[13.5px] leading-[1.3]">
-      <span className="font-semibold">{`${CATEGORIA[categoria].nombre} · `}</span>
-      <span className="text-text/75">{nombre}</span>
+    <span data-gasto-titulo className="text-[13.5px] font-semibold leading-[1.3]">
+      {nombre}
+    </span>
+  )
+}
+
+/** (V130h §2) La línea gris de debajo: «200 € entre 4» y la pastilla «Pagaste tú» (en la cuenta común, la pastilla delante: «Pagó ALI · entre 4»). */
+export function DetalleDeGasto({ detalle, pago, pagoPrimero = false }: { detalle?: string; pago?: ReactNode; pagoPrimero?: boolean }) {
+  if (!detalle && !pago) return null
+  const texto = detalle ? <span data-linea-detalle>{detalle}</span> : null
+  return (
+    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11.5px] leading-[1.3] text-text/55">
+      {pagoPrimero ? pago : texto}
+      {pagoPrimero ? texto : pago}
     </span>
   )
 }
