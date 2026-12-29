@@ -1019,3 +1019,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **A quien mira nunca se le nombra** en la cartera: «Pagaste tú», «PEPE te debe», «Debes X a ALI», «TÚ» en las listas (`lib/frasesDeCuentas.ts` · `quienPago`, `ladoParaMi`).
 - La línea de un gasto: nombre y debajo «200 € entre 4» + pastilla; a la derecha, en «Mi cuenta» tu parte y en la común el total. «Ruta» y «Extras», cada bloque con su total.
 - En la cuenta común, «¿Quién debe a quién?» es UNA fila (sustituye a la V122, una tarjeta por persona). Ya no existen «Entra solo desde RESERVAS» ni «Solo para algunos». `pruebaV130h` lo vigila.
+
+## V130i (Eric, 29-dic): una sola «Cuenta común» y «¿Cómo lleváis el dinero?»
+- **Ya no hay «Cuenta conjunta» ni «Cuenta del grupo»: «Cuenta común» para todos** (`cuentaDelViaje` solo da 'solo' o 'grupo'; migración 0120).
+- **El modo es un dato del viaje** (`route.modoDinero`, `lib/modoDinero.ts`): Todo junto (sin deudas, sin «Pagaste tú» ni «¿Para quién es?» / «¿Quién lo ha pagado?») · Cada uno lo suyo · Por parejas (grupos de `route.pagoCompartido`). Una sola hoja, `presupuesto/ComoLlevaisElDinero.tsx`, desde la pastilla del Presupuesto y desde la fila «El dinero» de Personas del viaje. «Pago compartido» ya no existe. Una pieza nueva que enseñe quién pagó o quién debe mira el modo.
+- **Todo gasto apuntado a mano lleva categoría** (Transporte · Alojamiento · Comida · Compras · Extras). `pruebaV130i` lo vigila.

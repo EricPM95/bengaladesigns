@@ -325,7 +325,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
   const deLaRuta = sinNulos((route.gastosExtras ?? []).map((extra) => linea(`extra-${extra.id}`, extra.nombre, leerImporte(extra.precio), { tipo: 'extra', id: extra.id })))
   const extras: LineaPresupuesto[] = entrada.compartido
     ? [
-        ...(entrada.compartido.extrasDeLaRutaMios ? deLaRuta.map((l): LineaPresupuesto => ({ ...l, compartido: { gastoId: null, vista: conjunta ? 'grupo' : 'mio', autorId: null, pagadoPor: [] } })) : []),
+        ...(entrada.compartido.extrasDeLaRutaMios ? deLaRuta.map((l): LineaPresupuesto => ({ ...l, compartido: { gastoId: null, vista: conjunta || ['couple', 'family'].includes(route.answers?.companion ?? '') ? 'grupo' : 'mio', autorId: null, pagadoPor: [] } })) : []),
         ...entrada.compartido.gastos.map((g): LineaPresupuesto => ({ id: `gasto-${g.id}`, nombre: g.nombre, precio: g.precio, enMonedaViajero: convertir(g.precio, moneda, cambio), abrir: { tipo: 'extra', id: g.id }, compartido: { gastoId: g.id, vista: vistaDeGasto(g), autorId: g.autorId, pagadoPor: g.pagadoPor } })),
       ]
     : deLaRuta

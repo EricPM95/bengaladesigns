@@ -599,6 +599,8 @@ interface RouteStoreState {
   /** (V124g §1) Pasar una línea del presupuesto a «Mi cuenta» (quien la pagó) o devolverla (null). */
   setEnMiCuenta: (id: string, pagadorId: string | null) => void
   setPagoCompartido: (grupos: string[][]) => void
+  /** (V130i) Cómo llevan el dinero; en «Por parejas», con los grupos. */
+  setModoDinero: (modo: 'junto' | 'suyo' | 'parejas', grupos?: string[][]) => void
   setCuentasEntre: (clave: string, ids: string[] | null) => void
   /** (V129g §3) Quita la tarjeta «Aún no tiene…» de una persona en ese tramo o alojamiento. */
   quitarPregunta: (clave: string, id: string) => void
@@ -2077,6 +2079,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       else delete marcas[id]
       return { route: { ...state.route, enMiCuenta: Object.keys(marcas).length > 0 ? marcas : undefined } }
     }),
+  setModoDinero: (modo, grupos) =>
+    set((state) => (state.route ? { route: { ...state.route, modoDinero: modo, ...(grupos ? { pagoCompartido: grupos.length > 0 ? grupos : undefined } : {}) } } : state)),
   setPagoCompartido: (grupos) => set((state) => (state.route ? { route: { ...state.route, pagoCompartido: grupos.length > 0 ? grupos : undefined } } : state)),
   quitarPregunta: (clave, id) =>
     set((state) => (state.route ? { route: { ...state.route, preguntasQuitadas: [...new Set([...(state.route.preguntasQuitadas ?? []), `${clave}:${id}`])] } } : state)),

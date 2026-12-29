@@ -17,6 +17,7 @@ import { ponerFilaDeReserva } from '../reservas/CompartidoAlojCoche'
 import { HojaPrecio } from '../reservas/HojaPrecio'
 import { legWord } from '../../../lib/reservasLegs'
 import { cuentaDelViaje, nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
+import { modoDelDinero } from '../../../lib/modoDinero'
 import { InterruptorMiCuenta } from './InterruptorMiCuenta'
 
 /**
@@ -158,10 +159,10 @@ export function PrecioDeLaLinea({ linea, pagan, onClose }: { linea: LineaPresupu
   const pagadores = linea.pagan?.length ? linea.pagan : quienPago
   const loPagueYo = Boolean(mira.yoId) && pagadores.length === 1 && pagadores[0] === mira.yoId
   const soloMia = Boolean(linea.personal)
-  const interruptor = cuenta === 'solo' || linea.compartido?.gastoId || linea.id.startsWith('mi-') || linea.id.startsWith('seguro-doc-') ? null : (
+  const interruptor = cuenta === 'solo' || modoDelDinero(route) === 'junto' || linea.compartido?.gastoId || linea.id.startsWith('mi-') || linea.id.startsWith('seguro-doc-') ? null : (
     <InterruptorMiCuenta
       valor={soloMia || linea.miCuenta ? 'mia' : 'comun'}
-      nombreComun={nombreDeLaCuentaComun(cuenta === 'grupo' ? 'grupo' : 'conjunta')}
+      nombreComun={nombreDeLaCuentaComun()}
       bloqueado={soloMia || !loPagueYo || !(permisos.esAdmin || permisos.puedeEditar)}
       sinPermiso={!soloMia && puede && !(loPagueYo && (permisos.esAdmin || permisos.puedeEditar))}
       onCambio={(v) => useRouteStore.getState().setEnMiCuenta(linea.id, v === 'mia' ? mira.yoId : null)}

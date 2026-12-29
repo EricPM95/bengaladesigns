@@ -17,6 +17,7 @@ import { idsConLoSuyo } from '../lib/loSuyo'
 import { nombreVisible } from '../lib/nombrePersona'
 import { resolverModo } from '../lib/modoCuentas'
 import { cuentaDelViaje, entreSinDecir } from '../lib/cuentaDelViaje'
+import { modoDelDinero } from '../lib/modoDinero'
 import { gruposDePago } from '../lib/cuentaPersonal'
 import { entreDeLosVuelos, gastosDeVuelos } from '../lib/vuelosDelGrupo'
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
@@ -140,15 +141,17 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
     const sinCambio = aportacionesSinCambio(entradaAportaciones)
     // (V124g §2) «Pago compartido»: en cada grupo representa a todos quien mira; si no, quien tiene cuenta.
     const peso = (id: string) => (id === gv.yoId ? 2 : gv.personas.find((p) => p.id === id)?.sinJutrip ? 0 : 1)
-    const grupos = gruposDePago(route, cuentaDelViaje(ids.length, route?.answers?.companion) === 'grupo', ids).map((g) => [...g].sort((a, b) => peso(b) - peso(a)))
-    const cuentas = compartidoVacio(compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos, grupos })
+    const grupos = gruposDePago(route, modoDelDinero(route) === 'parejas', ids).map((g) => [...g].sort((a, b) => peso(b) - peso(a)))
+    const calculadas = compartidoVacio(compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos, grupos })
+    // (V130i §2) «Todo junto»: sin deudas en ningún sitio. Quién pagó cada cosa sigue guardado: al volver a «Cada uno lo suyo», salen.
+    const cuentas = modoDelDinero(route) === 'junto' ? { ...calculadas, pendientes: [], originales: [], pendientesSueltos: [], enPaz: calculadas.hayGastos } : calculadas
     // (Alguien que ya no está y no aparece en ningún gasto no sale; si sale con algo, lleva su nombre o «Alguien».)
     const personas = cuentas.personas.map((c) => {
       const viva = gv.personas.find((p) => p.id === c.id)
       return viva ? { ...viva, salio: false } : ({ id: c.id, nombre: c.nombre || null, foto: null, esAdmin: false, salio: true } as Persona & { salio: boolean })
     })
     return { compartido, moneda, texto: (c: number) => formatearCentimosBase(c, { codigo: vista.moneda, cambio: vista.cambio }), monedaVista: vista.moneda, aproximado: vista.moneda !== MONEDA_BASE && Boolean(vista.cambio?.tasas?.[vista.moneda]), sinCambio, cuentas, personas, puedeMarcarPagos: cuentasOk, nombreDe: (id: string) => cuentas.personas.find((p) => p.id === id)?.nombre || gv.nombreDe(id), aportaciones, duplicados: posiblesDuplicados(aportaciones), sinDecir }
-  }, [route?.enMiCuenta, route?.antesDeEntrar, route?.pagoCompartido, gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio, todosLosGastos, gastosLeidos])
+  }, [route?.enMiCuenta, route?.antesDeEntrar, route?.pagoCompartido, route?.modoDinero, gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, route?.salieron, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio, todosLosGastos, gastosLeidos])
 }
 
 /** Sin viaje compartido no se calcula nada. */

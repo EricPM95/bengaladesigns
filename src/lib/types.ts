@@ -1024,6 +1024,8 @@ export interface DayPlan {
 
 /** Un gasto suelto que apunta el viajero en «Extras» del presupuesto (Tanda 6z2): su nombre y su precio, en la moneda en que lo pagó. */
 export interface GastoExtra {
+  /** (V130i §4) Sin ella, «Extras». */
+  categoria?: 'transporte' | 'alojamiento' | 'comida' | 'compras' | 'extras'
   id: string
   nombre: string
   precio: Importe
@@ -1114,7 +1116,9 @@ export interface Route {
   cuentaConjuntaCon?: string[]
   /** (V124g §1) Lo que quien lo pagó ha pasado a «Mi cuenta» (id de línea del presupuesto → su id): no se reparte ni se debe. */
   enMiCuenta?: Record<string, string>
-  /** (V124g §2) «Pago compartido» (viaje de amigos): grupos de personas que pagan juntas. */
+  /** (V130i) «¿Cómo lleváis el dinero?»; sin él, «Cada uno lo suyo» (o «Por parejas» si ya había grupos). */
+  modoDinero?: 'junto' | 'suyo' | 'parejas'
+  /** (V124g §2; V130i «Por parejas») Grupos de personas que pagan juntas. */
   pagoCompartido?: string[][]
   /** (V124g §5) Quiénes han estado en las cuentas, y entre quién se quedó lo apuntado sin «entre quién» antes de que entrara alguien. */
   genteDeLasCuentas?: string[]

@@ -11,6 +11,8 @@ import { Icono } from '../../ui/Icono'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { nombreDeLaCuentaComun } from '../../../lib/cuentaDelViaje'
 import { esNino } from '../../../lib/quienVa'
+import { categoriaQueSuena, esCategoriaApuntada, type CategoriaApuntada } from '../../../lib/lineasDelPresupuesto'
+import { PastillasDeCategoria } from './PastillasDeCategoria'
 
 const CAMPO = 'h-[52px] min-w-0 rounded-[16px] border border-text/[.12] bg-white px-4 text-[15px] outline-none focus:border-text/40'
 
@@ -27,18 +29,21 @@ export function InicialDePersona({ nombre, esAdmin, tam = 20 }: { nombre: string
 }
 
 /**
- * «AÑADIR A MI CUENTA» / «AÑADIR A LA CUENTA CONJUNTA» / «AÑADIR A LA CUENTA DEL GRUPO» (Tanda 10N10 §6; cambia la 10N5 y la 10N7). El gasto suelto del presupuesto NO pregunta «¿Para quién es?»: va a la pestaña desde la que se abre,
+ * «AÑADIR A MI CUENTA» / «AÑADIR A LA CUENTA COMÚN» (Tanda 10N10 §6; V130i: una sola cuenta común, categorías y «Todo junto»). El gasto suelto del presupuesto NO pregunta «¿Para quién es?»: va a la pestaña desde la que se abre,
  * y el título lo dice. Orden: 1) concepto; 3) «¿Cuánto ha costado en total?» con su moneda; 4) «¿Quién lo ha pagado?» (cuadrados, si es común y para más de uno); 5) la línea pequeña de a dónde va el dinero; 6) el botón.
  *   · «Mi cuenta»: solo el concepto y el precio; bajo el título, «Solo lo ves tú» (V130h).
  *   · cuenta común: «Lo ve todo el grupo», «¿Para quién es?» (todos marcados) y «¿Quién lo ha pagado?».
  *   · `editar`: la misma hoja para cambiar el precio, la cuenta o quién lo pagó, o quitarlo; al guardar todo se recalcula.
  */
-export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta = 'conjunta' }: { gv: GastosDelViaje; moneda: string; onClose: () => void; editar?: GastoCompartido; pestana?: 'mia' | 'comun'; cuenta?: CuentaComun }) {
+export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta = 'grupo' }: { gv: GastosDelViaje; moneda: string; onClose: () => void; editar?: GastoCompartido; pestana?: 'mia' | 'comun'; cuenta?: CuentaComun }) {
   const anadir = useGastosCompartidos((s) => s.anadir)
   const editarGasto = useGastosCompartidos((s) => s.editar)
   const quitar = useGastosCompartidos((s) => s.quitar)
   const exMiembros = useGastosCompartidos((st) => st.exMiembros)
   const [nombre, setNombre] = useState(editar?.nombre ?? '')
+  // (V130i §4) La que suena por el nombre, hasta que se toque otra; lo apuntado antes sin categoría, «Extras».
+  const [categoriaElegida, setCategoria] = useState<CategoriaApuntada | null>(editar ? (esCategoriaApuntada(editar.categoria) ? editar.categoria : 'extras') : null)
+  const categoria = categoriaElegida ?? categoriaQueSuena(nombre)
   const precioEstado = usePrecioEditable(editar?.precio ?? null)
   // La cuenta: al añadir, la de la pestaña; al editar, la del gasto (se puede cambiar).
   const [cuentaElegida, setCuentaElegida] = useState<'mia' | 'comun'>(editar ? (editar.ambito === 'mio' ? 'mia' : 'comun') : pestana)
@@ -81,11 +86,11 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
     if (editar && (editar.ambito === 'mio') === comun) {
       // Cambia de cuenta: se quita y se vuelve a apuntar en la otra (la base de datos no deja cambiar el ámbito de un gasto).
       fallo = await quitar(editar.id)
-      if (!fallo) fallo = await anadir({ nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
+      if (!fallo) fallo = await anadir({ categoria, nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
     } else if (editar) {
-      fallo = await editarGasto(editar.id, { nombre: nombre.trim(), precio, pagadoPor: pagadoFinal, entre: entreFinal })
+      fallo = await editarGasto(editar.id, { categoria, nombre: nombre.trim(), precio, pagadoPor: pagadoFinal, entre: entreFinal })
     } else {
-      fallo = await anadir({ nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
+      fallo = await anadir({ categoria, nombre: nombre.trim(), precio, ambito, estado: estadoInicial(ambito, gv.puedeDecidir), pagadoPor: pagadoFinal, entre: entreFinal })
     }
     setEnCurso(false)
     if (fallo) setError(fallo)
@@ -116,7 +121,7 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
           <InterruptorMiCuenta
             datos="gasto-cuenta"
             valor={cuentaElegida}
-            nombreComun={nombreDeLaCuentaComun(cuenta === 'grupo' ? 'grupo' : 'conjunta')}
+            nombreComun={nombreDeLaCuentaComun()}
             bloqueado={!loPagueYo}
             sinPermiso={!loPagueYo}
             onCambio={setCuentaElegida}
@@ -137,6 +142,7 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
           permiso={gv.puedeDecidir ? 'editar' : 'recomendar'}
           nombreAdmin={admin}
         />
+        <PastillasDeCategoria valor={categoria} onElegir={setCategoria} />
         {error && (
           <p role="alert" className="text-[13px] text-accent-red">
             {error}

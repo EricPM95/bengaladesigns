@@ -40,7 +40,7 @@ for (const lanza of [false, true]) {
           return true })()`)
         for (let i = 0; i < 40 && !(await ev(`Boolean(document.querySelector('[data-persona-fila]'))`)); i++) await a.esp(500)
         await a.esp(900)
-        const t = await ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.innerText ?? ''`)
+        const t = await ev(`document.querySelector('[role=dialog][aria-label="Personas del viaje"]')?.innerText ?? ''`)
         debe(!/Paga solo/.test(t) && /ALI/.test(t), `sin «Paga solo»: ${t}`)
         const colores = [await fondo('yo'), await fondo('ali'), await fondo('bea'), await fondo('leo')]
         debe(colores.join('|') === 'rgb(28, 34, 48)|rgb(220, 211, 234)|rgb(250, 211, 172)|rgb(246, 201, 214)', `azul noche, lila, naranja, rosa: ${colores.join(' ')}`)
