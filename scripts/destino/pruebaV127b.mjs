@@ -126,7 +126,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await a.esp(2000)
         const bil = await ev(`(async () => (await import('/src/store/useBilleteStore.ts')).useBilleteStore.getState().datos.arrival ?? null)()`)
         debe(bil?.terminal === '1' && bil?.embarque === '07:50' && bil?.equipaje === '1 maleta 23 kg', `§1: terminal, embarque y equipaje leídos (${bil?.terminal}, ${bil?.embarque}, ${bil?.equipaje})`)
-        debe(/Actualizado con (la reserva|la entrada|la tarjeta de embarque)/.test(await texto('[data-blk="llegada"]')), '§1: con «Actualizado con la reserva»')
+        debe(!/Actualizado con/.test(await texto('[data-blk="llegada"]')), '§1: (V129x) rellenar huecos no saca la línea')
         await subir(INPUT, t('RUIZ/ALI').replace('ABC123', 'ALI777'))
         await a.esp(1500)
         debe((await guardadas()) === 'ali,yo', 'las dos guardadas')

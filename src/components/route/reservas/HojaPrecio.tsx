@@ -4,7 +4,6 @@ import { CampoPrecio } from '../../ui/CampoPrecio'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { usePrecioEditable } from '../../../lib/useMoneda'
 import { formatoImporte, type Importe } from '../../../lib/dinero'
-import { ConHojaDeEliminar } from './BotonesDeReserva'
 
 /**
  * La hoja pequeña de «Precio» (Tanda 6z2) para lo que ya está añadido y solo falta ponerle su precio o cambiárselo: el seguro, la eSIM, el coche de alquiler, un billete…
@@ -17,8 +16,6 @@ export function HojaPrecio({
   cta = 'Guardar',
   inicial,
   onGuardar,
-  onQuitar,
-  queEliminar,
   onClose,
   conDonde = false,
   sinPrecio = false,
@@ -99,23 +96,6 @@ export function HojaPrecio({
       >
         {cta}
       </button>}
-      {onQuitar && !bloqueada && (
-        // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
-        <ConHojaDeEliminar
-          que={queEliminar ?? `tu ${/^[A-Z][a-z]/.test(titulo) ? titulo[0].toLowerCase() + titulo.slice(1) : titulo}`}
-          datos="precio"
-          onEliminar={() => {
-            onQuitar()
-            onClose()
-          }}
-        >
-          {(abrir) => (
-            <button type="button" onClick={abrir} data-eliminar-precio className="mt-2 h-11 w-full text-[13.5px] font-medium text-accent-red underline underline-offset-2">
-              Eliminar
-            </button>
-          )}
-        </ConHojaDeEliminar>
-      )}
     </HojaAbajo>
   )
 }

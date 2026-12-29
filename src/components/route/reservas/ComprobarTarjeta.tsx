@@ -12,7 +12,6 @@ import { nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { nombreAjenoEnTarjeta, revisarTarjetaDelVuelo, TITULO_TARJETA_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
-import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
 import { CaraDePersona } from '../../compartir/CarasDelViaje'
@@ -33,13 +32,11 @@ export interface ContextoDeTarjeta {
   ponerNumero?: (numero: string) => void
 }
 
-/** (V127a §6) El número escrito a mano estaba mal: se corrige para todos, con la línea «Actualizado con el papel». */
+/** (V127a §6) El número escrito a mano estaba mal: se corrige para todos. (V129x §2) Lo acaba de confirmar: sin línea gris. */
 export function ponerNumeroDelVuelo(kind: 'arrival' | 'departure', numero: string) {
   const route = useRouteStore.getState().route
   if (!route) return
-  const antes = kind === 'arrival' ? route.arrivalCodigo : route.departureCodigo
   useRouteStore.getState().setLegCodigo(kind, numero)
-  apuntarActualizado(`vuelo:${kind}`, [{ rotulo: 'vuelo', antes, despues: numero }], 'la tarjeta de embarque')
 }
 
 /**

@@ -1,4 +1,8 @@
 import { useRef, type ReactNode } from 'react'
+import { useBotonDelPase } from '../../../lib/botonDelPase'
+import { nombreDelPase } from '../../../lib/nombrePase'
+import { usePaseParaDocumentos } from '../../../lib/pago'
+import { useRouteStore } from '../../../store/useRouteStore'
 import { DORADO } from '../../ui/botonesOro'
 import { D_QR } from './BotonesDeReserva'
 import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
@@ -94,6 +98,24 @@ export function BloqueSubirPapel({
         </button>
       )}
       {children}
+      <LineaDeLecturaConPase />
     </div>
+  )
+}
+
+/** (V129x §3) Sin pase, debajo de «Sube tu reserva»: que con el pase también se lee. «Pase Roma» se toca y abre el pase. */
+function LineaDeLecturaConPase() {
+  const pase = usePaseParaDocumentos()
+  const destino = useRouteStore((s) => s.route?.destination ?? '')
+  const { abrir } = useBotonDelPase(destino)
+  if (pase !== 'sin' || !destino) return null
+  return (
+    <p data-linea-lectura-pase className="px-1 text-center text-[12.5px] leading-snug text-text/55">
+      Con el{' '}
+      <button type="button" onClick={abrir} data-abrir-pase-lectura className="border-none bg-transparent p-0 font-bold" style={{ color: '#8E6820', font: 'inherit', fontWeight: 700 }}>
+        {nombreDelPase(destino)}
+      </button>
+      , también la leemos y rellenamos los datos.
+    </p>
   )
 }

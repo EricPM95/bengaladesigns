@@ -87,7 +87,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const papelera = (id: string) =>
     puedeQuitar(id) && (
       <span data-entrada-quitar-codigo={id} className="flex-none">
-        <PapeleraRoja onClick={() => onQuitar(id)} etiqueta="Quitar la entrada" que={id === yoId ? 'tu entrada' : `la entrada de ${nombreDe(id)}`} datos="entrada-hoja" />
+        <PapeleraRoja onClick={() => onQuitar(id)} pregunta={`¿Seguro que quieres quitar ${id === yoId ? 'tu entrada' : `la entrada de ${nombreDe(id)}`}?`} boton="Sí, quitar" etiqueta="Quitar la entrada" que={id === yoId ? 'tu entrada' : `la entrada de ${nombreDe(id)}`} datos="entrada-hoja" />
       </span>
     )
   const cara = (id: string) => (

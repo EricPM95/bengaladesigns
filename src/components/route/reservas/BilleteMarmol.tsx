@@ -182,18 +182,18 @@ export function RotuloDeBillete({ children, icono, datos }: { children: ReactNod
  * Una fila que se despliega debajo de la línea de puntos: el texto a la izquierda y la flechita redonda a la derecha (se gira al abrir). Fina (V111k): el billete cerrado acaba justo después de ella.
  * `accion`: algo pequeño (el lápiz de los datos) al lado de la flecha, solo con la fila abierta; no va dentro del botón.
  */
-export function FilaQueDespliega({ abierta, onToggle, children, datos, claseTexto = '', atributos, accion }: { abierta: boolean; onToggle: () => void; children: ReactNode; datos?: string; claseTexto?: string; atributos?: Record<string, string>; accion?: ReactNode }) {
+export function FilaQueDespliega({ abierta, onToggle, children, datos, claseTexto = '', atributos, accion, sinNada = false }: { /** (V129x §4) No hay nada que enseñar: sin flecha y no se abre. */ sinNada?: boolean; abierta: boolean; onToggle: () => void; children: ReactNode; datos?: string; claseTexto?: string; atributos?: Record<string, string>; accion?: ReactNode }) {
   return (
     <div className="relative">
-      <button type="button" onClick={onToggle} aria-expanded={abierta} data-fila-despliega={datos} {...atributos} className="flex w-full items-center justify-between gap-2 border-none bg-transparent px-5 py-1.5 text-left">
+      <button type="button" onClick={sinNada ? undefined : onToggle} disabled={sinNada} aria-expanded={sinNada ? undefined : abierta} data-fila-despliega={datos} data-fila-sin-nada={sinNada ? '' : undefined} {...atributos} className="flex w-full items-center justify-between gap-2 border-none bg-transparent px-5 py-1.5 text-left">
         <span className={`min-w-0 flex-1 ${claseTexto}`} style={abierta && accion ? { paddingRight: 52 } : undefined}>
           {children}
         </span>
-        <span aria-hidden="true" className="flex h-6 w-6 flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#FFFFFF,#F3EDE0)', boxShadow: '0 4px 10px -6px rgba(28,34,48,.35), inset 0 0 0 1px rgba(181,138,46,.2)' }}>
+        {!sinNada && <span aria-hidden="true" data-fila-flecha className="flex h-6 w-6 flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#FFFFFF,#F3EDE0)', boxShadow: '0 4px 10px -6px rgba(28,34,48,.35), inset 0 0 0 1px rgba(181,138,46,.2)' }}>
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={AZUL_NOCHE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: abierta ? 'rotate(180deg)' : 'none', transition: 'transform .25s' }}>
             <path d="M6 9l6 6 6-6" />
           </svg>
-        </span>
+        </span>}
       </button>
       {abierta && accion && (
         <span className="absolute top-1/2 flex -translate-y-1/2 items-center" style={{ right: 52 }}>

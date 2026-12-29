@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { VisorDeDocumento } from './DocumentoDeReserva'
 import { MasDatosPlegable } from './BilletesEnGrupo'
 import { guardarArchivoDeReserva } from './CompartidoAlojCoche'
 import { preguntaQuitarMiCoche, preguntaQuitarMiPlazaDelCoche } from '../../../lib/queEliminar'
@@ -115,14 +117,18 @@ export function TarjetaDeCoche({
       if (reparte) useRouteStore.getState().setCuentasEntre(claveDelCoche, antes)
     })
   }
+  // (V129x §5) El icono de arriba: con la reserva subida, se abre en grande; sin ella, el selector de archivos.
+  const archivoSubido = docs.find((d) => d.tipo === 'coche' && d.refId === refDelCoche && d.datos?.archivo)?.datos?.archivo ?? null
+  const [viendoArchivo, setViendoArchivo] = useState(false)
   const paraTodos = Boolean(onQuitar) && (puedeEditar || (puedoBorrar(coche?.puestoPor) && (!voy || quedan.length === 0)))
   const iconos = (abrir: () => void): ReactNode => (
     <>
       {/* (V129s §5) Fuera no hay botón grande: se sube desde este icono (blanco si el papel está, gris con «+» si no). */}
-      {!propio && coche && <IconoDeDocumento hay={hayReserva} tipo="reserva" onAbrir={() => onEditar(null)} onAnadir={abrir} datos={`coche-${indice + 1}`} />}
+      {!propio && coche && <IconoDeDocumento hay={hayArchivo} tipo="reserva" onAbrir={() => setViendoArchivo(true)} onAnadir={abrir} datos={`coche-${indice + 1}`} />}
+      {viendoArchivo && archivoSubido && <VisorDeDocumento url={archivoSubido.url} titulo="La reserva" onClose={() => setViendoArchivo(false)} />}
       <LapizDeReserva onClick={() => onEditar(null)} etiqueta="Cambiar el coche" datos={`coche-${indice + 1}-arriba`} />
       {paraTodos ? (
-        <PapeleraRoja onClick={onQuitar!} etiqueta="Quitar el coche" que={queEliminarCoche()} datos={`coche-${indice + 1}`} soloLoMio={voy && quedan.length > 0 ? { pregunta: preguntaQuitarMiPlazaDelCoche(), boton: 'Solo el mío', onSolo: salirDelCoche, conDeshacer: true } : undefined} />
+        <PapeleraRoja onClick={onQuitar!} etiqueta="Quitar el coche" que={queEliminarCoche()} datos={`coche-${indice + 1}`} soloLoMio={voy && quedan.length > 0 ? { pregunta: preguntaQuitarMiPlazaDelCoche(), boton: 'Solo el mío', onSolo: salirDelCoche } : undefined} />
       ) : voy ? (
         <SoloParaMirarLaReserva.Provider value={false}>
           <PapeleraRoja onClick={salirDelCoche} etiqueta="Quitar mi sitio en el coche" pregunta={preguntaQuitarMiCoche()} que="tu sitio en el coche" datos={`coche-${indice + 1}`} />
@@ -140,7 +146,7 @@ export function TarjetaDeCoche({
       icono="coche"
       nombre={nombre}
       linea={[fechaYHora(inicio, coche?.horaRecogida), fechaYHora(fin, coche?.horaDevolucion)].filter(Boolean).join(' → ') || null}
-      lunas={{ entrada: inicio, salida: fin, noches: 0, horas: { entrada: propio ? null : coche?.horaRecogida, salida: propio ? null : coche?.horaDevolucion }, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="coche" rotulo={textos.rotuloDeFila} caras={<CarasPequenas gente={quienes} tam={24} />} /> : hayReserva ? <TextoDeFilaConDocumento tipo="coche" detalle={coche?.codigo ? `Código ${coche.codigo.toUpperCase()}` : null} /> : 'Datos del coche', coche: { rotulo: hayGrupo ? textos.rotuloDeBloque : indice === 0 ? 'TU COCHE' : `COCHE ${indice + 1}`, subtitulo, dias, sinFila: propio } }}
+      lunas={{ sinNada: !propio && (!coche || (!coche.codigo && !coche.seguro && !precioMostrado && !coche.lugarRecogida?.trim() && !coche.lugarDevolucion?.trim() && !docs.some((d) => d.tipo === 'coche' && d.refId === (coche.id ?? 'coche') && d.datos?.archivo))), entrada: inicio, salida: fin, noches: 0, horas: { entrada: propio ? null : coche?.horaRecogida, salida: propio ? null : coche?.horaDevolucion }, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="coche" rotulo={textos.rotuloDeFila} caras={<CarasPequenas gente={quienes} tam={24} />} /> : hayReserva ? <TextoDeFilaConDocumento tipo="coche" detalle={coche?.codigo ? `Código ${coche.codigo.toUpperCase()}` : null} /> : 'Datos del coche', coche: { rotulo: hayGrupo ? textos.rotuloDeBloque : indice === 0 ? 'TU COCHE' : `COCHE ${indice + 1}`, subtitulo, dias, sinFila: propio } }}
       iconos={iconos}
       pie={coche ? (<><LineaActualizadoConPapel clave={`coche:${coche.id ?? 'coche'}`} /><LineaCoincideEnReservas coincidencias={coincidencias ?? []} /></>) : undefined}
     >
@@ -176,7 +182,7 @@ export function TarjetaDeCoche({
             )
           })()}
           </div>
-          {!hayReserva && (
+          {!hayArchivo && (
             <BotonAnadirReservaCoche
               soloGuardar={(f) => void guardarArchivoDeReserva('coche', coche.id ?? 'coche', f)}
               año={Number(inicio?.slice(0, 4)) || undefined}

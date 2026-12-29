@@ -165,6 +165,7 @@ if (process.env.APP_URL) {
         await clic('[data-vuelo-aparte] [data-papelera]')
         await a.esp(900)
         debe(!/para todos/i.test(await dialogo()), `ERIC solo puede quitarse él, sin «Para todos»: ${await dialogo()}`)
+        await ev(`(() => { [...document.querySelectorAll('[data-boton-hoja="eliminar-confirmar"]')].pop()?.click(); return true })()`)
         await a.esp(1500)
         const despues = await ev(`(async () => { const s = (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs; return { yo: s.find((d) => d.clave === 'yo')?.datos.vuelo ?? null, ali: s.find((d) => d.clave === 'ali')?.datos.vuelo?.codigo ?? null } })()`)
         debe(despues.yo === null && despues.ali === 'FR100' && !(await hay('[data-vuelo-aparte="arrival"]')), `ERIC fuera y ALI sigue: ${JSON.stringify(despues)}`)

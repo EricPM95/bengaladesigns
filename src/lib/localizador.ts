@@ -6,7 +6,7 @@ export const localizadorDeLaTarjeta = (d: { codigo?: { texto?: string | null } |
   (leerBCBP(d?.codigo?.texto ?? null)?.localizador ?? d?.localizador ?? '').trim().toUpperCase() || null
 
 /** Tocar un localizador lo copia (para pegarlo en la web de la aerolínea). */
-export function copiarLocalizador(localizador: string) {
+export function copiarLocalizador(localizador: string, que: 'Localizador' | 'Nº de reserva' = 'Localizador') {
   void navigator.clipboard?.writeText(localizador).catch(() => {})
-  useAddFlowStore.setState({ toast: { message: 'Localizador copiado', previous: null, id: Date.now(), arriba: true } })
+  useAddFlowStore.setState({ toast: { message: `${que} copiado`, previous: null, id: Date.now(), arriba: true } })
 }

@@ -14,8 +14,6 @@ import { useRef, useState, type ReactNode } from 'react'
 import { usePuedoBorrarLaReserva } from '../../../hooks/usePuedoBorrarLaReserva'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
-import { ConHojaDeEliminar } from './BotonesDeReserva'
-import { queEliminarCoche } from '../../../lib/queEliminar'
 import { leerReservaCoche, type DatosReservaCocheLeida } from '../../../lib/billeteLeer'
 import type { GeneralBooking } from '../../../lib/readiness'
 import { precioGuardado, type Importe } from '../../../lib/dinero'
@@ -224,7 +222,6 @@ export function HojaReservaCoche({
   leidos,
   fechasDelViaje,
   onGuardar,
-  onQuitar,
   onClose,
   permitirMiCoche = false,
   miCocheInicial = false,
@@ -596,16 +593,6 @@ export function HojaReservaCoche({
                 )}
               </div>
             </>
-          )}
-          {onQuitar && !esDeTodos && (
-            // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
-            <ConHojaDeEliminar que={queEliminarCoche()} datos="coche-hoja" onEliminar={onQuitar}>
-              {(abrir) => (
-                <button type="button" onClick={abrir} data-reserva-coche-quitar className="zona-toque mx-auto mt-1 border-none bg-transparent p-0 text-[13.5px] font-semibold text-accent-red underline underline-offset-2">
-                  Quitar la reserva
-                </button>
-              )}
-            </ConHojaDeEliminar>
           )}
         </div>
       </HojaAbajo>

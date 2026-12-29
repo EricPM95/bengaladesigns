@@ -10,14 +10,14 @@ export interface CambioDelPapel {
   despues?: string | number | null
 }
 
-/** Solo lo leído que de verdad cambia; lo que no se ha leído no sale. `null` si no cambia nada. */
+/** (V129x §2) Solo lo leído que CAMBIA algo que ya estaba escrito: rellenar huecos no cuenta. `null` si no cambia nada. */
 export type DeDonde = 'la reserva' | 'la tarjeta de embarque' | 'la entrada'
 
 export function lineaDeCambios(cambios: readonly CambioDelPapel[], de: DeDonde = 'la reserva'): string | null {
   const limpio = (v: string | number | null | undefined) => String(v ?? '').trim()
   const trozos = cambios
-    .filter((c) => limpio(c.despues) && limpio(c.despues).toUpperCase() !== limpio(c.antes).toUpperCase())
-    .map((c) => (limpio(c.antes) ? `${c.rotulo} ${limpio(c.antes)} → ${limpio(c.despues)}` : `${c.rotulo} ${limpio(c.despues)}`))
+    .filter((c) => limpio(c.antes) && limpio(c.despues) && limpio(c.despues).toUpperCase() !== limpio(c.antes).toUpperCase())
+    .map((c) => `${c.rotulo} ${limpio(c.antes)} → ${limpio(c.despues)}`)
   return trozos.length ? `Actualizado con ${de}: ${trozos.join(', ')}` : null
 }
 

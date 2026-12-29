@@ -114,6 +114,18 @@ export function quitarConDeshacer(message: string, change: () => void): void {
   useAddFlowStore.setState({ toast: { message, previous, previousReservations: previousBookings.reservations, previousBookings, id: Date.now(), z: 200, conDeshacer: true, alDeshacer: restaurar } })
 }
 
+/** (V129x §1) Borrar con la pregunta ya contestada: se hace el cambio y el aviso con [Deshacer] que dejara no sale («confirmación o Deshacer, nunca las dos»). */
+export function sinDeshacer(change: () => void): void {
+  const antes = useAddFlowStore.getState().toast?.id
+  change()
+  const quitar = () => {
+    const t = useAddFlowStore.getState().toast
+    if (t && t.id !== antes && (t.previous || t.alDeshacer || t.conDeshacer)) useAddFlowStore.setState({ toast: null })
+  }
+  quitar()
+  queueMicrotask(quitar)
+}
+
 /** (V129n) La hoja abierta guarda su propia copia de lo que se ve: al [Deshacer], también hay que devolvérsela. Se llama justo al quitar, dentro del cambio. */
 export function tambienAlDeshacer(restaurar: () => void): void {
   queueMicrotask(() => {

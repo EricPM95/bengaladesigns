@@ -107,7 +107,6 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         const abrirPapelera = async () => { await ver(papelera); await clic(papelera); await a.esp(900) }
         const paraTodos = async () => { await ev(`(() => { const b = [...${D}.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Para todos'); b?.click(); return true })()`); await a.esp(1200) }
         const soloMio = async () => { await ev(`(() => { const b = [...${D}.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Solo el mío'); b?.click(); return true })()`); await a.esp(1200) }
-        const deshacer = async () => { await ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Deshacer'); b?.click(); return true })()`); await a.esp(1500) }
         const base = "cuentasEntre: { llegada: ['yo', 'ali', 'pepe'], vuelta: ['yo', 'ali', 'pepe'] }, tramosBorrados: undefined,"
 
         // 1 · PARA TODOS.
@@ -120,13 +119,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await paraTodos()
         let e = await estado()
         debe(!e.hora && e.docs === '' && e.mio === null && e.entre === '' && e.vuelta === '19:35', `no queda nada de la ida y la vuelta sigue: ${JSON.stringify(e)}`)
-        debe(await ev(`[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer')`), 'con [Deshacer]')
-        await deshacer()
-        e = await estado()
-        debe(e.hora === antes.hora && e.docs === antes.docs && e.mio === antes.mio && e.entre === antes.entre, `Deshacer lo devuelve todo: ${JSON.stringify(e)} / ${JSON.stringify(antes)}`)
-        // Se vuelve a borrar y se pone el vuelo otra vez: nada de antes.
-        await abrirPapelera()
-        await paraTodos()
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) para todos: sin [Deshacer] después')
         await a.esp(6500)
         await ev(`(async () => { ${R}.getState().guardarVueloDelAdmin({ arrival: { time: '10:35' } }); return true })()`)
         await a.esp(1500)
@@ -147,9 +140,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         e = await estado()
         debe(e.hora === '10:35' && e.mio === null && e.entre === 'ali,pepe' && /yo\+no/.test(e.docs) && !/yo\+qr|14C/.test(e.docs) && /ali\+qr\+14D/.test(e.docs), `salgo yo y nadie más: ${JSON.stringify(e)}`)
         if (!aMano) await foto('d_salido')
-        await deshacer()
-        e = await estado()
-        debe(e.mio === '14C' && e.entre === 'yo,ali,pepe' && !/\+no/.test(e.docs), `Deshacer: ${JSON.stringify(e)}`)
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) solo el mío: sin [Deshacer] después')
 
         // 3 · «PUEDE EDITAR» (sin ser administrador) y «RECOMENDAR».
         for (const rol of ['editar', 'recomendar']) {
@@ -161,7 +152,9 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
           const t = await texto('[role=dialog]')
           if (rol === 'editar') debe(/Para todos/.test(t), `con «Puede editar», como el administrador: ${t}`)
           else {
-            // (V129h) Sin preguntar: se va lo suyo y nada más.
+            // (V129x) Pregunta y se va lo suyo y nada más.
+            await ev(`(() => { [...document.querySelectorAll('[data-boton-hoja="eliminar-confirmar"]')].pop()?.click(); return true })()`)
+            await a.esp(1500)
             const q = await estado()
             debe(!/Para todos/.test(t) && q.hora === '10:35' && q.mio === null && /ali\+qr\+14D/.test(q.docs), `con «Recomendar», solo lo suyo: ${JSON.stringify(q)}`)
             if (!aMano) await foto('d_recomendar')

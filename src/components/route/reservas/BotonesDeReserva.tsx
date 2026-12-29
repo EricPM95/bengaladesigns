@@ -1,11 +1,11 @@
 import { flushSync } from 'react-dom'
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { quitarConDeshacer } from '../../../store/useAddFlowStore'
+import { sinDeshacer } from '../../../store/useAddFlowStore'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { ICONOS } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
-import { BotonHoja, DosBotonesHoja, Hoja } from '../../ui/Hoja'
+import { BotonHoja, DosBotonesHoja, EnlaceHoja, Hoja } from '../../ui/Hoja'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { useSyncStore } from '../../../store/useSyncStore'
 
@@ -95,8 +95,9 @@ export const SoloParaMirarLaReserva = createContext(false)
  * (V129h) Borra al momento, sin hoja de confirmar, y deja [Deshacer] abajo; con más personas (`soloLoMio`), antes [Solo el mío] / [Para todos].
  * `etiqueta` es lo que lee el lector de pantalla («Quitar la ida»); `que` es la frase del título, ya con su artículo («tu vuelo de ida», «tu entrada del Coliseo», «tu ferry a La Graciosa»).
  */
-export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false, soloLoMio }: { /** (V125a) Otra pregunta, otro botón y otra frase en la hoja (la tarjeta de embarque: «¿Quitar la tarjeta de ALI?», [Sí, quitar]). */ pregunta?: string; boton?: string; aviso?: string; /** (V119b §2) Con 2 personas o más y algo mío que quitar: la hoja pregunta «¿Quitar solo tu billete o el vuelo para todos?»; [Para todos] hace `onClick`. */ soloLoMio?: SoloLoMio; onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
+export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false, soloLoMio, pregunta, boton, aviso }: { /** (V125a) Otra pregunta, otro botón y otra frase en la hoja (la tarjeta de embarque: «¿Quitar la tarjeta de ALI?», [Sí, quitar]). */ pregunta?: string; boton?: string; aviso?: string; /** (V119b §2) Con 2 personas o más y algo mío que quitar: la hoja pregunta «¿Quitar solo tu billete o el vuelo para todos?»; [Para todos] hace `onClick`. */ soloLoMio?: SoloLoMio; onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
   const [abierta, setAbierta] = useState(false)
+  const [preguntando, setPreguntando] = useState(false)
   const soloMirar = useContext(SoloParaMirarLaReserva)
   if (soloMirar) return null
   return (
@@ -105,10 +106,10 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
         type="button"
         onClick={(event) => {
           event.stopPropagation()
-          // (V129h §2) Sin hoja de confirmar: borra al momento y se puede deshacer. Con más personas, primero [Solo el mío] / [Para todos].
+          // (V129x §1) Pregunta siempre antes, sin [Deshacer] después; con más personas, [Solo el mío] / [Para todos]. `sinHoja`: la hora y la fecha de una hoja.
           if (sinHoja) onClick()
           else if (soloLoMio) setAbierta(true)
-          else quitarConDeshacer(que === 'esta reserva' ? etiqueta : `Eliminado: ${que}`, onClick)
+          else setPreguntando(true)
         }}
         aria-label={etiqueta}
         data-papelera={datos}
@@ -126,11 +127,25 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
           onCerrar={() => setAbierta(false)}
           onSolo={() => {
             setAbierta(false)
-            quitarConDeshacer('Quitado lo tuyo', soloLoMio.onSolo)
+            sinDeshacer(soloLoMio.onSolo)
           }}
           onTodos={() => {
             setAbierta(false)
-            quitarConDeshacer(`Eliminado: ${que}`, onClick)
+            sinDeshacer(onClick)
+          }}
+        />
+      )}
+      {preguntando && (
+        <HojaEliminarReserva
+          que={que}
+          datos={datos}
+          pregunta={pregunta}
+          boton={boton}
+          aviso={aviso}
+          onCancelar={() => setPreguntando(false)}
+          onEliminar={() => {
+            setPreguntando(false)
+            sinDeshacer(onClick)
           }}
         />
       )}
@@ -149,17 +164,16 @@ export interface SoloLoMio {
   pregunta: string
   boton: 'Solo el mío' | 'Solo la mía'
   /** (V125d) Se puede deshacer en el aviso de abajo: la hoja no dice que no se recupera. */
-  conDeshacer?: boolean
   onSolo: () => void
 }
 
 /** (V119b §2) La hoja de la papelera en grupo: la pregunta y [Solo el mío] / [Para todos] lado a lado (se cierra con la cruz o tocando fuera). Es la confirmación: no hay otra detrás. */
-function HojaSoloLoMio({ conDeshacer, pregunta, boton, datos, onSolo, onTodos, onCerrar }: { conDeshacer?: boolean; pregunta: string; boton: string; datos: string; onSolo: () => void; onTodos: () => void; onCerrar: () => void }) {
+function HojaSoloLoMio({ pregunta, boton, datos, onSolo, onTodos, onCerrar }: { pregunta: string; boton: string; datos: string; onSolo: () => void; onTodos: () => void; onCerrar: () => void }) {
   return (
     <Hoja onCerrar={onCerrar} titulo={pregunta} datos={`solo-o-todos-${datos}`} z={Z_DE_CONFIRMAR}>
-      {!conDeshacer && <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
+      <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
         Lo que quites no se puede recuperar.
-      </span>}
+      </span>
       <DosBotonesHoja>
         <BotonHoja tipo="secundario" onClick={onSolo} datos="eliminar-solo-lo-mio">
           {boton}
@@ -173,6 +187,7 @@ function HojaSoloLoMio({ conDeshacer, pregunta, boton, datos, onSolo, onTodos, o
           Para todos
         </button>
       </DosBotonesHoja>
+      <EnlaceHoja onClick={onCerrar} datos="eliminar-cancelar">Cancelar</EnlaceHoja>
     </Hoja>
   )
 }
@@ -194,7 +209,7 @@ export function ConHojaDeEliminar({ que, datos = 'eliminar', onEliminar, aviso, 
           onCancelar={() => setAbierta(false)}
           onEliminar={() => {
             setAbierta(false)
-            onEliminar()
+            sinDeshacer(onEliminar)
           }}
         />
       )}

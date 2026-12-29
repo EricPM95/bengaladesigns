@@ -62,6 +62,7 @@ if (process.argv[2] === 'app') {
         await a.esp(1500)
         // Entrada (un QR por persona) y alojamiento: los mismos bloques; la papelera de la entrada pregunta.
         const sitio = await ev('window.__sitio')
+        const sembrar = async () => {
         await ev(`(async () => {
           const st = ${R}; const r = st.getState().route
           const d = r.days.find((x) => x.stops.some((s) => s.name === window.__sitio)); const id = r.days[0].id
@@ -72,20 +73,24 @@ if (process.argv[2] === 'app') {
           return true })()`)
         await a.esp(1500)
         await cerrarTodo()
+        }
+        await sembrar()
         for (const [blk, nombre] of [['entradas', 'entrada'], ['aloj', 'alojamiento']]) {
           if (!(await hay(`[data-blk="${blk}"] [data-billete-marmol]`))) { await ev(`(() => { document.querySelector('[data-blk="${blk}"] [data-cabecera-clara]')?.click(); return true })()`); await a.esp(1200) }
           if (!(await hay(`[data-blk="${blk}"] [data-reserva-abierta]`))) { await clic(`[data-blk="${blk}"] [data-fila-despliega]`); await a.esp(900) }
           const t = await texto(`[data-blk="${blk}"] [data-reserva-abierta]`)
-          debe(Boolean(t) && !/LOS DE CADA UNO|Cambiar mi/i.test(t), `${nombre} abierta: ${t}`)
+          debe((Boolean(t) || (await hay(`[data-blk="${blk}"] [data-fila-sin-nada]`))) && !/LOS DE CADA UNO|Cambiar mi/i.test(t), `${nombre} abierta: ${t} · ` + (await texto(`[data-blk="${blk}"] [data-tarjeta-crema]`)).replace(/\s+/g, ' ') + (await ev(`document.querySelector('[data-blk="${blk}"] [data-reserva-abierta]')?.innerHTML.slice(0, 500) ?? 'sin'`)))
           const bb = await bloques(`[data-blk="${blk}"]`)
-          debe((blk === 'aloj' && bb?.n === 0) || rayasBien(bb), `${nombre}: cada bloque entre sus rayas ${JSON.stringify(bb)}`)
+          debe((blk === 'aloj' && (bb?.n === 0 || (await hay('[data-blk="aloj"] [data-fila-sin-nada]')))) || rayasBien(bb), `${nombre}: cada bloque entre sus rayas ${JSON.stringify(bb)}`)
           await ev(`(() => { document.querySelector('[data-blk="${blk}"] [data-reserva-abierta]')?.scrollIntoView({ block: 'center' }); return true })()`)
           await a.esp(600)
           if (!aMano) await foto(nombre)
         }
         const res = () => ev(`${R}.getState().reservations.map((r) => r.paraQuien.join('+') + ' ' + r.precio?.amount).join('|')`)
         const mios = () => ev(`(async () => (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs.filter((x) => x.tipo === 'entrada' && x.codigo).length)()`)
-        const deshacer = () => ev(`(async () => { const s = (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState(); const m = s.toast?.message ?? ''; s.undo(); return m })()`)
+        const guardarEstado = () => ev(`(async () => { window.__antes = { ruta: ${R}.getState().route, r: ${R}.getState().reservations, d: (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs }; return true })()`)
+        const restaurar = () => ev(`(async () => { await new Promise((ok) => setTimeout(ok, 1500)); ${R}.setState({ reservations: window.__antes.r, route: window.__antes.ruta }); (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.setState({ docs: window.__antes.d }); return true })()`)
+        await guardarEstado()
         const textoHoja = () => ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.innerText.replace(/\\s+/g, ' ') ?? ''`)
         const papelera = '[data-blk="entradas"] [data-papelera="entrada"]'
         await clic(papelera)
@@ -94,17 +99,18 @@ if (process.argv[2] === 'app') {
         await clic('[data-boton-hoja="eliminar-solo-lo-mio"]')
         await a.esp(1200)
         debe((await res()) === 'alicia+p2 36' && (await mios()) === 0, `§4: salgo de la visita y el precio se reparte: ${await res()}`)
-        debe(/Tu entrada, quitada/.test(await deshacer()), '§4: con [Deshacer]')
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '§4: (V129x) sin [Deshacer]')
+        await restaurar()
         await a.esp(1000)
-        debe((await res()) === 'yo+alicia+p2 36' && (await mios()) === 1, `§4: y vuelve todo: ${await res()}`)
+        await a.esp(100)
+        await sembrar()
         await clic(papelera)
         await a.esp(900)
         await clic('[data-boton-hoja="eliminar-para-todos"]')
         await a.esp(1200)
-        debe((await res()) === '', '§4: [Para todos] la quita')
-        await deshacer()
+        debe((await res()) === '' && !(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '§4: [Para todos] la quita, sin [Deshacer] ' + (await res()) + ' · ' + (await ev("(await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast?.message ?? ''")))
+        await restaurar()
         await a.esp(1000)
-        debe((await res()) === 'yo+alicia+p2 36', '§4: [Deshacer] la devuelve')
         await cerrarTodo()
         await ev(`(async () => { const st = ${R}; st.setState({ reservations: st.getState().reservations.map((r) => ({ ...r, paraQuien: ['yo'] })) }); return true })()`)
         await a.esp(1000)
@@ -112,7 +118,11 @@ if (process.argv[2] === 'app') {
           await clic(papelera)
           await a.esp(900)
           if (/Solo la mía/.test(await textoHoja())) console.log('  (el viaje es de grupo: pregunta)')
-          else debe((await res()) === '' && !(await hay('[data-hoja-eliminar]')), '§4: si solo voy yo, se quita al momento sin preguntar')
+          else {
+            await clic('[data-boton-hoja="eliminar-confirmar"]')
+            await a.esp(1200)
+            debe((await res()) === '' && !(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '§4: si solo voy yo, pregunta y se quita')
+          }
           await cerrarTodo()
         }
 

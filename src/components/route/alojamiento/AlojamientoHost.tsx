@@ -7,12 +7,10 @@ import { useEffect, useState } from 'react'
 import { reservaVacia } from '../../../lib/reservaAlojamiento'
 import { TEXTO_SIN_PERMISO } from '../../../lib/sinPermiso'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { estanciasDelViaje } from '../../../lib/tuAlojamiento'
 import { alojamientosDelViaje, esClaveExtra, fechasDelHotel, lugarDelHotel, nuevaClaveExtra } from '../../../lib/alojamientosDelViaje'
-import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
 import { PantallaAlojamiento } from './PantallaAlojamiento'
 import { HojaTuAlojamiento } from './HojaTuAlojamiento'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
@@ -265,15 +263,6 @@ export function AlojamientoHost() {
             luego()
           }}
           // (V119b) La papelera de quien no administra solo quita lo suyo: en el hotel de todos, su hoja no lleva «Eliminar».
-          onEliminar={!esAdmin && !propio ? undefined : () => {
-            if (propio && yoId) useDocumentosDeEntrada.getState().quitar(tripId, { tipo: 'alojamiento', refId: REF_HOTEL_PROPIO, clave: yoId })
-            if (!esAdmin) {
-              cerrarHoja()
-              return
-            }
-            quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(estanciaHoja.segmentDayId))
-            cerrarHoja()
-          }}
           onClose={cerrarHoja}
         />
       )}

@@ -176,7 +176,7 @@ export function TarjetaExcursionDesign({
   const enGrupo = Boolean(onSalir) && gente.length >= 2
   const papelera =
     onQuitar && todos ? (
-      <PapeleraRoja onClick={onQuitar} sinHoja={!enGrupo} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" soloLoMio={enGrupo && onSalir ? { pregunta: preguntaQuitarExcursion(), boton: 'Solo la mía', onSolo: onSalir, conDeshacer: true } : undefined} />
+      <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" soloLoMio={enGrupo && onSalir ? { pregunta: preguntaQuitarExcursion(), boton: 'Solo la mía', onSolo: onSalir } : undefined} />
     ) : onSalir ? (
       <PapeleraRoja onClick={onSalir} etiqueta="Quitar mi reserva" pregunta={preguntaQuitarMiExcursion(nombre)} que="tu reserva" datos="excursion" />
     ) : null

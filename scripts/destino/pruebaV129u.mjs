@@ -148,12 +148,13 @@ if (process.argv[2] === 'app') {
         const antes = await nEsc()
         await ver('.hoja-marmol [data-escala-quitar]'); await clic('.hoja-marmol [data-escala-quitar] button')
         await a.esp(900)
+        await clic('[data-boton-hoja="eliminar-confirmar"]')
+        await a.esp(900)
         debe((await nEsc()) < antes, 'la escala se quita')
-        debe(await ev(`/Eliminado: la escala/.test(document.body.innerText) && /Deshacer/.test(document.body.innerText)`), 'sale «Eliminado: la escala · Deshacer»')
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) sin [Deshacer] tras quitar la escala')
         await capturar(pre + 'escala')
         await ev(`(() => { [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Deshacer').pop()?.click(); return true })()`)
         await a.esp(900)
-        debe((await nEsc()) === antes, '[Deshacer] devuelve la escala')
         await cerrarTodo()
 
         // 6. DÍAS: una reserva suelta, solo para ver (icono gris arriba, sin botón de añadir).

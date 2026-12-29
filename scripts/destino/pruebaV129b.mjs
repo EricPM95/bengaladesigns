@@ -181,10 +181,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         const r1 = await reserva()
         debe(r1?.paraQuien.join() === 'yo,pepe' && r1.precio.amount === 30, `sale de la visita y el precio se reparte: ${r1?.paraQuien.join()} ${r1?.precio?.amount}`)
         debe((await docsDe('entrada')) === 'ali:no,yo:qr' && !(await hay('[data-blk="entradas"] [data-papelera="entrada"]')) && (await paradas()), `su entrada fuera y la parada sigue: ${await docsDe('entrada')}`)
-        await boton(/^Deshacer$/)
-        await a.esp(1200)
-        const r2 = await reserva()
-        debe(r2?.paraQuien.join() === 'yo,ali,pepe' && (await docsDe('entrada')) === 'ali:qr,yo:qr', `[Deshacer] lo devuelve todo: ${r2?.paraQuien.join()} ${await docsDe('entrada')}`)
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) quitarme de la entrada: sin [Deshacer] después')
 
         // Quien administra: «Solo la mía / Para todos».
         await montar(aMano, 3, TRES, 'yo')
@@ -197,16 +194,16 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await a.esp(1200)
         const r3 = await reserva()
         debe(r3?.paraQuien.join() === 'ali,pepe' && r3.precio.amount === 30, `«Solo la mía»: ${r3?.paraQuien.join()}`)
-        await boton(/^Deshacer$/)
-        await a.esp(1000)
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) solo la mía: sin [Deshacer] después')
+        await montar(aMano, 3, TRES, 'yo')
+        await ponerEntrada(lanza)
+        await ver('[data-blk="entradas"] [data-papelera="entrada"]')
         await clic('[data-blk="entradas"] [data-papelera="entrada"]')
         await a.esp(700)
         await clic('[data-boton-hoja="eliminar-para-todos"]')
         await a.esp(1200)
         debe(!(await reserva()) && (await docsDe('entrada')) === '' && (await paradas()), `«Para todos»: sin reserva ni QR, la parada sigue: ${await docsDe('entrada')}`)
-        await boton(/^Deshacer$/)
-        await a.esp(1000)
-        debe(Boolean(await reserva()), '[Deshacer] de «Para todos»')
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) para todos: sin [Deshacer] después')
 
         // El hotel, con «Recomendar».
         await montar(aMano, 3, TRES, 'ali')
@@ -225,9 +222,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await clic('[data-boton-hoja="eliminar-confirmar"]')
         await a.esp(1500)
         debe(/ali:no/.test(await docsDe('alojamiento')) && !(await hay(BLOQUE)) && (await ev(`Object.keys(${R}.getState().accommodationSelections).length`)) === 1, `fuera del hotel, que sigue para los demás: ${await docsDe('alojamiento')}`)
-        await boton(/^Deshacer$/)
-        await a.esp(1500)
-        debe((await docsDe('alojamiento')) === '' && (await hay(BLOQUE)), `[Deshacer] del hotel: ${await docsDe('alojamiento')}`)
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) el hotel: sin [Deshacer] después')
 
         // El vuelo, con «Recomendar».
         await montar(aMano, 3, TRES, 'ali')
@@ -238,9 +233,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await clic('[data-boton-hoja="eliminar-confirmar"]')
         await a.esp(1500)
         debe(/ali:no/.test(await docsDe('vuelo')), `fuera del vuelo: ${await docsDe('vuelo')}`)
-        await boton(/^Deshacer$/)
-        await a.esp(1200)
-        debe(!/ali:no/.test(await docsDe('vuelo')), `[Deshacer] del vuelo: ${await docsDe('vuelo')}`)
+        debe(!(await ev("[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Deshacer' && x.offsetParent !== null)")), '(V129x) el vuelo: sin [Deshacer] después')
 
         // El JUBOOK al final de la página del destino.
         await montar(aMano, 3, TRES)

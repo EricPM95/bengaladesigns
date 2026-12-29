@@ -476,7 +476,7 @@ export function HojaVueloDelAdmin({
               { rotulo: 'coche', antes: previo?.coche, despues: si(leidoAqui?.coche, g.coche) },
               { rotulo: 'asiento', antes: previo?.asiento, despues: si(leidoAqui?.asiento ?? g.codigoTarjeta, g.asiento) },
               { rotulo: 'localizador', antes: previo?.localizador, despues: si(leidoAqui?.localizador, g.localizador) },
-            ])
+            ], g.codigoTarjeta || nuevo?.codigo ? 'la tarjeta de embarque' : 'la reserva')
           }
           if (limpio(g.localizador) || limpio(g.terminal) || limpio(g.asiento) || limpio(g.coche) || limpio(g.embarque ?? '') || limpio(g.puerta) || limpio(g.equipaje) || codigo) {
             ponerBillete(tripId, leg.kind, {

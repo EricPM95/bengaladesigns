@@ -22,7 +22,7 @@ import { alDia, ElDia, elDia } from '../../../lib/nombreDeDia'
 import { reservasParaMotor } from '../../../lib/engineReservas'
 import { excursionTargetDays } from '../../../lib/excursionOffer'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { removeReservationWithUndo, useAddFlowStore, withUndo, tambienAlDeshacer } from '../../../store/useAddFlowStore'
+import { useAddFlowStore, withUndo, tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import { fechaCorta, movimientoDeExcursion, type FilaDeCambio } from '../../../lib/excursionMove'
 import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { useNoticesStore } from '../../../store/useNoticesStore'
@@ -379,7 +379,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }, [])
   // La hoja de la hora (Tanda 6m) es lo primero para una entrada; el formulario de siempre (email, captura, a mano) sigue detrás de «Rellenar desde el email o el PDF» y para las excursiones.
   const [view] = useState<'hora' | 'form'>('hora')
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const set = (patch: Partial<Fields>) => setFields((previous) => ({ ...previous, ...patch }))
@@ -1171,18 +1170,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   // (V45 §4) La hoja ya no pide el documento (se guarda primero y se sube después, desde la tarjeta): `aplicarLecturaDeEntrada` se conserva por si vuelve.
   void aplicarLecturaDeEntrada
   const showForm = tab === 'manual' || read
-  /** «Eliminar reserva» (solo dentro de «Cambiar»): la tarjeta vuelve a sin reservar, el día se queda donde está y la parada vuelve a su lista normal. */
-  const deleteReservation = () => {
-    if (!existing) return
-    try {
-      if (esInvitado) useMisReservas.getState().quitar(existing.id)
-      else removeReservationWithUndo(existing.id)
-      if (existing.kind === 'entrada' && billeteDeAntes) useBilleteStore.getState().quitarEntrada(billetes.tripId, existing.refId)
-    } catch (error) {
-      console.error('[AddReservationSheet] no se pudo eliminar', error)
-    }
-    onClose()
-  }
   const dateLabel = (iso: string) => {
     const day = dayOnDate(route, iso)
     return day ? dayLabel(day) : fechaDeLista(iso)
@@ -1498,27 +1485,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               )}
 
 
-              {target.existing && !soloDatos && (
-                <div className="mt-5 border-t border-text/10 pt-4 text-center">
-                  {confirmDelete ? (
-                    <div>
-                      <p className="text-[14.5px] leading-snug text-text">¿Quitamos tu reserva de {target.name}?</p>
-                      <div className="mt-3 flex gap-2">
-                        <button type="button" onClick={() => setConfirmDelete(false)} className="h-11 flex-1 rounded-full border border-text/15 text-[14.5px] font-medium text-text hover:bg-bg-hover">
-                          Cancelar
-                        </button>
-                        <button type="button" onClick={deleteReservation} className="h-11 flex-1 rounded-full bg-accent-red text-[14.5px] font-semibold text-white active:scale-[.98]">
-                          Sí, quitar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button type="button" onClick={() => setConfirmDelete(true)} className="text-[13.5px] font-medium text-accent-red underline underline-offset-2">
-                      Eliminar reserva
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
           ) : (
           <>

@@ -13,8 +13,8 @@ const lee = (p) => fs.readFileSync(`src/${p}`, 'utf8')
 
 console.log('Código')
 const botones = lee('components/route/reservas/BotonesDeReserva.tsx')
-debe(!/<HojaEliminarReserva\s+que=\{que\}\s+datos=\{datos\}\s+pregunta/.test(botones) && /else quitarConDeshacer\(/.test(botones), 'la papelera borra al momento, sin hoja de confirmar')
-debe(/conDeshacer: true, alDeshacer: restaurar/.test(lee('store/useAddFlowStore.ts')), 'con [Deshacer], que devuelve también los papeles')
+debe(/setPreguntando\(true\)/.test(botones) && /sinDeshacer\(onClick\)/.test(botones), '(V129x) la papelera pregunta antes y no deja [Deshacer]')
+debe(/export function sinDeshacer/.test(lee('store/useAddFlowStore.ts')), '(V129x) borrar con pregunta no saca aviso de deshacer')
 debe(/setAccommodationAddress\(null\)/.test(lee('lib/quitarAlojamiento.ts')), 'sin ningún hotel, la dirección vieja no se queda')
 debe(!/Quitar el seguro\s*<\/button>/.test(lee('components/route/reservas/HojaSeguro.tsx')), 'fuera «Quitar el seguro» de abajo')
 debe(/<PapeleraRoja/.test(lee('components/route/reservas/TarjetaDeSeguro.tsx')) && /<PapeleraRoja/.test(lee('components/route/reservas/UtilParaElViaje.tsx')), 'la papelera arriba en «Útil para el viaje»')
@@ -31,7 +31,6 @@ if (process.argv[2] === 'app') {
       await a.esp(t)
     }
     const aviso = () => ev("(await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast")
-    const deshacer = () => ev("((await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().undo(), true)")
     try {
       for (const aMano of [false, true]) {
         console.log(`${NOM} · ${aMano ? 'la hago yo' : 'nuestra ruta'}`)
@@ -42,22 +41,18 @@ if (process.argv[2] === 'app') {
         if (!(await hay('[data-papelera="alojamiento"]'))) await clic('[data-cabecera-clara="alojamiento"]')
         await clic('[data-papelera="alojamiento"]', 1500)
         let t = await aviso()
-        debe(!(await hay('[data-papelera="alojamiento"]')) && !(await hay('[data-hoja-eliminar]')), 'hotel: se va al momento, sin preguntar')
-        debe(Boolean(t?.conDeshacer || t?.previous), `con [Deshacer]: ${t?.message}`)
+        await clic('[data-boton-hoja="eliminar-confirmar"]', 1500)
+        debe(!(await hay('[data-papelera="alojamiento"]')), 'hotel: pregunta y se va')
+        debe(!t?.conDeshacer && !t?.previous, `(V129x) sin [Deshacer]: ${t?.message}`)
         debe((await ev(`${R}.getState().route.accommodationAddress ?? null`)) === null, 'la dirección vieja se ha borrado')
-        await deshacer()
-        await a.esp(1200)
-        debe((await ev(`${R}.getState().route.accommodationAddress`)) === 'Via del Corso, 10' && (await hay('[data-papelera="alojamiento"]')), '[Deshacer] lo devuelve')
         await ev("(await import('/src/store/useReservasFocusStore.ts')).useReservasFocusStore.getState().pedir('util') ?? true")
         await a.esp(1200)
         const seguro = await hay('[data-papelera="seguro"]')
         debe(seguro, 'seguro: la papelera arriba, junto al lápiz')
         if (seguro) {
           await clic('[data-papelera="seguro"]', 1500)
-          debe(!(await hay('[data-seguro-puesto]')) && Boolean((await aviso())?.message), 'seguro: borrado al momento')
-          await deshacer()
-          await a.esp(1200)
-          debe(await hay('[data-seguro-puesto]'), 'seguro: vuelve con [Deshacer]')
+          await clic('[data-boton-hoja="eliminar-confirmar"]', 1500)
+          debe(!(await hay('[data-seguro-puesto]')), 'seguro: pregunta y se borra')
         }
       }
     } finally {

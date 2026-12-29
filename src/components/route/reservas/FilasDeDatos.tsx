@@ -1,3 +1,4 @@
+import { copiarLocalizador } from '../../../lib/localizador'
 import { ICONOS as ICONOS_APP } from '../../../lib/iconos'
 import type { ReactNode } from 'react'
 import { precioEnVista } from '../../../lib/moneda'
@@ -60,6 +61,16 @@ function IconoFino({ fila }: { fila: FilaFina }) {
   )
 }
 
+/** (V129x §5) Junto a todo localizador o nº de reserva, el iconito de copiar. */
+const queSeCopia = (rotulo: string) => (/localizador/i.test(rotulo) ? ('Localizador' as const) : ('Nº de reserva' as const))
+function IconoCopiar() {
+  return (
+    <svg data-copiar className="flex-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 9h11v11H9zM5 15H4V4h11v1" />
+    </svg>
+  )
+}
+
 /** La lista fina: icono, nombre del dato a la izquierda y el valor, en negrita, a la derecha. Sin filas, no pinta nada. */
 export function ListaFinaDeDatos({ filas, datos }: { filas: (FilaFina | null | false | undefined)[]; datos?: string }) {
   const lista = filas.filter((f): f is FilaFina => Boolean(f) && Boolean((f as FilaFina).valor?.trim()))
@@ -67,6 +78,8 @@ export function ListaFinaDeDatos({ filas, datos }: { filas: (FilaFina | null | f
   return (
     <div className="flex flex-col" data-lista-fina={datos} data-billete-filas>
       {lista.map((f, i) => {
+        const copiable = f.clave === 'localizador'
+        const alTocar = f.onClick ?? (copiable ? () => copiarLocalizador(f.valor, queSeCopia(f.rotulo)) : undefined)
         const cuerpo = (
           <>
             <IconoFino fila={f} />
@@ -77,12 +90,13 @@ export function ListaFinaDeDatos({ filas, datos }: { filas: (FilaFina | null | f
               {f.valor}
               {f.sub && <span className="block" style={{ font: "400 12px/1.25 'Geist'", color: 'rgba(28,34,48,.6)' }}>{f.sub}</span>}
             </span>
+            {copiable && <IconoCopiar />}
           </>
         )
         const estilo = { borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }
         const clase = 'flex w-full items-center gap-2.5 py-2.5 text-left'
-        return f.onClick ? (
-          <button key={f.clave} type="button" onClick={f.onClick} data-fila-fina={f.clave} data-billete-fila={f.clave} className={`${clase} border-none bg-transparent`} style={estilo}>
+        return alTocar ? (
+          <button key={f.clave} type="button" onClick={alTocar} data-fila-fina={f.clave} data-billete-fila={f.clave} className={`${clase} border-none bg-transparent`} style={estilo}>
             {cuerpo}
           </button>
         ) : (
@@ -123,11 +137,11 @@ export function CajasGrandes({ cajas, datos }: { cajas: (CajaGrande | null | fal
   return (
     <div className="grid gap-2 py-1" style={{ gridTemplateColumns: `repeat(${lista.length}, minmax(0, 1fr))` }} data-cajas-grandes={datos}>
       {lista.map((c) => (
-        <span key={c.clave} data-caja-grande={c.clave} className="flex min-w-0 flex-col items-center gap-1 px-1.5 py-1.5 text-center" style={{ borderLeft: c === lista[0] ? undefined : '1px solid rgba(181,138,46,.35)' }}>
+        <span key={c.clave} data-caja-grande={c.clave} onClick={c.clave === 'localizador' && c.valor !== '—' ? () => copiarLocalizador(c.valor, queSeCopia(c.rotulo)) : undefined} className="flex min-w-0 flex-col items-center gap-1 px-1.5 py-1.5 text-center" style={{ borderLeft: c === lista[0] ? undefined : '1px solid rgba(181,138,46,.35)' }}>
           <span className="max-w-full [overflow-wrap:anywhere]" style={{ font: "400 28px/1.05 'Instrument Serif',serif", color: '#1C2230' }}>
             {c.valor}
           </span>
-          <span style={{ font: "600 9px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#8E6820' }}>{c.rotulo}</span>
+          <span className="flex items-center gap-1" style={{ font: "600 9px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#8E6820' }}>{c.rotulo}{c.clave === 'localizador' && c.valor !== '—' && <IconoCopiar />}</span>
         </span>
       ))}
     </div>

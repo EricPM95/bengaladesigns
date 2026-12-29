@@ -121,11 +121,10 @@ if (process.argv[2] === 'app') {
         // (Ampliación §3) «+ Sube tu reserva» del hotel abre el selector, sin formulario.
         await ev(`(async () => { const d = (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada; d.setState({ docs: d.getState().docs.filter((x) => x.tipo !== 'alojamiento') }); const b = document.querySelector('[data-blk="aloj"]'); if (b && !b.querySelector('[data-alojamiento-fila]')) b.querySelector('[data-cabecera-bloque], button')?.click(); return true })()`)
         await a.esp(900)
-        if (!(await hay('[data-billete-anadir="reserva-aloj-anadir"]'))) await clic('[data-alojamiento-fila] button, [data-alojamiento-fila]')
-        await a.esp(700)
+        // (V129x) Sin nada que enseñar el desplegable no se abre: se sube con el icono gris de arriba.
         await ev(`(window.__selector = [], true)`)
-        debe(await esperar('[data-billete-anadir="reserva-aloj-anadir"]'), '«+ Sube tu reserva» del hotel')
-        await clic('[data-billete-anadir="reserva-aloj-anadir"]')
+        debe(await esperar('[data-icono-documento-tipo="aloj"]'), '«+ Sube tu reserva» del hotel')
+        await clic('[data-icono-documento-tipo="aloj"]')
         await a.esp(700)
         debe((await ev(`window.__selector.length === 1 && !document.querySelector('[data-la-reserva]') && ![...document.querySelectorAll('[role=dialog]')].some((d) => /Mi alojamiento|Tu alojamiento/i.test(d.innerText))`)) === true, 'abre el selector, sin el formulario del alojamiento')
         await clic('[data-blk="aloj"] [data-lapiz]')

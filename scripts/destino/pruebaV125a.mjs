@@ -93,7 +93,7 @@ if (process.argv[2] === 'app') {
         await clic(papel)
         await a.esp(700)
         let t = await texto('[data-hoja="eliminar-tarjeta-hoja"]')
-        debe(/¿Quitar la tarjeta de ALI\?/.test(t) && /Sí, quitar/.test(t) && /Cancelar/.test(t), `la pregunta: ${t}`)
+        debe(/¿Seguro que quieres quitar la tarjeta de ALI\?/.test(t) && /Sí, quitar/.test(t) && /Cancelar/.test(t), `la pregunta: ${t}`)
         debe((await tocable('[data-hoja="eliminar-tarjeta-hoja"] [data-eliminar-confirmar]')) && (await tocable('[data-hoja="eliminar-tarjeta-hoja"] [data-boton-hoja="eliminar-cancelar"]')), 'se ve y se puede tocar, por encima de la hoja')
         if (!aMano) await foto('1_pregunta')
         await clic('[data-boton-hoja="eliminar-cancelar"]')
@@ -109,7 +109,7 @@ if (process.argv[2] === 'app') {
         await clic('[data-tarjeta-fila="yo"] [data-papelera="tarjeta-hoja"]')
         await a.esp(600)
         t = await texto('[data-hoja="eliminar-tarjeta-hoja"]')
-        debe(/¿Quitar tu tarjeta de embarque\?/.test(t), `la mía: ${t}`)
+        debe(/¿Seguro que quieres quitar tu tarjeta de embarque\?/.test(t), `la mía: ${t}`)
         await clic('[data-hoja="eliminar-tarjeta-hoja"] [data-boton-hoja="eliminar-cancelar"]')
         await a.esp(500)
         // Guardar: en la base queda sin la de ALI.

@@ -319,7 +319,7 @@ export function TarjetasDeEmbarque({ equipajeReserva, localizadorReserva, avion,
   const papelera = (id: string) =>
     puedeQuitar(id) && (
       <span data-billete-quitar-codigo={id} className="flex-none">
-        <PapeleraRoja onClick={() => quitarYa(id)} etiqueta={`Quitar ${objeto}`} pregunta={`¿Quitar ${id === yo?.id || !nombreDe(id) ? (avion ? 'tu tarjeta de embarque' : 'tu billete') : `${avion ? 'la tarjeta' : 'el billete'} de ${nombreDe(id)}`}?`} boton="Sí, quitar" datos="tarjeta-hoja" />
+        <PapeleraRoja onClick={() => quitarYa(id)} etiqueta={`Quitar ${objeto}`} pregunta={`¿Seguro que quieres quitar ${id === yo?.id || !nombreDe(id) ? (avion ? 'tu tarjeta de embarque' : 'tu billete') : `${avion ? 'la tarjeta' : 'el billete'} de ${nombreDe(id)}`}?`} boton="Sí, quitar" datos="tarjeta-hoja" />
       </span>
     )
   const cara = (id: string) => (

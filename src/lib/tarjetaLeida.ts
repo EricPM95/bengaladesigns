@@ -28,5 +28,5 @@ export function aplicarLoLeidoDeLaTarjeta(kind: 'arrival' | 'departure', d: Dato
     { rotulo: 'embarque', antes: local?.embarque, despues: nuevos.embarque },
     { rotulo: 'puerta', antes: local?.puerta, despues: nuevos.puerta },
     { rotulo: 'equipaje', antes: antesEquipaje, despues: equipaje },
-  ])
+  ], 'la tarjeta de embarque')
 }
