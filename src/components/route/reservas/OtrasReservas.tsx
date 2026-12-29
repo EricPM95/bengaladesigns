@@ -1,3 +1,4 @@
+import { LeyendoConQr } from './LeyendoConQr'
 import { useEffect, useRef, useState } from 'react'
 import { esTourGratis } from '../../../lib/tourGratis'
 import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, resumenDeFilas, textoAnadir, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
@@ -161,7 +162,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
       {datosYDocumento}
     </>
   )
-  const archivoOculto = <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" data-extra-archivo={reserva.id} onChange={(e) => void alElegir(e.target.files?.[0])} />
+  const archivoOculto = <>{leyendo && !esOtra && <LeyendoConQr que="billete" />}<input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" data-extra-archivo={reserva.id} onChange={(e) => void alElegir(e.target.files?.[0])} /></>
   if (!rotulo) {
     // (V113n, Design C1-C3) UN billete como el del vuelo y el de la entrada: a la izquierda el día en azul noche; a la derecha la etiqueta (TREN / AUTOBÚS), el QR, el lápiz y la papelera, el título, la salida y la llegada grandes con sus lugares; debajo, CERRADA, la fila «Datos de tu reserva».
     const palabra = esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`

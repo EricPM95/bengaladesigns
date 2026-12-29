@@ -10,7 +10,7 @@ import { precioDeMiParte, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { useEffect, useState } from 'react'
 import { claveDeAlojamiento, datosDeAlojamiento, enOtroSitio, haDichoQueNoA, hotelesPropios, laVeo, quienesVan, sinNingunSitio, REF_HOTEL_PROPIO, type SitioConGente } from '../../../lib/reservaCompartida'
 import { FilaDeArchivo, LineaDeOtroSitio, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
-import { avisarAlta, avisarVuelo, HojaLoQueTeCosto, TarjetaDePregunta } from './VuelosDelGrupo'
+import { avisarAlta, avisarDeOtro, avisarVuelo, HojaLoQueTeCosto, TarjetaDePregunta } from './VuelosDelGrupo'
 import type { DocumentoGuardado, HotelPropio } from '../../../lib/entradasPorPersona'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
@@ -187,8 +187,9 @@ export function AlojamientoReservas({
   }
   const noMeAlojo = (a: AlojamientoDelViaje) => {
     if (!yoId) return
-    const deshacer = ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: false, en: new Date().toISOString() } })
-    avisarVuelo('Apuntado: te alojas en otro sitio', deshacer)
+    ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: false, en: new Date().toISOString() } })
+    // (V131a §10) Acaba de contestar una pregunta de Sí o No: solo se informa, sin [Deshacer].
+    avisarDeOtro('Apuntado: te alojas en otro sitio')
   }
   const seAlojaAqui = (a: AlojamientoDelViaje, id: string) => {
     const en = new Date().toISOString()

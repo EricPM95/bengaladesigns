@@ -1,3 +1,4 @@
+import { quitarLaGemela } from './CompartidoAlojCoche'
 import { useState } from 'react'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
@@ -27,11 +28,13 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
   const quitar = () => {
     const antes = nuevo
     const volver = onQuitar?.()
+    const volverLaGemela = tipo === 'vuelo' ? quitarLaGemela(refId) : null
     setNuevo(null)
     if (guardado) useDocumentosDeEntrada.getState().quitar(useSyncStore.getState().activeTripId, { tipo, refId, clave: 'comun' })
     tambienAlDeshacer(() => {
       setNuevo(antes)
       volver?.()
+      volverLaGemela?.()
     })
   }
   const alElegir = async (archivo: File) => {

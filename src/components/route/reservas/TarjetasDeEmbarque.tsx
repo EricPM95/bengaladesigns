@@ -1,3 +1,4 @@
+import { LeyendoConQr } from './LeyendoConQr'
 import { copiarLocalizador, localizadorDeLaTarjeta } from '../../../lib/localizador'
 import type { DatosBilleteLeido } from '../../../lib/billeteLeer'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -104,6 +105,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
   const yo = gente.find((p) => p.esYo) ?? null
   const [abierta, setAbierta] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState<string | null>(null)
+  const [variasALaVez, setVariasALaVez] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [noVale, setNoVale] = useState<LineaDeNoCuadra[] | null>(null)
   const [viendo, setViendo] = useState<string | null>(null)
@@ -230,6 +232,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
   }
   const leer = async (f: File) => {
     const fila = desde.current
+    setVariasALaVez(false)
     setLeyendo(fila)
     setAviso(null)
     setPendiente(null)
@@ -277,6 +280,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
   const leerVarios = async (files: File[]) => {
     if (files.length === 1) return leer(files[0])
     const fila = desde.current
+    setVariasALaVez(true)
     setLeyendo(fila)
     setAviso(null)
     setPendiente(null)
@@ -448,6 +452,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
         <span className="h-px flex-1" style={{ background: 'linear-gradient(90deg,rgba(181,138,46,.55),rgba(181,138,46,.1))' }} />
       </div>
       <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-tarjeta-archivo="" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leerVarios(fs) }} />
+      {leyendo !== null && <LeyendoConQr que={avion ? 'tarjeta' : 'billete'} varias={variasALaVez} />}
       {varios && (
         <span data-tarjetas-contador style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
           {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => !enBrazos.includes(id) && datosDe(id).codigo).length} de {filas.filter((id) => !enBrazos.includes(id)).length}

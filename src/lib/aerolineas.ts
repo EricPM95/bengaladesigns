@@ -32,3 +32,28 @@ export function sugerirAerolineas(texto: string): string[] {
 
 /** La aerolínea bien escrita: la del número si se reconoce («Vuelin» con VY1802 → Vueling); si no, la escrita. */
 export const aerolineaDe = (escrita: string, codigo: string): string => companiaDeCodigoDeVuelo(codigo) ?? escrita
+
+/** (V131a §11) La compañía en cuanto se escriben sus 2 caracteres, sin esperar a la cifra («V7», «VY 1»). null si no coincide. */
+export function companiaDelPrefijo(codigo: string | null | undefined): string | null {
+  const m = (codigo ?? '').trim().toUpperCase().match(/^([A-Z0-9]{2})(\s*\d{1,4}[A-Z]?)?$/)
+  return m ? (COMPANIAS[m[1]] ?? null) : null
+}
+
+/** (V131a §11) Con un solo carácter («V»): las compañías cuyo código empieza así, para tocar una (como mucho 5). */
+export function companiasQueEmpiezan(codigo: string | null | undefined): { codigo: string; nombre: string }[] {
+  const t = (codigo ?? '').trim().toUpperCase()
+  if (!/^[A-Z0-9]$/.test(t)) return []
+  const vistas = new Set<string>()
+  return Object.entries(COMPANIAS)
+    .filter(([c, n]) => c.startsWith(t) && c !== 'ZZ' && !vistas.has(n) && Boolean(vistas.add(n)))
+    .slice(0, 5)
+    .map(([c, nombre]) => ({ codigo: c, nombre }))
+}
+
+/** (V131a §11) Lo que queda en «Aerolínea» al cambiar el número: la del código nuevo; si deja de coincidir, se quita la que se había puesto sola (una escrita a mano se respeta). */
+export function companiaAlEscribirElNumero(antes: { compania: string; codigo: string }, codigo: string): string {
+  const nueva = companiaDelPrefijo(codigo)
+  if (nueva) return nueva
+  const deAntes = companiaDelPrefijo(antes.codigo)
+  return deAntes && antes.compania === deAntes ? '' : antes.compania
+}

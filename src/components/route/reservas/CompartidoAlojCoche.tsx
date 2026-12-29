@@ -90,6 +90,19 @@ export function ponerLaReservaSola(tipo: TipoDeReservaComun | 'vuelo', ref: stri
   else ponerFilaDeReserva(tipo, ref, 'comun', { archivo })
 }
 
+/**
+ * (V131a §1) La reserva de ida y vuelta es UN solo archivo y sale en los dos billetes: al quitarlo de uno se quita también del otro (el MISMO archivo; dos subidas distintas se quedan aparte).
+ * Devuelve cómo volver a ponerlo. Sin consultas.
+ */
+export function quitarLaGemela(ref: string): () => void {
+  const mia = filaDeReserva('vuelo', ref, 'comun')?.datos?.archivo
+  const otra = ref === 'arrival' ? 'departure' : 'arrival'
+  const suya = filaDeReserva('vuelo', otra, 'comun')?.datos?.archivo
+  if (!mia || !suya || suya.url !== mia.url) return () => undefined
+  useDocumentosDeEntrada.getState().quitar(useSyncStore.getState().activeTripId, { tipo: 'vuelo', refId: otra, clave: 'comun' })
+  return () => void ponerFilaDeReserva('vuelo', otra, 'comun', { archivo: suya })
+}
+
 /** Guarda «La reserva» (el archivo que se ha subido). Nunca lanza; si es demasiado grande, no se guarda (los datos leídos sí). */
 export async function guardarArchivoDeReserva(tipo: TipoDeReservaComun, ref: string, archivo: File): Promise<void> {
   try {

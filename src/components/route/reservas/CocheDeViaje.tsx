@@ -12,7 +12,7 @@ import { HojaReservaCoche } from './ReservaDelCoche'
 import { TarjetaDeCoche } from './TarjetaDeCoche'
 import { CochesMios } from './CocheMio'
 import { useMiCocheDelViaje, type CocheAjeno } from '../../../hooks/useMiCocheDelViaje'
-import { avisarVuelo, TarjetaDePregunta } from './VuelosDelGrupo'
+import { avisarDeOtro, avisarVuelo, TarjetaDePregunta } from './VuelosDelGrupo'
 import { ponerFilaDeReserva } from './CompartidoAlojCoche'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import { nombreVisible } from '../../../lib/nombrePersona'
@@ -253,7 +253,7 @@ function PreguntaDelCoche({ ajeno }: { ajeno: CocheAjeno }) {
           })
         },
       }}
-      no={{ texto: 'No', hacer: () => { avisarVuelo('Apuntado: no vas en ese coche', responder(false)) } }}
+      no={{ texto: 'No', hacer: () => { responder(false); avisarDeOtro('Apuntado: no vas en ese coche') } }}
     />
   )
 }

@@ -80,6 +80,8 @@ function Encendido() {
   // `leido`: el servidor ya contestó (hasta entonces no se sabe si el modo está encendido y no se toca nada).
   const [leido, setLeido] = useState(false)
   useEffect(() => {
+    // (V131a §12) Mientras la cuenta carga no se toca nada: antes se apagaba «Sin pase (prueba)» en cada arranque.
+    if (cuenta.tipo === 'cargando') return undefined
     if (!uid) {
       poner(false)
       ponerModo(false)
@@ -100,6 +102,7 @@ function Encendido() {
         } else {
           ultima = 0
           if (!useSinPasePrueba.getState().leido) poner(false)
+          window.setTimeout(() => vivo && preguntar(), 5000)
         }
         setLeido(true)
       })
@@ -112,7 +115,7 @@ function Encendido() {
       document.removeEventListener('visibilitychange', preguntar)
       window.removeEventListener('pageshow', preguntar)
     }
-  }, [uid, poner, ponerModo])
+  }, [uid, cuenta.tipo, poner, ponerModo])
   // Con el modo apagado, la fecha simulada de una sesión anterior no se queda puesta en la app de verdad (en local y en las vistas previas, el panel de pruebas sigue siendo suyo).
   useEffect(() => {
     // (V101) La ubicación simulada se quita en cuanto se sabe que el modo está apagado (en cualquier entorno).

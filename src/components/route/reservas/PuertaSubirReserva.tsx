@@ -44,23 +44,27 @@ const ESTILOS_DEL_PAPEL = `
 `
 
 /** S4: «Leyendo tu reserva…» (el papel con la línea dorada que lo recorre). Es una hoja de abajo sin cruz: dura lo que dure la lectura. */
-export function LeyendoTuReserva() {
+export function LeyendoTuReserva({ titulo = 'Leyendo tu reserva…', qr = false, z = 125 }: { titulo?: string; /** (V131a §5) Un QR en lugar del papel, y sin el texto gris. */ qr?: boolean; z?: number } = {}) {
   return createPortal(
-    <div className="fixed inset-0 flex items-end justify-center md:items-center" style={{ zIndex: 125 }} role="dialog" aria-modal="true" aria-label="Leyendo tu reserva" data-leyendo-reserva>
+    <div className="fixed inset-0 flex items-end justify-center md:items-center" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={titulo.replace('…', '')} data-leyendo-reserva>
       <style>{ESTILOS_DEL_PAPEL}</style>
       <div className="trazo-notice-backdrop absolute inset-0" style={{ background: FONDO_DE_HOJA }} />
       <div className="hoja-marmol trazo-notice-panel relative flex w-full flex-col items-center rounded-t-[32px] bg-bg-card px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_40px_-12px_rgba(28,34,48,.35)] md:w-[440px] md:rounded-[28px]">
         <TiradorDeHoja />
         <div className="relative mt-9 h-[150px] w-[130px] overflow-hidden rounded-[12px] bg-white" style={{ boxShadow: '0 10px 28px -12px rgba(28,34,48,.35)' }} aria-hidden="true">
-          {[22, 40, 58, 74].map((t, i) => (
+          {qr ? (
+            <svg className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" width="92" height="92" viewBox="0 0 24 24" fill="#3A3428" data-leyendo-qr>
+              <path d="M3 3h7v7H3zm2 2v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zM14 14h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2zM17 18h4v3h-4zM6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z" />
+            </svg>
+          ) : [22, 40, 58, 74].map((t, i) => (
             <span key={t} className="absolute left-[14px] h-[9px] rounded-full" style={{ top: `${t}%`, width: i === 1 ? '62%' : i === 3 ? '44%' : '72%', background: i === 1 ? '#EAD9AE' : '#F0E6CC' }} />
           ))}
           <span className="absolute inset-x-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #C9A04A, transparent)', boxShadow: '0 0 10px #C9A04A', animation: 'subir-reserva-linea 1.6s ease-in-out infinite' }} />
         </div>
         <h2 data-titulo-de-hoja="1" className="titulo-de-hoja mt-7 text-center text-[27px] leading-[1.05] text-text" data-leyendo-reserva-titulo>
-          Leyendo tu reserva…
+          {titulo}
         </h2>
-        <p className="mt-3 text-center text-[14.5px] leading-[1.4] text-text/65">Sacamos las fechas, las horas y el localizador.</p>
+        {!qr && <p className="mt-3 text-center text-[14.5px] leading-[1.4] text-text/65">Sacamos las fechas, las horas y el localizador.</p>}
         <div className="mt-5 flex gap-2" aria-hidden="true">
           {[0, 1, 2].map((i) => (
             <span key={i} className="h-[9px] w-[9px] rounded-full" style={{ background: '#C9A04A', animation: `subir-reserva-punto 1.2s ease-in-out ${i * 0.2}s infinite` }} />

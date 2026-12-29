@@ -21,7 +21,7 @@ export function aplicarLoLeidoDeLaTarjeta(kind: 'arrival' | 'departure', d: Dato
     useBilleteStore.getState().poner(tripId, kind, {
       horaRoma: local?.horaRoma ?? null, localizador: local?.localizador || nuevos.localizador || null, terminal: nuevos.terminal || local?.terminal || null, asiento: local?.asiento ?? null, coche: local?.coche ?? null,
       embarque: nuevos.embarque || local?.embarque || null, puerta: nuevos.puerta || local?.puerta || null, equipaje: local?.equipaje ?? null, codigo: local?.codigo ?? null, codigoFuera: local?.codigoFuera ?? null, dueno: local?.dueno ?? null,
-    }, { sinEspejo: true })
+    })
   }
   apuntarActualizado(`vuelo:${kind}`, [
     { rotulo: 'terminal', antes: local?.terminal, despues: nuevos.terminal },

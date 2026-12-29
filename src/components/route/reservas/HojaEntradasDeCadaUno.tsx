@@ -1,3 +1,4 @@
+import { LeyendoConQr } from './LeyendoConQr'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -247,7 +248,8 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
 
   return (
     <>
-      {directo && leyendo && (
+      {leyendo !== null && <LeyendoConQr que="entrada" varias={leyendo === 'todas'} />}
+      {directo && leyendo && estadoDelPaseParaDocumentos() !== 'con' && (
         <div role="status" className="fixed inset-x-0 bottom-24 z-[320] mx-auto w-fit max-w-[88vw] rounded-full px-5 py-3 text-[14px] font-semibold" style={{ background: '#1C2230', color: '#F3D88F' }}>
           Leyendo las entradas…
         </div>

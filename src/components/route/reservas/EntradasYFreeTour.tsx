@@ -259,7 +259,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
       if (reserva.kind === 'entrada' && billete) useBilleteStore.getState().quitarEntrada(billetes.tripId, reserva.refId)
     }
     return (
-      <div key={item.clave} className='flex flex-col gap-2' data-entrada-fila={item.name}>
+      <div key={item.clave} className='flex flex-col gap-2' data-entrada-fila={item.name} data-fila-ref={item.reservation?.refId}>
         {/* (V113x, E) Quien va a otra hora: su propio bloque, «ENTRADA DE MARTA». */}
         <RotuloDeBloqueDeOtro tipo={item.isFreeTour ? 'free' : 'entrada'} gente={gente} />
         <TarjetaEntradaDesign

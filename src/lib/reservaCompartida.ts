@@ -133,7 +133,7 @@ export function laQueSeAcorta(nueva: ReservaConFechas, viejas: readonly ReservaC
  * (V129r §2, respuesta a V129g) Quien dijo [Sí, voy en el coche] paga el coche SIEMPRE, tenga el permiso que tenga (también «Recomendar», que no puede cambiar la lista del viaje: su «sí» está en SU fila).
  * Se añaden a «entre quién» del coche, sin tocar lo guardado. Quien lo compró aparte (su fila lleva precio) no entra en el reparto del grupo. Los niños no pagan (eso ya lo hace el reparto).
  */
-export function conLosDelCoche(cuentasEntre: Record<string, string[]> | undefined, docs: readonly DocumentoGuardado[] | null | undefined, coches: readonly ({ id?: string } | null | undefined)[]): Record<string, string[]> | undefined {
+export function conLosDelCoche(cuentasEntre: Record<string, string[]> | undefined, docs: readonly DocumentoGuardado[] | null | undefined, coches: readonly ({ id?: string } | null | undefined)[], quienVaEn?: Record<string, Record<string, string>>): Record<string, string[]> | undefined {
   if (!cuentasEntre || !docs?.length) return cuentasEntre
   let out = cuentasEntre
   coches.forEach((coche, i) => {
@@ -142,7 +142,9 @@ export function conLosDelCoche(cuentasEntre: Record<string, string[]> | undefine
     const lista = out[clave]
     if (!lista?.length) return
     const ref = coche.id ?? 'coche'
-    const mas = docs.filter((d) => d.tipo === 'coche' && d.refId === ref && d.datos?.respuesta?.va === true && !d.datos?.precio && !lista.includes(d.clave)).map((d) => d.clave)
+    const mas = docs.filter((d) => d.tipo === 'coche' && d.refId === ref && d.datos?.respuesta?.va === true && !d.datos?.precio && !lista.includes(d.clave)
+      // (V131a §10) Si DESPUÉS de su «sí» se le ha desmarcado en «¿Quién va?», manda eso: deja de pagar.
+      && !((quienVaEn?.[clave]?.[d.clave] ?? '') > (d.datos.respuesta.en ?? ''))).map((d) => d.clave)
     if (mas.length > 0) out = { ...out, [clave]: [...lista, ...mas] }
   })
   return out
