@@ -1,3 +1,4 @@
+import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { escalaDe } from './FlujoDelBillete'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { quienesDelPapel } from '../../../lib/pasajerosDelPapel'
@@ -297,7 +298,7 @@ export function HojaVueloDelAdmin({
       otroPuntoEjemplo,
       otroPuntoPorDefecto: otroPuntoEjemplo ? '' : leg.mode === 'avion' ? etiquetaDeCiudadConPunto(ciudadFuera) : leg.mode === 'tren' ? etiquetaDeCiudadConEstacion(ciudadFuera) : ciudadFuera,
       otraHora: (distinta ? null : l?.otraHora) ?? leg.otraHora,
-      privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: (l ? leidoAqui?.datos.horaEmbarque : null) ?? b?.embarque ?? null, puerta: (l ? leidoAqui?.datos.origen.puerta : null) ?? b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
+      privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: (l?.localizador ?? b?.localizador) || (docs.filter((d) => d.tipo === tipoDelTramo(leg.kind) && d.refId === leg.kind).map((d) => localizadorDeLaTarjeta(d)).find(Boolean) ?? ''), terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: (l ? leidoAqui?.datos.horaEmbarque : null) ?? b?.embarque ?? null, puerta: (l ? leidoAqui?.datos.origen.puerta : null) ?? b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
       // (V129a §5) El de toda la reserva: lo que dice el papel manda.
       equipajeReserva: (l ? leidoAqui?.datos.equipaje : null) ?? (leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje) ?? '',
       conCoche: leg.mode === 'tren' || leg.mode === 'bus',
@@ -320,9 +321,12 @@ export function HojaVueloDelAdmin({
     const q = quienesDelPapel(pasajeros, useViajeCompartido.getState().gente, leerApodos(tripId))
     const van = [...q.ids, ...(q.bebeId ? [q.bebeId] : [])]
     if (van.length) dinero.setPara(q.todos ? van : [...new Set([...dinero.paraIds, ...van])])
+    if (Object.keys(q.equipajes).length) setEquipajeLeido((x) => ({ ...x, ...q.equipajes }))
     if (q.bebeId) setBebeIds([q.bebeId])
     else if (q.hayBebe && !localStorage.getItem(claveSinBebe)) setBebe('preguntar')
   }
+  /** (V129y §2) El equipaje de cada pasajero según la reserva: va a su fila. */
+  const [equipajeLeido, setEquipajeLeido] = useState<Record<string, string>>({})
   /** (V127b §2 y §4) Lo pagado por toda la reserva: un solo precio. */
   const ponerElPrecio = (total: DatosBilleteLeido['total']) => {
     if (!total || propuesta) return
@@ -377,6 +381,7 @@ export function HojaVueloDelAdmin({
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
       bajoPestanas={chips}
       leerReserva={leerReservaEnHoja}
+      equipajeLeido={equipajeLeido}
       aviso={
         leido && leidoOtro ? (
           <p className="mt-3 rounded-[14px] px-3.5 py-2.5 text-[13.5px] font-bold" style={{ background: '#E4F1E6', color: '#1F6B38' }} data-ida-y-vuelta>
@@ -591,7 +596,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V45 §2) Cada vuelo guardado se ve ABIERTO (las horas grandes, el trayecto, el lápiz, el QR y, sin tarjeta, [+ Añade tu tarjeta de embarque]): la Ida ya pasada ya no se pliega en una línea.
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
-  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, localizador: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} localizador={billete?.localizador || [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onVerQr={(id) => { setVerDe(id); setAmpliado(true) }} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total, faltan: faltanDelTramo(uso.grupo, uso.yoId) }, numero: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => x?.doc?.datos?.numero).find(Boolean) ?? null, localizador: [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean) ?? null, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} equipajeReserva={(leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje) ?? null} localizador={billete?.localizador || [uso.grupo.yo, ...uso.grupo.losDemas].map((x) => localizadorDeLaTarjeta(x?.doc)).find(Boolean)} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onVerQr={(id) => { setVerDe(id); setAmpliado(true) }} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
   // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
   // (V120b §1) El administrador y quien tiene «Editar» mandan en lo común; con «Recomendar», solo lo suyo.
   const { puedeEditar: soyAdmin } = usePermisosDelViaje()

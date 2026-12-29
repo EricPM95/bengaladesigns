@@ -5,6 +5,7 @@ import type { Persona } from '../store/useViajeCompartido'
 export interface PasajeroLeido {
   nombre: string | null
   bebe: boolean
+  equipaje?: string | null
 }
 
 /**
@@ -16,13 +17,17 @@ export function quienesDelPapel(pasajeros: readonly PasajeroLeido[] | null | und
   const adultos = lista.filter((p) => !p.bebe && p.nombre?.trim())
   const ids: string[] = []
   let todos = adultos.length > 0
+  // (V129y §2) El equipaje que el papel dice de cada uno, a su persona.
+  const equipajes: Record<string, string> = {}
   for (const p of adultos) {
     const r = reconocer(p.nombre!, gente.filter((g) => !ids.includes(g.id)), apodos)
-    if (r.persona) ids.push(r.persona.id)
-    else todos = false
+    if (r.persona) {
+      ids.push(r.persona.id)
+      if (p.equipaje?.trim()) equipajes[r.persona.id] = p.equipaje.trim()
+    } else todos = false
   }
   const bebes = lista.filter((p) => p.bebe)
   const criaturas = gente.filter((g) => !ids.includes(g.id) && esNino(g) && (g.edad ?? 99) <= 2)
   const bebeId = bebes.length > 0 && criaturas.length === 1 ? criaturas[0].id : null
-  return { ids, todos, hayBebe: bebes.length > 0, bebeId }
+  return { ids, todos, hayBebe: bebes.length > 0, bebeId, equipajes }
 }

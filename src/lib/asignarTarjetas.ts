@@ -17,13 +17,15 @@ export interface ReparteTarjetas<C> {
   noVan: { id: string; codigo: C }[]
   /** El nombre no es de nadie del viaje: no se guarda. */
   ajenas: string[]
+  /** (V129y §3) Las que no son de nadie del viaje, con su código: se pregunta por cada una. */
+  sueltas: { codigo: C; nombre: string | null }[]
 }
 
 export function asignarTarjetas<C extends { texto: string | null }>(
   codigos: readonly C[],
   a: { gente: readonly Persona[]; van: readonly string[]; pedido: string | null; apodos: Record<string, string>; conTarjeta: (id: string) => boolean; tripId: string | null },
 ): ReparteTarjetas<C> {
-  const r: ReparteTarjetas<C> = { puestas: [], movidas: [], noVan: [], ajenas: [] }
+  const r: ReparteTarjetas<C> = { puestas: [], movidas: [], noVan: [], ajenas: [], sueltas: [] }
   const usados = new Set<string>()
   const persona = (id: string | null) => a.gente.find((p) => p.id === id) ?? null
   const libre = (id: string) => !usados.has(id)
@@ -55,7 +57,10 @@ export function asignarTarjetas<C extends { texto: string | null }>(
     // Sin fila, o el nombre no dice nada: la primera persona sin tarjeta y sin nombre de verdad (o, sin nombre en el código, la primera sin tarjeta).
     const hueco = a.van.find((id) => libre(id) && !a.conTarjeta(id) && (!nombre || sinNombreDeVerdad(persona(id)?.nombre)))
     if (hueco) poner(hueco, codigo)
-    else r.ajenas.push((nombre ?? nombreDePila(pedido) ?? '').toLocaleUpperCase('es-ES'))
+    else {
+      r.ajenas.push((nombre ?? nombreDePila(pedido) ?? '').toLocaleUpperCase('es-ES'))
+      r.sueltas.push({ codigo, nombre })
+    }
   }
   return r
 }

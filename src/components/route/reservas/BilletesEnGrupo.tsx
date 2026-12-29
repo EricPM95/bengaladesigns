@@ -130,7 +130,7 @@ function AvatarDe({ f, tam = 36 }: { f: FilaDeLosDeCadaUno; tam?: number }) {
  * (V120b §4, Design «Viaje compartido» 03) El billete: una fila por persona, TÚ primero («TÚ · 14C ✓», sin asiento «— ✓», sin billete «— [+ Añadir]»). Los niños con su etiqueta; quien no está en JUTRIP, con [Invitar]
  * (salvo quien «Va sin la app»). Con el permiso «Recomendar» solo se toca lo suyo.
  */
-export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onInvitar, onVerQr }: { /** (V129o 4b) Abre en grande el billete de esa persona. */ onVerQr?: (personaId: string) => void; grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; localizador?: string | null; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
+export function LosDeCadaUno({ grupo, uso, datos, localizador, equipajeReserva = null, onAnadirDe, onInvitar, onVerQr }: { /** (V129y §1) El equipaje de toda la reserva: sale en la fila de quien no tiene uno suyo. */ equipajeReserva?: string | null; /** (V129o 4b) Abre en grande el billete de esa persona. */ onVerQr?: (personaId: string) => void; grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; localizador?: string | null; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
   const { puedeEditar } = usePermisosDelViaje()
   const filas = [...(grupo.yo && grupo.losDemas.every((x) => x.persona.id !== grupo.yo!.persona.id) ? [grupo.yo] : []), ...grupo.losDemas]
   if (filas.length === 0) return null
@@ -160,7 +160,10 @@ export function LosDeCadaUno({ grupo, uso, datos, localizador, onAnadirDe, onInv
                     </span>
                   )}
                 </span>
-                {suyo && suyo !== (localizador ?? '').toUpperCase() && (
+                {(f.doc?.datos?.equipaje || equipajeReserva) && (
+                  <span data-de-cada-uno-equipaje style={{ font: "500 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{f.doc?.datos?.equipaje || equipajeReserva}</span>
+                )}
+                {suyo && localizador && suyo !== localizador.toUpperCase() && (
                   <button type="button" onClick={() => copiarLocalizador(suyo)} data-de-cada-uno-localizador={f.persona.id} className="zona-toque self-start border-none bg-transparent p-0 text-left" style={{ font: "600 12.5px 'Geist'", color: '#8E6820' }}>
                     Localizador {suyo}
                   </button>

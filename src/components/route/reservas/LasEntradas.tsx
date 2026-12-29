@@ -1,3 +1,4 @@
+import { tonoDePersona } from '../../../lib/ninos'
 import { useRef, useState } from 'react'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
@@ -90,11 +91,14 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
         <PapeleraRoja onClick={() => onQuitar(id)} pregunta={`¿Seguro que quieres quitar ${id === yoId ? 'tu entrada' : `la entrada de ${nombreDe(id)}`}?`} boton="Sí, quitar" etiqueta="Quitar la entrada" que={id === yoId ? 'tu entrada' : `la entrada de ${nombreDe(id)}`} datos="entrada-hoja" />
       </span>
     )
-  const cara = (id: string) => (
-    <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ font: "400 16px/1 'Instrument Serif',serif", background: id === yoId ? '#1C2230' : '#F1E8D6', color: id === yoId ? '#F3D88F' : 'rgba(28,34,48,.7)' }}>
-      {inicialDe({ nombre: nombreDe(id) || null, inicial: null })}
-    </span>
-  )
+  const cara = (id: string) => {
+    const tono = tonoDePersona({ id, esAdmin: id === yoId })
+    return (
+      <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ font: "400 16px/1 'Instrument Serif',serif", background: tono.fondo, color: tono.texto }}>
+        {inicialDe({ nombre: nombreDe(id) || null, inicial: null })}
+      </span>
+    )
+  }
   const varios = ids.length > 1
   const fila = (id: string) => {
     const c = codigoDe(id)

@@ -140,20 +140,19 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         debe(multiple && (await guardadas()) === 'ali,yo' && /2 tarjetas guardadas/.test(await toast()), `dos archivos desde la fila: ${await guardadas()} · ${await toast()}`)
         debe(/Falta la tarjeta de embarque de PEPE/.test(await texto(BOTON)), `falta una: ${await texto(BOTON)}`)
 
-        // La hoja del vuelo: varios a la vez y el equipaje en «Más datos».
+        // La hoja del vuelo: varios a la vez. (V129y §1) El equipaje va en la fila de cada persona, nunca en «Más datos».
         await montar(aMano, 3, TRES + " arrivalEquipaje: '1 maleta de 23 kg por persona',")
         await clic('[data-blk="llegada"] [data-mitad="arrival"] [data-vuelo-abrir]')
         await a.esp(900)
-        await clic('[data-blk="llegada"] [data-mitad="arrival"] [data-mas-datos-fila]')
+        await clic('[data-blk="llegada"] [data-mitad="arrival"] [data-tarjetas-grupo] button')
         await a.esp(600)
-        debe(/1 maleta de 23 kg/.test(await texto('[data-blk="llegada"] [data-mitad="arrival"]')), 'el equipaje sale en «Más datos» de la tarjeta')
+        debe(/1 maleta de 23 kg/.test(await texto('[data-blk="llegada"] [data-mitad="arrival"] [data-de-cada-uno="pepe"]')), '(V129y) el equipaje sale bajo el nombre de cada persona en la tarjeta')
         await ev(`(() => { document.querySelector('[data-blk="llegada"] [data-cambiar-mitad]')?.click(); return true })()`)
         debe(await esperar('[data-tarjetas-de-embarque]'), 'la hoja del vuelo')
         if (!(await hay('[data-mas-datos="abierto"]'))) await clic('[data-mas-datos-boton]')
         await a.esp(700)
-        const valor = await ev(`document.querySelector('[data-mas-datos-campo="equipaje-reserva"]')?.value ?? null`)
-        debe(valor === '1 maleta de 23 kg por persona', `la casilla «Equipaje»: ${valor}`)
-        await escribir('[data-mas-datos-campo="equipaje-reserva"]', '2 maletas')
+        debe(!(await hay('[data-mas-datos-campo="equipaje-reserva"]')), '(V129y) «Más datos» sin casilla «Equipaje»')
+        debe(/1 maleta de 23 kg/.test(await texto('[data-tarjeta-fila="pepe"]')), `(V129y) el equipaje en la fila de la hoja: ${await texto('[data-tarjeta-fila="pepe"]')}`)
         await clic('[data-tarjeta-fila="ali"] [data-tarjeta-anadir]')
         await subirVarios('[data-tarjeta-archivo]', t('PENA/ERIC', '6100', julianDe(HOY), '14C'), t('RUIZ/ALI'), t('SOL/PEPE', '6100', julianDe(HOY), '14E'))
         const puestas = await ev(`document.querySelectorAll('[data-tarjeta-fila][data-tarjeta-puesta]').length`)
@@ -163,7 +162,7 @@ if (process.argv[2] === 'app' || process.argv[2] === 'safari') {
         await clic('[data-mi-vuelo-guardar]')
         await a.esp(1800)
         const eq = await ev(`${R}.getState().route.arrivalEquipaje`)
-        debe(eq === '2 maletas' && (await guardadas()) === 'ali,pepe,yo', `guardado: equipaje ${eq}, tarjetas ${await guardadas()}`)
+        debe(eq === '1 maleta de 23 kg por persona' && (await guardadas()) === 'ali,pepe,yo', `guardado: equipaje ${eq}, tarjetas ${await guardadas()}`)
         await cerrarTodo()
 
         // Entradas: el botón de abajo y varios archivos de golpe.

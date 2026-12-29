@@ -19,7 +19,7 @@ export const LEER_BILLETE_SISTEMA = `Lees billetes (tarjetas de embarque, billet
  "asiento": "14C" o null,
  "hora_embarque": "HH:MM" 24 h, la hora de embarque ("Boarding", "Embarque", "Imbarco") si sale impresa, o null,
  "equipaje": el equipaje que incluye el billete tal como lo dice, en pocas palabras ("1 maleta 23 kg"), o null,
- "pasajeros": los pasajeros tal como salen impresos, [{"nombre": nombre y apellidos, "bebe": false}]; un bebé ("+ bebé", "infant", "neonato") es su propia entrada {"nombre": su nombre si sale o null, "bebe": true}; si no sale ninguno, null,
+ "pasajeros": los pasajeros tal como salen impresos, [{"nombre": nombre y apellidos, "bebe": false, "equipaje": el equipaje de ESA persona si el documento lo dice por pasajero ("1 maleta 23 kg", "equipaje de mano") o null}]; un bebé ("+ bebé", "infant", "neonato") es su propia entrada {"nombre": su nombre si sale o null, "bebe": true}; si no sale ninguno, null,
  "precio_total": lo que se pagó por TODO el documento, como número, o null si no se ve claro,
  "moneda": código de 3 letras de ese precio, o null,
  "coche": en tren, el coche o vagón ("003") o null,
@@ -125,7 +125,7 @@ export function limpiarLecturaBillete(crudo) {
     hora_embarque: hora(c.hora_embarque),
     equipaje: texto(c.equipaje, 40),
     // (V127b) Solo el nombre (y si es un bebé): para saber quién va.
-    pasajeros: Array.isArray(c.pasajeros) ? c.pasajeros.slice(0, 9).map((p) => ({ nombre: texto(p?.nombre, 80), bebe: p?.bebe === true })).filter((p) => p.nombre || p.bebe) : null,
+    pasajeros: Array.isArray(c.pasajeros) ? c.pasajeros.slice(0, 9).map((p) => ({ nombre: texto(p?.nombre, 80), bebe: p?.bebe === true, ...(texto(p?.equipaje, 40) ? { equipaje: texto(p.equipaje, 40) } : {}) })).filter((p) => p.nombre || p.bebe) : null,
     total: precioLeido(c),
     codigo_caja: cajaBuena ? { pagina: Number.isInteger(caja.pagina) && caja.pagina >= 1 && caja.pagina <= 20 ? caja.pagina : 1, ...caja4 } : null,
     // (V107b) Ida y vuelta (o escalas) en el mismo documento: todos los tramos, cada uno limpio y sin código. Un solo viaje: null.

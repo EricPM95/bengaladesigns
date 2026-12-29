@@ -1,3 +1,4 @@
+import { tonoDePersona } from '../../../lib/ninos'
 import { type CSSProperties, type ReactNode } from 'react'
 import { ICONOS } from '../../../lib/iconos'
 import { LapizDeReserva } from './BotonesDeReserva'
@@ -115,7 +116,7 @@ export function ParaQuienDesign({ gente }: { gente: Persona[] }) {
           <span
             key={p.id}
             className="inline-flex h-7 w-7 flex-none items-center justify-center rounded-full"
-            style={{ marginLeft: i === 0 ? 0 : -8, background: p.esAdmin ? '#1C2230' : '#B58A2E', color: p.esAdmin ? '#F3D88F' : '#fff', font: "700 12.5px 'Geist'", border: `2px solid ${TARJETA_BLANCA.background}`, boxSizing: 'content-box' }}
+            style={{ marginLeft: i === 0 ? 0 : -8, background: tonoDePersona(p).fondo, color: tonoDePersona(p).texto, font: "700 12.5px 'Geist'", border: `2px solid ${TARJETA_BLANCA.background}`, boxSizing: 'content-box' }}
           >
             {inicialDe(p)}
           </span>

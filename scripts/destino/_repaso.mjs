@@ -11,7 +11,7 @@ import net from 'node:net'
 const PUNTOS = [
   ['A1', 'Sin pase, la ventanita: un solo [+ Añadir mi vuelo] y el bloque del pase', [['V126a', 'sin pase, un botón y el bloque del pase']]],
   ['A2', 'La hoja del vuelo sin pase: sin botón redondo, lo obligatorio y «ZZ» → Aerolínea de Prueba', [['V126a', 'el botón junto a la X, solo con pase \\(false\\)'], ['V125e', 'ZZ → Aerolínea de Prueba'], ['V125e', 'sin número ni aerolínea se puede guardar'], ['V125e', 'el número, en mayúsculas']]],
-  ['A3', 'Tu tarjeta en tu fila (14C) y el desplegable cerrado', [['V125e', 'el desplegable, cerrado'], ['V125e', 'E TÚ 14C'], ['V125f', 'sin pase el papel se queda puesto']]],
+  ['A3', 'Tu tarjeta en tu fila (14C) y el desplegable cerrado', [['V125e', 'el desplegable, cerrado'], ['V125e', 'E TÚ .*14C'], ['V125f', 'sin pase el papel se queda puesto']]],
   ['A4', 'La tarjeta en grande: todos los del vuelo, tú primero; «Aún sin tarjeta»', [['V125c', 'tres, sin tarjeta ALI y PEPE'], ['V125c', 'el vuelo y «Aún sin tarjeta»']]],
   ['A5', 'La de ALICIA en la fila de otra persona va a ALI, con aviso y [Deshacer]', [['V127a', 'la hemos puesto'], ['V127a', 'Deshacer la devuelve a la fila de PEPE'], ['V127a', 'por encima de la hoja']]],
   ['A6', 'Un nombre de nadie: elegir a quién es, se guarda en la suya y la siguiente va sola', [['V125b', 'es de ROBERTO LOPEZ, no de ALI'], ['V125b', 'se guarda en su recuadro'], ['V125b', 'aprendido']]],
@@ -19,7 +19,7 @@ const PUNTOS = [
   ['A8', 'La reserva en una fila de tarjeta: «Esto es la reserva, no la tarjeta de embarque»', [['V127a', 'Esto es la reserva, no la tarjeta'], ['V126b_tarjetas', 'TarjetasDeEmbarque: la reserva no se guarda como tarjeta']]],
   ['A9', 'La papelera de una fila pregunta y borra (V129x); un archivo con varias tarjetas reparte', [['V125b_papelera', 'la de ALI ya no está'], ['V127a', 'dos a la vez']]],
   ['A10', 'Desmarcar en «¿Quién va?» quita su fila; marcarlo la devuelve', [['V127a', 'A10: sin PEPE'], ['V127a', 'A10: al marcarlo vuelve']]],
-  ['B1', 'Borrar el vuelo «Para todos»: no queda nada; [Deshacer] lo devuelve', [['V125d', 'pregunta solo el mío o para todos'], ['V125d', 'vuelo nuevo, sin 14C'], ['V125d', 'Deshacer lo devuelve todo']]],
+  ['B1', 'Borrar el vuelo «Para todos»: no queda nada, sin [Deshacer] (V129x)', [['V125d', 'pregunta solo el mío o para todos'], ['V125d', 'vuelo nuevo, sin 14C'], ['V125d', 'para todos: sin \\[Deshacer\\] después']]],
   ['B2', 'La reserva con pase: ida y vuelta, quién va, el precio de una vez (lector real: aparte)', [['V127b', 'el precio, también junto a la X'], ['V127b', 'van los que dice la reserva'], ['V127b', 'las dos guardadas']]],
   ['B3', '«Tarjetas de embarque · 0 de 3» cerrado; al abrir, «Súbelas cuando hagas el check-in…»', [['V127a', 'B3: «0 de 3»'], ['V127a', 'B3: al abrir']]],
   ['B4', 'Una reserva de otro viaje: aviso y no se rellena nada', [['V127b', 'junto a la X, otra reserva: Esta reserva no es de tu viaje']]],

@@ -84,7 +84,7 @@ export interface DatosBilleteLeido {
   /** (V127b) Lo pagado por toda la reserva. */
   total?: { amount: number; currency: string } | null
   /** (V127b) Los nombres que trae la reserva (y si hay bebé). */
-  pasajeros?: Array<{ nombre: string | null; bebe: boolean }> | null
+  pasajeros?: Array<{ nombre: string | null; bebe: boolean; equipaje?: string | null }> | null
   /** Minutos del trayecto, calculados con `duracionDelTrayecto` (hora de cada país). `null` si no se sabe. */
   duracionMin: number | null
   codigo: CodigoBillete | null
@@ -344,7 +344,7 @@ interface LecturaServidor {
   parece?: string | null
   hora_embarque?: string | null
   equipaje?: string | null
-  pasajeros?: Array<{ nombre: string | null; bebe: boolean }> | null
+  pasajeros?: Array<{ nombre: string | null; bebe: boolean; equipaje?: string | null }> | null
   total?: { amount: number; currency: string } | null
   tramos?: Array<{ numero: string | null; compania: string | null; fecha: string | null; fecha_llegada: string | null; hora_salida: string | null; hora_llegada: string | null; origen: PuntoBillete; destino: PuntoBillete; asiento: string | null }> | null
 }

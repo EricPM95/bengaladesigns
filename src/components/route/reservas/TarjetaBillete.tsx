@@ -254,7 +254,8 @@ export function TarjetaBillete({
     { clave: 'equipaje-reserva', rotulo: 'EQUIPAJE', valor: equipajeReserva, d: D_CAJAS.compania },
   ]
   const filasFinas: FilaFina[] = [
-    ...cajasConEquipaje.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d, ...(c.clave === 'localizador' ? { onClick: () => copiarLocalizador(c.valor, leg.mode === 'avion' ? 'Localizador' : 'Nº de reserva') } : {}) })),
+    // (V129y §1) Con fila por persona, el equipaje va SOLO en su fila; viajando solo (sin filas) se queda en la lista.
+    ...cajasConEquipaje.filter((c) => !usadas.has(c.clave) && !(enGrupo?.billetes && (c.clave === 'equipaje' || c.clave === 'equipaje-reserva'))).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d, ...(c.clave === 'localizador' ? { onClick: () => copiarLocalizador(c.valor, leg.mode === 'avion' ? 'Localizador' : 'Nº de reserva') } : {}) })),
     ...(precio ? [{ ...precio, onClick: precio.onClick }] : []),
   ]
   const conLaReserva = leg.mode === 'avion' && !clave?.startsWith('aparte')

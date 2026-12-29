@@ -86,6 +86,8 @@ export const escalaDe = (t: TramoLeido): TramoDeEscala => ({ compania: t.compani
 const datosDeUnTramo = (t: TramoLeido, base: DatosBilleteLeido): DatosBilleteLeido => ({
   ...billeteVacio(), modo: base.modo, numero: t.numero, compania: t.compania, localizador: base.localizador, fecha: t.fecha, fechaLlegada: t.fechaLlegada, horaSalida: t.horaSalida, horaLlegada: t.horaLlegada,
   origen: t.origen, destino: t.destino, asiento: t.asiento, fuentes: ['servidor'],
+  // (V129y §2) Lo que es de TODA la reserva no se pierde al separar la ida y la vuelta: precio, equipaje y quién va.
+  total: base.total ?? null, equipaje: base.equipaje ?? null, pasajeros: base.pasajeros ?? null,
 })
 const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000
 
