@@ -23,6 +23,8 @@ export const ESTILO_PREGUNTA: CSSProperties = { font: "600 15px/1.25 'Geist'", c
 export interface PersonaElegible {
   id: string
   nombre: string | null | undefined
+  /** (V130h) La inicial de la cara, si el nombre que se enseña no es el suyo («TÚ»). */
+  inicial?: string
   /** (V120b §3) «Niño» debajo del nombre. */
   nino?: boolean
   /** En gris y sin poder elegirlo (los niños en «¿Quién lo ha pagado?»). */
@@ -66,7 +68,7 @@ export function PersonasCuadradas({
         const nombre = nombreVisible(p.nombre ?? '') || 'Alguien'
         const conOro = marcada && !bloqueada
         // (V130g §1) Cada persona con SU color, el mismo que en toda la app.
-        const tono = tonoDePersona(gente.find((g) => g.id === p.id) ?? { id: p.id, nombre })
+        const tono = tonoDePersona(gente.find((g) => g.id === p.id) ?? { id: p.id, nombre: p.nombre ?? nombre })
         return (
           <button
             key={p.id}
@@ -107,7 +109,7 @@ export function PersonasCuadradas({
               </span>
             )}
             <span aria-hidden="true" style={{ flex: 'none', width: 32, height: 32, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 16px/1 'Instrument Serif',serif", border: conOro ? `1.5px solid ${BORDE_ORO}` : '1.5px solid transparent', background: bloqueada ? '#DEDAD1' : tono.fondo, color: bloqueada ? GRIS : tono.texto }}>
-              {inicialDe({ id: p.id, nombre, inicial: null })}
+              {p.inicial ?? inicialDe({ id: p.id, nombre, inicial: null })}
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>
               <span style={{ font: "600 13px/1.15 'Geist'", overflowWrap: 'anywhere' }}>{nombre}</span>

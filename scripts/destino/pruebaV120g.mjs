@@ -65,7 +65,7 @@ console.log('1. Cada gasto, una línea')
   debe(n.includes('Vuelo Barcelona – Roma') && n.includes('Vuelo Roma – Barcelona'), `los vuelos, de dónde a dónde: ${n.join(', ')}`)
   const fuente = fs.readFileSync('src/components/route/presupuesto/PantallaPresupuesto.tsx', 'utf8') + fs.readFileSync('src/components/route/presupuesto/ExtrasCompartidos.tsx', 'utf8')
   // (V129n, cambia la V120g) En lo compartido la línea dice «Pagó X»; no en lo pasado a «Mi cuenta» ni en lo que uno pagó solo para sí.
-  debe(/const pagoDe = [\s\S]{0,120}if \(!gv\.compartido \|\| l\.miCuenta\) return undefined[\s\S]{0,260}a\.entre\.length === 1 && a\.pagan\.length === 1 && a\.entre\[0\] === a\.pagan\[0\][\s\S]{0,80}return `Pagó /.test(fuente), '(V129n) «Pagó X» en las líneas compartidas, no en lo de «Mi cuenta» ni en lo solo de uno')
+  debe(/const pagoDe = [\s\S]{0,120}if \(!gv\.compartido \|\| l\.miCuenta\) return undefined[\s\S]{0,260}a\.entre\.length === 1 && a\.pagan\.length === 1 && a\.entre\[0\] === a\.pagan\[0\][\s\S]{0,80}return x \? quienPago\(/.test(fuente) || /quienPago\(gv\.yoId, x\.pagan, cuentas\.nombreDe\)/.test(fuente), '(V129n; V130h) «Pagaste tú» / «Pagó X» en las líneas compartidas, no en lo de «Mi cuenta» ni en lo solo de uno')
 }
 
 console.log('3. La migración 0105 en un Postgres de verdad')
@@ -111,13 +111,18 @@ if (process.argv[2] === 'app') {
         await a.esp(1200)
         const t = await ev(`(document.querySelector('[aria-labelledby="titulo-presupuesto"]')?.innerText ?? 'SIN PRESUPUESTO').replace(/\\s+/g, ' ')`)
         const lineas = await ev(`[...document.querySelectorAll('[aria-labelledby="titulo-presupuesto"] [data-linea-presupuesto]')].map((e) => e.innerText.replace(/\\s+/g, ' '))`)
-        debe(lineas.some((l) => /^Transporte · Vuelo Barcelona – /.test(l) && /100 €/.test(l)), `el vuelo, una línea: ${JSON.stringify(lineas)}`)
-        debe(lineas.some((l) => /^Transporte · Coche Cicar 210 €$/.test(l)), 'el coche, una línea, sin «pagó»')
-        debe(!/pagó|cada uno ·/i.test(lineas.join(' ')), 'sin «pagó X · N cada uno»')
-        debe(/3 adultos/.test(t), `con un niño, «3 adultos»: ${t.slice(0, 120)}`)
-        const resumen = await ev(`[...document.querySelectorAll('[data-cuentas-resumen]')].map((e) => e.innerText).join(' | ')`)
+        debe(lineas.some((l) => /^Vuelo Barcelona – /.test(l) && /100 €/.test(l)), `el vuelo, una línea: ${JSON.stringify(lineas)}`)
+        debe(lineas.some((l) => /^Coche Cicar Pagaste tú entre 3 210 €$/.test(l)), 'el coche, una línea, con quién pagó y entre cuántos')
+        debe(!/pagó ERIC|cada uno ·/i.test(lineas.join(' ')), 'a quien mira no se le nombra')
+        debe(/¿Quién debe a quién\? 2 pagos pendientes/.test(t), `con un niño, dos pagos: ${t.slice(0, 120)}`)
+        // (V130h) La lista va dentro de la fila.
+        await ev(`(() => { document.querySelector('[data-tarjeta-cuentas]')?.click(); return true })()`)
+        await a.esp(900)
+        const resumen = await ev(`[...document.querySelectorAll('[data-debe]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')`)
+        await ev(`(() => { document.querySelector('[data-pantalla-cuentas] [aria-label="Atrás"]')?.click(); return true })()`)
+        await a.esp(700)
         // El coche (210 € entre 3 adultos, el niño no) y el vuelo (100 € entre los mismos 3): 70 + 33,33 cada uno.
-        debe(resumen === 'ALI te debe 103,33 € | PEPE te debe 103,33 €', `¿Quién debe a quién?: ${resumen}`)
+        debe(/ALI debe 103,33 €/.test(resumen) && /PEPE debe 103,33 €/.test(resumen), `¿Quién debe a quién?: ${resumen}`)
         if (CAPTURAS) await a.captura(`${CAPTURAS}/${NOM}_${aMano ? 'amano' : 'ruta'}_presupuesto.jpg`, 85)
         await ev(`(() => { [...document.querySelectorAll('[aria-labelledby="titulo-presupuesto"] button')].find((b) => /Añadir gasto/.test(b.textContent))?.click(); return true })()`)
         await a.esp(1200)

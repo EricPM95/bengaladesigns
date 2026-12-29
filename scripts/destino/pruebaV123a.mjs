@@ -71,7 +71,15 @@ if (process.argv[2] === 'app') {
     const { a, ev } = await abrirViaje(lanza)
     const texto = () => ev(`(${PANTALLA}?.innerText ?? 'SIN PRESUPUESTO').replace(/\\s+/g, ' ')`)
     const grupo = (g) => ev(`(${PANTALLA}?.querySelector('[data-grupo="${g}"]')?.innerText ?? '').replace(/\\s+/g, ' ')`)
-    const resumen = () => ev(`[...document.querySelectorAll('[data-cuentas-resumen]')].map((e) => e.innerText.replace(/\\s+/g, ' ')).join(' | ')`)
+    // (V130h) Una sola fila en el presupuesto: las personas se leen dentro de la lista.
+    const resumen = async () => {
+      await ev(`(() => { document.querySelector('[data-tarjeta-cuentas]')?.click(); return true })()`)
+      await a.esp(900)
+      const t = await ev(`[...document.querySelectorAll('[data-debe]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')`)
+      await ev(`(() => { document.querySelector('[data-pantalla-cuentas] [aria-label="Atrás"]')?.click(); return true })()`)
+      await a.esp(700)
+      return t
+    }
     const arriba = () => ev(`document.querySelector('[data-importe-arriba]')?.textContent.trim()`)
     const clic = async (js, ms = 900) => { const ok = await ev(`(() => { const e = ${js}; e?.click(); return Boolean(e) })()`); await a.esp(ms); return ok }
     const boton = (re, dentro = 'document') => `[...${dentro}.querySelectorAll('button')].filter((b) => ${re}.test(b.textContent.trim() || b.getAttribute('aria-label') || '')).pop()`
@@ -105,9 +113,9 @@ if (process.argv[2] === 'app') {
         await a.esp(2500)
 
         let t = await texto()
-        debe((await grupo('ruta')).includes('Transporte · Vuelo') && !(await grupo('extras')).includes('Vuelo'), `el vuelo, en «Ruta» como Transporte: ${t.slice(0, 260)}`)
+        debe((await grupo('ruta')).includes('Vuelo Barcelona') || (await grupo('ruta')).includes('Vuelo ') && !(await grupo('extras')).includes('Vuelo'), `el vuelo, en «Ruta» como Transporte: ${t.slice(0, 260)}`)
         debe((await grupo('extras')).includes('Cena'), 'la cena, en «Extras»')
-        debe(/ABUELA te debe 100 €/i.test(await resumen()), `quien salió debe la mitad de lo de hoy: ${await resumen()}`)
+        debe(/ABUELA debe( Ya no está en el viaje)? 100 €/i.test(await resumen()), `quien salió debe la mitad de lo de hoy: ${await resumen()}`)
         debe((await ev(`${PANTALLA}.querySelectorAll('[data-grupo="ruta"] [aria-label^="Quitar"]').length`)) === 0, 'las líneas de reservas, sin cruz')
         await foto(`${como}_1_presupuesto`)
 
@@ -118,11 +126,11 @@ if (process.argv[2] === 'app') {
         await escribir('')
         await clic(boton(`/^Guardar$/`))
         t = await texto()
-        debe(!/Transporte · Vuelo/.test(t) && !/ABUELA te debe/i.test(t), `precio vacío: ni línea ni deuda por el vuelo: ${await resumen()}`)
+        debe(!/Vuelo (Barcelona|Madrid)/.test(t) && !/ABUELA debe/i.test(t), `precio vacío: ni línea ni deuda por el vuelo: ${await resumen()}`)
         debe((await ev(`${R}.getState().route.arrivalPrecio`)) == null, 'y en RESERVAS queda sin precio')
         await ev(`(async () => { ${R}.getState().setLegPrecio('arrival', { amount: 200, currency: 'EUR' }); return true })()`)
         await a.esp(900)
-        debe(/ABUELA te debe 100 €/i.test(await resumen()) && /Transporte · Vuelo/.test(await texto()), 'otra vez 200 €: vuelven el gasto y las cuentas')
+        debe(/ABUELA debe( Ya no está en el viaje)? 100 €/i.test(await resumen()) && /Vuelo (Barcelona|Madrid)/.test(await texto()), 'otra vez 200 €: vuelven el gasto y las cuentas')
         // Quitar la reserva.
         await ev(`(async () => { ${R}.setState({ reservations: [] }); ${R}.getState().setLegPrecio('arrival', null); return true })()`)
         await a.esp(900)

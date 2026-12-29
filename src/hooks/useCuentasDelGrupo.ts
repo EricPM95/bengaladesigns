@@ -111,15 +111,17 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       precios.set(l.id, c ? aCentimos(c) : null)
     }
     const hayVueloDelGrupo = Boolean(route?.arrivalPrecio ?? route?.departurePrecio)
+    // (V130h §1) Lo mío es «Tu billete», nunca «Billete de …» con mi nombre.
+    const deQuien = (que: string, id: string) => (id === gv.yoId ? `Tu ${que}` : `${que[0].toUpperCase()}${que.slice(1)} de ${nombreVisible(gv.personas.find((p) => p.id === id)?.nombre) || 'Alguien'}`)
     const deCadaUno: Aportacion[] = vuelos.flatMap((g) => {
       // (V123a §1) «Lo pagué yo» sin precio del grupo: ese gasto ya no existe.
       if (g.sumado && !(g.leg.startsWith('aloj-') ? precios.has(g.leg) : hayVueloDelGrupo)) return []
       const c = convertir(g.precio, moneda, cambio)
-      return c && c.amount > 0 ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `${g.leg.startsWith('aloj-') ? 'Alojamiento' : g.leg.startsWith('coche-') ? 'Coche' : 'Billete'} de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : g.leg.startsWith('coche-') ? ('coche' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
+      return c && c.amount > 0 ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: deQuien(g.leg.startsWith('aloj-') ? 'alojamiento' : g.leg.startsWith('coche-') ? 'coche' : 'billete', g.personaId), origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : g.leg.startsWith('coche-') ? ('coche' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
     const segurosDeCadaUno: Aportacion[] = gastosDeSeguros(docsDelViaje ?? []).flatMap((g) => {
       const c = convertir(g.precio, moneda, cambio)
-      return c ? [{ id: `seguro-doc-${g.personaId}`, nombre: `Seguro de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: 'seguro' as const, centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
+      return c ? [{ id: `seguro-doc-${g.personaId}`, nombre: deQuien('seguro', g.personaId), origen: 'seguro' as const, centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
     const todasLasAportaciones = conLoCongelado([...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno, ...segurosDeCadaUno], salieron, presupuesto ? precioDeAhora(precios, salieron, gastosLeidos ? new Set(todosLosGastos.map((g) => `gasto-${g.id}`)) : null) : undefined)
     // (V124g §1) Lo pasado a «Mi cuenta» sale de la cuenta compartida. (V124g §5) Lo apuntado sin «entre quién» antes de que entrara alguien se queda entre quienes estaban.

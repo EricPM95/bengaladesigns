@@ -159,12 +159,17 @@ if (process.argv[2] === 'app') {
           return true })()`)
         await a.esp(1800)
         const lineas = await texto('[aria-labelledby="titulo-presupuesto"] [data-linea-presupuesto]')
-        debe(/Seguro de viaje/.test(lineas) && /tu parte 30 €/.test(lineas), `el seguro de ALI entra en el presupuesto (60 € entre ALI y yo): ${lineas}`)
+        debe(/Seguro de viaje 60 € entre 2 Pagó ALI 30 €/.test(lineas), `el seguro de ALI entra en el presupuesto (60 € entre ALI y yo): ${lineas}`)
         await clic('[data-pestana-cuenta]:not([data-pestana-cuenta="mia"])')
         await a.esp(900)
-        const tarjetas = await ev(`[...document.querySelectorAll('[data-cuentas-resumen]')].map((e) => e.innerText)`)
+        // (V130h) Una sola fila; las personas, dentro de la lista.
+        await clic('[data-tarjeta-cuentas]')
+        await a.esp(900)
+        const tarjetas = await ev(`[...document.querySelectorAll('[data-debe]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim())`)
+        await clic('[data-pantalla-cuentas] [aria-label="Atrás"]')
+        await a.esp(700)
         // Hotel 360 y coche 210 entre tres (190 cada uno), menos la mitad del seguro de ALI (30) que le debo.
-        debe(tarjetas.length === 2 && /^ALI te debe 160 €$/.test(tarjetas.find((t) => /ALI/.test(t)) ?? '') && /^PEPE te debe 190 €$/.test(tarjetas.find((t) => /PEPE/.test(t)) ?? ''), `una tarjeta por persona: ${JSON.stringify(tarjetas)}`)
+        debe(tarjetas.length === 2 && /ALI debe 160 €/.test(tarjetas.find((t) => /ALI/.test(t)) ?? '') && /PEPE debe 190 €/.test(tarjetas.find((t) => /PEPE/.test(t)) ?? ''), `una tarjeta por persona: ${JSON.stringify(tarjetas)}`)
         if (!aMano) { await ev(`(() => { document.querySelector('[data-tarjeta-cuentas]')?.scrollIntoView({ block: 'center' }); return true })()`); await a.esp(500); await foto('4_tarjetas') }
         await ev(`(async () => { (await import('/src/store/usePresupuestoUi.ts')).usePresupuestoUi.getState().cerrar?.(); return true })()`)
         await a.esp(800)
