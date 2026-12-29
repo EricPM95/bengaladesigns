@@ -9,3 +9,5 @@
 7. **Seguro y eSIM** salen en «Extras» (antes, sus propios colores).
 8. **Viaje solo:** la misma hoja de añadir (antes era un formulario en la propia pantalla); la moneda se elige en la hoja.
 9. **Sin la migración 0121**, en un viaje compartido el día elegido no se guarda (se calcula por cuándo se apuntó) y «Entradas» de un gasto a mano sale en «Extras».
+
+10. El color de «Comida» es el rosado del dibujo (tono frambuesa); se ha añadido a la lista de sitios permitidos de `pruebaJutrip`.

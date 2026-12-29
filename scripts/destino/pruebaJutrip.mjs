@@ -430,6 +430,8 @@ const medir = (nombre, a, b, minimo, regla = 'contraste') => {
     // Antes → ahora → decisión de Eric (5-nov, HOY2b): antes el reto del día no llevaba álbum; ahora el cromo «No está en tu ruta» (lo que falta) sale en frambuesa.
     'src/components/route/hoy/v2/RetoDelDia.tsx': 'Falta (el cromo «No está en tu ruta» del álbum del reto)',
     'src/components/ui/MeGusta.tsx': 'el corazón de «lo recomiendan»',
+    // (V130l) El color de la categoría «Comida» del presupuesto, el del dibujo de Design.
+    'src/components/route/presupuesto/TarjetaDeGasto.tsx': 'el color de la categoría «Comida» (Design «Presupuesto · la base»)',
     'src/lib/iconos.ts': 'COLOR_ICONO.falta',
     'src/lib/exploreStyle.ts': 'el color propio de la tarjeta «Entradas» de EXPLORAR (cada tarjeta tiene el suyo)',
     'src/index.css': 'las variables',

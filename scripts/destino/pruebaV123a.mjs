@@ -46,7 +46,7 @@ console.log('2. La categoría sale de la reserva')
   debe(cat('llegada', { tipo: 'llegada' }) === 'transporte' && cat('coche', { tipo: 'coche' }) === 'transporte' && cat('transporte-d1', { tipo: 'transporte', dayId: 'd1' }) === 'transporte', 'vuelo, coche y billetes: Transporte')
   for (const kind of ['tren', 'bus', 'ferry']) debe(cat('reserva-r', { tipo: 'reserva', reservationId: 'r' }, [{ id: 'r', kind }]) === 'transporte', `${kind}: Transporte`)
   debe(cat('reserva-r', { tipo: 'reserva', reservationId: 'r' }, [{ id: 'r', kind: 'entrada' }]) === 'entradas' && cat('aloj-d1', { tipo: 'alojamiento', segmentDayId: 'd1' }) === 'alojamiento', '(V124g) entradas: Entradas; hotel: Alojamiento')
-  debe(cat('seguro', { tipo: 'seguro' }) === 'seguro' && cat('seguro-doc-ali', { tipo: 'extra', id: 'seguro-doc-ali' }) === 'seguro', 'seguro (también el de quien va invitado): Seguro')
+  debe(cat('seguro', { tipo: 'seguro' }) === 'extras' && cat('seguro-doc-ali', { tipo: 'extra', id: 'seguro-doc-ali' }) === 'extras', '(V130l) seguro (también el de quien va invitado): Extras')
   debe(cat('extra-1', { tipo: 'extra', id: '1' }) === 'extras' && cat('gasto-9', { tipo: 'extra', id: '9' }, [], { gastoId: '9' }) === 'extras', 'solo lo apuntado a mano: Extras')
 }
 
@@ -100,7 +100,7 @@ if (process.argv[2] === 'app') {
           window.__lista = [{ id: 'cena', tripId: r.id, autorId: 'yo', nombre: 'Cena', precio: { amount: 40, currency: 'EUR' }, ambito: 'grupo', estado: 'aceptado', pagadoPor: ['yo'], entre: ['yo', 'ali'], decididoPor: null, creadoEn: '2026-10-01T10:00:00Z' }]
           g.usarBackendDeGastos({ yo: async () => '${soyAli ? 'ali' : 'yo'}', cargar: async () => ({ gastos: [...window.__lista], pagos: [], exMiembros: [], disponible: true, cuentas: true }), quitar: async (id) => { window.__lista = window.__lista.filter((x) => x.id !== id); return null }, anadir: async () => null, editar: async () => null, decidir: async () => null, marcarPago: async () => null, deshacerPago: async () => null, escuchar: () => () => undefined })
           const abuela = { id: 'vuelo-llegada', clave: 'llegada', nombre: 'Vuelo', origen: 'vuelo', centimos: 15000, pagan: ['yo'], entre: ['yo', 'abuela'] }
-          st.setState({ route: { ...r, ${aMano ? "planMode: 'manual'," : ''} answers: { ...r.answers, companion: 'couple' }, origin: 'Barcelona', cuentasEntre: {}, pagadoPorDe: {}, gastosExtras: [], salieron: { abuela: { nombre: 'Abuela', en: '2026-10-01', lineas: [abuela] } }, arrivalMode: 'plane', departureMode: 'plane', arrivalPrecio: { amount: 200, currency: 'EUR' }, departurePrecio: null }, screen: 'route', rentalVehicleBooking: null, otrosCoches: [], accommodationSelections: {}, reservations: [{ id: 'res1', kind: 'entrada', refId: 'x', name: 'Museo de prueba', time: '10:00', dayNumber: 1, placeNames: [], precio: { amount: 30, currency: 'EUR' } }] })
+          st.setState({ route: { ...r, ${aMano ? "planMode: 'manual'," : ''} modoDinero: 'suyo', answers: { ...r.answers, companion: 'couple' }, origin: 'Barcelona', cuentasEntre: {}, pagadoPorDe: {}, gastosExtras: [], salieron: { abuela: { nombre: 'Abuela', en: '2026-10-01', lineas: [abuela] } }, arrivalMode: 'plane', departureMode: 'plane', arrivalPrecio: { amount: 200, currency: 'EUR' }, departurePrecio: null }, screen: 'route', rentalVehicleBooking: null, otrosCoches: [], accommodationSelections: {}, reservations: [{ id: 'res1', kind: 'entrada', refId: 'x', name: 'Museo de prueba', time: '10:00', dayNumber: 1, placeNames: [], precio: { amount: 30, currency: 'EUR' } }] })
           ;(await import('/src/store/useSyncStore.ts')).useSyncStore.setState({ activeTripId: r.id, savedTrips: [] })
           const v = (await import('/src/store/useViajeCompartido.ts')).useViajeCompartido
           v.getState().poner({ tripId: r.id, gente: [{ id: 'yo', nombre: 'eric', inicial: 'E', foto: null, esAdmin: true, permiso: 'admin', esYo: ${!soyAli}, personaId: null }, { id: 'ali', nombre: 'ali', inicial: 'A', foto: null, esAdmin: false, permiso: 'recomendar', esYo: ${soyAli}, personaId: null }] })
@@ -113,10 +113,10 @@ if (process.argv[2] === 'app') {
         await a.esp(2500)
 
         let t = await texto()
-        debe((await grupo('ruta')).includes('Vuelo Barcelona') || (await grupo('ruta')).includes('Vuelo ') && !(await grupo('extras')).includes('Vuelo'), `el vuelo, en «Ruta» como Transporte: ${t.slice(0, 260)}`)
+        debe((await grupo('transporte')).includes('Vuelo') && !(await grupo('extras')).includes('Vuelo'), `(V130l) el vuelo, en Transporte: ${t.slice(0, 260)}`)
         debe((await grupo('extras')).includes('Cena'), 'la cena, en «Extras»')
         debe(/ABUELA debe( Ya no está en el viaje)? 100 €/i.test(await resumen()), `quien salió debe la mitad de lo de hoy: ${await resumen()}`)
-        debe((await ev(`${PANTALLA}.querySelectorAll('[data-grupo="ruta"] [aria-label^="Quitar"]').length`)) === 0, 'las líneas de reservas, sin cruz')
+        debe((await ev(`${PANTALLA}.querySelectorAll('[data-grupo="transporte"] [aria-label^="Quitar"]').length`)) === 0, 'las líneas de reservas, sin cruz')
         await foto(`${como}_1_presupuesto`)
 
         // Cambiar el precio desde aquí: la ventanita, a 0 y otra vez 200.
@@ -134,7 +134,7 @@ if (process.argv[2] === 'app') {
         // Quitar la reserva.
         await ev(`(async () => { ${R}.setState({ reservations: [] }); ${R}.getState().setLegPrecio('arrival', null); return true })()`)
         await a.esp(900)
-        debe(!/Museo de prueba|Vuelo Barcelona/.test(await texto()) && (await grupo('ruta')).includes('Aquí se irán añadiendo todos los gastos de tu ruta.'), 'quitada la reserva, se va su gasto y «Ruta» queda vacío')
+        debe(!/Museo de prueba|Vuelo Barcelona/.test(await texto()) && (await grupo('transporte')) === '' && (await grupo('entradas')) === '', '(V130l) quitada la reserva, se va su gasto y su categoría')
 
         // La cruz de «Cena».
         debe(await clic(`${PANTALLA}.querySelector('[aria-label="Quitar Cena"]')`), 'la cena lleva cruz')
@@ -142,7 +142,7 @@ if (process.argv[2] === 'app') {
         debe(!/Editar gasto/i.test(await hoja()), 'cancelar no abre «Editar gasto» debajo')
         await clic(`${PANTALLA}.querySelector('[aria-label="Quitar Cena"]')`)
         await clic(`document.querySelector('[data-eliminar-confirmar]')`)
-        debe(!(await grupo('extras')).includes('Cena') && (await grupo('extras')).includes('Comidas, recuerdos, taxis… lo que añadas tú.'), `«Sí, eliminar» la quita de verdad: ${await grupo('extras')}`)
+        debe(!(await grupo('extras')).includes('Cena') && (await texto()).includes('Aquí se irán añadiendo los gastos'), `«Sí, eliminar» la quita de verdad: ${await grupo('extras')}`)
         debe((await arriba())?.replace(/\s/g, '') === '0€' && (await resumen()) === '' || !/te debe|Debes/.test(await resumen()), `todo cuadra a 0: ${await arriba()} · ${await resumen()}`)
         debe((await ev(`document.querySelectorAll('[data-hoja^="eliminar"], #hoja-precio').length`)) === 0, 'no queda ninguna ventanita')
         await foto(`${como}_2_vacio`)
@@ -166,7 +166,7 @@ if (process.argv[2] === 'app') {
           ${R}.setState((s) => ({ route: { ...s.route, salieron: undefined, gastosExtras: [{ id: 'extra-1', nombre: 'Cena', precio: { amount: 25, currency: 'EUR' } }] }, reservations: [] }))
           ;(await import('/src/store/usePresupuestoUi.ts')).usePresupuestoUi.getState().abrir(); return true })()`)
         await a.esp(1500)
-        debe((await grupo('ruta')).length > 0 && (await grupo('extras')).includes('Cena'), 'viajando solo, los dos bloques')
+        debe((await grupo('extras')).includes('Cena'), '(V130l) viajando solo, la cena en «Extras»')
         await clic(`${PANTALLA}.querySelector('[aria-label="Quitar Cena"]')`)
         debe((await hoja()).includes('no se puede deshacer'), 'pregunta antes de borrar')
         await clic(`document.querySelector('[data-eliminar-confirmar]')`)

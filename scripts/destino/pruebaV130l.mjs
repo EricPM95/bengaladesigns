@@ -38,7 +38,9 @@ for (const lanza of [false, true]) {
   }
   const foto = async (x) => {
     if (!CAPTURAS) return
-    if (await ev("(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((e) => e.textContent.trim() === 'Dejarlo como está'); if (!b) return false; b.click(); return true })()")) await a.esp(900)
+    // Solo para la foto: fuera las ventanas que no son del presupuesto (fiestas, resumen del viaje…).
+    await ev(`(() => { for (const d of document.querySelectorAll('[role=dialog]')) if (!d.matches('[aria-labelledby="titulo-presupuesto"], [aria-labelledby="hoja-anadir-gasto"]')) d.style.visibility = 'hidden'; return true })()`)
+    await a.esp(300)
     await a.captura(`${CAPTURAS}/${NOM}_${x}.jpg`, 82)
   }
   const P = '[aria-labelledby="titulo-presupuesto"]'
@@ -47,7 +49,7 @@ for (const lanza of [false, true]) {
   const arriba = () => texto('[data-importe-arriba]')
   // Un viaje de 4 días que empezó ayer: hoy es el segundo día.
   const montar = ({ aMano, gente = ['eric', 'ali'], companion = 'couple', modo = 'suyo' }) => ev(`(async () => {
-    const st = ${R}; const r = JSON.parse(window.__base)
+    const st = ${R}; const r = JSON.parse(window.__base); st.getState().setDevSimulatedTodayIso(null)
     const { supabase } = await import('/src/lib/supabaseClient.ts')
     const vacio = { select: () => vacio, eq: () => vacio, in: () => vacio, order: () => Promise.resolve({ data: [], error: null }), delete: () => vacio, upsert: () => vacio, then: (ok) => ok({ data: [], error: null }) }
     if (supabase) { supabase.from = () => vacio; supabase.rpc = async () => ({ data: null, error: null }) }
