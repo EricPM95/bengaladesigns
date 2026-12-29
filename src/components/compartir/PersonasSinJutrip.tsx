@@ -22,6 +22,9 @@ export const lineaDeEdad = (p: Persona): string => {
 /** El gris «Niño · 4 años» sobra si el nombre ya lo dice («Niño (4 años)»). */
 const edadRepetida = (p: Persona): boolean => /^niñ[oa] \(\d+ años?\)$/i.test((p.nombre ?? '').trim())
 
+/** (V130k §3) Debajo del nombre, solo la edad o lo que es: «4 años», «Niño», «Bebé». */
+const edadSola = (p: Persona): string => (p.edad == null ? '' : p.edad < 2 ? 'Bebé' : p.sinEdad ? (p.edad <= 17 ? 'Niño' : '') : `${p.edad} años`)
+
 export function TituloDeParte({ children }: { children: string }) {
   return (
     <span data-parte-de-personas={children} style={{ display: 'block', margin: '12px 2px 6px', font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: '#8E6820' }}>
@@ -43,10 +46,15 @@ export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: {
         <CaraDePersona persona={persona} tam={36} tono={tono} borde="#fff" />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
           <span style={{ font: "700 15px/1.2 'Geist'", display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{persona.nombre}</span>
-          {persona.sinApp && <span data-etiqueta-sin-app style={{ padding: '2px 9px', borderRadius: 999, background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'" }}>Va sin la app</span>}
-          {lineaDeEdad(persona) && !edadRepetida(persona) && <span data-edad-de-persona style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{lineaDeEdad(persona)}</span>}
-          {persona.sinApp && <span data-sus-billetes style={{ font: "400 12px/1.3 'Geist'", color: 'rgba(28,34,48,.5)' }}>Sus billetes los lleváis vosotros</span>}
+          {edadSola(persona) && !edadRepetida(persona) && <span data-edad-de-persona style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{edadSola(persona)}</span>}
         </span>
+        {/* (V130k §3) Su papel, a la derecha, como «Puede editar» en los demás. */}
+        {persona.sinApp && (
+          <span data-papel-sin-app style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flex: 'none', width: 108, textAlign: 'right' }}>
+            <span data-etiqueta-sin-app style={{ padding: '3px 9px', borderRadius: 999, background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'", whiteSpace: 'nowrap' }}>Va sin la app</span>
+            <span data-sus-billetes style={{ font: "400 10.5px/1.25 'Geist'", color: 'rgba(28,34,48,.5)' }}>Sus billetes los lleváis vosotros</span>
+          </span>
+        )}
       </button>
       {puede && persona.generica && (
         <button type="button" data-renombrar-persona={persona.id} aria-label={`Poner nombre a ${persona.nombre ?? ''}`} onClick={alAbrir} style={{ ...MINI, width: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>

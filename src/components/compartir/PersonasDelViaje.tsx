@@ -22,10 +22,7 @@ import { cuentasActivas } from '../../lib/cuentas'
 import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, ponerNombreCompleto, ponerQuienEs, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
 import { FilaPorCompletar, HojaAnadirAAlguien, HojaNombreYApellidos, TituloDeParte } from './PersonasSinJutrip'
 import { esDeNino } from '../../lib/ninos'
-import { modoDelDinero } from '../../lib/modoDinero'
-import { CirculoMarmol } from '../ui/marmol'
-import { Icono } from '../ui/Icono'
-import { ComoLlevaisElDinero, resumenDelModo, useAdultos } from '../route/presupuesto/ComoLlevaisElDinero'
+import { BloqueElDinero } from '../route/presupuesto/ComoLlevaisElDinero'
 
 const ICONO_IDENTIDAD = 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4'
 
@@ -78,9 +75,6 @@ function PersonasAbiertas() {
   const [completando, setCompletando] = useState<Persona | null>(null)
   const [sinAbierta, setSinAbierta] = useState<Persona | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // (V130i §3b) «El dinero»: la misma hoja que la pastilla del Presupuesto, con el mismo dato.
-  const [eligiendoModo, setEligiendoModo] = useState(false)
-  const adultos = useAdultos()
   const fotos = useFotosDePerfil(gente.map((p) => p.foto))
   // (V115b) Al abrir «Personas del viaje» se pregunta quién está: CADA CUÁNTO, solo al abrir la hoja; CUÁNTO BAJA, una fila por persona (≈ 1 KB) y las recomendaciones pendientes.
   useEffect(() => {
@@ -161,18 +155,6 @@ function PersonasAbiertas() {
             {conJutrip.map((p, i) => filaCon(p, i))}
             {porCompletar.length > 0 && <TituloDeParte>Por completar</TituloDeParte>}
             {porCompletar.map((p, i) => filaSin(p, i + 1))}
-            {adultos.length > 1 && (
-              <button type="button" data-fila-dinero={modoDelDinero(route)} disabled={rol === 'recomendar'} onClick={() => setEligiendoModo(true)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', marginTop: 4, padding: '9px 12px', borderRadius: 18, border: '1px solid rgba(181,138,46,.35)', background: '#fff', textAlign: 'left', cursor: rol === 'recomendar' ? 'default' : 'pointer', color: '#1C2230' }}>
-                <CirculoMarmol lado={40}>
-                  <Icono nombre="presupuesto" size={18} />
-                </CirculoMarmol>
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <span style={{ font: "700 15px/1.2 'Geist'" }}>El dinero</span>
-                  <span data-fila-dinero-modo style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{resumenDelModo(modoDelDinero(route), route.pagoCompartido, adultos)}</span>
-                </span>
-                {rol !== 'recomendar' && <span aria-hidden="true" style={{ flex: 'none', color: 'rgba(28,34,48,.4)' }}>›</span>}
-              </button>
-            )}
           </div>
         }
       >
@@ -186,6 +168,8 @@ function PersonasAbiertas() {
         ) : (
           rol !== 'admin' && <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Salir del viaje" linea="Dejas de ver el viaje. Lo que ganaste se queda contigo" onClick={() => setSaliendo(true)} atributos={{ 'data-salir-del-viaje': '' }} />
         )}
+        {/* (V130k §1) «El dinero», en su bloque, al final de la lista. */}
+        <BloqueElDinero bloqueado={rol === 'recomendar'} />
       </HojaOpciones>
 
       {anadiendo && (
@@ -247,7 +231,6 @@ function PersonasAbiertas() {
       )}
 
 
-      {eligiendoModo && <ComoLlevaisElDinero onCerrar={() => setEligiendoModo(false)} />}
 
       {cambiando && (
         <HojaPermiso

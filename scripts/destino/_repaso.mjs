@@ -75,6 +75,9 @@ const PUNTOS = [
   ["R-E4", "La hoja de una entrada, en orden y sin flecha", [["V129o","orden en la entrada"],["V129t","las entradas, sin flecha"]]],
   ["R-E5", "Un QR por persona", [["V124b","4 QR para 4"],["V129o","fuera, el QR pequeño de ALI en vez del ✓"]]],
   ["R-E6", "Una para todos y menos QR que personas", [["V124b","con \\[Sí, para todos\\]"],["V124b","3 QR para 4"],["V129o","a quien le falta, «Aún sin entrada» con \\[Subir entrada\\]"]]],
+  // (V130k) «Personas del viaje»: el bloque del dinero y «Va sin la app».
+  ['G1', '«El dinero» en Personas del viaje: un bloque de tarjetas, el mismo dato que el Presupuesto', [['V130k', 'cambia ahí mismo, sin hoja'], ['V130k', 'y al revés']]],
+  ['G2', '«Va sin la app» a la derecha; debajo del nombre, solo la edad', [['V130k', 'la fila del niño'], ['V130k', 'la del bebé'], ['V130k', 'el adulto sin la app']]],
 ]
 const SIN_APP = new Set(['V129c', 'V126b_mapa', 'V126b_tarjetas'])
 

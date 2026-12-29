@@ -11,6 +11,7 @@ import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { ESTILO_TARJETA } from '../../ui/marmol'
+import { Icono } from '../../ui/Icono'
 
 /**
  * (V130i; Design «Todo junto · sin deudas», 7, 11 y 12 a 12E) «¿CÓMO LLEVÁIS EL DINERO?»: UNA sola hoja, que se abre sola la primera vez (hay que contestar) y desde la pastilla del Presupuesto
@@ -211,6 +212,63 @@ function PorParejas({ adultos, inicial, onGuardar, onCerrar }: { adultos: Person
         </Hoja>
       )}
     </>
+  )
+}
+
+/** (V130k §1) La línea gris del bloque de «Personas del viaje». */
+const LINEA_DEL_BLOQUE: Record<ModoDinero, string> = { junto: 'Todo lo pagáis entre todos.', suyo: 'Te decimos quién debe a quién.', parejas: 'Cada pareja paga lo suyo.' }
+
+/**
+ * (V130k §1; Design «15F · El dinero · Opción C») «El dinero» en «Personas del viaje»: un bloque con una tarjeta de caras por modo. Se toca y se cambia ahí mismo; «Por parejas» abre su hoja.
+ * Es el MISMO dato que la pastilla del Presupuesto (`route.modoDinero`). Con menos de dos adultos no sale.
+ */
+export function BloqueElDinero({ bloqueado = false }: { bloqueado?: boolean }) {
+  const route = useRouteStore((s) => s.route)
+  const adultos = useAdultos()
+  const [parejas, setParejas] = useState(false)
+  if (!route || adultos.length < 2) return null
+  const actual = modoDelDinero(route)
+  const modos: ModoDinero[] = adultos.length > 2 ? ['junto', 'suyo', 'parejas'] : ['junto', 'suyo']
+  const ids = adultos.map((p) => p.id)
+  const caras = (m: ModoDinero) =>
+    m === 'suyo' && adultos.length === 2 ? (
+      <span aria-hidden="true" className="flex items-center gap-2">
+        {adultos.map((p) => (
+          <CaraDePersona key={p.id} persona={p} tam={32} />
+        ))}
+      </span>
+    ) : (
+      <CarasMontadas personas={adultos} tam={modos.length > 2 ? 28 : 32} />
+    )
+  return (
+    <div data-fila-dinero={actual} style={{ marginTop: 6, padding: 12, borderRadius: 20, background: '#F3E9D6', color: '#1C2230' }}>
+      <span className="flex items-center gap-2">
+        <span style={{ color: '#8E6820' }} className="flex">
+          <Icono nombre="presupuesto" size={17} />
+        </span>
+        <span style={{ font: "400 20px/1.1 'Instrument Serif',serif" }}>El dinero</span>
+      </span>
+      <div role="radiogroup" aria-label="El dinero" className="mt-2.5 grid gap-2" style={{ gridTemplateColumns: `repeat(${modos.length}, minmax(0,1fr))` }}>
+        {modos.map((m) => {
+          const marcada = m === actual
+          return (
+            <button key={m} type="button" role="radio" aria-checked={marcada} disabled={bloqueado} data-tarjeta-dinero={m} onClick={() => (m === 'parejas' ? setParejas(true) : useRouteStore.getState().setModoDinero(m))} className="relative flex min-w-0 flex-col items-center gap-2 rounded-[16px] px-1.5 pb-2.5 pt-3 text-text" style={{ background: marcada ? '#FFFDF8' : 'rgba(255,253,248,.55)', border: marcada ? '1.5px solid #B58A2E' : '1px solid rgba(181,138,46,.25)', boxShadow: marcada ? '0 4px 12px -8px rgba(120,90,30,.5)' : undefined, cursor: bloqueado ? 'default' : 'pointer' }}>
+              {marcada && (
+                <span aria-hidden="true" className="absolute flex h-[17px] w-[17px] items-center justify-center rounded-full text-[10px] font-bold text-[#FFFDF8]" style={{ top: 5, right: 5, background: 'linear-gradient(145deg,#E9C77A,#B58A2E)' }}>
+                  ✓
+                </span>
+              )}
+              <span className="flex h-8 items-center">{caras(m)}</span>
+              <span className="text-center text-[12.5px] font-bold leading-[1.2]" style={{ color: marcada ? '#1C2230' : 'rgba(28,34,48,.65)' }}>{TEXTO_MODO[m]}</span>
+            </button>
+          )
+        })}
+      </div>
+      <p data-fila-dinero-modo className="mt-2 text-[12px] leading-[1.35] text-text/55">
+        {LINEA_DEL_BLOQUE[actual]}
+      </p>
+      {parejas && <PorParejas adultos={adultos} inicial={filasDeParejas(route.pagoCompartido, ids)} onGuardar={(filas) => { useRouteStore.getState().setModoDinero('parejas', filas.filter((f) => f.length > 1)); setParejas(false) }} onCerrar={() => setParejas(false)} />}
+    </div>
   )
 }
 
