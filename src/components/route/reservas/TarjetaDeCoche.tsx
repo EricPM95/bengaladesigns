@@ -83,6 +83,8 @@ export function TarjetaDeCoche({
   const docs = useDocsDelViaje()
   const puedoBorrar = usePuedoBorrarLaReserva()
   const { puedeEditar } = usePermisosDelViaje()
+  // (Antes de cualquier salida: los hooks se llaman siempre, o la pantalla se rompe al dejar de ver el coche.)
+  const [viendoArchivo, setViendoArchivo] = useState(false)
   if (!route) return null
   const inicio = propio ? (route.answers.dateRange?.start ?? null) : (coche?.startDate ?? null)
   const fin = propio ? (route.answers.dateRange?.end ?? null) : (coche?.endDate ?? null)
@@ -119,7 +121,6 @@ export function TarjetaDeCoche({
   }
   // (V129x §5) El icono de arriba: con la reserva subida, se abre en grande; sin ella, el selector de archivos.
   const archivoSubido = docs.find((d) => d.tipo === 'coche' && d.refId === refDelCoche && d.datos?.archivo)?.datos?.archivo ?? null
-  const [viendoArchivo, setViendoArchivo] = useState(false)
   const paraTodos = Boolean(onQuitar) && (puedeEditar || (puedoBorrar(coche?.puestoPor) && (!voy || quedan.length === 0)))
   const iconos = (abrir: () => void): ReactNode => (
     <>

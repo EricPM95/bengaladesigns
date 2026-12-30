@@ -98,7 +98,7 @@ export function FilaDatosDeTuReserva({ datos, texto, hay, tipoQr = 'qr', onAbrir
   return (
     <div data-datos-de-tu-reserva={datos} data-datos-estado={abierta ? 'abierta' : 'cerrada'} className="-mx-1.5">
       <div aria-hidden="true" className="mx-1.5 mb-0.5" style={{ borderTop: LINEA_PUNTOS }} />
-      <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={datos} atributos={{ 'aria-label': abierta ? 'Cerrar los datos de tu reserva' : 'Abrir los datos de tu reserva' }}>
+      <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={datos} sinNada={!hay && !cajas?.length && !filas?.length} atributos={{ 'aria-label': abierta ? 'Cerrar los datos de tu reserva' : 'Abrir los datos de tu reserva' }}>
         {hay && tipoDoc ? <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalle} /> : <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos de tu reserva</span>}
       </FilaQueDespliega>
       {abierta && (

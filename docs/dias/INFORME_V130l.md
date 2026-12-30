@@ -60,7 +60,7 @@ Sin ella la app funciona: solo que, en un viaje compartido, el día elegido no s
 - ✅ HECHO: `pruebaV130l` (137 · 0): familia en los tres modos, amigos, solo, filtros, categorías, privado, seis frases, Roma y Lanzarote, las dos formas. Puntos P-1 a P-3 en el repaso.
 
 ### 7. Batería final del día
-- Va en este informe al acabar, más abajo.
+- La tabla está en `INFORME_BATERIA_30DIC.md`: 3 fallos de la app, arreglados.
 
 ❓ DUDA: en pantallas estrechas la pestaña oscura de los botones tapa a veces el importe de la derecha (se pliega con la flecha). No la he movido, como pediste.
 

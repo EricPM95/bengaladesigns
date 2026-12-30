@@ -163,7 +163,8 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
     if (forzado || !tripId || !sinPaseConCobro) return undefined
     let ultimo = 0
     const otraVez = () => {
-      if (Date.now() - ultimo < 15000) return
+      // (V36) En segundo plano no se pregunta: al volver a la app lo hace `alVolver`.
+      if (document.visibilityState !== 'visible' || Date.now() - ultimo < 15000) return
       ultimo = Date.now()
       setVuelta((v) => v + 1)
     }
@@ -179,13 +180,21 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
   }, [forzado, tripId, sinPaseConCobro])
   useEffect(() => {
     if (forzado || !tripId || !logrosActivos()) return undefined
+    // (V36) En segundo plano no se pregunta, tampoco al aparecer una pieza nueva: se pregunta al volver.
+    if (document.visibilityState === 'hidden') {
+      const alMirar = () => {
+        if (document.visibilityState === 'visible') setVuelta((v) => v + 1)
+      }
+      document.addEventListener('visibilitychange', alMirar)
+      return () => document.removeEventListener('visibilitychange', alMirar)
+    }
     let vivo = true
     let reintento = 0
     void llamar<RespuestaEstado>(`/api/pase/estado?trip_id=${encodeURIComponent(tripId)}`).then((r) => {
       if (!vivo) return
       if (!r?.ok) {
         // (V131a §9) Sin respuesta NO se da por hecho que hay pase (salían sus botones a quien no lo tiene): se queda lo último sabido de este viaje y, sin nada, sin saber, y se vuelve a preguntar (3 veces, ~100 bytes).
-        if (!leerCache(tripId) && vuelta < 3) reintento = window.setTimeout(() => vivo && setVuelta((v) => v + 1), 4000)
+        if (!leerCache(tripId) && vuelta < 3 && document.visibilityState === 'visible') reintento = window.setTimeout(() => vivo && setVuelta((v) => v + 1), 4000)
         return
       }
       fijarServidorDiceSinPase(r.cobro && r.pases.length === 0, tripId)
