@@ -3,7 +3,7 @@
 ## En pocas palabras
 Hay una sola «Cuenta común», con tres formas de llevar el dinero (Todo junto, Cada uno lo suyo, Por parejas), categorías al añadir un gasto y «¿Quién lo ha pagado?» a la vista. «Pago compartido» ya no existe: es «Por parejas».
 
-**Falta que pegues el SQL de abajo en Supabase** (migración 0120). Sin él la app funciona, pero la categoría de un gasto de un viaje compartido no se guarda y sale en «Extras».
+**Falta que pegues el SQL de abajo en Supabase** (migración 0120). Sin él la app funciona, pero la categoría de un gasto de un viaje compartido no se guarda y sale en «Extras». **Después de ella, pega también la 0122** (`supabase/migrations/0122_solo_para_mi_sigue_oculto.sql`): sin la 0122, lo «solo para mí» de una pareja o familia deja de estar oculto.
 
 ## Punto por punto
 

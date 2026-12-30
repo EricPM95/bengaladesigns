@@ -32,6 +32,10 @@ const r = horas.flatMap((x) => x.reservas)[0]
 debe(r?.id === 'res-ali' && r.time === '12:30' && r.dateIso === '2027-01-19', `ERIC recibe la hora de la de ALI: ${JSON.stringify(horas)}`)
 debe(!/SECRETO|precio|localizador/.test(JSON.stringify(horas)), 'sin precio ni localizador')
 debe(await uno(otro, 'select public.otras_horas_del_grupo($1) as r', [viaje]).then(() => false, () => true), 'quien no está en el viaje no puede')
+// (0122) Lo «solo para mí» de quien administra se aparta del viaje, que lo leen los demás.
+await como(eric, () => q('update public.trips set bookings = $2::jsonb where id = $1', [viaje, JSON.stringify({ reservations: [{ ...suya, id: 'res-eric', paraQuien: [eric] }] })]))
+const enElViaje = (await uno(ali, 'select bookings as r from public.trips where id = $1', [viaje])).r
+debe(!JSON.stringify(enElViaje).includes('res-eric'), 'la de ERIC «solo para mí» no está en el viaje que lee ALI')
 await bd.cerrar?.()
 
 if (process.argv[2] === 'app') {

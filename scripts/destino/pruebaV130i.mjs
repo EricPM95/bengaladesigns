@@ -22,6 +22,12 @@ if (CAPTURAS) fs.mkdirSync(CAPTURAS, { recursive: true })
   await bd.db.exec(fs.readFileSync('supabase/migrations/0120_una_sola_cuenta_comun.sql', 'utf8'))
   const f = (await bd.db.query(fs.readFileSync('docs/dias/COMPROBAR_0120.sql', 'utf8'))).rows[0]
   debe(Object.values(f).join(' | ') === 'cada_uno | cada_uno | 1 | 0', 'COMPROBAR_0120 (y se puede pegar dos veces): ' + Object.values(f).join(' | '))
+  // La 0122, encima: pareja y familia vuelven a esconder lo «Solo para mí».
+  const sql0122 = fs.readFileSync('supabase/migrations/0122_solo_para_mi_sigue_oculto.sql', 'utf8')
+  await bd.db.exec(sql0122)
+  await bd.db.exec(sql0122)
+  const g = (await bd.db.query(fs.readFileSync('docs/dias/COMPROBAR_0122.sql', 'utf8'))).rows[0]
+  debe(Object.values(g).join(' | ') === 'conjunta | cada_uno | 0', 'COMPROBAR_0122 (y se puede pegar dos veces): ' + Object.values(g).join(' | '))
   await bd.db.close?.()
 }
 

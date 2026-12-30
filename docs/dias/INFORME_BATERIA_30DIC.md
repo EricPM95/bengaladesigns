@@ -19,7 +19,7 @@
 Después de arreglar: `pruebaJutrip`, `pruebaDestinos`, `pruebaV111g`, `pruebaV113v` y `pruebaV114a` en 0 fallos, y la app compila. `pruebaV113f` (28) y `pruebaV110e` (1) siguen como antes: son pruebas viejas.
 
 ## Dudas para Eric
-1. **Privacidad (pruebaV129p).** Con la migración 0120 aplicada, una entrada «solo para mí» deja de ocultarse a los demás del viaje, y les llega con precio y localizador (función `entradas_del_grupo`, 0055). Conviene decidirlo antes de aplicar la 0120.
+1. **Privacidad (pruebaV129p).** Con la migración 0120 aplicada, una entrada «solo para mí» deja de ocultarse a los demás del viaje, y les llega con precio y localizador (función `entradas_del_grupo`, 0055). Conviene decidirlo antes de aplicar la 0120. **Preparada la migración 0122** (`supabase/migrations/0122_solo_para_mi_sigue_oculto.sql`, sin aplicar): pégala después de la 0120 y comprueba con `docs/dias/COMPROBAR_0122.sql`. Con ella `pruebaV129p` pasa en 0 fallos.
 2. **«Ver cómo» en Lanzarote** (V111d, V113o, V103j, V105d): no aparece nunca. Ya estaba preguntado en la V120h.
 3. **Ficha de la parada** (V107a): el botón grande de subir está escondido también ahí, no solo en RESERVAS. Se puede subir con el icono gris.
 4. **Coliseo** (V107d): sale 1 actividad en vez de 4 y cambia entre pasadas. Parece que las de Civitatis llegan tarde.
