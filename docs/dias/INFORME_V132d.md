@@ -30,3 +30,7 @@ Resumen: hecha solo en parte. Al cambiar de medio se pregunta antes y se quita l
 - Con un vuelo guardado, cambiar a «Tren» y guardar.
 
 **Prueba puesta al día (V132d):** `pruebaV129x` espera ahora «Nº de reserva copiado» en el hotel.
+
+## Comprobaciones antes de subir
+
+`tsc` y `npm run build` bien; `pruebaRepaso`: 74 puntos, 0 fallos; `pruebaDestinos`: 215 comprobaciones, 0 fallos (con lo del otro Code ya juntado).

@@ -24,3 +24,7 @@ Resumen: hecha solo una parte pequeña (los textos y las caras). Sin migración.
 
 ## Para volver a mirar en el repaso
 - RESERVAS › «Entradas · 3 de 5».
+
+## Comprobaciones antes de subir
+
+`tsc` y `npm run build` bien; `pruebaRepaso`: 74 puntos, 0 fallos; `pruebaDestinos`: 215 comprobaciones, 0 fallos (con lo del otro Code ya juntado).

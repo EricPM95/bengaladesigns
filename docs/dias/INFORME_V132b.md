@@ -26,3 +26,7 @@ Resumen: hecha solo en parte. Cada billete va a su persona por el nombre, está 
 
 ## Para volver a mirar en el repaso
 - Un PDF de tren con 3 billetes: que cada uno caiga en su persona.
+
+## Comprobaciones antes de subir
+
+`tsc` y `npm run build` bien; `pruebaRepaso`: 74 puntos, 0 fallos; `pruebaDestinos`: 215 comprobaciones, 0 fallos (con lo del otro Code ya juntado).
