@@ -1049,3 +1049,7 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **El coche de alquiler sale en DÍAS** como billete pequeño (`TarjetaDeCocheDelDia`, sobre `BilleteMarmol` con `talonContenido`): recogida donde se llega, debajo del billete de llegada; devolución de donde se sale, encima del de vuelta, unidos por la línea dorada con «30 min después» / «2 h 30 antes del vuelo» (`lib/cocheJuntoAlVuelo.ts`). En otro sitio u otro día, en su hueco por hora. Sin lápiz: al tocarlo, RESERVAS › Coche.
 - **Comida y cena, UNA forma** (`MealCard`): no se toca entera; [Ver restaurantes] / [Cambiar de restaurante] y el botón de cómo llegar. Las líneas, solo con coordenadas reales. Ya no existe la pantalla «Hora de comer en…».
 - El último día ya no dice «Para llegar con 2 horas de margen, el día es tuyo hasta las…».
+
+## V130p (Eric, 31-dic): restaurantes sin ficha y filtros de cada destino
+- Un restaurante NO tiene ficha: su tarjeta (`placeExplorer/TarjetaDeRestaurante.tsx`) lleva icono, nombre, corazón, cómo llegar y [Añadir] / [Elegir] (solo al cambiar de restaurante).
+- Los subfiltros salen de los datos del destino (`subfiltrosDeRestaurantes`, `lib/placeCategories.ts`), solo con 7 o más. Nunca notas de trabajo a la vista (`shared/viaje/sinNotasDeTrabajo.js`). `pruebaV130p` lo vigila.
