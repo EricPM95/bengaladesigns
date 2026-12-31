@@ -53,6 +53,8 @@ export interface CodigoBillete {
   dibujo: string | null
   /** El recorte del código tal como estaba en el billete (data URL png). */
   imagen: string | null
+  /** (V132b) La página del archivo donde salía (1, 2…). */
+  pagina?: number
 }
 
 /**
@@ -193,6 +195,12 @@ function lienzo(w: number, h: number): HTMLCanvasElement {
 }
 
 /** (V132a §3) El texto de un PDF (para saber qué es, sin IA). */
+/** (V132b) El texto de cada página de un PDF. */
+export async function textosDePaginas(archivo: File): Promise<string[]> {
+  if (!(archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name))) return []
+  return (await textoDelPdf(archivo)).split('\n')
+}
+
 export async function textoDelPdf(archivo: File): Promise<string> {
   try {
     const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
@@ -655,7 +663,7 @@ export async function leerCodigosEnElMovil(archivo: File): Promise<{ codigos: Co
     const hallazgos = await buscarCodigos(paginas).catch(() => [] as Hallazgo[])
     const unicos: Hallazgo[] = []
     for (const h of hallazgos) if (!unicos.some((u) => u.texto === h.texto)) unicos.push(h)
-    if (unicos.length > 0) return { codigos: await Promise.all(unicos.slice(0, 20).map(async (h) => ({ formato: h.formato, texto: h.texto, dibujo: await aSvgDataUrl(h.texto, h.formato), imagen: null }) as CodigoBillete)), conCodigo: true }
+    if (unicos.length > 0) return { codigos: await Promise.all(unicos.slice(0, 20).map(async (h) => ({ pagina: h.pagina, formato: h.formato, texto: h.texto, dibujo: await aSvgDataUrl(h.texto, h.formato), imagen: null }) as CodigoBillete)), conCodigo: true }
     const e = Math.min(1, 900 / Math.max(paginas[0].width, paginas[0].height))
     const chica = lienzo(paginas[0].width * e, paginas[0].height * e)
     chica.getContext('2d')?.drawImage(paginas[0], 0, 0, chica.width, chica.height)

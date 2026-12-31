@@ -1,3 +1,4 @@
+import { duenoDePagina } from '../../../lib/nombrePorPagina'
 import { LeyendoConQr } from './LeyendoConQr'
 import { copiarLocalizador, localizadorDeLaTarjeta } from '../../../lib/localizador'
 import type { DatosBilleteLeido } from '../../../lib/billeteLeer'
@@ -151,12 +152,13 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     archivo.current?.click()
   }
   /** (V124b §1) Un archivo con VARIOS códigos: cada uno a su persona (por el nombre si lo lleva; si no, en orden), sin preguntar. Devuelve false si no hay al menos dos que sirvan. */
-  const repartirVarios = async (fila: string, codigos: CodigoBillete[]): Promise<boolean> => {
+  const repartirVarios = async (fila: string, codigos: CodigoBillete[], paginas: string[] = []): Promise<boolean> => {
     const sirven: { nombre: string | null; codigo: CodigoDelBillete }[] = []
     let fuera = 0
     for (const codigo of codigos) {
-      const nombre = null as string | null
-      const dueno = nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null
+      // (V132b §0) Por el nombre que sale en la página de ese código.
+      const nombre = nombreDeBCBP(codigo.texto) as string | null
+      const dueno = (nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null) ?? duenoDePagina(paginas[(codigo.pagina ?? 0) - 1] ?? '', gente)
       // Es de alguien del viaje que no va marcado: no se le da a otra persona.
       if (dueno && !filas.includes(dueno.id)) {
         fuera++
@@ -170,7 +172,10 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     for (const [id, x] of Object.entries(reparto)) {
       if (!puedeEditar(id)) continue
       const asiento = leerBCBP(x.codigo.texto ?? null)?.asiento
-      poner(id, { codigo: x.codigo, ...(asiento ? { asiento } : {}) })
+      const texto = paginas[((x.codigo as { pagina?: number }).pagina ?? 0) - 1] ?? ''
+      const coche = /(?:coche|carrozza|coach)\s*:?\s*(\d{1,3})/i.exec(texto)?.[1]
+      const sitio = asiento ?? /(?:asiento|posto|seat)\s*:?\s*(\d{1,3}\s?[A-Z]?)\b/i.exec(texto)?.[1]
+      poner(id, { codigo: x.codigo, ...(sitio ? { asiento: sitio } : {}), ...(coche ? { coche } : {}) })
       puestas++
     }
     if (puestas > 1) avisarPuestas(Object.keys(reparto).filter(puedeEditar))
@@ -244,7 +249,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
       await repartirTarjetas(fila, deAvion)
       return setLeyendo(null)
     }
-    if (!avion && entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos))) return setLeyendo(null)
+    if (!avion && entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos, await (await import('../../../lib/billeteLeer')).textosDePaginas(f)))) return setLeyendo(null)
     const r = await leerTarjetaEnElMovil(f)
     // (V126b §1) Sin código de tarjeta de embarque es la reserva: no se guarda como tarjeta (ni se gasta una lectura).
     if (avion && r && reserva.parar(r.conCodigo ? r.codigo.texto : null)) return setLeyendo(null)
@@ -350,14 +355,15 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     const x = datosDe(id)
     const fija = !puedeEditar(id)
     const edad = persona(id)?.edad
-    const bebe = edad != null && edad < 2
+    // (V132b) En avión, solo el bebé; en tren, autobús y ferry, también el niño. Nunca se enseña la edad.
+    const bebe = edad != null && edad < (avion ? 2 : 18)
     return (
       <div className="flex flex-col gap-2.5">
       {bebe && (
-        <button type="button" role="switch" aria-checked={Boolean(x.enBrazos)} disabled={fija} data-va-en-brazos={x.enBrazos ? '1' : '0'} onClick={() => poner(id, { enBrazos: !x.enBrazos, ...(x.enBrazos ? {} : { asiento: '' }) })} className="flex h-12 w-full items-center justify-between rounded-[18px] campo-marmol border-none px-3.5 text-left">
+        <button type="button" role="checkbox" aria-checked={Boolean(x.enBrazos)} disabled={fija} data-va-en-brazos={x.enBrazos ? '1' : '0'} onClick={() => poner(id, { enBrazos: !x.enBrazos, ...(x.enBrazos ? {} : { asiento: '' }) })} className="flex h-12 w-full items-center justify-between rounded-[18px] campo-marmol border-none px-3.5 text-left">
           <span style={{ font: "600 15px 'Geist'", color: '#1C2230' }}>Va en brazos</span>
-          <span aria-hidden="true" className="relative inline-block h-[28px] w-[48px] flex-none rounded-full" style={{ background: x.enBrazos ? '#1C2230' : 'rgba(28,34,48,.18)' }}>
-            <span className="absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white" style={{ left: x.enBrazos ? 23 : 3 }} />
+          <span aria-hidden="true" className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px]" style={x.enBrazos ? { background: '#1C2230', color: '#F3D88F' } : { border: '1.5px solid rgba(28,34,48,.3)', background: '#fff' }}>
+            {x.enBrazos && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
           </span>
         </button>
       )}
@@ -376,7 +382,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     const abiertaYa = abierta === id
     const suyo = c ? localizadorDeLaTarjeta({ codigo: c }) : null
     const edad = persona(id)?.edad
-    const enBrazosYa = edad != null && edad < 2 && Boolean(x.enBrazos)
+    const enBrazosYa = edad != null && edad < 18 && Boolean(x.enBrazos)
     // (V129t §2; V129y §1) El asiento, en su pastilla junto al nombre; debajo, la ruta y su equipaje, haya tarjeta o no.
     const asiento = enBrazosYa ? 'En brazos' : [conCoche && x.coche.trim() ? `Coche ${x.coche.trim()}` : '', x.asiento.trim()].filter(Boolean).join(' · ')
     const leida = avion && c ? leerBCBP(c.texto ?? null) : null
@@ -455,7 +461,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
       {leyendo !== null && <LeyendoConQr que={avion ? 'tarjeta' : 'billete'} varias={variasALaVez} />}
       {varios && (
         <span data-tarjetas-contador style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
-          {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => !enBrazos.includes(id) && datosDe(id).codigo).length} de {filas.filter((id) => !enBrazos.includes(id)).length}
+          {avion ? 'Tarjetas de embarque' : 'Billetes'} · {filas.filter((id) => datosDe(id).codigo).length} de {filas.filter((id) => !enBrazos.includes(id) || datosDe(id).codigo).length}
         </span>
       )}
       {/* (V129u §6) Viajando solo, la misma fila que en grupo. */}
