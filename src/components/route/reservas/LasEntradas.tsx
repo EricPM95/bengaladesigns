@@ -15,6 +15,7 @@ import { FilaUnQr } from './ReservaEnGrupo'
 import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { contadorDeEntradas, unSoloCodigoParaTodos } from '../../../lib/entradaEnGrupo'
+import { ReservasSubidas, type UsoDeReservasSubidas } from './ReservasSubidas'
 import type { Persona } from '../../../store/useViajeCompartido'
 
 /** (V120e; Design «Entradas compartidas») Leer las entradas subidas: los QR se sacan en el móvil, GRATIS (con pase, además, los nombres que lleva cada uno para repartirlos). Sin consultas a Supabase. */
@@ -49,7 +50,13 @@ function IconoQr({ tam }: { tam: number }) {
  * («Toca para ampliar»), el ojito y la papelera (V129o: sin flecha); sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva }: {
+export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva, reservas, freeTour = false, bloque = 'entrada' }: {
+  /** (V132g §2) De qué bloque es el papel: «Otra reserva» vale para todo y no lo manda a ningún otro sitio. */
+  bloque?: 'entrada' | 'otra'
+  /** (V132g §1) Los archivos guardados de la reserva: «La reserva», cada uno con su ojo y papelera, y «+ Subir otra reserva». */
+  reservas?: UsoDeReservasSubidas
+  /** (V132g §1, E4) Un Free Tour no tiene QR: con la reserva subida, solo las caras de quien va. */
+  freeTour?: boolean
   /** (V132c §1) La persona del viaje (sus caras) y si es un niño o un bebé. */
   personaDe?: (id: string) => Persona | null
   esNino?: (id: string) => boolean
@@ -88,7 +95,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
     setAviso(null)
     try {
       // (V132a §3) Desde «Sube tu reserva», un papel que es claramente de otro bloque se manda allí.
-      if (delBloque.current && f.length === 1 && (await desviarSiNoEsDeAqui(f[0], 'entrada'))) return
+      if (delBloque.current && f.length === 1 && (await desviarSiNoEsDeAqui(f[0], bloque))) return
       setAviso(await onArchivo(fila, f))
     } finally {
       setLeyendo(null)
@@ -146,8 +153,30 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   }
   const solo = ids[0] ?? yoId
   const nada = ids.every((id) => !codigoDe(id))
-  const soloElBloque = nada && puedeEditar(yoId)
+  const archivos = reservas?.lista ?? []
   const paraTodos = unSoloCodigoParaTodos(ids.map(codigoDe))
+  const soloElBloque = nada && archivos.length === 0 && puedeEditar(yoId)
+  // (V132g §1, E4) Free Tour u otra visita sin QR: «La reserva» y debajo solo las caras.
+  const sinQr = archivos.length > 0 && ids.every((id) => (freeTour ? !codigoDe(id)?.texto : !codigoDe(id)))
+  /** «+ Subir otra reserva»: se lee como desde la fila de la primera persona sin entrada. */
+  const subirOtra = (f: File[]) => {
+    desde.current = ids.find((id) => !codigoDe(id)) ?? (ids.includes(yoId) ? yoId : solo)
+    delBloque.current = false
+    void leer(f)
+  }
+  const otraReserva = reservas && !soloElBloque && (
+    <ReservasSubidas
+      uso={reservas}
+      puedeAnadir={puedeEditar(yoId)}
+      leyendo={leyendo !== null}
+      onElegir={subirOtra}
+      // Quitar el único archivo cuando hay un QR para todos es quitar la reserva: se va también el QR.
+      alQuitar={(id) => {
+        reservas.quitar(id)
+        if (archivos.length === 1 && paraTodos && onQuitarLaReserva) onQuitarLaReserva()
+      }}
+    />
+  )
   const elComun = paraTodos ? codigoDe(solo) : null
   const cuenta = contadorDeEntradas(ids.map((id) => ({ nino: esNino(id), tiene: Boolean(codigoDe(id)) })))
   const gente = ids.map((id) => personaDe(id) ?? ({ id, nombre: nombreDe(id), esYo: id === yoId, esAdmin: id === yoId, foto: null } as Persona))
@@ -161,9 +190,20 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-las-entradas-archivo="" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leer(fs) }} />
       {/* (V132c §1, E0) Sin nada subido, solo «Sube tu reserva»: sin filas. */}
       {soloElBloque ? (
-        <BloqueSubirPapel titulo="La reserva" seccion bloque="entrada" icono="qr" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = ids.includes(yoId) ? yoId : solo; delBloque.current = true; archivo.current?.click(); return false }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
+        <BloqueSubirPapel titulo="La reserva" seccion bloque={bloque} icono="qr" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = ids.includes(yoId) ? yoId : solo; delBloque.current = true; archivo.current?.click(); return false }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
+      ) : sinQr ? (
+        <>
+          {otraReserva}
+          <div data-las-entradas-sin-qr>
+            <FilaUnQr gente={gente} />
+          </div>
+        </>
       ) : elComun ? (
         <>
+          {archivos.length > 0 ? (
+            otraReserva
+          ) : (
+            <>
           {/* (E2/E3) Un QR para todos: «La reserva» (con su papelera) y UNA fila con las caras. */}
           <div className="flex flex-col gap-2.5" data-la-reserva-de-todos>
             <TituloDeSeccionDeHoja datos="papel-las-entradas">La reserva</TituloDeSeccionDeHoja>
@@ -173,11 +213,15 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
               {puedeQuitar(yoId) && onQuitarLaReserva && <PapeleraRoja onClick={onQuitarLaReserva} pregunta="¿Seguro que quieres quitar la reserva?" boton="Sí, quitar" etiqueta="Quitar la reserva" que="la reserva" datos="archivo-de-reserva" atributos={{ 'data-quitar-reserva': '' }} />}
             </div>
           </div>
+            </>
+          )}
           <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
           <FilaUnQr gente={gente} onAbrirQr={() => setViendo(solo)} />
+          {archivos.length === 0 && otraReserva}
         </>
       ) : (
         <>
+          {archivos.length > 0 && otraReserva}
           <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
           {varios && (
             <span data-las-entradas-cuantas style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
@@ -185,9 +229,10 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
             </span>
           )}
           {ids.map(fila)}
+          {archivos.length === 0 && otraReserva}
         </>
       )}
-      {ids.length > 1 && !elComun && !soloElBloque && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
+      {ids.length > 1 && !elComun && !soloElBloque && !sinQr && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {papel && <VisorDeDocumento url={papel} titulo="La entrada" onClose={() => setMirando(null)} />}
       {tocada >= 0 && (

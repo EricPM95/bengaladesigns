@@ -37,6 +37,7 @@ import { TarjetasDeEmbarque, type DatosDeTarjeta } from './TarjetasDeEmbarque'
 import { guardarLoDePersona } from './ComprobarTarjeta'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { vaEnBrazos } from '../../../lib/billetesDelGrupo'
+import { ReservaDeOtra, type ApiDeOtra } from './ReservaDeOtra'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
@@ -121,6 +122,8 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   // (V76, R11) Un tren o autobús el día de llegada o el de vuelta: «¿Es para ir del aeropuerto a tu alojamiento?» / «¿Es para ir al aeropuerto?».
   const [unirLlegada, setUnirLlegada] = useState<{ reserva: ReservaExtra; kind: MitadDelViaje } | null>(null)
   const grupo = useEntradasDelGrupo()
+  /** (V132g §2) «La reserva» de «Otra»: lo que hay que guardar con la hoja. */
+  const otra = useRef<ApiDeOtra | null>(null)
   const dinero = useDineroDeReserva({ para: existente?.paraQuien ?? null, precio: existente?.precio ?? null, pagado: existente?.pagadoPor ?? null, marcarTodos: !existente })
   const dias = useMemo(() => (route ? diasParaElegir(route) : []), [route])
   // (V132e §1) LAS FILAS POR PERSONA de un tren, autobús o ferry suelto: la misma pieza que en «Llegada y vuelta». Se guardan en su fila de `documentos_de_entrada` con el id de ESTA reserva. CONSULTAS: ninguna propia.
@@ -222,6 +225,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       const tid = useSyncStore.getState().activeTripId ?? null
       useBilleteStore.getState().ponerExcursion(tid, reserva.id, { personas: leido.excursion.personas, localizador: leido.excursion.localizador, codigo: leido.excursion.codigo ? { texto: leido.excursion.codigo.texto, formato: leido.excursion.codigo.formato, imagen: leido.excursion.codigo.imagen, dibujo: leido.excursion.codigo.dibujo ?? null } : null, dueno: useViajeCompartido.getState().gente.find((x) => x.esYo)?.id ?? null })
     }
+    if (tipo === 'otra') otra.current?.guardar(reserva.id, reserva.locator ?? null)
     // (V124a §3) El papel puesto o quitado en la hoja: en mi billete de esta reserva.
     if (papel !== undefined) {
       const tid = useSyncStore.getState().activeTripId ?? null
@@ -264,7 +268,8 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       if (noVale) return noVale
       const parche = Object.fromEntries(Object.entries(borradorDeLoLeido(tipo, leido, route)).filter((x) => x[1] !== '' && x[1] != null)) as Partial<BorradorExtra>
       const codigo = ('billete' in leido ? leido.billete.codigo : leido.excursion.codigo) as CodigoDelBillete | null
-      if (codigo) setPapel(codigo)
+      if (codigo && tipo !== 'otra') setPapel(codigo)
+      if ('excursion' in leido) otra.current?.recibir(f, codigo, Boolean(leido.excursion.archivoConVarios))
       if (Object.keys(parche).length === 0 && !codigo) return 'No hemos podido leer ese archivo. Prueba con una captura.'
       set(parche)
       setMasAbierto(true)
@@ -353,7 +358,10 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
               </div>
             )}
             {/* (V132c §2) «La reserva» va después de «¿Quién va?», como en las entradas. */}
-            <div className="flex flex-col gap-3">
+            {tipo === 'otra' ? (
+              <ReservaDeOtra api={otra} refId={existente?.id ?? ''} ids={marcados} yoId={dinero.yoId ?? null} gente={dinero.gente} titulo={b.nombre || 'Tu reserva'} puedeEditar={dinero.permiso !== 'recomendar'} codigoLeido={existente ? null : codigoLeido} original={!existente && leido && 'excursion' in leido ? (leido.excursion.archivoConVarios ?? leido.excursion.original) : undefined} conVarios={Boolean(!existente && leido && 'excursion' in leido && leido.excursion.archivoConVarios)} freeTour={sinPrecio} onQuitarDeQuienVa={(id) => dinero.setPara(marcados.filter((x) => x !== id))} onQuienVa={dinero.setPara} />
+            ) : (
+              <div className="flex flex-col gap-3">
               <PapelDeLaReserva titulo="La reserva" codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} onArchivo={(f) => repartirRef.current?.(f)} />
               {conFilas && sueltaEn && (
                 <TarjetasDeEmbarque
@@ -380,6 +388,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
                 />
               )}
             </div>
+            )}
             {/* (V114d) «Más datos»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después. */}
             <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={conFilas && tipo === 'tren' ? 'Nº de tren, nº de reserva…' : conFilas && tipo === 'bus' ? 'Nº de autobús, nº de reserva…' : tipo === 'tren' ? 'Coche, tren, asiento…' : tipo === 'bus' ? 'Coche, autobús, asiento…' : tipo === 'ferry' ? 'Barco, asiento, nº de reserva…' : 'Notas, nº de reserva…'} datos={tipo}>
               {(tipo === 'tren' || tipo === 'bus') && (
