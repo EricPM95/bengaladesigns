@@ -1044,3 +1044,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Al crear o rehacer una ruta NADA va a «Lugares pendientes».** El bloque de DÍAS solo existe con lo que la persona puso desde HOY o durante el viaje (`puestaPorTi` / `puestaDesdeHoy` en `lib/hoyPendientes.ts`). Lo que el motor no coloca sigue en EXPLORAR. Antes del viaje, las tarjetas de Reorganizar dicen «Sale de tu ruta».
 - **Antes de la primera parada de un día no hay trayecto** (ni a pie ni en coche, ni desde el aeropuerto ni desde el alojamiento).
 - **El menú «···» de DÍAS no lleva [Deshacer]** salvo «Quitar parada». [+ Añadir día] no sale con el último día abierto. `pruebaV130n` lo vigila.
+
+## V130o (Eric, 31-dic): el coche junto al vuelo y la comida clara, en DÍAS
+- **El coche de alquiler sale en DÍAS** como billete pequeño (`TarjetaDeCocheDelDia`, sobre `BilleteMarmol` con `talonContenido`): recogida donde se llega, debajo del billete de llegada; devolución de donde se sale, encima del de vuelta, unidos por la línea dorada con «30 min después» / «2 h 30 antes del vuelo» (`lib/cocheJuntoAlVuelo.ts`). En otro sitio u otro día, en su hueco por hora. Sin lápiz: al tocarlo, RESERVAS › Coche.
+- **Comida y cena, UNA forma** (`MealCard`): no se toca entera; [Ver restaurantes] / [Cambiar de restaurante] y el botón de cómo llegar. Las líneas, solo con coordenadas reales. Ya no existe la pantalla «Hora de comer en…».
+- El último día ya no dice «Para llegar con 2 horas de margen, el día es tuyo hasta las…».

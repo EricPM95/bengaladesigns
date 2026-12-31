@@ -86,6 +86,9 @@ const PUNTOS = [
   // (V130n) DÍAS.
   ['D-P1', 'DÍAS: un viaje recién creado, sin «Lugares pendientes»', [['V130n', 'viaje reci'], ['V130n', 'sigue sin salir']]],
   ['D-P2', 'DÍAS: sin trayecto antes de la primera parada y «···» sin [Deshacer] (solo al quitar)', [['V130n', 'antes de la primera parada'], ['V130n', 'mover no saca'], ['V130n', 'quitar s']]],
+  // (V130o) DÍAS.
+  ['D-C1', 'DÍAS: el coche de alquiler junto al vuelo (debajo al llegar, encima al volver)', [['V130o', 'debajo del vuelo de llegada'], ['V130o', 'encima del vuelo de vuelta'], ['V130o', 'en su hueco']]],
+  ['D-C2', 'DÍAS: el bloque de comida y cena no abre pantalla al tocarlo', [['V130o', 'no abre ninguna pantalla'], ['V130o', 'cada una con su bot']]],
   ['P-1', 'Presupuesto: cada gasto en su categoría, sin «Ruta» ni «Extras»', [['V130l', 'cada tipo en su categor'], ['V130l', 'sin los bloques']]],
   ['P-2', 'Presupuesto: Cuenta común sin «Has pagado / Te toca», filtros por día y la fila de deudas', [['V130l', 'la tarjeta:'], ['V130l', 'solo los de ese d'], ['V130l', 'variante 1'], ['V130l', 'variante 5']]],
   ['P-3', 'Añadir un gasto: orden, seis categorías y «¿Cuándo?»', [['V130l', 'el orden de la hoja'], ['V130l', 'se guarda con categor']]],

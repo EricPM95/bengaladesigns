@@ -52,7 +52,7 @@ for (const lanza of (process.env.SOLO ? [false] : [false, true])) for (const con
       await a.esp(500)
       const card = await ev(`(() => { const t = document.querySelector('[data-tarjeta-ultimo-dia]'); if (!t) return null; return { version: t.getAttribute('data-tarjeta-ultimo-dia'), texto: t.innerText.replace(/\\n+/g, ' | '), manera: Boolean(t.querySelector('[data-ultimo-dia-manera]')), bloque: Boolean(t.querySelector('[data-ultimo-dia-pase-bloque]')), explorar: Boolean(t.querySelector('[data-ultimo-dia=explorar]')) } })()`)
       debe(card?.manera && /¿Te queda algo por ver\?/.test(card.texto) && /Lo que te quedó por ver/.test(card.texto) && !card.explorar, `la tarjeta «a tu manera»: ${card?.texto}`)
-      debe(card && /Para llegar con 2 horas de margen, el día es tuyo hasta las \d\d:\d\d\./.test(card.texto), 'la frase nueva con la hora del viaje')
+      debe(card && /a las 18:05\./.test(card.texto) && !/Para llegar con/.test(card.texto) /* (V130o) */, 'la frase nueva con la hora del viaje')
       debe(card && card.bloque === !conPase, `el bloque azul del pase, ${conPase ? 'no sale' : 'sale'}`)
       await foto(manual ? 'tarjeta_amano' : 'tarjeta')
       // La hoja.

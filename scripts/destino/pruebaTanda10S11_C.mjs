@@ -83,7 +83,7 @@ async function pasada(version) {
     await poner({ medio: 'flight', hora: '18:05', punto: 'cia', zona: null })
     let d = await leer()
     debe(d.hay && tituloUnaVez(d), 'apartado 4', `con vuelo a las 18:05 sale la tarjeta «Hoy vuelves a casa» (${JSON.stringify(d)})`)
-    debe(d.texto === 'Tu vuelo sale de Ciampino a las 18:05. Para llegar con 2 horas de margen, el día es tuyo hasta las 14:30.', 'apartado 4', `el texto con la hora del vuelo y «hasta las 14:30» (${d.texto})`)
+    debe(d.texto === 'Tu vuelo sale de Ciampino a las 18:05.' /* (V130o) sin la frase de la hora libre */, 'apartado 4', `el texto con la hora del vuelo y «hasta las 14:30» (${d.texto})`)
     // (V130d) Con y sin pase, la tarjeta «a tu manera»: sin invitación aparte, [Añadir lugares] y «Lo que te quedó por ver».
     debe(d.invitacion === null && /Añadir lugares/.test(d.lugares ?? '') && /^Lo que te quedó por ver/.test(d.explorar ?? ''), 'apartado 4', `los dos botones (${d.lugares} | ${d.explorar})`)
     debe(!d.franja && !d.viejoBarra && !d.viejaTarjeta, 'apartado 4', `ni franja oscura «Tu día de vuelta», ni «Añade tu vuelo de vuelta y ajustamos tu día», ni la tarjeta vieja (${d.franja}, ${d.viejoBarra}, ${d.viejaTarjeta})`)
@@ -94,7 +94,7 @@ async function pasada(version) {
     // 1b. Con Fiumicino (sin zona: 60 min desde el centro): 18:05 − 2 h − 60 = 15:05 → 15:00.
     await poner({ medio: 'flight', hora: '18:05', punto: 'fco', zona: null })
     d = await leer()
-    debe(/Tu vuelo sale de Fiumicino a las 18:05\..*el día es tuyo hasta las 14:15/.test(d.texto ?? ''), 'apartado 4', `Fiumicino sin zona: «hasta las 14:15» (${d.texto})`)
+    debe(/^Tu vuelo sale de Fiumicino a las 18:05\.$/.test(d.texto ?? ''), 'apartado 4', `Fiumicino sin zona: «hasta las 14:15» (${d.texto})`)
 
     // 2. Los botones.
     await click('[data-ultimo-dia="quedo"]')
@@ -139,7 +139,7 @@ async function pasada(version) {
     // 5. En tren (Termini, 30 min antes, 15 min desde el centro): 18:05 − 30 − 15 = 17:20 → 17:15.
     await poner({ medio: 'train', hora: '18:05', punto: 'termini', zona: null })
     d = await leer()
-    debe(/^Tu tren sale de Termini a las 18:05\. Para llegar con 30 minutos de margen, el día es tuyo hasta las 16:30\.$/.test(d.texto ?? ''), 'apartado 4', `en tren: «tu tren», su estación (${d.texto})`)
+    debe(/^Tu tren sale de Termini a las 18:05\.$/.test(d.texto ?? ''), 'apartado 4', `en tren: «tu tren», su estación (${d.texto})`)
     debe(!/vuelo|aeropuerto/.test(`${d.texto} ${d.paseSin ?? ''} ${d.paseCon ?? ''}`), 'apartado 4', 'en tren, ni «vuelo» ni «aeropuerto»')
     await a.captura(foto(`vuelta_tren_${version}`, '05'))
     await poner({ medio: 'train', hora: null, punto: null, zona: null })
