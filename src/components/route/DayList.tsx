@@ -29,7 +29,7 @@ import { AvisoDeDestinoSinCargar } from './reservas/AvisoDeDestinoSinCargar'
 import { useExcursionsStore } from '../../store/useExcursionsStore'
 import { isDayPinned } from '../../lib/bookings'
 import { diaConLasReservas } from '../../lib/actividadDelDia'
-import { DIA_DE_VUELTA, esDiaDeExcursion, nombrePropioDelDia, useNombreDeDias } from '../../lib/tituloDelDia'
+import { DIA_DE_VUELTA, esDiaDeExcursion, nombrePropioDelDia, useNombreDeDias, viajeDelDia } from '../../lib/tituloDelDia'
 import { SaleCards } from './reservas/SaleCards'
 import { diaCorto, diaProsa, elDia, fichaDelDia } from '../../lib/nombreDeDia'
 import { canAddDay, canMoveDay, isFreeDay } from '../../lib/freeDays'
@@ -246,7 +246,7 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         // (Un día que crea el viajero, o al que le pone nombre, se llama como lo llamó. El día de excursión se llama «Excursión desde Roma», Tanda 6g.)
         const calculado = nombreDe(day)
         // (V103e, Design «Día de vuelta») El día de la vuelta se llama «Vuelves a casa», con paradas o sin ellas (como en «Mañana», V93d), salvo que el viajero le haya puesto otro nombre.
-        const nombre = day.isReturnLeg && calculado.titulo && !route.nombresDeDias?.[day.id] && !day.nameByUser && !day.userAdded && !esDiaDeExcursion(day) ? { ...calculado, titulo: DIA_DE_VUELTA, ponleNombre: false } : calculado
+        const nombre = day.isReturnLeg && calculado.titulo && !route.nombresDeDias?.[day.id] && !day.nameByUser && !day.userAdded && !esDiaDeExcursion(day) ? { ...calculado, titulo: DIA_DE_VUELTA, viaje: calculado.viaje ?? viajeDelDia(route, day) /* (V131d §1) también sin grupos de barrios (Lanzarote) */, ponleNombre: false } : calculado
         const title = nombre.titulo
         const toggle = () => onSelectDay(expanded ? null : day.id)
         const pasado = pasados.has(day.id)

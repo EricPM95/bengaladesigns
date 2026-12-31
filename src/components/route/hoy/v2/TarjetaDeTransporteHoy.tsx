@@ -235,7 +235,7 @@ export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false, onEditar, c
   const esOtra = r.kind === 'otra'
   // (V132d §3) En DÍAS, «cómo llegar» junto a la estación (puerto) de salida: en la esquina de la caja LUGAR.
   const destino = useRouteStore((s) => s.route?.destination ?? '')
-  const estacion = sinFoto ? estacionDeLaReserva({ kind: r.kind, origen: r.origen, destinoDeViaje: r.destinoDeViaje, destino }) : null
+  const estacion = !sinFoto ? null : esOtra ? (r.lugar?.trim() ? { lugar: r.lugar.trim(), ciudad: destino } : null) : estacionDeLaReserva({ kind: r.kind, origen: r.origen, destinoDeViaje: r.destinoDeViaje, destino })
   const etiqueta = esOtra ? 'OTRA' : palabraDelMedio(r).toUpperCase()
   const hasta = r.returnTime ? horaSinCero(r.returnTime) : null
   const cajas: { dato: string; etiqueta: string; grande: string; sub: string; trazo: string }[] = []
@@ -269,7 +269,7 @@ export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false, onEditar, c
         {sinFoto && coincidencias && coincidencias.length > 0 && <FranjaCoincideEnDias coincidencias={coincidencias} />}
         <div data-hoy-cajas className="grid gap-2" style={{ gridTemplateColumns: sinFoto && cajas.some((c) => c.dato === 'lugar') && cajas.length > 1 ? cajas.map((c) => (c.dato === 'lugar' ? 'minmax(0, 1.7fr)' : 'minmax(0, 1fr)')).join(' ') : `repeat(${Math.max(cajas.length, 1)}, minmax(0, 1fr))` }}>
           {cajas.map((c) => (
-            <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} compacta={sinFoto} extra={c.dato === 'lugar' && estacion ? <span className="self-end"><ComoLlegarEstacion estacion={estacion} /></span> : undefined} />
+            <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} compacta={sinFoto} arriba={c.dato === 'lugar' && estacion ? <ComoLlegarEstacion estacion={estacion} /> : undefined} />
           ))}
         </div>
         {sinFoto ? <FilaDeDatosDeUnaExtra reserva={r} /> : <FilaDeBilleteHoy reserva={r} titulo="Tu reserva" sub="" sencilla />}

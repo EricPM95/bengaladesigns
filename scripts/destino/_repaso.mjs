@@ -94,6 +94,9 @@ const PUNTOS = [
   // (V130o) DÍAS.
   ['D-C1', 'DÍAS: el coche de alquiler junto al vuelo (debajo al llegar, encima al volver)', [['V130o', 'debajo del vuelo de llegada'], ['V130o', 'encima del vuelo de vuelta'], ['V130o', 'en su hueco']]],
   ['D-C2', 'DÍAS: el bloque de comida y cena no abre pantalla al tocarlo', [['V130o', 'no abre ninguna pantalla'], ['V130o', 'cada una con su bot']]],
+  // (V131d) DÍAS: el último día.
+  ['D-U1', 'DÍAS: el último día, el coche y el vuelo juntos y arriba; «muy justo» y sin vuelo', [['V131d', 'unido al vuelo'], ['V131d', 'muy justo en naranja'], ['V131d', 'Falta tu vuelo de vuelta']]],
+  ['D-U2', 'DÍAS: cómo llegar arriba a la derecha de la caja LUGAR', [['V131d', 'arriba a la derecha de LUGAR']]],
   ['R-S1', 'Restaurantes: tocar uno no abre ficha', [['V130p', 'no abre ficha']]],
   ['R-S2', 'Restaurantes: [Añadir] o [Elegir] según de dónde se venga', [['V130p', 'en EXPLORAR dice'], ['V130p', 'desde \\[Ver restaurantes'], ['V130p', 'desde \\[Cambiar de restaurante']]],
   ['P-1', 'Presupuesto: cada gasto en su categoría, sin «Ruta» ni «Extras»', [['V130l', 'cada tipo en su categor'], ['V130l', 'sin los bloques']]],

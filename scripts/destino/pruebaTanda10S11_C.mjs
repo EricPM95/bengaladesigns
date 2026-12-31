@@ -118,7 +118,7 @@ async function pasada(version) {
     d = await leer()
     // (V103e) antes «Aún no sabemos a qué hora sale tu vuelo…» → ahora «Falta tu vuelo de vuelta» (encargo de Eric, V103e).
     debe(d.titulo === 'Falta tu vuelo de vuelta' && d.texto === (sin ? 'Con él te diremos a qué hora salir hacia el aeropuerto.' : 'Con él te diremos a qué hora salir hacia el aeropuerto y, si te da tiempo, te llenamos el día con lo que te queda por ver.') && d.anadirVuelo === 'Añadir tu vuelo', 'apartado 4', `sin hora: «Falta tu vuelo de vuelta» y [Añadir tu vuelo] (${d.texto} | ${d.anadirVuelo})`)
-    debe((sin ? d.invitacion === 'Añádelo tú: un sitio que te faltó, un mercado, unas compras de última hora.' : d.invitacion === '¿Aún te queda algo por ver? Añádelo a tu último día.') && /Añadir lugares/.test(d.lugares ?? '') && /^Lo que te quedó por ver/.test(d.explorar ?? ''), 'apartado 4', `«¿Aún te queda algo por ver?» con los dos botones (${d.invitacion})`)
+    debe(!d.invitacion /* (V131d §1) sin vuelo, ninguna frase bajo el título */ && /Añadir lugares/.test(d.lugares ?? '') && /^Lo que te quedó por ver/.test(d.explorar ?? ''), 'apartado 4', `sin frase bajo el título, con los dos botones (${d.invitacion})`)
     if (sin) debe(/Ver el Pase Roma/.test(d.paseSin ?? '') && d.candado, 'apartado 4', `sin pase y sin hora, la línea con candado (${d.paseSin})`)
     else debe(d.paseCon === null && !d.paseSin && !d.candado, 'apartado 4', `con pase y sin hora, sin línea ni tarjeta del pase (${d.paseCon})`)
     debe(!d.viejoBarra && !d.franja, 'apartado 4', 'sin hora tampoco sale «Añade tu vuelo de vuelta y ajustamos tu día»')
