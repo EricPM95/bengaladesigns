@@ -1,62 +1,104 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { EventoDeCoche } from '../../../lib/cochesDelViaje'
-import { textoDeEventoDeCoche } from '../../../lib/cochesDelViaje'
+import type { GeneralBooking } from '../../../lib/readiness'
 import { Icono } from '../../ui/Icono'
-import { LapizDeReserva } from '../reservas/BotonesDeReserva'
+import { CirculoMarmol } from '../../ui/marmol'
+import { BilleteMarmol, RotuloDeBillete } from '../reservas/BilleteMarmol'
+import { IconoDeDocumento } from '../reservas/BotonesDeReserva'
 import { FranjaCoincideEnDias } from '../reservas/CoincideConTuVisita'
+import { guardarArchivoDeReserva, useDocsDelViaje } from '../reservas/CompartidoAlojCoche'
+import { VisorDeDocumento } from '../reservas/DocumentoDeReserva'
+import { enlaceComoLlegarAlojamiento } from '../../../lib/direccionAlojamiento'
 import type { Coincidencia } from '../../../lib/reservasQueCoinciden'
-import { TARJETA_PARADA } from '../hoy/v2/ParadaHoy'
-import { FilaQueDespliega, LINEA_PUNTOS } from '../reservas/BilleteMarmol'
-import { BOTON_CLARO } from '../../ui/botonesOro'
+import { fechaCorta } from '../../../lib/nombreDeDia'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 
 /**
- * (V106c, punto 2) DÍAS, el día de recogida y el de devolución de un coche de alquiler en un destino SIN coche (Roma): «Recoges el coche · aeropuerto · 10:00» / «Devuelves el coche · aeropuerto · antes de las 17:00», a su hora.
- * Es la misma tarjeta pequeña de una reserva suelta (`TarjetaDeReservaExtraHoy` sin foto: insignia oscura y título en serif), sin cajas ni QR (la reserva y su documento viven en RESERVAS). La ruta no cambia: el viaje NO pasa a ir en coche.
+ * (V130o §1, Design «El vuelo y el coche de alquiler, juntos», opción B) EL COCHE DE ALQUILER EN DÍAS: un billete pequeño (talón azul con la hora, «Recoges tu coche» / «Devuelves tu coche», lugar, compañía y coche, cómo llegar y el documento, como en RESERVAS).
+ * El día de llegada va enganchado debajo del billete del vuelo y el último, encima; en otro sitio o en otro día, en su hueco por hora. Sin lápiz (como el billete del vuelo): al tocarlo se abre RESERVAS › Coche.
  */
-export function TarjetaDeCocheDelDia({ evento, onEditar, coincidencias }: { evento: EventoDeCoche; /** (V108e) El lápiz de RESERVAS: abre la misma hoja de editar el coche. */ onEditar?: () => void; /** (V108e) Con qué otra reserva ya hecha coincide su hora. */ coincidencias?: Coincidencia[] }) {
-  // (V113n) La misma fila fina «Datos de tu reserva» que el resto de reservas sueltas, siempre cerrada al pintarse. La reserva del coche (y su documento) vive en RESERVAS › Coche: abierta, [Ver tu reserva] lleva allí.
-  const [abierta, setAbierta] = useState(false)
+export function TarjetaDeCocheDelDia({ evento, coche, coincidencias, conDia = false }: { evento: EventoDeCoche; coche: GeneralBooking | null; coincidencias?: Coincidencia[]; /** Suelto entre las paradas, dice también el día («martes 9»). */ conDia?: boolean }) {
+  const ciudad = useRouteStore((s) => s.route?.destination ?? null)
+  const docs = useDocsDelViaje()
+  const [viendo, setViendo] = useState(false)
+  const archivo = useRef<HTMLInputElement>(null)
+  const recoge = evento.tipo === 'recoge'
+  const ref = coche?.id ?? 'coche'
+  const subido = docs.find((d) => d.tipo === 'coche' && d.refId === ref && d.datos?.archivo)?.datos?.archivo ?? null
+  const enlace = evento.lugar ? enlaceComoLlegarAlojamiento(evento.lugar, ciudad, (recoge ? coche?.puntoRecogida : coche?.puntoDevolucion) ?? null, recoge ? 'transit' : 'driving') : null
+  const dia = conDia ? `${fechaCorta(evento.iso).slice(0, 3).toLowerCase()} ${Number(evento.iso.slice(8, 10))}` : null
+  const detalle = [coche?.provider, coche?.coche, dia].filter(Boolean).join(' · ')
+  const abrirEnReservas = () => {
+    useRouteStore.getState().setMode('bookings')
+    useReservasFocusStore.getState().pedir('coche')
+  }
   return (
-    <div data-coche-evento={evento.tipo} data-coche-evento-id={evento.id} data-tarjeta="clara" className="flex-none overflow-hidden rounded-[28px]" style={{ ...TARJETA_PARADA, border: '1.5px solid rgba(181,138,46,.7)', boxShadow: '0 14px 24px -18px rgba(110,80,24,.6)' }}>
-      <div className="flex items-center gap-2.5 px-3.5 py-3.5">
-        <span data-hoy-insignia className="flex h-7 flex-none items-center gap-1.5 rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.12em' }}>
-          <Icono nombre="coche" size={12} />
-          COCHE
-        </span>
-        <span data-coche-evento-titulo className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ font: "400 22px/1.12 'Instrument Serif',serif" }}>
-          {textoDeEventoDeCoche(evento)}
-        </span>
-        {onEditar && <span className="-my-2 -mr-2.5 flex flex-none items-center"><LapizDeReserva onClick={onEditar} etiqueta="Cambiar la reserva del coche" datos="dias-coche" /></span>}
+    <div data-coche-evento={evento.tipo} data-coche-evento-id={evento.id} className="flex-none">
+      <div className="cursor-pointer" onClick={abrirEnReservas}>
+        <BilleteMarmol
+          datos="dias-coche"
+          estilo={{ minHeight: 88 }}
+          paddingDerecha={10}
+          talonContenido={
+            <>
+              <Icono nombre="coche" size={17} />
+              <span data-coche-hora style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#FFFFFF' }}>{evento.hora ?? '—'}</span>
+            </>
+          }
+        >
+          <div className="flex items-center gap-1">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span data-coche-evento-titulo><RotuloDeBillete datos="dias-coche">{recoge ? 'RECOGES TU COCHE' : 'DEVUELVES TU COCHE'}</RotuloDeBillete></span>
+              {evento.lugar && <span data-coche-lugar className="line-clamp-2 [overflow-wrap:anywhere]" style={{ font: "700 14.5px/1.3 'Geist'", color: '#1C2230' }}>{evento.lugar}</span>}
+              {detalle && <span data-coche-detalle className="truncate" style={{ font: "500 12.5px/1.3 'Geist'", color: '#6F6A60' }}>{detalle}</span>}
+            </span>
+            <span className="flex flex-none items-center" onClick={(e) => e.stopPropagation()}>
+              {enlace && (
+                <a href={enlace} target="_blank" rel="noopener noreferrer" aria-label={`Cómo llegar: ${evento.lugar}`} data-como-llegar="dias-coche" className="zona-toque flex h-11 w-9 items-center justify-center">
+                  <CirculoMarmol lado={30}>
+                    <Icono nombre="comoIr" size={15} />
+                  </CirculoMarmol>
+                </a>
+              )}
+              <IconoDeDocumento hay={Boolean(subido)} tipo="reserva" datos="dias-coche" directo onAbrir={() => setViendo(true)} onAnadir={() => archivo.current?.click()} />
+              <input
+                ref={archivo}
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                data-dias-coche-archivo
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f) void guardarArchivoDeReserva('coche', ref, f)
+                }}
+              />
+            </span>
+          </div>
+        </BilleteMarmol>
       </div>
+      {viendo && subido && <VisorDeDocumento url={subido.url} titulo="La reserva" onClose={() => setViendo(false)} />}
       {coincidencias && coincidencias.length > 0 && (
-        <div className="px-3.5 pb-3.5">
+        <div className="pt-2">
           <FranjaCoincideEnDias coincidencias={coincidencias} />
         </div>
       )}
-      <div data-datos-de-tu-reserva="dias-coche" data-datos-estado={abierta ? 'abierta' : 'cerrada'} className="pb-1.5">
-        <div aria-hidden="true" className="mx-3.5 mb-0.5" style={{ borderTop: LINEA_PUNTOS }} />
-        <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos="dias-coche" atributos={{ 'aria-label': abierta ? 'Cerrar los datos de tu reserva' : 'Abrir los datos de tu reserva' }}>
-          <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos de tu reserva</span>
-        </FilaQueDespliega>
-        {abierta && (
-          <div data-datos-abiertos="dias-coche" className="px-3.5 pb-2 pt-1">
-            <button
-              type="button"
-              data-coche-ver-reserva
-              onClick={() => {
-                useRouteStore.getState().setMode('bookings')
-                useReservasFocusStore.getState().pedir('coche')
-              }}
-              className="flex h-[46px] w-full items-center justify-center rounded-[15px] text-[13.5px] font-bold"
-              style={BOTON_CLARO}
-            >
-              Ver tu reserva
-            </button>
-          </div>
-        )}
-      </div>
+    </div>
+  )
+}
+
+/** (V130o §1) La línea dorada de puntos que une el billete del vuelo y el del coche, con el tiempo entre los dos (si se sabe). */
+export function UnionConElCoche({ texto }: { texto: string | null }) {
+  return (
+    <div data-union-coche className="relative -my-3 h-7">
+      <span aria-hidden="true" className="absolute bottom-0 left-[43px] top-0" style={{ borderLeft: '2px dotted rgba(181,138,46,.7)' }} />
+      {texto && (
+        <span data-union-coche-texto className="absolute left-[62px] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5" style={{ font: "700 11.5px 'Geist'", color: '#6E4E14', border: '1px solid rgba(181,138,46,.45)' }}>
+          {texto}
+        </span>
+      )}
     </div>
   )
 }

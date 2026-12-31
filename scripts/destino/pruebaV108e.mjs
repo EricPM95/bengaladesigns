@@ -214,17 +214,15 @@ async function parteDestino(lanza, aMano) {
     await abrirDias()
     const cocheId = lanza ? 'coche-v108e-recoge' : 'coche-v108e-recoge'
     debe(await hay(`[data-coche-evento-id="${cocheId}"]`), `${NOM}-coche-tarjeta`, 'DÍAS enseña «Recoges el coche» a su hora')
-    debe(await hay(`[data-coche-evento-id="${cocheId}"] [data-lapiz="dias-coche"]`), `${NOM}-coche-lapiz`, 'con el lápiz de RESERVAS')
+    debe(await hay(`[data-coche-evento-id="${cocheId}"] [data-icono-documento-tipo="dias-coche"]`), `${NOM}-coche-documento`, '(V130o) con el icono del documento, sin lápiz')
     const fCoche = await texto(`[data-coche-evento-id="${cocheId}"] [data-coincide-franja]`)
     debe(/^Coincide con tu visita (al|a) .*Entras a las 9:15/.test(fCoche), `${NOM}-coche-franja`, fCoche)
     await ev(`(() => { document.querySelector('[data-coche-evento-id="${cocheId}"]')?.scrollIntoView({ block: 'center' }); return true })()`)
     await a.esp(600)
     await foto('dias_coche_aviso')
-    await clicSel(`[data-coche-evento-id="${cocheId}"] [data-lapiz="dias-coche"]`)
+    await clicSel(`[data-coche-evento-id="${cocheId}"] [data-billete-marmol]`)
     await a.esp(1500)
-    debe(await hay('[data-reserva-coche-campos]'), `${NOM}-coche-hoja`, 'el lápiz abre la hoja de «Tu reserva del coche»')
-    await foto('dias_coche_hoja')
-    await cerrarHojas()
+    debe((await ev(`(${R}.getState().mode)`)) === 'bookings', `${NOM}-coche-reservas`, '(V130o) al tocar el billete se abre RESERVAS › Coche')
     // RESERVAS: la línea en la tarjeta del coche
     await ev(`(async () => { ${R}.getState().setMode('bookings'); return true })()`)
     await a.esp(900)
@@ -377,16 +375,8 @@ async function parteWebkit() {
       await esp(1800)
       await ev(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); b?.scrollIntoView({ block: 'center' }); b?.click(); return Boolean(b) })()`)
     }
-    // El coche: el lápiz de DÍAS (la misma hoja que RESERVAS).
-    await caso(
-      'coche',
-      async () => {
-        await ev(`(async () => { const s = ${R2}.getState(); const d = s.route.days.find((q) => !q.isReturnLeg && q.stops?.some((p) => /Coliseo/i.test(p.name))); s.setActiveDayId(d.id); s.setMode('days'); return true })()`)
-        await esp(2600)
-        await ev("(() => { const b = document.querySelector('[data-lapiz=\"dias-coche\"]'); b?.scrollIntoView({ block: 'center' }); b?.click(); return Boolean(b) })()")
-      },
-      '[data-reserva-coche-campos] input',
-    )
+    // El coche: la hoja de RESERVAS (V130o: en DÍAS el billete ya no lleva lápiz).
+    await caso('coche', abrirLapiz('[data-lapiz="coche-1-arriba"]', 'coche'), '[data-reserva-coche-campos] input')
     // Ferry y «otra»: la hoja de «+ Añadir una reserva».
     for (const tipo of ['ferry', 'tren', 'otra']) {
       await caso(

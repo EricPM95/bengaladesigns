@@ -1,7 +1,6 @@
 import type { Coordinates } from '../../../lib/types'
 import { useZonaTuristica } from '../../../lib/useZonaTuristica'
-import { KIND_ICON } from '../../../lib/stopKind'
-import { MealCard } from './TrazoCards'
+import { MealCard, type LineaDeComida } from './TrazoCards'
 
 interface MealTimeAccordionProps {
   /** Nombre del destino — usado para resolver el nombre de zona turístico (useZonaTuristica). */
@@ -21,67 +20,40 @@ interface MealTimeAccordionProps {
   subtitle?: string | null
   /** El restaurante que ha elegido el viajero para esta comida o cena: sustituye a las recomendaciones. */
   chosenName?: string | null
-  /** Los minutos andando con la parada anterior y la siguiente, medidos desde el restaurante ("8 min desde el Panteón"). */
-  walkNote?: string | null
+  /** Cómo llegar, en líneas («17 min en coche desde el Jardín de Cactus»); sin dato, sin línea. */
+  lineas?: LineaDeComida[]
+  /** La nota de la reserva del restaurante. */
+  nota?: string | null
   /** (V114c) «Tu cena queda a 49 min»: el restaurante elegido queda a más de ~20 min andando de la parada de antes. */
   lejos?: string | null
   /** "Cambiar": abre el mapa de restaurantes de la zona. */
   onChange?: () => void
   /** (6-nov, RETOQUES_TARJETAS §5) Sin restaurante: [Ver restaurantes] abre EXPLORAR › Comer, cerca de la zona de esa comida. */
   onVerRestaurantes?: () => void
-  /** Abre MealDetailSheet (pantalla completa) — gestionado por DayDetailPanel.tsx, igual que StopDetailSheet/ArrivalDetailSheet, para poder desmontar el mapa de este panel mientras esa pantalla está abierta encima (ver mapHiddenBySheet). */
-  onOpen: () => void
+  /** Cómo llegar al restaurante elegido (abre Google Maps o Apple Maps). */
+  onIr?: () => void
 }
 
 /**
- * Fila dorada (fondo/borde diferenciado del resto de tarjetas de la ruta) que aparece en el
- * timeline de un día justo cuando cruza la franja de comida o cena — ver `findMealInsertionIndex`
- * en DayDetailPanel.tsx. Ya NO se expande inline: tocarla abre MealDetailSheet a pantalla completa
- * (mismo patrón que tocar una parada abre StopDetailSheet) — ver feedback de calidad, "Nueva
- * ventana para bloques de comida y cena".
- *
- * El nombre de zona del título se resuelve aquí (useZonaTuristica, barato y cacheado) para que se
- * vea correcto en la fila cerrada sin tener que abrir la pantalla — MealDetailSheet vuelve a
- * resolverlo por su cuenta al abrir (mismo hook, prácticamente gratis gracias al caché).
+ * La comida y la cena en el día (V130o): el texto de la tarjeta. La zona del título se resuelve aquí (useZonaTuristica, barato y con caché). La tarjeta no se toca entera: solo sus botones.
  */
-export function MealTimeAccordion({ destino, city, coordinates, curatedZone, curatedZoneDisplay, franja, reservedTime, subtitle, chosenName = null, walkNote = null, lejos = null, onChange, onVerRestaurantes, onOpen }: MealTimeAccordionProps) {
+export function MealTimeAccordion({ destino, city, coordinates, curatedZone, curatedZoneDisplay, franja, reservedTime, subtitle, chosenName = null, lineas = [], nota = null, lejos = null, onChange, onVerRestaurantes, onIr }: MealTimeAccordionProps) {
   const { zonaMostrada } = useZonaTuristica(destino, city, coordinates, curatedZone)
   const franjaLabel = franja === 'cena' ? 'Hora de cenar' : 'Hora de comer'
-  // Regla E: con zona curada, el texto ya viene formateado y listo ("en el Centro Histórico") — solo
-  // en el fallback geocodificado en vivo hace falta anteponerle el conector "en" aquí.
+  // Regla E: con zona curada, el texto ya viene formateado ("en el Centro Histórico"); solo en el fallback geocodificado hace falta anteponerle "en".
   const zoneText = curatedZoneDisplay ?? (zonaMostrada ? `en ${zonaMostrada}` : null)
-
-  // Diseño "Trazo Itinerario": la misma tarjeta alargada que las paradas, en terracota, sin número
-  // (la comida no es un pin del mapa) y sin foto (no hay restaurante elegido todavía).
-  // Con restaurante (el recomendado o el que ha elegido el viajero): "Comida · Giggetto al Portico d'Ottavia" y "Cambiar".
-  // "Comidas A · Mesa" (PROMPT_UI, Parte 2): tarjeta terracota suave, el restaurante en grande y "Cambiar".
-  const label = franja === 'cena' ? 'Cena' : 'Comida'
+  const cena = franja === 'cena'
   if (chosenName) {
-    return (
-      <MealCard
-        label={label}
-        reservedTime={reservedTime ?? null}
-        name={chosenName}
-        sub={walkNote ?? (zoneText ? zoneText.replace(/^en /, 'En ') : null)}
-        iconPath={franja === 'cena' ? KIND_ICON.moon : KIND_ICON.fork}
-        imagen={franja === 'cena' ? 'cenar' : 'comer'}
-        lejos={lejos}
-        onOpen={onOpen}
-        onChange={onChange}
-      />
-    )
+    return <MealCard cena={cena} reservedTime={reservedTime ?? null} name={chosenName} sub={nota} lineas={lineas} lejos={lejos} accion="Cambiar de restaurante" onAccion={onChange} onIr={onIr} />
   }
   return (
     <MealCard
-      label={label}
+      cena={cena}
       reservedTime={reservedTime ?? null}
       name={zoneText ? `${franjaLabel} ${zoneText}` : franjaLabel}
-      sub={subtitle ?? 'Recomendaciones de restaurantes cerca'}
-      iconPath={franja === 'cena' ? KIND_ICON.moon : KIND_ICON.fork}
-        imagen={franja === 'cena' ? 'cenar' : 'comer'}
-      onOpen={onOpen}
-      onChange={onVerRestaurantes}
+      sub={subtitle ?? 'Te recomendamos restaurantes a pocos minutos.'}
       accion="Ver restaurantes"
+      onAccion={onVerRestaurantes}
     />
   )
 }

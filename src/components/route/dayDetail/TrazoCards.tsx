@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { KIND_ICON, KIND_STYLE, PERIOD_STYLE, type DayPeriod, type StopKind } from '../../../lib/stopKind'
 import { Icono, IconoRuta } from '../../ui/Icono'
 import { EtiquetaBarrio } from '../../ui/EtiquetaBarrio'
-import { ImagenComida, type TipoDeComida } from '../../ui/ImagenComida'
+import { BOTON_CLARO } from '../../ui/botonesOro'
 import { AddStopButton } from './StopConnector'
 
 /**
@@ -258,72 +258,74 @@ export function TimelineNote({ time, children, onClick, photoUrl }: { time?: str
   )
 }
 
+/** Una línea de «cómo llegar» bajo el restaurante: solo con datos reales. */
+export interface LineaDeComida {
+  texto: string
+  modo: 'coche' | 'andando' | null
+}
+
 /**
- * La comida, la cena y el desayuno (PROMPT_UI, Parte 2: "Comidas A · Mesa"): una tarjeta terracota suave, sin foto ni
- * número. Arriba, "COMIDA" en mono (con hora solo si el viajero ha reservado el restaurante); el restaurante en grande (Instrument Serif); debajo, a cuántos
- * minutos está; a la derecha, "Cambiar". El desayuno, en pequeño: más baja, el nombre en letra normal y "Cambiar" como
- * enlace.
+ * (V130o, Design «La cena y la comida, más claras») LA COMIDA Y LA CENA, UNA sola forma: icono, «COMIDA» / «CENA» y el título entero; debajo, la frase gris o las líneas de cómo llegar; abajo, un botón claro a todo el ancho.
+ * El bloque NO se toca entero: solo sus botones ([Ver restaurantes] / [Cambiar de restaurante] y, con restaurante, el de cómo llegar arriba a la derecha). Cambian el icono y el tono.
  */
-export function MealCard({ label, reservedTime, name, sub, lejos = null, iconPath, onOpen, onChange, accion = 'Cambiar', small = false, menu, imagen }: {
-  /** (V59 §3) La imagen fija de la comida o de la cena (Design «Imagen Comida») en lugar del círculo con el icono. */
-  imagen?: TipoDeComida
-  label: string
+export function MealCard({ cena, reservedTime, name, sub = null, lineas = [], lejos = null, accion, onAccion, onIr }: {
+  cena: boolean
   /** Solo la hora que el viajero ha reservado en el restaurante; la franja de la comida no se enseña. */
   reservedTime?: string | null
   name: string
+  /** La frase gris (sin restaurante, o una nota de la reserva). */
   sub?: string | null
-  /** (V114c) «Tu cena queda a 49 min»: aviso naranja bajo el nombre; el [Cambiar] de la tarjeta busca otro cerca. */
+  lineas?: LineaDeComida[]
+  /** (V114c) «Tu cena queda a 49 min»: aviso naranja; su [Cambiar] es el botón de abajo, que busca cerca de la parada de antes. */
   lejos?: string | null
-  iconPath: string
-  onOpen?: () => void
-  onChange?: () => void
-  /** El texto del botón: «Cambiar» con un restaurante elegido; «Ver restaurantes» (6-nov, RETOQUES_TARJETAS §5) si el bloque no tiene restaurante. */
-  accion?: string
-  small?: boolean
-  menu?: ReactNode
+  accion: string
+  onAccion?: () => void
+  /** Cómo llegar al restaurante elegido. */
+  onIr?: () => void
 }) {
-  const change = onChange ? (
-    small ? (
-      <button type="button" onClick={(event) => (event.stopPropagation(), onChange())} className="shrink-0 text-[12.5px] font-semibold text-accent underline underline-offset-2 hover:text-accent-hover">
-        {accion}
-      </button>
-    ) : (
-      <button type="button" onClick={(event) => (event.stopPropagation(), onChange())} className="shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors btn-claro max-[479px]:px-2.5 max-[479px]:py-1 max-[479px]:text-[11.5px]">
-        {accion}
-      </button>
-    )
-  ) : null
-  const content = (
-    <>
-      {imagen ? (
-        <ImagenComida tipo={imagen} tam={small ? 36 : 44} redondeo={small ? 11 : 14} />
-      ) : (
-        <span className={`flex shrink-0 items-center justify-center rounded-full btn-champan ${small ? 'h-8 w-8' : 'h-10 w-10 max-[479px]:h-8 max-[479px]:w-8'}`}>
-          <Icon d={iconPath} size={small ? 15 : 18} />
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-        <span className="whitespace-nowrap font-mono text-[10.5px] font-semibold uppercase tracking-[.08em] text-accent max-[479px]:text-[10px] max-[479px]:tracking-[.04em]">
-          {label}
-          {reservedTime ? ` · ${reservedTime}` : ''}
-        </span>
-        <span className={small ? 'text-[14px] font-medium leading-[1.25] text-text [overflow-wrap:anywhere]' : 'line-clamp-2 font-display text-[22px] leading-[1.1] text-text [overflow-wrap:anywhere] max-[479px]:text-[18px]'}>{name}</span>
-        {sub && <span className="line-clamp-3 text-[12px] leading-[1.3] text-text/60">{sub}</span>}
-        {lejos && <span data-comida-lejos="1" className="text-[12px] font-semibold leading-[1.3]" style={{ color: '#B4570F' }}>{lejos}</span>}
-      </span>
-    </>
-  )
+  const tono = cena ? { fondo: 'linear-gradient(160deg,#FCEDEE,#F8E3E5)', borde: '#EFC9CD', letra: '#A13A45' } : { fondo: 'linear-gradient(160deg,#FDF0E7,#FAE6D9)', borde: '#F1CDB5', letra: '#B1521F' }
   return (
-    <div className={`relative flex w-full items-center gap-3 rounded-[18px] border border-[#F1D6C9] bg-[#FCEFE8] max-[479px]:gap-2.5 ${small ? 'px-3 py-2.5' : 'px-3.5 py-3.5 max-[479px]:px-3 max-[479px]:py-2.5'}`}>
-      {onOpen ? (
-        <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3">
-          {content}
-        </button>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-3">{content}</div>
+    <div data-comida={cena ? 'cena' : 'comida'} className="flex w-full flex-col gap-3 rounded-[24px] border p-4" style={{ background: tono.fondo, borderColor: tono.borde }}>
+      <div className="flex items-start gap-3.5">
+        <span aria-hidden="true" className="relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[15px]" style={{ background: cena ? 'var(--azul-noche-degradado)' : 'linear-gradient(160deg,#EBA46C,#C86C3B)', color: cena ? 'var(--oro-sobre-noche)' : '#FFF8F0', boxShadow: '0 10px 18px -12px rgba(50,30,20,.6)' }}>
+          <Icon d={KIND_ICON.fork} size={22} />
+          {cena && <><span className="absolute right-[9px] top-[9px] h-[3px] w-[3px] rounded-full" style={{ background: 'var(--oro-sobre-noche)' }} /><span className="absolute bottom-[9px] left-[10px] h-[2px] w-[2px] rounded-full" style={{ background: 'var(--oro-sobre-noche)' }} /></>}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5 text-left">
+          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[.12em]" style={{ color: tono.letra }}>
+            {cena ? 'Cena' : 'Comida'}
+            {reservedTime ? ` · ${reservedTime}` : ''}
+          </span>
+          <span data-comida-titulo className="font-display text-[23px] leading-[1.12] text-text [overflow-wrap:anywhere] max-[479px]:text-[21px]">{name}</span>
+        </span>
+        {onIr && (
+          <button type="button" data-comida-ir aria-label="Cómo llegar" title="Cómo llegar" onClick={onIr} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={BOTON_CLARO}>
+            <Icono nombre="comoIr" size={16} grosor={1.9} />
+          </button>
+        )}
+      </div>
+      {sub && <p className="text-[13px] leading-[1.4] text-text/65">{sub}</p>}
+      {lineas.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {lineas.map((linea) => (
+            <li key={linea.texto} data-comida-linea className="flex items-start gap-2 text-[13px] leading-[1.35] text-text/70">
+              <span className="mt-[2px] shrink-0" style={{ color: tono.letra }}>{linea.modo ? <Icono nombre={linea.modo} size={14} grosor={1.8} /> : null}</span>
+              <span>{linea.texto}</span>
+            </li>
+          ))}
+        </ul>
       )}
-      {change}
-      {menu && <div className="shrink-0">{menu}</div>}
+      {lejos && (
+        <p data-comida-lejos="1" className="text-[13px] font-semibold leading-[1.35]" style={{ color: '#B4570F' }}>
+          {lejos}
+          {onAccion && <> · <button type="button" onClick={onAccion} className="underline underline-offset-2">Cambiar</button></>}
+        </p>
+      )}
+      {onAccion && (
+        <button type="button" data-comida-boton onClick={onAccion} className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-[14px] font-bold" style={BOTON_CLARO}>
+          {accion} <span aria-hidden="true">›</span>
+        </button>
+      )}
     </div>
   )
 }

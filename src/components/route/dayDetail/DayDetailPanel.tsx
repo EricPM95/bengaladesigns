@@ -1,7 +1,6 @@
 import { esNocturna, franjaMinimaPorHora, masTardia, posicionDeLaCena } from '../../../lib/franjaDelDia'
 import { createPortal } from 'react-dom'
-import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../lib/types'
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
@@ -81,15 +80,17 @@ import { barTextOf, puntoDeLaMitad, medioOf, tripModes, useArrivalInfo, type Arr
 import { AddStopScreen } from '../addStop/AddStopScreen'
 import { PlaceExplorerScreen } from '../placeExplorer/PlaceExplorerScreen'
 import { useDestinationPool } from '../../../lib/useDestinationPool'
-import { MealDetailSheet } from './MealDetailSheet'
 import { ExcursionDayPage } from './excursion/ExcursionDayPage'
 import { ExtraDaySheet } from '../freeDay/ExtraDaySheet'
 import { elegirExcursion, excursionReservationOf, viewedExcursion } from '../../../lib/dayInterruptor'
 import { useInterruptorUiStore } from '../../../store/useInterruptorUiStore'
 import { MealTimeAccordion } from './MealTimeAccordion'
+import type { LineaDeComida } from './TrazoCards'
+import { abrirComoLlegar } from '../../../lib/mapsLinks'
 import { unidasAUnaExcursion, extrasSueltasDelDia, lugarDeLaExtraEnElDia, minutosDeLaHora as minutosDeLaReserva } from '../../../lib/reservasUnidas'
 import { TarjetaDeReservaExtraHoy } from '../hoy/v2/TarjetaDeTransporteHoy'
-import { TarjetaDeCocheDelDia } from './TarjetaDeCocheDelDia'
+import { TarjetaDeCocheDelDia, UnionConElCoche } from './TarjetaDeCocheDelDia'
+import { esEnElPuntoDelViaje, pastillaEntre } from '../../../lib/cocheJuntoAlVuelo'
 import type { SueltoEnEdicion } from './EditorDeSueltoEnDias'
 import { useCoincidencias } from '../reservas/CoincideConTuVisita'
 import { useTrayectosDeReservas, type ParDeTrayecto } from './useTrayectosDeReservas'
@@ -297,6 +298,8 @@ function formatActivityDuration(totalMinutes: number): string {
  * última parada, hacia el alojamiento de ESTA noche, cuando se conoce. Ninguno de los dos aparece si
  * el alojamiento correspondiente no está reservado todavía.
  */
+const PALABRA_DEL_VIAJE: Record<string, string> = { avion: 'vuelo', tren: 'tren', bus: 'autobús', ferry: 'barco' }
+
 export function DayDetailPanel({
   day,
   travel,
@@ -370,10 +373,6 @@ export function DayDetailPanel({
   // La pestañita naranja de la tarjeta abre la ficha ya en «Entradas».
   const [detailTab, setDetailTab] = useState<'tickets' | null>(null)
   const [arrivalSheetOpen, setArrivalSheetOpen] = useState(false)
-  // Qué bloque de comida/cena está abierto a pantalla completa (MealDetailSheet) — `stopIndex` es la
-  // parada tras la que cae esa franja (ancla geográfica), mismo dato que antes recibía
-  // MealTimeAccordion directamente. null = cerrado.
-  const [mealSheet, setMealSheet] = useState<{ franja: 'comida' | 'cena'; stopIndex: number; coordinates?: Coordinates } | null>(null)
   // Día con excursión de medio día y sin paradas de tarde: los restaurantes de la vuelta se
   // ofrecen en el centro de la ciudad del día (mismo geocodificado que "Añadir parada").
   const [cityCenter, setCityCenter] = useState<Coordinates | null>(null)
@@ -657,27 +656,35 @@ export function DayDetailPanel({
     return meal?.chosenRestaurant ?? meal?.recommendedRestaurant ?? null
   }
   /** Los minutos que se enseñan, medidos desde el restaurante: ninguna hora se mueve al cambiarlo. (V100) En un día en coche, lo que no se hace andando (más de 15 min a pie) se dice en coche. */
-  const mealWalkNote = (mealTime: 'lunch' | 'dinner', index: number): string | null => {
+  const mealWalkNote = (mealTime: 'lunch' | 'dinner', index: number): LineaDeComida[] => {
     const restaurant = restaurantOf(mealTime)
-    if (!restaurant) return null
+    if (!restaurant || !hasRealCoordinates(restaurant.coordinates)) return []
     const before = realStops.slice(0, index + 1).reverse().find((candidate) => !candidate.descanso?.sinSitio)
     const after = realStops.slice(index + 1).find((candidate) => !candidate.isNightExperience && !candidate.descanso?.sinSitio)
-    // Desde el sitio real de justo antes (nunca «desde el aperitivo»: ya no hay aperitivo, sino «Pasea y piérdete por…»); a
-    // menos de 1 min, «Justo al lado».
-    // (P2a, RETOQUES_TARJETAS §4) Los nombres que se ven son los cortos («Haría», «Playa Blanca»), nunca el de dentro del sitio.
-    const fromName = before?.name ? displayStopName(before.name) : before?.name
-    const walkFrom = before ? estimatedWalkMinutes(before.coordinates, restaurant.coordinates) : null
-    const tramo = (desde: Coordinates | undefined, hasta: Coordinates | undefined) => {
+    // Desde el sitio real de justo antes; a menos de 1 min, «Justo al lado». Los nombres que se ven son los cortos («Haría», «Playa Blanca»).
+    const tramo = (desde: Coordinates, hasta: Coordinates): { min: number; modo: 'coche' | 'andando' } => {
       const aPie = estimatedWalkMinutes(desde, hasta)
-      return diaEnCoche && aPie > 15 && hasRealCoordinates(desde) && hasRealCoordinates(hasta) ? { texto: `${minutosEnCocheDeMetros(haversineMeters(desde, hasta))} min`, enCoche: true } : { texto: `${aPie} min`, enCoche: false }
+      return diaEnCoche && aPie > 15 ? { min: minutosEnCocheDeMetros(haversineMeters(desde, hasta)), modo: 'coche' } : { min: aPie, modo: 'andando' }
     }
-    const ida = before ? tramo(before.coordinates, restaurant.coordinates) : null
-    const vuelta = after ? tramo(restaurant.coordinates, after.coordinates) : null
-    const parts = [
-      ida && fromName ? (walkFrom != null && walkFrom < 1 ? `Justo al lado ${lugarCon('de', fromName)}` : `${ida.texto} ${ida.enCoche ? 'en coche' : 'andando'} desde ${elSitio(fromName)}`) : null,
-      after && vuelta ? `${vuelta.texto}${vuelta.enCoche && !ida?.enCoche ? ' en coche' : !vuelta.enCoche && ida?.enCoche ? ' andando' : ''} hasta ${elSitio(displayStopName(after.name))}` : null,
-    ].filter(Boolean)
-    return parts.length > 0 ? parts.join(' · ') : null
+    const decir = (t: { min: number; modo: 'coche' | 'andando' }) => `${t.min} min ${t.modo === 'coche' ? 'en coche' : 'andando'}`
+    const lineas: LineaDeComida[] = []
+    // (V130o) Sin coordenadas de verdad en la otra parada, la línea no sale (nunca se inventa).
+    if (before?.name && hasRealCoordinates(before.coordinates)) {
+      const nombre = displayStopName(before.name)
+      const ida = tramo(before.coordinates, restaurant.coordinates)
+      lineas.push({ modo: ida.modo, texto: estimatedWalkMinutes(before.coordinates, restaurant.coordinates) < 1 ? `Justo al lado ${lugarCon('de', nombre)}` : `${decir(ida)} desde ${elSitio(nombre)}` })
+    }
+    if (after && hasRealCoordinates(after.coordinates)) {
+      const vuelta = tramo(restaurant.coordinates, after.coordinates)
+      lineas.push({ modo: vuelta.modo, texto: `${decir(vuelta)} hasta ${elSitio(displayStopName(after.name))}` })
+    }
+    return lineas
+  }
+  /** (V130o) Cómo llegar al restaurante elegido, en el mapa del móvil. */
+  const irAlRestaurante = (mealTime: 'lunch' | 'dinner'): (() => void) | undefined => {
+    const restaurant = restaurantOf(mealTime)
+    if (!restaurant || !hasRealCoordinates(restaurant.coordinates)) return undefined
+    return () => abrirComoLlegar(`${restaurant.coordinates.lat},${restaurant.coordinates.lng}`, diaEnCoche)
   }
   /**
    * (V114c, punto 6) LA COMIDA O LA CENA QUEDA LEJOS: cuando la parada de antes cambia (mover, añadir, reservar) y el restaurante elegido queda a más de ~20 min ANDANDO de ella, la tarjeta lo dice («Tu cena queda a 49 min») junto a su [Cambiar], que entonces busca cerca de esa parada.
@@ -911,7 +918,7 @@ export function DayDetailPanel({
   // colapsado manual: mientras cualquiera de esos esté abierto, este mapa ni se monta.
   // `insertAt !== null` = está abierta la pantalla de añadir parada, que también trae su propio
   // mapa: sin esto el mapa del día se veía POR ENCIMA de ella, con su cabecera y su "Ver todo".
-  const mapHiddenBySheet = detailIndex !== null || arrivalSheetOpen || mealSheet !== null || insertAt !== null || mealPicker !== null
+  const mapHiddenBySheet = detailIndex !== null || arrivalSheetOpen || insertAt !== null || mealPicker !== null
 
   // ── Prompt 4: tipo de día y prominencia de excursión ────────────────────────────────────────
   const dayType = day.dayType ?? 'normal'
@@ -1152,7 +1159,13 @@ export function DayDetailPanel({
   const cochePrincipal = useRouteStore((state) => state.rentalVehicleBooking)
   const cochesDeMas = useRouteStore((state) => state.otrosCoches)
   const cochesDelViaje = listaDeCoches(cochePrincipal, cochesDeMas)
-  const eventosDeCocheDelDiaHoy = route ? eventosDeCocheDelDia(route, esDestinoDeCoche(route.destination) ? cochesDelViaje.slice(1) : cochesDelViaje, day) : []
+  const eventosDeCocheDelDiaTodos = route ? eventosDeCocheDelDia(route, cochesDelViaje, day) : []
+  // (V130o §1) La recogida donde se llega (y la devolución de donde se sale), ese día, va enganchada al billete; lo demás, en su hueco por hora.
+  const seSabeQueHayBilleteDeIda = isFirstDayOfTrip && modes.arrival !== 'coche'
+  const seSabeQueHayBilleteDeVuelta = isLastDay && modes.departure !== 'coche' && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo
+  const cochesConLaIda = seSabeQueHayBilleteDeIda ? eventosDeCocheDelDiaTodos.filter((e) => e.tipo === 'recoge' && esEnElPuntoDelViaje(e.lugar, modes.arrival, arrivalChosen?.corto ?? arrivalChosen?.nombre)) : []
+  const cochesConLaVuelta = seSabeQueHayBilleteDeVuelta ? eventosDeCocheDelDiaTodos.filter((e) => e.tipo === 'devuelve' && esEnElPuntoDelViaje(e.lugar, modes.departure, departureChosen?.corto ?? departureChosen?.nombre)) : []
+  const eventosDeCocheDelDiaHoy = eventosDeCocheDelDiaTodos.filter((e) => !cochesConLaIda.includes(e) && !cochesConLaVuelta.includes(e))
   /** Lo que sale suelto en su hora entre las paradas: una reserva de tren, autobús, ferry u «otra», o la recogida o la devolución de un coche. */
   interface Suelto {
     id: string
@@ -1171,7 +1184,7 @@ export function DayDetailPanel({
     x.extra ? (
       <TarjetaDeReservaExtraHoy reserva={x.extra} sinFoto onEditar={() => setSueltoEnEdicion({ t: 'extra', tipo: (x.extra as ReservaExtra).kind, id: x.id })} coincidencias={coincidencias.de(x.id)} />
     ) : (
-      <TarjetaDeCocheDelDia evento={x.coche as EventoDeCoche} onEditar={() => setSueltoEnEdicion({ t: 'coche', indice: (x.coche as EventoDeCoche).indice + (esDestinoDeCoche(route?.destination ?? '') ? 1 : 0) })} coincidencias={coincidencias.de(x.id)} />
+      <TarjetaDeCocheDelDia evento={x.coche as EventoDeCoche} coche={cochesDelViaje[(x.coche as EventoDeCoche).indice] ?? null} coincidencias={coincidencias.de(x.id)} conDia />
     )
 
     /** Un elemento de la línea del día. `firstInPeriod`: abre franja (sin información de trayecto antes). */
@@ -1285,11 +1298,12 @@ export function DayDetailPanel({
             curatedZoneDisplay={lunchCuratedZoneDisplay}
             franja="comida"
             chosenName={restaurantOf('lunch')?.name ?? null}
-            walkNote={[mealWalkNote('lunch', index), lunchReservationNote].filter(Boolean).join(' · ') || null}
+            lineas={mealWalkNote('lunch', index)}
+            nota={lunchReservationNote}
+            onIr={irAlRestaurante('lunch')}
             lejos={comidaLejos('lunch', index)?.texto ?? null}
             onChange={() => openMealPicker('lunch', comidaLejos('lunch', index)?.desde ?? null)}
             onVerRestaurantes={verRestaurantesDe(lunchCoordinates ?? realStops[Math.max(index, 0)].coordinates)}
-            onOpen={() => setMealSheet({ franja: 'comida', stopIndex: Math.max(index, 0) })}
           />
         </SortableStop>
       )
@@ -1306,11 +1320,12 @@ export function DayDetailPanel({
             curatedZoneDisplay={dinnerCuratedZoneDisplay}
             franja="cena"
             chosenName={restaurantOf('dinner')?.name ?? null}
-            walkNote={[mealWalkNote('dinner', index), dinnerReservationNote].filter(Boolean).join(' · ') || null}
+            lineas={mealWalkNote('dinner', index)}
+            nota={dinnerReservationNote}
+            onIr={irAlRestaurante('dinner')}
             lejos={comidaLejos('dinner', index)?.texto ?? null}
             onChange={() => openMealPicker('dinner', comidaLejos('dinner', index)?.desde ?? null)}
             onVerRestaurantes={verRestaurantesDe(realStops[Math.max(index, 0)].coordinates)}
-            onOpen={() => setMealSheet({ franja: 'cena', stopIndex: Math.max(index, 0) })}
           />
         </SortableStop>
       )
@@ -1497,11 +1512,23 @@ export function DayDetailPanel({
           ) : (
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} /></div>
           ))}
+        {cochesConLaIda.map((e) => (
+          <Fragment key={e.id}>
+            <UnionConElCoche texto={pastillaEntre('recoge', e.hora, arrivalTime, PALABRA_DEL_VIAJE[modes.arrival] ?? 'vuelo')} />
+            <div data-bloque-ancho-dias data-coche-con="llegada" className={ANCHO_DE_LAS_PARADAS}><TarjetaDeCocheDelDia evento={e} coche={cochesDelViaje[e.indice] ?? null} coincidencias={coincidencias.de(e.id)} /></div>
+          </Fragment>
+        ))}
         {/* Un cambio de ciudad a mitad del viaje: la tarjeta de siempre. */}
         {arrivalDetail && !isFirstDayOfTrip && !isLastDay && (
           <TrazoCard kind="transporte" iconPath={KIND_ICON.plane} name={arrivalDetail.headline} sub={arrivalDetail.subtitle} noPhoto onOpen={() => setArrivalSheetOpen(true)} />
         )}
         {/* La vuelta: el billete o la barra; sin la hora, el bloque «Falta tu vuelo de vuelta». */}
+        {cochesConLaVuelta.map((e) => (
+          <Fragment key={e.id}>
+            <div data-bloque-ancho-dias data-coche-con="vuelta" className={ANCHO_DE_LAS_PARADAS}><TarjetaDeCocheDelDia evento={e} coche={cochesDelViaje[e.indice] ?? null} coincidencias={coincidencias.de(e.id)} /></div>
+            <UnionConElCoche texto={pastillaEntre('devuelve', e.hora, departureTime, PALABRA_DEL_VIAJE[modes.departure] ?? 'vuelo')} />
+          </Fragment>
+        ))}
         {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo &&
           (billeteVuelta || modes.departure === 'coche' ? (
             <div data-billete-ancho-dias data-billete-abre-ficha="vuelta" className={`cursor-pointer ${ANCHO_DE_LAS_PARADAS}`} onClick={tocarElBillete(abrirFichaDeVuelta)}><VueloDeReservasEnDias route={routeDelViaje!} kind="departure" /></div>
@@ -1673,7 +1700,6 @@ export function DayDetailPanel({
                 franja="comida"
                 subtitle={`¿Tu excursión incluye comida? Si no, cuando vuelvas a ${day.city} aquí tienes restaurantes perfectos para ti`}
                 onVerRestaurantes={verRestaurantesDe(halfDayLunchCoordinates)}
-                onOpen={() => setMealSheet({ franja: 'comida', stopIndex: 0, coordinates: halfDayLunchCoordinates })}
               />
             </div>
           )}
@@ -1778,7 +1804,7 @@ export function DayDetailPanel({
                     franja={meal.mealTime === 'dinner' ? 'cena' : 'comida'}
                     chosenName={meal.chosenRestaurant!.name}
                     onChange={() => openMealPicker(meal.mealTime === 'dinner' ? 'dinner' : 'lunch')}
-                    onOpen={() => setMealSheet({ franja: meal.mealTime === 'dinner' ? 'cena' : 'comida', stopIndex: 0, coordinates: meal.chosenRestaurant!.coordinates })}
+                    onIr={irAlRestaurante(meal.mealTime === 'dinner' ? 'dinner' : 'lunch')}
                   />
                 ))}
             </div>
@@ -2034,17 +2060,6 @@ export function DayDetailPanel({
         />
       )}
 
-      <MealDetailSheet
-        open={mealSheet !== null}
-        destino={destino}
-        city={day.city}
-        coordinates={mealSheet ? (mealSheet.coordinates ?? (mealSheet.franja === 'comida' ? lunchCoordinates : null) ?? realStops[mealSheet.stopIndex].coordinates) : { lat: 0, lng: 0 }}
-        curatedZone={mealSheet?.franja === 'cena' ? dinnerCuratedZone : lunchCuratedZone}
-        curatedZoneDisplay={mealSheet?.franja === 'cena' ? dinnerCuratedZoneDisplay : lunchCuratedZoneDisplay}
-        franja={mealSheet?.franja ?? 'comida'}
-        dayStops={dayStopRefs}
-        onClose={() => setMealSheet(null)}
-      />
         </>,
         document.body,
       )}

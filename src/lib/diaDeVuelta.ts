@@ -151,8 +151,8 @@ export function textosDelDiaDeVuelta(d: DatosDelDiaDeVuelta, conPase: boolean): 
   }
   return {
     titulo,
-    // (V130d §2) «Para llegar con 2 horas de margen, el día es tuyo hasta las 14:30.»
-    texto: `${sale} Para llegar con ${textoDelMargen(d.margen)} de margen, el día es tuyo hasta las ${d.hasta}.`,
+    // (V130o §1) Ya sin «Para llegar con 2 horas de margen, el día es tuyo hasta las…»: la hora libre se ve en la cabecera del día.
+    texto: sale,
     botonAnadirVuelo: null,
     invitacion: conPase ? '¿Quieres aprovecharlo? Añade lo que te quedó por ver.' : null,
     conLugares: true,

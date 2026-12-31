@@ -87,7 +87,7 @@ function mascara(huecos: string[]): CSSProperties {
 }
 
 /** El talón azul noche con el día. `esquinaAbajo`: redondea también la de abajo (cuando el billete no tiene nada debajo de la línea de puntos). */
-export function TalonDelBillete({ iso, dayNumber, esquinaAbajo = true, datos }: { iso?: string | null; dayNumber?: number | null; esquinaAbajo?: boolean; datos?: string }) {
+export function TalonDelBillete({ iso, dayNumber, esquinaAbajo = true, datos, contenido }: { iso?: string | null; dayNumber?: number | null; esquinaAbajo?: boolean; datos?: string; contenido?: ReactNode }) {
   const t = textosDelTalon(iso, dayNumber)
   return (
     <span
@@ -95,9 +95,13 @@ export function TalonDelBillete({ iso, dayNumber, esquinaAbajo = true, datos }: 
       className="relative flex flex-none flex-col items-center justify-center gap-0.5 self-stretch"
       style={{ width: ANCHO_TALON, background: 'var(--azul-noche-degradado)', borderRadius: esquinaAbajo ? '25px 0 0 25px' : '25px 0 0 0', borderRight: '1.5px dotted rgba(181,138,46,.6)', color: ORO_SOBRE_NOCHE }}
     >
-      <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em' }}>{t.semana}</span>
-      <span style={{ font: "400 40px/1 'Instrument Serif',serif", color: '#FFFFFF' }}>{t.num}</span>
-      <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', minHeight: 13 }}>{t.mes}</span>
+      {contenido ?? (
+        <>
+          <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em' }}>{t.semana}</span>
+          <span style={{ font: "400 40px/1 'Instrument Serif',serif", color: '#FFFFFF' }}>{t.num}</span>
+          <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', minHeight: 13 }}>{t.mes}</span>
+        </>
+      )}
     </span>
   )
 }
@@ -117,7 +121,10 @@ export function BilleteMarmol({
   estilo,
   sinTalon = false,
   paddingDerecha = 16,
+  talonContenido,
 }: {
+  /** (V130o) Lo que va en el talón en vez de la fecha (el coche y su hora en DÍAS). */
+  talonContenido?: ReactNode
   iso?: string | null
   dayNumber?: number | null
   /** Lo de la derecha del talón. */
@@ -146,7 +153,7 @@ export function BilleteMarmol({
         </svg>
       )}
       <div ref={piezaDeArriba} data-billete-arriba className="relative flex" style={{ minHeight: 120, ...fondo, borderRadius: abajo ? '26px 26px 0 0' : 26, ...mascara(huecosArriba) }}>
-        {!sinTalon && <TalonDelBillete iso={iso} dayNumber={dayNumber} esquinaAbajo={!abajo} datos={datos} />}
+        {!sinTalon && <TalonDelBillete iso={iso} dayNumber={dayNumber} esquinaAbajo={!abajo} datos={datos} contenido={talonContenido} />}
         <div className="min-w-0 flex-1 py-3.5 pl-4" style={{ paddingRight: paddingDerecha }}>
           {children}
         </div>

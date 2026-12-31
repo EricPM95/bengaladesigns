@@ -173,7 +173,7 @@ async function parteUltimoDia(lanza) {
         l = await abrir()
         debe(l?.cifras.length === 3 && /^18:05 vuelo$/.test(l.cifras[1]) && /^\d\d:\d\d libre hasta$/.test(l.cifras[2]), `${de}·B-cabecera`, JSON.stringify(l?.cifras))
         const hasta = l?.cifras[2]?.slice(0, 5)
-        debe(l?.manera && new RegExp(`^Tu vuelo sale (de [^.]+ )?a las 18:05\\. Para llegar con 2 horas de margen, el día es tuyo hasta las ${hasta}\\.$`).test(l.manera.texto ?? ''), `${de}·B-texto`, l?.manera?.texto)
+        debe(l?.manera && new RegExp(`^Tu vuelo sale (de [^.]+ )?a las 18:05\\.$`).test(l.manera.texto ?? ''), `${de}·B-texto`, l?.manera?.texto)
         debe(l && l.oros.length === 1 && l.oros[0].startsWith('Añadir lugares') && !l.falta && l.yBillete < l.yManera && l.yManera < l.yPase && l.pase?.texto.includes('Tu último día, preparado'), `${de}·B-dorado-es-añadir-lugares`, `dorados: ${l?.oros}`)
         if (CAPTURAS && !aMano) await a.captura(`${DIR}/${de}_B_ultimo_dia_con_vuelo.jpg`, 80)
         // (V130d) Con pase: la misma tarjeta «a tu manera», sin el bloque azul del pase.
