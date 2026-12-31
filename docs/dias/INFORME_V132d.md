@@ -28,3 +28,5 @@ Resumen: hecha solo en parte. Al cambiar de medio se pregunta antes y se quita l
 
 ## Para volver a mirar en el repaso
 - Con un vuelo guardado, cambiar a «Tren» y guardar.
+
+**Prueba puesta al día (V132d):** `pruebaV129x` espera ahora «Nº de reserva copiado» en el hotel.
