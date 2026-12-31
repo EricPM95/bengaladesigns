@@ -33,6 +33,10 @@ import { queEliminarReservaExtra, trayectoDeLaReservaExtra } from '../../../lib/
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { PapelDeLaReserva } from './PapelDeLaReserva'
+import { TarjetasDeEmbarque, type DatosDeTarjeta } from './TarjetasDeEmbarque'
+import { guardarLoDePersona } from './ComprobarTarjeta'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { vaEnBrazos } from '../../../lib/billetesDelGrupo'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
@@ -119,6 +123,12 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const grupo = useEntradasDelGrupo()
   const dinero = useDineroDeReserva({ para: existente?.paraQuien ?? null, precio: existente?.precio ?? null, pagado: existente?.pagadoPor ?? null, marcarTodos: !existente })
   const dias = useMemo(() => (route ? diasParaElegir(route) : []), [route])
+  // (V132e §1) LAS FILAS POR PERSONA de un tren, autobús o ferry suelto: la misma pieza que en «Llegada y vuelta». Se guardan en su fila de `documentos_de_entrada` con el id de ESTA reserva. CONSULTAS: ninguna propia.
+  const [idNuevo] = useState(() => existente?.id ?? `res-${Date.now()}`)
+  const docs = useDocumentosDeEntrada((s) => s.docs)
+  const [filas, setFilas] = useState<Record<string, Partial<DatosDeTarjeta>>>({})
+  const repartirRef = useRef<((f: File) => void) | null>(null)
+  const sueltaEn = tipo === 'otra' ? null : { tipo, refId: idNuevo }
   // (V129j §3) El papel subido en otro sitio y mandado aquí se lee solo, sin volver a pedirlo. (V129t §4) El efecto va ANTES del `return`: los hooks no pueden depender de que haya ruta.
   const leerPendiente = useRef<((f: File) => Promise<unknown>) | null>(null)
   useEffect(() => {
@@ -131,6 +141,22 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   if (!route) return null
   const conFechas = Boolean(route.answers.dateRange)
   const set = (parche: Partial<BorradorExtra>) => setB((antes) => ({ ...antes, ...parche }))
+  const titular = dinero.yoId ?? ''
+  const conFilas = Boolean(sueltaEn && titular)
+  const datosDe = (id: string): DatosDeTarjeta => {
+    const fila = docs.find((d) => d.tipo === sueltaEn?.tipo && d.refId === idNuevo && d.clave === id)
+    const mio = id === titular
+    return {
+      asiento: fila?.datos?.asiento ?? (mio ? b.asiento : ''),
+      coche: fila?.datos?.coche ?? (mio ? b.coche : ''),
+      equipaje: fila?.datos?.equipaje ?? '',
+      codigo: fila?.codigo ?? null,
+      enBrazos: vaEnBrazos(fila, dinero.gente.find((p) => p.id === id)?.edad),
+      pisoArriba: fila?.datos?.pisoArriba,
+      ...filas[id],
+    }
+  }
+  const ponerDe = (id: string, cambios: Partial<DatosDeTarjeta>) => setFilas((f) => ({ ...f, [id]: { ...f[id], ...cambios } }))
   const falta = loQueFalta(b)
   const listo = falta.length === 0
   const enGrupo = !dinero.solo
@@ -149,9 +175,11 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
 
   const guardar = () => {
     if (!listo || !diaElegido) return
-    const id = existente?.id ?? `res-${Date.now()}`
+    const id = idNuevo
+    const mio = conFilas ? datosDe(titular) : null
     const reserva = construirReservaExtra(
-      b,
+      // El coche y el asiento de la tarjeta de fuera son los de MI fila.
+      mio ? { ...b, asiento: mio.asiento, coche: mio.coche } : b,
       { id, precio: sinPrecio ? null : dinero.precio.importe, ...(enGrupo ? { paraQuien: dinero.paraIds, pagadoPor: !sinPrecio && dinero.paraIds.length > 1 && dinero.precio.importe ? dinero.pagadoIds : null } : {}) },
       conFechas,
       diaElegido.dayNumber,
@@ -200,6 +228,8 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       const antes = useBilleteStore.getState().datos.excursiones?.[reserva.id] ?? null
       useBilleteStore.getState().ponerExcursion(tid, reserva.id, { personas: antes?.personas ?? null, localizador: antes?.localizador ?? (reserva.locator ?? null), codigo: papel, dueno: antes?.dueno ?? useViajeCompartido.getState().gente.find((x) => x.esYo)?.id ?? null })
     }
+    // (V132e) Lo de cada persona, a su fila de esta reserva.
+    if (sueltaEn) for (const [persona, cambios] of Object.entries(filas)) if (marcados.includes(persona)) guardarLoDePersona('arrival', persona, cambios as never, { tipo: sueltaEn.tipo, refId: reserva.id })
     onGuardada?.(reserva)
     useAnadirReservaStore.getState().guardada(reserva.id)
     useAnadirReservaStore.getState().cerrar()
@@ -324,10 +354,34 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
             )}
             {/* (V132c §2) «La reserva» va después de «¿Quién va?», como en las entradas. */}
             <div className="flex flex-col gap-3">
-              <PapelDeLaReserva titulo="La reserva" codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} />
+              <PapelDeLaReserva titulo="La reserva" codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} onArchivo={(f) => repartirRef.current?.(f)} />
+              {conFilas && sueltaEn && (
+                <TarjetasDeEmbarque
+                  avion={false}
+                  medio={tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'autobús' : 'ferry'}
+                  conCoche={tipo === 'tren'}
+                  marcados={marcados}
+                  titularId={titular}
+                  datosDe={datosDe}
+                  poner={ponerDe}
+                  quitarYa={(id) => {
+                    if (docs.some((d) => d.tipo === sueltaEn.tipo && d.refId === idNuevo && d.clave === id)) guardarLoDePersona('arrival', id, { codigo: null }, sueltaEn)
+                    ponerDe(id, { codigo: null })
+                  }}
+                  alLeer={() => undefined}
+                  localizadorReserva={b.localizador}
+                  contexto={{ kind: 'arrival', fecha: b.dateIso || null, numeros: [], otroPunto: b.origen }}
+                  marcar={(id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) }}
+                  desmarcar={(id) => dinero.setPara(marcados.filter((x) => x !== id))}
+                  grande={{ titulo: [b.origen, b.destino].filter(Boolean).join(' → ') || tituloDeLaHojaExtra(tipo), cuando: b.hora, vuelta: false, datos: [] }}
+                  hayReserva={Boolean(codigoEnLaHoja)}
+                  repartirRef={repartirRef}
+                  guardadoEn={sueltaEn}
+                />
+              )}
             </div>
             {/* (V114d) «Más datos»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después. */}
-            <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={tipo === 'tren' ? 'Coche, tren, asiento…' : tipo === 'bus' ? 'Coche, autobús, asiento…' : tipo === 'ferry' ? 'Barco, asiento, nº de reserva…' : 'Notas, nº de reserva…'} datos={tipo}>
+            <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={conFilas && tipo === 'tren' ? 'Nº de tren, nº de reserva…' : conFilas && tipo === 'bus' ? 'Nº de autobús, nº de reserva…' : tipo === 'tren' ? 'Coche, tren, asiento…' : tipo === 'bus' ? 'Coche, autobús, asiento…' : tipo === 'ferry' ? 'Barco, asiento, nº de reserva…' : 'Notas, nº de reserva…'} datos={tipo}>
               {(tipo === 'tren' || tipo === 'bus') && (
                 <CasillaDeDatos rotulo={tipo === 'tren' ? 'Nº de tren' : 'Nº de autobús'} valor={b.numero} onChange={(v) => set({ numero: v })} ejemplo="03180" max={20} dato="numero" atributos={{ 'data-extra-campo': 'numero' }} mayusculas ancha />
               )}
@@ -335,10 +389,10 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
                 <div className="flex gap-2.5">
                   {tipo === 'ferry' ? (
                     <CasillaDeDatos rotulo="Barco" valor={b.numero} onChange={(v) => set({ numero: v })} ejemplo="Nombre o número" max={40} dato="numero" atributos={{ 'data-extra-campo': 'numero' }} />
-                  ) : (
+                  ) : conFilas ? null : (
                     <CasillaDeDatos rotulo="Coche" valor={b.coche} onChange={(v) => set({ coche: v })} ejemplo="5" max={20} dato="coche" atributos={{ 'data-extra-campo': 'coche' }} />
                   )}
-                  <CasillaDeDatos rotulo="Asiento" valor={b.asiento} onChange={(v) => set({ asiento: v })} ejemplo="12A" max={20} dato="asiento" atributos={{ 'data-extra-campo': 'asiento' }} mayusculas />
+                  {!conFilas && <CasillaDeDatos rotulo="Asiento" valor={b.asiento} onChange={(v) => set({ asiento: v })} ejemplo="12A" max={20} dato="asiento" atributos={{ 'data-extra-campo': 'asiento' }} mayusculas />}
                 </div>
               )}
               <CasillaDeDatos rotulo="Nº de reserva" valor={b.localizador} onChange={(v) => set({ localizador: v })} ejemplo="K7M2QX" max={30} dato="localizador" atributos={{ 'data-extra-campo': 'localizador' }} mayusculas ancha />

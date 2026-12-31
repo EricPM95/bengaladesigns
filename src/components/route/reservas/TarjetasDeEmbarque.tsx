@@ -21,6 +21,8 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { HojaValeParaTodos } from './LasEntradas'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
+import type { TipoDeTransporteCompartido } from '../../../lib/entradasPorPersona'
+import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { Asterisco } from '../../ui/MarcaDeCampo'
@@ -52,6 +54,8 @@ export interface DatosDeTarjeta {
   codigo: CodigoDelBillete | null
   /** Menos de 2 años: «Va en brazos», sin asiento. */
   enBrazos?: boolean
+  /** (V132e §2) Solo en tren. */
+  pisoArriba?: boolean
 }
 
 interface Props {
@@ -85,6 +89,10 @@ interface Props {
   hayReserva?: boolean
   /** (V132b) Tren, autobús y ferry: la reserva recién subida se reparte, cada código a su persona. */
   repartirRef?: MutableRefObject<((archivo: File) => void) | null>
+  /** (V132e §1) La reserva SUELTA de tren, autobús o ferry: sus filas van a su reserva, no a la llegada ni a la vuelta. */
+  guardadoEn?: { tipo: TipoDeTransporteCompartido; refId: string }
+  /** (V132e §3) «No va»: sale de «¿Quién va?» de este trayecto. Sin esto, no se pregunta. */
+  desmarcar?: (id: string) => void
 }
 
 const ORO_SUAVE = 'rgba(181,138,46,.55)'
@@ -102,7 +110,11 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef }: Props) {
+export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef, guardadoEn, desmarcar }: Props) {
+  const tipoFila = guardadoEn?.tipo ?? tipoDelTramo(contexto.kind)
+  const refFila: string = guardadoEn?.refId ?? contexto.kind
+  /** (V132e §3) Quien va en «¿Quién va?» y no sale en el papel: se pregunta de uno en uno. */
+  const [noSalen, setNoSalen] = useState<string[]>([])
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -127,8 +139,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
   // (V120b) Con «Recomendar», solo lo suyo.
   const puedeEditar = (id: string) => id === titularId || id === yo?.id || rol !== 'recomendar'
   const puedeQuitar = (id: string) => {
-    const tipo = tipoDelTramo(contexto.kind)
-    const fila = docs.find((d) => d.tipo === tipo && d.refId === contexto.kind && d.clave === id)
+    const fila = docs.find((d) => d.tipo === tipoFila && d.refId === refFila && d.clave === id)
     // (V127a §5) Su dueño, quien la subió, el administrador y «Puede editar».
     return id === yo?.id || !yo || Boolean(yo.esAdmin) || fila?.subidoPor === yo.id || rol !== 'recomendar'
   }
@@ -183,6 +194,8 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
       puestas++
     }
     if (puestas > 1) avisarPuestas(Object.keys(reparto).filter(puedeEditar))
+    // (V132e §3) Solo si el papel trae nombres que se han reconocido: si no, no se sabe quién falta.
+    if (desmarcar && sirven.some((s) => s.nombre && gente.some((p) => p.nombre === s.nombre))) setNoSalen(filas.filter((id) => !reparto[id] && !datosDe(id).codigo && puedeEditar(id) && id !== titularId))
     if (fuera > 0 || puestas === 0) setAviso(puestas === 0 ? 'No hemos sabido colocar ninguna. Súbelas una a una.' : `Hay ${fuera} que no ${fuera === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
     return true
   }
@@ -395,6 +408,14 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
         {!(bebe && x.enBrazos) && <Casilla mayusculas rotulo="Asiento" valor={x.asiento} fija={fija} onChange={(v) => poner(id, { asiento: v })} ejemplo={avion ? 'Ej. 14D' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />}
         <Casilla rotulo="Equipaje" valor={x.equipaje} fija={fija} onChange={(v) => poner(id, { equipaje: v })} ejemplo="Ej. 1 maleta" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />
       </div>
+      {medio === 'tren' && (
+        <button type="button" role="switch" aria-checked={Boolean(x.pisoArriba)} disabled={fija} data-piso-de-arriba={x.pisoArriba ? '1' : '0'} onClick={() => poner(id, { pisoArriba: !x.pisoArriba })} className="flex h-10 w-full items-center justify-between border-none bg-transparent p-0 text-left">
+          <span style={{ font: "600 15px 'Geist'", color: '#1C2230' }}>Piso de arriba</span>
+          <span aria-hidden="true" className="relative inline-block h-[28px] w-[48px] flex-none rounded-full" style={{ background: x.pisoArriba ? '#1C2230' : 'rgba(28,34,48,.18)' }}>
+            <span className="absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white" style={{ left: x.pisoArriba ? 23 : 3 }} />
+          </span>
+        </button>
+      )}
       </div>
     )
   }
@@ -407,13 +428,14 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     const edad = persona(id)?.edad
     const enBrazosYa = edad != null && edad < 18 && Boolean(x.enBrazos)
     // (V129t §2; V129y §1) El asiento, en su pastilla junto al nombre; debajo, la ruta y su equipaje, haya tarjeta o no.
-    const asiento = enBrazosYa ? 'En brazos' : [conCoche && x.coche.trim() ? `Coche ${x.coche.trim()}` : '', x.asiento.trim()].filter(Boolean).join(' · ')
+    // (V132e §2) En brazos, con su coche si se sabe: «Coche 7 · En brazos».
+    const asiento = [conCoche && x.coche.trim() ? `Coche ${x.coche.trim()}` : '', enBrazosYa ? 'En brazos' : x.asiento.trim()].filter(Boolean).join(' · ')
     const leida = avion && c ? leerBCBP(c.texto ?? null) : null
     const ruta = leida ? `${leida.origen} → ${leida.destino}` : grande.titulo.includes('→') ? grande.titulo : ''
     const equipaje = x.equipaje.trim()
     const resumen = equipaje ? [ruta, equipaje].filter(Boolean).join(' · ') : c ? ruta || (avion ? 'Con tarjeta' : 'Con billete') : avion ? sinNada : asiento ? ruta : 'Sin asiento'
     // (V132b §1) Con su billete y sin asiento: «+ Añadir asiento», que despliega su parte.
-    const anadirAsiento = !avion && Boolean(c) && !asiento && puedeEditar(id) && !(enBrazosYa)
+    const anadirAsiento = !avion && Boolean(c || hayReserva) && !asiento && puedeEditar(id) && !(enBrazosYa)
     const nombre = id === yo?.id || !nombreDe(id) ? 'TÚ' : nombreDe(id)
     const alternar = () => setAbierta(abiertaYa ? null : id)
     return (
@@ -435,7 +457,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
                     <span className="truncate" data-tarjeta-nombre style={{ font: "700 13.5px 'Geist'", color: '#1C2230' }}>{nombre}</span>
                     {asiento && <span data-tarjeta-asiento className="max-w-full flex-none truncate rounded-full px-1.5 py-px" style={{ font: "700 10.5px 'Geist'", background: '#F6EEDD', color: '#8E6820' }}>{asiento}</span>}
                   </span>
-                  <span className="block w-full break-words" data-tarjeta-resumen style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{resumen}</span>
+                  {anadirAsiento && !c ? null : <span className="block w-full break-words" data-tarjeta-resumen style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{resumen}</span>}
                 </button>
                 {anadirAsiento && <button type="button" onClick={alternar} data-anadir-asiento className="zona-toque border-none bg-transparent p-0 text-left" style={{ font: "700 12px 'Geist'", color: '#8E6820' }}>+ Añadir asiento</button>}
                 {suyo && localizadorReserva?.trim() && suyo !== localizadorReserva.trim().toUpperCase() && (
@@ -467,7 +489,7 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
 
   // (V127b §4) El bebé en brazos no cuenta en «N de M».
   const docsDelTramo = useDocumentosDeEntrada((s) => s.docs)
-  const enBrazos = [...docsDelTramo.filter((d) => d.tipo === tipoDelTramo(contexto?.kind ?? 'arrival') && d.refId === contexto?.kind && d.datos?.enBrazos).map((d) => d.clave), ...filas.filter((id) => (persona(id)?.edad ?? 99) < 2 && datosDe(id).enBrazos)]
+  const enBrazos = [...docsDelTramo.filter((d) => d.tipo === tipoFila && d.refId === refFila && d.datos?.enBrazos).map((d) => d.clave), ...filas.filter((id) => (persona(id)?.edad ?? 99) < 2 && datosDe(id).enBrazos)]
   const varios = filas.length > 1
   // La tarjeta en grande: las de todos los que la tienen (la mía primero), abierta en la que se ha tocado.
   const paginas = filas.map((id) => {
@@ -511,6 +533,16 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
         </div>
       )}
       {reserva.nodos}
+      {noSalen[0] && (
+        <HojaNoSaleEnLaReserva
+          persona={persona(noSalen[0])}
+          nombre={nombreDe(noSalen[0])}
+          pregunta={`¿Va en este ${medio}?`}
+          sinCerrar
+          onNo={() => { desmarcar?.(noSalen[0]!); setNoSalen((l) => l.slice(1)) }}
+          onSi={() => setNoSalen((l) => l.slice(1))}
+        />
+      )}
       {deTodos && (
         <HojaValeParaTodos
           soloDe={deTodos.fila === yo?.id ? null : nombreDe(deTodos.fila)}

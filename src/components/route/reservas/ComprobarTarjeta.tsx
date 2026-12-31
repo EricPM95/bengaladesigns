@@ -1,3 +1,4 @@
+import type { TipoDeTransporteCompartido } from '../../../lib/entradasPorPersona'
 import { useState, type ReactNode } from 'react'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { useBilleteStore } from '../../../store/useBilleteStore'
@@ -43,22 +44,23 @@ export function ponerNumeroDelVuelo(kind: 'arrival' | 'departure', numero: strin
  * (V123e; V123f) Lo de UNA persona del viaje (su tarjeta, su asiento y su equipaje) a su fila compartida y, si soy yo, también a mi billete de siempre. Lo que no viene en `cambios` se queda como estaba.
  * El localizador es uno por reserva: el de la tarjeta NO sobrescribe el que ya hay. Solo al guardar (o al elegir de quién es): 1 `upsert` de la fila (≈ 5 KB).
  */
-export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: string, cambios: { codigo?: CodigoDelBillete | null; asiento?: string; equipaje?: string; coche?: string; enBrazos?: boolean }) {
+export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: string, cambios: { codigo?: CodigoDelBillete | null; asiento?: string; equipaje?: string; coche?: string; enBrazos?: boolean; pisoArriba?: boolean }, /** (V132e §1) Una reserva suelta: su tipo y su id. No es la llegada ni la vuelta, así que no toca mi billete de siempre. */ suelta?: { tipo: TipoDeTransporteCompartido; refId: string }) {
   const tripId = useSyncStore.getState().activeTripId
-  const tipo = tipoDelTramo(kind)
+  const tipo = suelta?.tipo ?? tipoDelTramo(kind)
+  const refId: string = suelta?.refId ?? kind
   if (!tripId || !tipo) return
   const yoId = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id ?? null
   const b = leerBCBP(cambios.codigo?.texto ?? null)
-  const previo = useDocumentosDeEntrada.getState().docs.find((d) => d.tipo === tipo && d.refId === kind && d.clave === personaId) ?? null
+  const previo = useDocumentosDeEntrada.getState().docs.find((d) => d.tipo === tipo && d.refId === refId && d.clave === personaId) ?? null
   const codigo = cambios.codigo !== undefined ? cambios.codigo : (previo?.codigo ?? null)
   const de = (nuevo: string | undefined, antes: string | null | undefined) => (nuevo !== undefined ? nuevo.trim() || null : (antes ?? null))
-  const marcas = { asiento: de(cambios.asiento, previo?.datos?.asiento), equipaje: de(cambios.equipaje, previo?.datos?.equipaje), coche: de(cambios.coche, previo?.datos?.coche), ...(cambios.enBrazos !== undefined ? { enBrazos: cambios.enBrazos } : {}) }
+  const marcas = { asiento: de(cambios.asiento, previo?.datos?.asiento), equipaje: de(cambios.equipaje, previo?.datos?.equipaje), coche: de(cambios.coche, previo?.datos?.coche), ...(cambios.enBrazos !== undefined ? { enBrazos: cambios.enBrazos } : {}), ...(cambios.pisoArriba !== undefined ? { pisoArriba: cambios.pisoArriba } : {}) }
   useDocumentosDeEntrada.getState().poner(tripId, {
-    tipo, refId: kind, clave: personaId, subidoPor: (cambios.codigo ? yoId : null) ?? previo?.subidoPor ?? yoId ?? personaId, para: previo?.para ?? [], nombre: nombreDeBCBP(cambios.codigo?.texto ?? null) ?? previo?.nombre ?? null,
+    tipo, refId, clave: personaId, subidoPor: (cambios.codigo ? yoId : null) ?? previo?.subidoPor ?? yoId ?? personaId, para: previo?.para ?? [], nombre: nombreDeBCBP(cambios.codigo?.texto ?? null) ?? previo?.nombre ?? null,
     localizador: previo?.localizador ?? b?.localizador ?? null, personas: null, codigo,
     datos: { ...(previo?.datos ?? {}), ...marcas, numero: b ? `${b.companiaCodigo}${b.vuelo}`.toUpperCase() : (previo?.datos?.numero ?? null) },
   })
-  if (personaId === yoId) {
+  if (personaId === yoId && !suelta) {
     const local = useBilleteStore.getState().datos[kind] ?? null
     useBilleteStore.getState().poner(tripId, kind, {
       horaRoma: local?.horaRoma ?? null, localizador: local?.localizador ?? b?.localizador ?? null, terminal: local?.terminal ?? null, asiento: marcas.asiento, coche: marcas.coche,

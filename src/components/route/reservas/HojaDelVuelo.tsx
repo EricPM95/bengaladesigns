@@ -496,8 +496,8 @@ export function HojaDelVuelo({
     const tipo = tipoDelTramo(tramoDe(k))
     const fila = docs.find((d) => d.tipo === tipo && d.refId === tramoDe(k) && d.clave === id)
     // (V127d) Mi fila: lo de la hoja y, si aquí no hay nada, lo que otra persona subió a mi nombre.
-    if (id === titularId) return { asiento: borrador[k].asiento || (fila?.datos?.asiento ?? ''), equipaje: borrador[k].equipaje || (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: borrador[k].coche || (fila?.datos?.coche ?? ''), codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? fila?.codigo ?? null) }
-    return { asiento: fila?.datos?.asiento ?? '', equipaje: (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, enBrazos: vaEnBrazos(fila, useViajeCompartido.getState().gente.find((p) => p.id === id)?.edad), ...otros[k][id] }
+    if (id === titularId) return { asiento: borrador[k].asiento || (fila?.datos?.asiento ?? ''), equipaje: borrador[k].equipaje || (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: borrador[k].coche || (fila?.datos?.coche ?? ''), codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? fila?.codigo ?? null), pisoArriba: otros[k][id]?.pisoArriba ?? fila?.datos?.pisoArriba }
+    return { asiento: fila?.datos?.asiento ?? '', equipaje: (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, enBrazos: vaEnBrazos(fila, useViajeCompartido.getState().gente.find((p) => p.id === id)?.edad), pisoArriba: fila?.datos?.pisoArriba, ...otros[k][id] }
   }
   const ponerDe = (k: 'ida' | 'vuelta', id: string, cambios: Partial<DatosDeTarjeta>) => {
     tocar(k)
@@ -516,7 +516,8 @@ export function HojaDelVuelo({
     const delCodigo = cambios.codigo ? localizadorDeLaTarjeta({ codigo: cambios.codigo }) : null
     // Con varias de golpe manda la primera: se mira lo que haya en ese momento.
     if (delCodigo) setBorrador((previo) => (previo[k].localizador.trim() ? previo : { ...previo, [k]: { ...previo[k], localizador: delCodigo } }))
-    if (id !== titularId) return setOtros((o) => ({ ...o, [k]: { ...o[k], [id]: { ...o[k][id], ...cambios } } }))
+    // (V132e §2) «Piso de arriba» no está en el billete de siempre: también el mío va a su fila al guardar.
+    if (id !== titularId || 'pisoArriba' in cambios) return setOtros((o) => ({ ...o, [k]: { ...o[k], [id]: { ...o[k][id], ...cambios } } }))
     const { codigo, ...resto } = cambios
     if (codigo !== undefined) setTarjetas((t) => ({ ...t, [k]: codigo }))
     cambia(k, resto)
