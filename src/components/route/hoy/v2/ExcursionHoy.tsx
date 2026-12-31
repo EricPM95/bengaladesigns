@@ -1,3 +1,4 @@
+import { useSubirPapelDeReserva } from '../../reservas/useSubirPapelDeReserva'
 import { alTerminarLaExcursion, excursionHechaDe } from '../../../../lib/excursionesHechas'
 import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { DayPlan, Coordinates, Route, Stop } from '../../../../lib/types'
@@ -462,13 +463,11 @@ function IconoDeBilleteDelPaso({ reserva }: { reserva: ReservaExtra }) {
   const billete = billetes.de(reserva.id)
   const hay = Boolean(excursionConCodigo(billete)) && Boolean(billete?.codigo)
   const [ampliado, setAmpliado] = useState(false)
-  const aReservas = () => {
-    useRouteStore.getState().setMode('bookings')
-    useReservasFocusStore.getState().pedir((reserva.unidaA ? 'excursiones' : `extra-${reserva.kind}`) as BloqueReservasId)
-  }
+  const papel = useSubirPapelDeReserva(reserva)
   return (
     <>
-      <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={aReservas} etiqueta={hay ? 'Ver el código en grande' : 'Sube tu billete en RESERVAS'} datos={`hoy-paso-${reserva.kind}`} />
+      <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => setAmpliado(true)} directo onAnadir={papel.pedir} etiqueta={hay ? 'Ver el código en grande' : 'Sube tu billete'} datos={`hoy-paso-${reserva.kind}`} />
+      {papel.nodos}
       {ampliado && hay && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${reserva.dateIso ? fechaCorta(reserva.dateIso) : ''} · ${reserva.time}`.replace(/^ · /, '')} pie={trayectoDeLaReservaExtra(reserva)} onClose={() => setAmpliado(false)} />}
     </>
   )

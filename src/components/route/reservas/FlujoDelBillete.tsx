@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { guardarReservaDelVuelo } from './EsLaReserva'
 import { cosaDe, yaVasEn } from '../../../lib/yaVas'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -168,6 +169,8 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     setLeyendo(kind)
     try {
       const medio = legDe(kind).mode
+      // (V132a §3) Unas entradas o un hotel subidos aquí van a su sitio, no al vuelo.
+      if (medio !== 'coche' && (await desviarSiNoEsDeAqui(archivo, medio === 'avion' ? 'vuelo' : (medio as 'tren' | 'bus' | 'ferry')))) return
       const datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio, todo: medio === 'avion' && estadoDelPaseParaDocumentos() === 'con' })
       if (await noCuadraElPapel(kind, revisionesDe(kind, datos), datos, archivo)) return
       // (V120c) No voy en el vuelo del grupo: es el mío aparte.

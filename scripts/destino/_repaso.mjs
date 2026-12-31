@@ -9,6 +9,7 @@ import net from 'node:net'
 
 // [prueba, comprobación] — la comprobación es una expresión que tiene que salir en una línea «bien» de esa prueba.
 const PUNTOS = [
+  ['V132a', 'Una sola hoja, el «+» abre los archivos y cada papel a su sitio', [['V132a', 'ninguna puerta abre la hoja vieja'], ['V132a', 'TarjetaDeTransporteHoy.*abre los archivos'], ['V132a', 'comprueba qué es el papel'], ['V132a', 'Musei Vaticani']]],
   ['A1', 'Sin pase, la ventanita: un solo [+ Añadir mi vuelo] y el bloque del pase', [['V126a', 'sin pase, un botón y el bloque del pase']]],
   ['A2', 'La hoja del vuelo sin pase: sin botón redondo, lo obligatorio y «ZZ» → Aerolínea de Prueba', [['V126a', 'el botón junto a la X, solo con pase \\(false\\)'], ['V125e', 'ZZ → Aerolínea de Prueba'], ['V125e', 'sin número ni aerolínea se puede guardar'], ['V125e', 'el número, en mayúsculas']]],
   ['A3', 'Tu tarjeta en tu fila (14C) y el desplegable cerrado', [['V125e', 'el desplegable, cerrado'], ['V125e', 'E TÚ .*14C'], ['V125f', 'sin pase el papel se queda puesto']]],

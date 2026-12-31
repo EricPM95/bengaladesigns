@@ -317,7 +317,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
 
             {tipo === 'otra' && <CampoTexto etiqueta="Lugar" valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />}
             <div className="flex flex-col gap-3">
-              <PapelDeLaReserva titulo={tipo === 'tren' ? 'Tu billete de tren' : tipo === 'bus' ? 'Tu billete de autobús' : tipo === 'ferry' ? 'Tu billete de ferry' : 'La reserva'} codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} />
+              <PapelDeLaReserva titulo="La reserva" codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} />
             </div>
             {enGrupo && (
               <div className="flex flex-col gap-3" data-para-quien>

@@ -1,3 +1,4 @@
+import { useSubirPapelDeReserva } from '../../reservas/useSubirPapelDeReserva'
 import { useState } from 'react'
 import { FranjaCoincideEnDias } from '../../reservas/CoincideConTuVisita'
 import type { Coincidencia } from '../../../../lib/reservasQueCoinciden'
@@ -9,8 +10,6 @@ import { enlaceComoLlegarAlojamiento } from '../../../../lib/direccionAlojamient
 import { filasDeBilletes, horaSinCero, nombreDeLaExcursion, palabraDelMedio } from '../../../../lib/reservasUnidas'
 import { trayectoDeLaReservaExtra, type ReservaExtra } from '../../../../lib/reservasExtra'
 import { excursionConCodigo } from '../../../../store/useBilleteStore'
-import { useRouteStore } from '../../../../store/useRouteStore'
-import { useReservasFocusStore, type BloqueReservasId } from '../../../../store/useReservasFocusStore'
 import { useBilletesDeExcursiones } from '../../../../hooks/useBilleteExcursion'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
 import { Icono } from '../../../ui/Icono'
@@ -53,7 +52,6 @@ function ImagenDelTrayecto({ foto }: { foto?: string | null }) {
 }
 
 /** Cada reserva se sube en su sitio de RESERVAS: la excursión unida, en «Excursiones»; la suelta, en su bloque (Ferry, Tren…). */
-const bloqueDe = (r: ReservaExtra): BloqueReservasId => (r.unidaA ? 'excursiones' : (`extra-${r.kind}` as BloqueReservasId))
 
 /** Una fila de billete: el círculo oscuro con el medio, el título, la línea de debajo y el QR a la derecha. */
 export function FilaDeBilleteHoy({ reserva, titulo, sub, sencilla = false }: { reserva: ReservaExtra; titulo: string; sub: string; /** (V81, R13) La fila de una reserva suelta: solo «Tu reserva» y su QR, sin el círculo del medio (el nombre y la hora ya están arriba). */ sencilla?: boolean }) {
@@ -61,10 +59,7 @@ export function FilaDeBilleteHoy({ reserva, titulo, sub, sencilla = false }: { r
   const billete = billetes.de(reserva.id)
   const hay = Boolean(excursionConCodigo(billete)) && Boolean(billete?.codigo)
   const [ampliado, setAmpliado] = useState(false)
-  const aReservas = () => {
-    useRouteStore.getState().setMode('bookings')
-    useReservasFocusStore.getState().pedir(bloqueDe(reserva))
-  }
+  const papel = useSubirPapelDeReserva(reserva)
   return (
     <div data-hoy-fila-billete={reserva.id} data-hoy-fila-billete-tipo={reserva.kind} className={`flex items-center gap-3 ${sencilla ? 'rounded-2xl py-2.5 pl-3.5 pr-2.5' : 'rounded-[18px] py-2.5 pl-3 pr-1.5'}`} style={{ background: '#FBF3E2', border: `1px solid rgba(181,138,46,${sencilla ? '.45' : '.4'})` }}>
       {!sencilla && (
@@ -82,7 +77,8 @@ export function FilaDeBilleteHoy({ reserva, titulo, sub, sencilla = false }: { r
           </span>
         )}
       </span>
-      <IconoDeDocumento hay={hay} tipo={reserva.kind === 'otra' ? 'reserva' : 'qr'} onAbrir={() => setAmpliado(true)} onAnadir={aReservas} etiqueta={hay ? 'Ver el código en grande' : 'Sube tu billete en RESERVAS'} datos={`hoy-${reserva.kind}`} />
+      <IconoDeDocumento hay={hay} tipo={reserva.kind === 'otra' ? 'reserva' : 'qr'} onAbrir={() => setAmpliado(true)} directo onAnadir={papel.pedir} etiqueta={hay ? 'Ver el código en grande' : 'Sube tu billete en RESERVAS'} datos={`hoy-${reserva.kind}`} />
+      {papel.nodos}
       {ampliado && hay && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${reserva.dateIso ? fechaCorta(reserva.dateIso) : ''} · ${reserva.time}`.replace(/^ · /, '')} pie={trayectoDeLaReservaExtra(reserva)} onClose={() => setAmpliado(false)} />}
     </div>
   )
@@ -185,6 +181,7 @@ function IconoDeLaExtra({ reserva }: { reserva: ReservaExtra }) {
   const billete = useBilletesDeExcursiones().de(reserva.id)
   const hay = Boolean(excursionConCodigo(billete)) && Boolean(billete?.codigo)
   const [ampliado, setAmpliado] = useState(false)
+  const papel = useSubirPapelDeReserva(reserva)
   return (
     <>
       <IconoDeDocumento
@@ -192,12 +189,10 @@ function IconoDeLaExtra({ reserva }: { reserva: ReservaExtra }) {
         tipo={reserva.kind === 'otra' ? 'reserva' : 'qr'}
         directo
         onAbrir={() => setAmpliado(true)}
-        onAnadir={() => {
-          useRouteStore.getState().setMode('bookings')
-          useReservasFocusStore.getState().pedir(bloqueDe(reserva))
-        }}
+        onAnadir={papel.pedir}
         datos={`dias-${reserva.kind}`}
       />
+      {papel.nodos}
       {ampliado && hay && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${reserva.dateIso ? fechaCorta(reserva.dateIso) : ''} · ${reserva.time}`.replace(/^ · /, '')} pie={trayectoDeLaReservaExtra(reserva)} onClose={() => setAmpliado(false)} />}
     </>
   )

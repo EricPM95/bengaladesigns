@@ -1,5 +1,6 @@
 import { quitarLaGemela } from './CompartidoAlojCoche'
 import { useState } from 'react'
+import type { BloqueDeSubida } from '../../../lib/subirReserva'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { archivoParaGuardar, useDocsDelViaje } from './CompartidoAlojCoche'
@@ -60,6 +61,7 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
       <BloqueSubirPapel
         titulo="La reserva"
         seccion
+        bloque={tipo as BloqueDeSubida}
         varios
         datos={`reserva-${tipo}`}
         accept="application/pdf,image/*"
