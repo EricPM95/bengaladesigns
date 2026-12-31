@@ -32,3 +32,4 @@ Antes de subir: `tsc`, `npm run build`, `pruebaDestinos` (215), `pruebaJutrip` (
 DÍAS › ··· › «Solo lo veré por fuera» y la hoja del descanso antes del viaje.
 
 ## Final de la noche
+- El informe del primer Code (`INFORME_V133f.md`) todavía no está subido (iba por la V133c): no he pasado la batería completa ni he apagado el PC.
