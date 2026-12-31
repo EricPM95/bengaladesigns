@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { BloqueDeSubida } from '../../../lib/subirReserva'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
@@ -10,7 +10,7 @@ import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
  * (V124a §3) EL PAPEL DE UNA RESERVA DENTRO DE SU HOJA (tren, autobús, ferry y «otra»): el mismo bloque de subir de toda la app (`BloqueSubirPapel`). El código se saca en el móvil, GRATIS y sin IA.
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function PapelDeLaReserva({ titulo, codigo, onPoner, datos }: { titulo: string; codigo: CodigoDelBillete | null; onPoner: (c: CodigoDelBillete | null) => void; datos: string }) {
+export function PapelDeLaReserva({ titulo, codigo, onPoner, datos, onArchivo, inicial = null }: { /** (V132h §1) El archivo ya elegido fuera (HOY): se lee al abrirse la hoja. */ inicial?: File | null; titulo: string; codigo: CodigoDelBillete | null; onPoner: (c: CodigoDelBillete | null) => void; datos: string; /** (V132e §1) El archivo subido, por si hay que repartir sus billetes por persona. */ onArchivo?: (f: File) => void }) {
   const [leyendo, setLeyendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [viendo, setViendo] = useState(false)
@@ -24,7 +24,14 @@ export function PapelDeLaReserva({ titulo, codigo, onPoner, datos }: { titulo: s
     if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
     if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el archivo entero.')
     onPoner({ ...r.codigo, archivo: f.name.slice(0, 80) })
+    onArchivo?.(f)
   }
+  const leido = useRef(false)
+  useEffect(() => {
+    if (!inicial || leido.current) return
+    leido.current = true
+    void leer(inicial)
+  }, [inicial])
   const que = titulo === 'La reserva' ? 'la reserva' : titulo.charAt(0).toLowerCase() + titulo.slice(1)
   const quitar = () => {
     const antes = codigo

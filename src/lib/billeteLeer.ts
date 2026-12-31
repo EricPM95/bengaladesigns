@@ -701,6 +701,8 @@ export interface DatosEntradaLeida {
   bono?: boolean
   /** (V124b §1) El archivo, cuando lleva varios códigos: la hoja los reparte. */
   archivoConVarios?: File | null
+  /** (V132g) El archivo leído: se guarda como «La reserva». */
+  original?: File
   /** `YYYY-MM-DD`. */
   fecha: string | null
   /** `HH:MM` 24 h. */
@@ -749,6 +751,7 @@ async function guardarLaPaginaSiNoHayCodigo(paginas: HTMLCanvasElement[], datos:
 
 export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete = {}): Promise<DatosEntradaLeida> {
   const datos = entradaVacia()
+  datos.original = archivo
   try {
     let paginas: HTMLCanvasElement[] = []
     try {
@@ -803,6 +806,8 @@ export interface DatosExcursionLeida {
   bono?: boolean
   /** (V124b §1) El archivo, cuando lleva varios códigos: la hoja los reparte. */
   archivoConVarios?: File | null
+  /** (V132g) El archivo leído: se guarda como «La reserva». */
+  original?: File
   nombre: string | null
   /** `YYYY-MM-DD`. */
   fecha: string | null
@@ -838,6 +843,7 @@ interface LecturaServidorExcursion {
 /** PDF, foto o captura del billete de una excursión → datos y código. Igual que `leerEntrada`: nunca lanza; si no se puede leer nada, devuelve `excursionVacia()`. */
 export async function leerExcursion(archivo: File, opciones: OpcionesLeerBillete = {}): Promise<DatosExcursionLeida> {
   const datos = excursionVacia()
+  datos.original = archivo
   try {
     let paginas: HTMLCanvasElement[] = []
     try {

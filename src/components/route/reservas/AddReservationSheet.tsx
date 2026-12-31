@@ -85,6 +85,8 @@ import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
+import { useReservasSubidas } from './ReservasSubidas'
+import { refDeArchivos } from '../../../lib/archivosDeReserva'
 import { adultosQueNoSalen } from '../../../lib/entradaEnGrupo'
 import { esNino } from '../../../lib/quienVa'
 import { useDocsDelViaje } from './CompartidoAlojCoche'
@@ -833,6 +835,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     if (existing) {
       const docs = useDocumentosDeEntrada.getState()
       for (const d of docsDeEsta) docs.quitar(billetes.tripId, d)
+      for (const d of docs.docs.filter((x) => x.tipo === tipoDoc && x.refId === refDeArchivos(target.refId))) docs.quitar(billetes.tripId, d)
       if (!isExcursion) useBilleteStore.getState().quitarEntrada(billetes.tripId, target.refId)
       else {
         const mio = billetesEx.de(target.refId)
@@ -846,6 +849,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }
   /** (V132c §1, E5) Los adultos que no salen en el papel: se pregunta por cada uno. */
   const [noSalen, setNoSalen] = useState<string[]>([])
+  /** (V132g §1) Los archivos de «La reserva»: se guardan con la hoja. */
+  const reservasSubidas = useReservasSubidas(tipoDoc, target.refId)
   /** Lo subido desde la fila de una persona: un QR es el suyo; varios, uno por persona, sin preguntar (empezando por ella y siguiendo por quienes no tienen). */
   const repartirDesde = (fila: string, subidas: EntradaSubida[]) => {
     if (subidas.length === 0) return
@@ -878,6 +883,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       if (una) r = r ? { ...r, subidas: [...r.subidas, ...una.subidas], total: r.total ?? una.total, aviso: r.aviso ?? una.aviso } : una
     }
     if (!r) return 'No hemos podido abrir ese archivo. Prueba con una captura.'
+    void reservasSubidas.anadir(Array.isArray(archivo) ? archivo : [archivo])
     const s = r.subidas
     const total = (r.total as Importe | null | undefined) ?? null
     if (!paraQuienVisible || s.length === 0 || !s.every((x) => x.nombre)) {
@@ -930,6 +936,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     else setMasAbierta(true)
     ponerLoPagado(l)
     if (l.archivoConVarios) return await alSubirEntradas(yoDeEntradas, l.archivoConVarios)
+    void reservasSubidas.anadir([archivo])
     const codigo = conCodigo((l.codigo ?? null) as CodigoDelBillete | null)
     if (codigo) preguntarSiEsDeTodos(yoDeEntradas, { nombre: null, codigo })
     return null
@@ -968,6 +975,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       />
     )}
     <LasEntradas
+      reservas={reservasSubidas}
+      freeTour={isFreeTour}
       personaDe={(id) => personasDelViaje.find((p) => p.id === id) ?? null}
       esNino={esNinoId}
       onQuitarLaReserva={quitarLaReservaDeTodos}
@@ -991,6 +1000,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const leida = isExcursion ? lecturaEx : lectura
     if (!leida) return
     ponerLoPagado(leida)
+    // (V132g §1) El archivo con el que se abrió la hoja también queda en «La reserva».
+    if (leida.original && !leida.archivoConVarios) void reservasSubidas.anadir([leida.original])
     if (leida.archivoConVarios) return void alSubirEntradas(yoDeEntradas, leida.archivoConVarios)
     const codigo = conCodigo((leida.codigo ?? null) as CodigoDelBillete | null)
     if (!codigo) return
@@ -1184,6 +1195,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }
   const guardarBilleteDeEntrada = () => {
     apuntarLoCambiado()
+    reservasSubidas.guardar({ yoId: yoDeEntradas, para: paraQuienVisible && marcados.length > 0 ? marcados : [yoDeEntradas] })
     /** Mi papel puesto o quitado en esta hoja (`undefined`: no se ha tocado). */
     const miNuevo = yoDeEntradas in puestas ? (puestas[yoDeEntradas]?.codigo ?? null) : undefined
     if (isExcursion) {

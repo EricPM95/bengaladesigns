@@ -104,18 +104,18 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
       {/* (V23) Cada opción, cerrada y estrecha; al tocarla se abre con los detalles y un solo botón. El enlace es el de ESA actividad (el de la API, el de los datos) y solo si no hay ninguno, el buscador. */}
       {/* (V108d) Con una entrada reservada para este sitio, las entradas a la venta no salen (al borrarla en RESERVAS, vuelven). */}
       {/* (V109c) Con las actividades en camino (el servidor tenía las fichas frías), la pestaña nunca sale vacía: «Buscando entradas…». Cuando llegan, se cambia sola por las tarjetas. */}
-      {aMedias && !reservation && (
+      {aMedias && (
         <div data-buscando-entradas role="status" className="min-h-[220px]">
           <EsperandoCarga />
         </div>
       )}
       {/* (V109e, cambia la V108d punto 3) Con la entrada reservada, las de siempre vuelven DEBAJO de la verde, con su título pequeño, por si el viajero cambia de idea (free tour, acceso a la arena…). */}
-      {reservation && data.entradas.length > 0 && (
+      {!aMedias && reservation && data.entradas.length > 0 && (
         <p data-otras-formas className="mt-1 px-1" style={{ font: "600 13px 'Geist'", letterSpacing: '.02em', color: 'rgba(28,34,48,.62)' }}>
           Otras formas de visitarlo
         </p>
       )}
-      {!(aMedias && !reservation) && data.entradas.map((entrada) => (
+      {!aMedias && data.entradas.map((entrada) => (
         <EntradaDeLaFicha
           key={entrada.nombre}
           entrada={entrada}

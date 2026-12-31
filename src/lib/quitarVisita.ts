@@ -10,12 +10,13 @@ import { useMisReservas } from '../store/useMisReservas'
 import { useViajeCompartido } from '../store/useViajeCompartido'
 import { miPermisoAhora } from '../hooks/useModoInvitado'
 import type { Reservation } from './bookings'
+import { refDeArchivos } from './archivosDeReserva'
 
 type Tipo = 'entrada' | 'excursion'
 
 /** Lo que haya que devolver de los papeles al deshacer. */
 function fotoDePapeles(tripId: string | null, tipo: Tipo, refId: string) {
-  const docs = useDocumentosDeEntrada.getState().docs.filter((d) => d.tipo === tipo && d.refId === refId)
+  const docs = useDocumentosDeEntrada.getState().docs.filter((d) => d.tipo === tipo && (d.refId === refId || d.refId === refDeArchivos(refId)))
   const datos = useBilleteStore.getState().datos
   const mio = tipo === 'entrada' ? datos.entradas?.[refId] : datos.excursiones?.[refId]
   return () => {
@@ -91,6 +92,8 @@ async function borrarLosDeTodos(tripId: string, tipo: Tipo, refId: string): Prom
   try {
     const { supabase } = await import('./supabaseClient')
     await supabase?.rpc('borrar_papeles_de_reserva', { p_trip: tripId, p_tipo: tipo, p_ref: refId })
+    // (V132g) Y los archivos de la reserva que subieran otras personas.
+    await supabase?.rpc('borrar_papeles_de_reserva', { p_trip: tripId, p_tipo: tipo, p_ref: refDeArchivos(refId) })
   } catch {
     /* la nube es un extra */
   }

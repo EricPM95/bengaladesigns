@@ -3,6 +3,7 @@ import { cambioSi, preguntarSiCambiar } from '../../../lib/papelDiceOtra'
 import { aplicarLoLeidoDeLaTarjeta } from '../../../lib/tarjetaLeida'
 import { yaEstanTodas } from '../../../lib/yaEstanTodas'
 import { codigoDeLado } from '../../../lib/aeropuertosCiudad'
+import { useAeropuertosDePuntos } from '../../../lib/codigosDeAeropuerto'
 import { GRIS_ES_UNA_TARJETA, TITULO_ES_UNA_TARJETA } from '../../../lib/reservaDelVuelo'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { localizadorDeLaTarjeta } from '../../../lib/localizador'
@@ -425,6 +426,8 @@ export function HojaDelVuelo({
     return () => window.clearTimeout(t)
   }, [masDatos])
   const l = lados[lado]
+  // (V132h §2) Cada botón de aeropuerto, con su código y su nombre oficial (de los datos).
+  const aeropuertos = useAeropuertosDePuntos(nombreDelDestino.split(',')[0]!.trim(), l.puntos, l.etiquetaPunto === 'Aeropuerto')
   const b = borrador[lado]
   // (10S9) Un lado cuenta como «puesto» (✓ en su pestaña y se guarda) cuando el viajero ha elegido su hora y ese lado ya estaba hecho o lo ha tocado (el invitado guarda siempre los dos lados). El ejemplo en gris no cuenta.
   const queda = (k: 'ida' | 'vuelta') => lados[k].activo && (guardaSiempre || lados[k].hecho || borrador[k].tocado)
@@ -496,8 +499,8 @@ export function HojaDelVuelo({
     const tipo = tipoDelTramo(tramoDe(k))
     const fila = docs.find((d) => d.tipo === tipo && d.refId === tramoDe(k) && d.clave === id)
     // (V127d) Mi fila: lo de la hoja y, si aquí no hay nada, lo que otra persona subió a mi nombre.
-    if (id === titularId) return { asiento: borrador[k].asiento || (fila?.datos?.asiento ?? ''), equipaje: borrador[k].equipaje || (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: borrador[k].coche || (fila?.datos?.coche ?? ''), codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? fila?.codigo ?? null) }
-    return { asiento: fila?.datos?.asiento ?? '', equipaje: (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, enBrazos: vaEnBrazos(fila, useViajeCompartido.getState().gente.find((p) => p.id === id)?.edad), ...otros[k][id] }
+    if (id === titularId) return { asiento: borrador[k].asiento || (fila?.datos?.asiento ?? ''), equipaje: borrador[k].equipaje || (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: borrador[k].coche || (fila?.datos?.coche ?? ''), codigo: tarjetas[k] !== undefined ? tarjetas[k]! : (lados[k].extras?.privados?.codigo ?? fila?.codigo ?? null), pisoArriba: otros[k][id]?.pisoArriba ?? fila?.datos?.pisoArriba }
+    return { asiento: fila?.datos?.asiento ?? '', equipaje: (fila?.datos?.equipaje ?? '') || (equipajeLeido?.[id] ?? '') || (borrador[k].equipajeReserva ?? ''), coche: fila?.datos?.coche ?? '', codigo: fila?.codigo ?? null, enBrazos: vaEnBrazos(fila, useViajeCompartido.getState().gente.find((p) => p.id === id)?.edad), pisoArriba: fila?.datos?.pisoArriba, ...otros[k][id] }
   }
   const ponerDe = (k: 'ida' | 'vuelta', id: string, cambios: Partial<DatosDeTarjeta>) => {
     tocar(k)
@@ -516,7 +519,8 @@ export function HojaDelVuelo({
     const delCodigo = cambios.codigo ? localizadorDeLaTarjeta({ codigo: cambios.codigo }) : null
     // Con varias de golpe manda la primera: se mira lo que haya en ese momento.
     if (delCodigo) setBorrador((previo) => (previo[k].localizador.trim() ? previo : { ...previo, [k]: { ...previo[k], localizador: delCodigo } }))
-    if (id !== titularId) return setOtros((o) => ({ ...o, [k]: { ...o[k], [id]: { ...o[k][id], ...cambios } } }))
+    // (V132e §2) «Piso de arriba» no está en el billete de siempre: también el mío va a su fila al guardar.
+    if (id !== titularId || 'pisoArriba' in cambios) return setOtros((o) => ({ ...o, [k]: { ...o[k], [id]: { ...o[k][id], ...cambios } } }))
     const { codigo, ...resto } = cambios
     if (codigo !== undefined) setTarjetas((t) => ({ ...t, [k]: codigo }))
     cambia(k, resto)
@@ -667,7 +671,12 @@ export function HojaDelVuelo({
               style={activa ? { background: '#1C2230', color: '#FBF3E2', border: '1px solid #1C2230' } : { background: '#FFFDF8', border: '1px solid rgba(28,34,48,.14)', color: '#1C2230' }}
             >
               {activa && <Icono nombre="hecho" size={15} grosor={2.6} style={{ color: '#F3D88F' }} />}
-              {p}
+              {aeropuertos[p] ? (
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span data-punto-codigo>{nombreDelDestino.split(',')[0]!.trim()} ({aeropuertos[p]!.iata})</span>
+                  <span className="truncate text-[11px] font-medium opacity-65" data-punto-nombre>{aeropuertos[p]!.nombre}</span>
+                </span>
+              ) : p}
             </button>
           )
         })}
@@ -1143,7 +1152,12 @@ export function HojaDelVuelo({
                     style={activa ? { background: '#1C2230', color: '#FBF3E2' } : { background: '#FFFDF8', border: '1px solid rgba(28,34,48,.14)', color: '#1C2230' }}
                   >
                     {activa && <Icono nombre="hecho" size={14} grosor={3} style={{ color: '#E9C77A' }} />}
-                    {p}
+                    {aeropuertos[p] ? (
+                      <span className="flex min-w-0 flex-col leading-tight">
+                        <span data-punto-codigo>{nombreDelDestino.split(',')[0]!.trim()} ({aeropuertos[p]!.iata})</span>
+                        <span className="truncate text-[11px] font-medium opacity-65" data-punto-nombre>{aeropuertos[p]!.nombre}</span>
+                      </span>
+                    ) : p}
                   </button>
                 )
               })}
@@ -1188,6 +1202,7 @@ export function HojaDelVuelo({
       {l.extras && (
         <TarjetasDeEmbarque
           key={lado}
+          puntoDestino={borrador[lado].punto ?? (lados[lado].puntos.length === 1 ? lados[lado].puntos[0]! : null)}
           hayReserva={Boolean(reservaSubida[lado]) || docs.some((d) => d.tipo === 'vuelo' && d.refId === tramoDe(lado) && d.clave === 'comun' && d.datos?.archivo)}
           repartirRef={repartirReservaRef}
           avion={esVuelo}

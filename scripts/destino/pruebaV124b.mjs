@@ -116,7 +116,7 @@ if (process.env.APP_URL) {
     }
     const HOJA = 'document.querySelector(\'[data-las-entradas-archivo]\')?.closest(\'[role=dialog]\')'
     const enLaHoja = () => ev(`({ texto: (${HOJA}?.innerText ?? '').replace(/\\s+/g, ' '), papeleras: ${HOJA}?.querySelectorAll('[data-entrada-fila] [data-papelera]').length ?? 0, sin: (${HOJA}?.innerText.match(/Aún sin entrada/g) ?? []).length })`)
-    const docsDeEntrada = () => ev(`(await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs.filter((d) => d.tipo === 'entrada').map((d) => d.clave + ':' + (d.codigo?.texto ?? '')).sort().join()`)
+    const docsDeEntrada = () => ev(`(await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada.getState().docs.filter((d) => d.tipo === 'entrada' && !d.refId.startsWith('papel:')).map((d) => d.clave + ':' + (d.codigo?.texto ?? '')).sort().join()`)
     const guardar = async () => {
       const b = await ev(`(() => { const d = ${HOJA}; const b = d?.querySelector('[data-guardar-reserva]'); b?.click(); return b ? { disabled: b.disabled, hora: d.querySelector('[data-campo-de-hora]')?.innerText, ventanas: document.querySelectorAll('[role=dialog]').length } : null })()`)
       console.log('    (guardar: ' + JSON.stringify(b) + ')')
@@ -207,7 +207,7 @@ if (process.env.APP_URL) {
           const caja = document.createElement('div'); document.body.appendChild(caja); const raiz = createRoot(caja); let api = null
           raiz.render(React.createElement(() => { api = useDocumentosDeLaEntrada(res, 'entrada'); return null }))
           const espera = () => new Promise((x) => setTimeout(x, 300))
-          const leer = () => docs.getState().docs.filter((d) => d.tipo === 'entrada').map((d) => d.clave + ':' + (d.codigo?.texto ?? '')).sort().join()
+          const leer = () => docs.getState().docs.filter((d) => d.tipo === 'entrada' && !d.refId.startsWith('papel:')).map((d) => d.clave + ':' + (d.codigo?.texto ?? '')).sort().join()
           await espera(); api.quitar('ali'); await espera(); const sinAli = leer()
           docs.setState({ docs: [{ tipo: 'entrada', refId: ${JSON.stringify(ref)}, clave: 'comun', subidoPor: 'yo', para: ['yo','ali','pepe'], nombre: null, localizador: null, personas: 3, codigo: { texto: 'COMUN', formato: 'qr', imagen: null, dibujo: null }, actualizado: new Date().toISOString() }] })
           await espera(); api.guardar('pepe', { codigo: { texto: 'SUYO', formato: 'qr', imagen: null, dibujo: null }, localizador: null, personas: 1, nombre: null }); await espera(); const conSuyo = leer()
