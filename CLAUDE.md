@@ -1035,3 +1035,7 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 ## V130l (Eric, 29-dic): el presupuesto, por tipo y por día (cambia V123a y V130h)
 - Sin bloques «Ruta» ni «Extras»: SEIS categorías en todas partes (`CATEGORIAS_DE_GASTO`, `lib/lineasDelPresupuesto.ts`): Transporte · Alojamiento · Entradas · Comida · Compras · Extras. La lista es `presupuesto/ListaDeGastos.tsx`; los filtros y «¿Cuándo?», `DiasDelGasto.tsx` (`lib/diaDelGasto.ts`; migración 0121).
 - «¿Quién debe a quién?» es una fila que dice primero lo tuyo (`lib/resumenDeDeudas.ts`), en las dos pestañas. La hoja de añadir no lleva la etiqueta «Va a…». `pruebaV130l` lo vigila.
+
+## V130m (Eric, 31-dic): sin edades a la vista y la tarjeta común más corta
+- **NUNCA se enseña la edad de nadie** (cambia la V130k): «Niño», «Niño 2», «Bebé». La edad se guarda por dentro. La fila de Personas ya no lleva lápiz.
+- La tarjeta de «Cuenta común» no lleva «Has pagado / Te toca» (en «Mi cuenta», sí).

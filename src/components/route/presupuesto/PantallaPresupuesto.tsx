@@ -213,10 +213,9 @@ export function PantallaPresupuesto() {
     return lineas.length > 0 ? [{ id, titulo: CATEGORIA[id].nombre, suma: sumaEnPantalla(lineas), color: CATEGORIA[id].color }] : []
   })
 
-  // (V130l §3) «Has pagado» (lo que yo he puesto; «Por parejas», los dos) y «Te toca».
+  // (V130l §3; V130m) «Has pagado» (lo que yo he puesto; «Por parejas», los dos), solo en «Mi cuenta».
   const pagadoComun = cuentas.aportaciones.reduce((t, a) => t + (a.pagan.length ? (a.centimos * a.pagan.filter((p) => miLado.includes(p)).length) / a.pagan.length : 0), 0)
   const hasPagado = sumar([aMiMoneda(Math.round(pagadoComun)), ...(enMia ? [sumaDe(loMio), sumaDe(enMiCuentaMias)] : []), sumaDe(misDelGrupo)], moneda)
-  const teToca = sumar([miParte, sumaDe(misDelGrupo)], moneda)
 
   const nombreDeFila = (categoria: Categoria, l: LineaPresupuesto) => `${categoria}|${l.nombre}`
   // Si dos líneas se leerían igual (dos coches de la misma compañía), se distinguen por quién la pagó (Design «Coche compartido»).
@@ -356,13 +355,12 @@ export function PantallaPresupuesto() {
                 {gv.puedeDecidir && <span aria-hidden="true">⌄</span>}
               </button>
             )}
-            {conDetalle && (
+            {/* (V130m §2) En la cuenta común no: lo tuyo ya lo dice la fila «¿Quién debe a quién?». */}
+            {conDetalle && enMia && (
               <span className="relative flex gap-4 pt-3" style={{ borderTop: '1px solid rgba(255,253,248,.14)' }}>
                 {dato('Has pagado', 'pagado', formatoImporte(hasPagado))}
                 <span aria-hidden="true" className="w-px self-stretch bg-[#FFFDF8]/15" />
-                {enMia
-                  ? dato('Pendiente de pagar', 'pendiente', cuentas.texto(debo), debo > 0)
-                  : dato('Te toca', 'toca', formatoImporte(teToca))}
+                {dato('Pendiente de pagar', 'pendiente', cuentas.texto(debo), debo > 0)}
               </span>
             )}
             {segmentos.length > 0 && (

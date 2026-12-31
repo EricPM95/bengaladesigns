@@ -12,7 +12,7 @@ import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { esInvitadoAhora } from '../hooks/useModoInvitado'
 import { nombreVisible } from './nombrePersona'
 import { unionesDe, type Union } from './quienOcupa'
-import { esDeNino, generoDeNombre, ponerTurnosGuardados, sinRepetirNinos, turnosDeColor } from './ninos'
+import { esDeNino, generoDeNombre, ponerTurnosGuardados, sinEdadEnElNombre, sinRepetirNinos, turnosDeColor } from './ninos'
 import type { PersonaSinJutrip, QuestionnaireAnswers, Route } from './types'
 
 const nuevoId = (): string => globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`
@@ -29,7 +29,7 @@ export const vaSinApp = (p: Pick<PersonaSinJutrip, 'sinApp' | 'edad' | 'nombre'>
 /** Una persona sin Jutrip tal como la ve el resto de la app (sin foto, sin permiso: «solo recomendar»). */
 export const comoPersona = (p: PersonaSinJutrip): Persona => ({
   id: p.id,
-  nombre: p.nombre,
+  nombre: sinEdadEnElNombre(p.nombre),
   completo: p.completo,
   edad: edadDe(p),
   sinEdad: p.sinEdad,
@@ -64,7 +64,7 @@ export const sinJutripDe = (route: Route | null | undefined): PersonaSinJutrip[]
 export const esSinJutrip = (id: string | null | undefined): boolean => Boolean(id) && useViajeCompartido.getState().sinJutrip.some((p) => p.id === id)
 
 /**
- * ATAJO A. Las personas que salen de «¿Con quién viajas?» (familia: 2 adultos y 1 niño → «Adulto 2» y «Niño (6 años)»; amigos: N → «Persona 2»…). Yo soy la primera; las demás, «por completar».
+ * ATAJO A. Las personas que salen de «¿Con quién viajas?» (familia: 2 adultos y 1 niño → «Adulto 2» y «Niño»; amigos: N → «Persona 2»…). Yo soy la primera; las demás, «por completar».
  * Solo no añade a nadie; en pareja, «Persona 2».
  */
 export function personasPorCompletar(answers: Partial<Pick<QuestionnaireAnswers, 'companion' | 'companionAdults' | 'companionChildrenAges' | 'companionGroupSize'>> | null | undefined): PersonaSinJutrip[] {
@@ -73,7 +73,7 @@ export function personasPorCompletar(answers: Partial<Pick<QuestionnaireAnswers,
   if (answers.companion === 'family') {
     const adultos = Math.max(1, answers.companionAdults ?? 1)
     for (let n = 2; n <= adultos; n++) salida.push({ id: nuevoId(), nombre: `Adulto ${n}`, porCompletar: true, generica: true })
-    for (const edad of answers.companionChildrenAges ?? []) salida.push({ id: nuevoId(), nombre: `Niño (${edad} ${edad === 1 ? 'año' : 'años'})`, porCompletar: true, generica: true, edad, sinApp: edad < 15 })
+    ;(answers.companionChildrenAges ?? []).forEach((edad, i) => salida.push({ id: nuevoId(), nombre: i === 0 ? 'Niño' : `Niño ${i + 1}`, porCompletar: true, generica: true, edad, sinApp: edad < 15 }))
   } else if (answers.companion === 'couple') {
     // (V113z) En pareja también sale «Persona 2» en POR COMPLETAR. Viajando solo, nadie.
     salida.push({ id: nuevoId(), nombre: 'Persona 2', porCompletar: true, generica: true })
@@ -228,7 +228,7 @@ export function iniciarPersonasSinJutrip(): void {
     // Quien ya ha entrado no sale en «POR COMPLETAR» en ningún móvil, aunque el administrador aún no lo haya guardado.
     const ocupadas = new Set(unionesDeAhora().map((u) => u.persona))
     const route = useRouteStore.getState().route
-    const lista = sinRepetirNinos(sinJutripDe(route).filter((p) => !ocupadas.has(p.id)))
+    const lista = sinRepetirNinos(sinJutripDe(route).filter((p) => !ocupadas.has(p.id)).map((p) => ({ ...p, edad: edadDe(p), nombre: sinEdadEnElNombre(p.nombre) })))
     ponerTurnosGuardados(route?.turnosDeColor)
     const firma = JSON.stringify([lista, route?.turnosDeColor ?? null])
     if (firma !== ultima) {
@@ -236,6 +236,13 @@ export function iniciarPersonasSinJutrip(): void {
       useViajeCompartido.getState().ponerSinJutrip(lista.map(comoPersona))
     }
     guardarTurnos()
+    quitarEdades()
+  }
+  /** (V130m) Los viajes de antes: «Niño (4 años)» se guarda «Niño», con su edad aparte (una vez; sin consultas). */
+  const quitarEdades = () => {
+    const lista = sinJutripDe(useRouteStore.getState().route)
+    if (esInvitadoAhora() || !lista.some((p) => sinEdadEnElNombre(p.nombre) !== p.nombre)) return
+    cambiar(() => sinRepetirNinos(lista.map((p) => ({ ...p, edad: edadDe(p), nombre: sinEdadEnElNombre(p.nombre) }))))
   }
   /** (V130g §1) Quien guarda la ruta apunta el turno de color de cada adulto nuevo (una escritura por persona nueva; sin consultas). */
   const guardarTurnos = () => {

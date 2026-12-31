@@ -11,19 +11,8 @@ import { quienEs, type QuienEs } from '../../lib/personasSinJutrip'
  * el título pequeño de cada parte, las filas de «POR COMPLETAR», «Añadir a alguien» (dos opciones directas) la hoja de un solo campo «Nombre» (añadir) y la de «Nombre y apellidos» (V130b).
  */
 
-/** «Niño · 6 años» (sin edad conocida, nada). */
-export const lineaDeEdad = (p: Persona): string => {
-  if (p.edad == null) return ''
-  if (p.edad < 2) return 'Bebé'
-  if (p.sinEdad) return p.edad <= 17 ? 'Niño' : ''
-  return [p.edad <= 17 ? 'Niño' : '', `${p.edad} años`].filter(Boolean).join(' · ')
-}
-
-/** El gris «Niño · 4 años» sobra si el nombre ya lo dice («Niño (4 años)»). */
-const edadRepetida = (p: Persona): boolean => /^niñ[oa] \(\d+ años?\)$/i.test((p.nombre ?? '').trim())
-
-/** (V130k §3) Debajo del nombre, solo la edad o lo que es: «4 años», «Niño», «Bebé». */
-const edadSola = (p: Persona): string => (p.edad == null ? '' : p.edad < 2 ? 'Bebé' : p.sinEdad ? (p.edad <= 17 ? 'Niño' : '') : `${p.edad} años`)
+/** (V130m) Debajo del nombre, qué es, NUNCA la edad. Quien va sin la app lleva además «Sus billetes los lleváis vosotros», en la misma línea. */
+const lineaDePersona = (p: Persona): string => [p.edad == null ? '' : p.edad < 2 ? 'Bebé' : p.edad <= 17 ? 'Niño' : '', p.sinApp ? 'Sus billetes los lleváis vosotros' : ''].filter(Boolean).join(' · ')
 
 export function TituloDeParte({ children }: { children: string }) {
   return (
@@ -36,8 +25,8 @@ export function TituloDeParte({ children }: { children: string }) {
 const MINI: React.CSSProperties = { height: 30, padding: '0 12px', borderRadius: 999, border: '1px solid rgba(181,138,46,.55)', background: '#fff', color: '#6E5018', font: "600 12.5px 'Geist'", cursor: 'pointer', whiteSpace: 'nowrap' }
 
 /**
- * «POR COMPLETAR» (Design «Personas del viaje · dos grupos»; V113z): inicial, nombre (hasta 2 líneas) y, a la derecha, [Invitar] (no en quien «va sin la app») y la flechita; una persona con nombre genérico («Persona 3») lleva además el lápiz.
- * Al tocar la fila (o el lápiz o la flechita): su menú (V130b). Los únicos grises: «Sus billetes los lleváis vosotros» y la edad si el nombre no la dice. Ponerle nombre NO la mueve de sitio.
+ * «POR COMPLETAR» (Design «Personas del viaje · dos grupos»; V113z): inicial, nombre (hasta 2 líneas) y, a la derecha, [Invitar] (no en quien «va sin la app») o la etiqueta «Va sin la app», y la flechita (V130m: sin lápiz).
+ * Al tocar la fila (o la flechita): su menú (V130b). El único gris: qué es y «Sus billetes los lleváis vosotros», sin edades. Ponerle nombre NO la mueve de sitio.
  */
 export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: { persona: Persona; puede: boolean; alAbrir: () => void; alInvitar: () => void; tono: number }) {
   return (
@@ -46,23 +35,12 @@ export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: {
         <CaraDePersona persona={persona} tam={36} tono={tono} borde="#fff" />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
           <span style={{ font: "700 15px/1.2 'Geist'", display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{persona.nombre}</span>
-          {edadSola(persona) && !edadRepetida(persona) && <span data-edad-de-persona style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{edadSola(persona)}</span>}
+          {lineaDePersona(persona) && <span data-linea-de-persona style={{ font: "400 11px/1.3 'Geist'", color: 'rgba(28,34,48,.55)' }}>{lineaDePersona(persona)}</span>}
         </span>
-        {/* (V130k §3) Su papel, a la derecha, como «Puede editar» en los demás. */}
         {persona.sinApp && (
-          <span data-papel-sin-app style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flex: 'none', width: 108, textAlign: 'right' }}>
-            <span data-etiqueta-sin-app style={{ padding: '3px 9px', borderRadius: 999, background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'", whiteSpace: 'nowrap' }}>Va sin la app</span>
-            <span data-sus-billetes style={{ font: "400 10.5px/1.25 'Geist'", color: 'rgba(28,34,48,.5)' }}>Sus billetes los lleváis vosotros</span>
-          </span>
+          <span data-etiqueta-sin-app style={{ flex: 'none', padding: '3px 9px', borderRadius: 999, background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'", whiteSpace: 'nowrap' }}>Va sin la app</span>
         )}
       </button>
-      {puede && persona.generica && (
-        <button type="button" data-renombrar-persona={persona.id} aria-label={`Poner nombre a ${persona.nombre ?? ''}`} onClick={alAbrir} style={{ ...MINI, width: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />
-          </svg>
-        </button>
-      )}
       {puede && !persona.sinApp && !esDeNino(persona) && (
         <button type="button" data-invitar-persona={persona.id} onClick={alInvitar} style={MINI}>
           Invitar

@@ -99,6 +99,9 @@ export function sinRepetirNinos<T extends { nombre: string }>(lista: readonly T[
 
 /** (V130f) El nombre que pone la app a un niño sin nombre: «Niño (6 años)», «Niña», «Niño 2». */
 const NINO_SIN_NOMBRE = /^niñ[oa](\s*\(\d+ años?\))?(\s*\d+)?$/i
+/** (V130m) La edad NUNCA se ve: «Niño (4 años)», lo que la app ponía antes, se enseña «Niño». */
+export const sinEdadEnElNombre = (nombre: string): string => nombre.replace(/\s*\(\d+ años?\)/i, '')
+
 /** «N1», «N2»… cuando hay dos o más niños sin nombre, por su orden en la lista; si no, `null` (manda la inicial de siempre). */
 export function inicialDeNinoSinNombre(p: { id?: string; nombre?: string | null }, gente: readonly { id?: string; nombre?: string | null }[]): string | null {
   const sinNombre = (x: { nombre?: string | null }) => NINO_SIN_NOMBRE.test((x.nombre ?? '').trim())

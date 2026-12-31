@@ -40,7 +40,7 @@ const AUTO_ADVANCE_DELAY_MS = 350
 function formatFamilySummary(adults: number, ages: number[]): string {
   const adultsPart = `${adults} adulto${adults === 1 ? '' : 's'}`
   if (ages.length === 0) return adultsPart
-  const childrenPart = `${ages.length} niño${ages.length === 1 ? '' : 's'} (${ages.join(', ')} años)`
+  const childrenPart = `${ages.length} niño${ages.length === 1 ? '' : 's'}`
   return `${adultsPart} + ${childrenPart}`
 }
 
