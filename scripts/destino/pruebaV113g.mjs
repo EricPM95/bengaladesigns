@@ -106,7 +106,7 @@ async function parteDestino(lanza, aMano, pases) {
       await ev(`(() => { const t = [...document.querySelectorAll('[data-tarjeta-por-reservar]')].find((e) => e.innerText.includes(${JSON.stringify(sitio.fuera.split(',')[0])})); t?.querySelector('[data-solo-por-fuera]')?.click(); return true })()`)
       await a.esp(900)
       const toast = await ev(`(async () => (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast?.message ?? '')()`)
-      debe(/solo por fuera/i.test(toast), `${NOM}-${P}-A2-aviso`, `aviso: ${toast}`)
+      debe(!toast, `${NOM}-${P}-A2-aviso`, `sin aviso con Deshacer (V131e): ${toast}`)
       debe(await hay('[data-seccion-por-fuera]'), `${NOM}-${P}-A2-seccion`, 'sale «Solo por fuera»')
       debe(/solo por fuera · 1/i.test(await texto('[data-seccion-por-fuera]')) && !/Has decidido no entrar/.test(await texto('[data-seccion-por-fuera]')) /* (V115a) sin texto gris repetido */, `${NOM}-${P}-A2-texto`, await texto('[data-seccion-por-fuera]'))
       debe((await cuantos('[data-tarjeta-por-fuera]')) >= 1, `${NOM}-${P}-A2-abierta`, 'la sección sale ABIERTA (V129m)')
@@ -180,7 +180,7 @@ async function parteDestino(lanza, aMano, pases) {
       await foto(`${P}_B2_dias_despues`)
       // Deshacer
       const toast2 = await ev(`(async () => (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast?.message ?? '')()`)
-      debe(/solo por fuera/i.test(toast2), `${NOM}-${P}-B2-aviso`, toast2)
+      debe(!toast2, `${NOM}-${P}-B2-aviso`, `sin aviso con Deshacer (V131e): ${toast2}`)
       // ── E: «Ya la tengo» desde DÍAS y sección «Ya las tienes» en RESERVAS
       await ev(`(async () => { const s = ${R}.getState(); s.ponerPorFuera(${JSON.stringify([...new Set([marcadas[0].n, ...(grupo?.places ?? [])])])}, false); s.ponerYaLaTengo(${JSON.stringify(sitio.fuera)}, true); s.setMode('bookings'); return true })()`)
       await a.esp(1200)
@@ -212,8 +212,11 @@ async function parteTrazo() {
       await ev('(window.__sinAnadirAMano = true)')
       // El paso suelto, montado con el React de la app sobre el crema del formulario; los datos del destino, los de la API.
       await ev(`(async () => {
-        const React = (m => m.default ?? m)(await import('/node_modules/.vite/deps/react.js'))
-        const { createRoot } = (m => m.createRoot ? m : m.default)(await import('/node_modules/.vite/deps/react-dom_client.js'))
+        // (V131e) Con la versión que pide la app (?v=…): sin ella, Vite contesta 504 cuando ha vuelto a preparar las librerías.
+        const v = (await (await fetch('/src/main.tsx')).text()).match(/deps\\/react\\.js(\\?v=\\w+)/)?.[1] ?? ''
+        const dep = (n) => import('/node_modules/.vite/deps/' + n + '.js' + v)
+        const React = (m => m.default ?? m)(await dep('react'))
+        const { createRoot } = (m => m.createRoot ? m : m.default)(await dep('react-dom_client'))
         const { StepEntradas } = await import('/src/components/trazo/StepEntradas.tsx')
         document.getElementById('__prueba_entradas')?.remove()
         const el = document.createElement('div'); el.id = '__prueba_entradas'

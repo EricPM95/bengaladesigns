@@ -14,6 +14,7 @@ import { useSyncStore } from '../../store/useSyncStore'
 import { usePersonasStore } from '../../store/usePersonasStore'
 import { inicialDe, nombreDe, useViajeCompartido, type Permiso, type Persona } from '../../store/useViajeCompartido'
 import { BotonHoja, Hoja } from '../ui/Hoja'
+import { BOTON_ORO } from '../ui/botonesOro'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
@@ -164,7 +165,10 @@ function PersonasAbiertas() {
           </p>
         )}
         {esAdmin ? (
-          <OpcionTarjeta discontinua icono={ICONOS_OPCION.mas} titulo="Añadir a alguien" linea="Añade a quien viene contigo" onClick={() => setAnadiendo(true)} atributos={{ 'data-invitar-a-alguien': '' }} />
+          // (V131e §3) En dorado, como siempre: el único dorado de la pantalla.
+          <button type="button" onClick={() => setAnadiendo(true)} data-invitar-a-alguien="" className="zona-toque flex h-[52px] w-full shrink-0 items-center justify-center gap-2 rounded-2xl text-[15.5px] font-bold transition-transform active:scale-[.98]" style={BOTON_ORO}>
+            Añadir a alguien
+          </button>
         ) : (
           rol !== 'admin' && <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Salir del viaje" linea="Dejas de ver el viaje. Lo que ganaste se queda contigo" onClick={() => setSaliendo(true)} atributos={{ 'data-salir-del-viaje': '' }} />
         )}

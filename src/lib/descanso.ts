@@ -1,6 +1,7 @@
 import { aHora, aplicarOpADia, claseDe, conMeal, FIN_MIN, mejorDiaPara, minDe, nombre, ORDEN_DE_QUITAR, sube10, viajeMin, type Contexto, type Op, type Propuesta } from './hoyCambiarPlan'
 import { comidasTrasInsertar, type NombreComida } from './lineaDelDia'
 import { cuadradoDelDia, semanaDelDia, type TarjetaDePropuesta } from './tarjetasDePropuesta'
+import { yaEsDeViaje } from './diasPasados'
 import { elSitio, lugarCon } from './articulos'
 import { estimatedWalkMinutes, isFreeDay } from './freeDays'
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
@@ -416,7 +417,7 @@ export function planearEnHueco(p: PeticionDeHueco): PlanDeHueco {
     } else {
       ops.push({ t: 'sobra_meter', dia: day.id, stop: { ...s, saltada: false, spareReason: 'No cabía tras un cambio del día.' } })
       quitadas.push({ id, nombre: nombre(s), clase, destino: 'sobra' })
-      tarjetas.push({ ...tarjetaBase(s), cuando: 'A «Lugares pendientes»', ...hoyCuadro, destino: semana, aPendientes: true })
+      tarjetas.push({ ...tarjetaBase(s), ...(yaEsDeViaje(route) ? { cuando: 'A «Lugares pendientes»', aPendientes: true } : { cuando: 'Sale de tu ruta', quitar: true }) /* (V131e §3) antes del viaje no hay «Lugares pendientes» */, ...hoyCuadro, destino: semana })
     }
   }
   for (const c of cambios) {

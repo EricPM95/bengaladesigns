@@ -97,6 +97,9 @@ const PUNTOS = [
   // (V131d) DÍAS: el último día.
   ['D-U1', 'DÍAS: el último día, el coche y el vuelo juntos y arriba; «muy justo» y sin vuelo', [['V131d', 'unido al vuelo'], ['V131d', 'muy justo en naranja'], ['V131d', 'Falta tu vuelo de vuelta']]],
   ['D-U2', 'DÍAS: cómo llegar arriba a la derecha de la caja LUGAR', [['V131d', 'arriba a la derecha de LUGAR']]],
+  // (V131e) «Ver por fuera» y Personas.
+  ['D-F1', 'DÍAS: «Ver por fuera» la primera vez, y sin [Deshacer] en los dos sentidos', [['V131e', 'la frase'], ['V131e', 'sin \\[Deshacer\\]'], ['V131e', 'la segunda vez']]],
+  ['D-F2', 'Personas del viaje: [Añadir a alguien] en dorado', [['V130k', 'en dorado']]],
   ['R-S1', 'Restaurantes: tocar uno no abre ficha', [['V130p', 'no abre ficha']]],
   ['R-S2', 'Restaurantes: [Añadir] o [Elegir] según de dónde se venga', [['V130p', 'en EXPLORAR dice'], ['V130p', 'desde \\[Ver restaurantes'], ['V130p', 'desde \\[Cambiar de restaurante']]],
   ['P-1', 'Presupuesto: cada gasto en su categoría, sin «Ruta» ni «Extras»', [['V130l', 'cada tipo en su categor'], ['V130l', 'sin los bloques']]],

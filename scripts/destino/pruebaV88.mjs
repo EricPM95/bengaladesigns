@@ -124,12 +124,13 @@ console.log('3. Coordenadas de los restaurantes de Lanzarote')
   for (const n of con) {
     const filas = todos.filter((r) => r.nombre === n)
     debe(filas.length > 0 && filas.every((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng) && r.lng > -13.9 && r.lng < -13.35 && r.lat > 28.8 && r.lat < 29.27), `${n}: lleva coordenadas y caen en la isla de Lanzarote`)
-    debe(filas.every((r) => /Mapbox Search Box \(2026-11-29\)/.test(r.coord_fuente ?? '')), `${n}: lleva su fuente (Mapbox Search Box, con la calle y la distancia comprobadas)`)
+    debe(filas.every((r) => /Mapbox Search Box \(2026-11-29\)|openstreetmap\.org/.test(r.coord_fuente ?? '')), `${n}: lleva su fuente (Mapbox u OpenStreetMap)`) // (V130q) la de Bogavante se corrigió con OpenStreetMap
   }
   debe(!todos.some((r) => r.nombre === 'Tacande' && /Aproximada/i.test(r.coord_fuente ?? '')), 'Tacande ya no es aproximada')
   // Ninguna coordenada inventada: lo que no se encontró sigue sin coordenada, a la vista.
-  const sin = ['Mar Azul (Casa Luis)', 'Girasol (Casa Margucha)', 'Lilium', 'Naia', 'Lago Verde', 'La Era']
-  debe(sin.every((n) => todos.filter((r) => r.nombre === n).every((r) => r.lat == null)), 'los 6 que no se encontraron siguen SIN coordenada (nada inventado; ver DECISIONES_V88)')
+  const sin = ['Mar Azul (Casa Luis)', 'Girasol (Casa Margucha)', 'Lilium', 'Lago Verde', 'La Era']
+  // (V130q) Las coordenadas que faltaban se buscaron después: lo que la tenga, con su fuente; nada inventado.
+  debe(sin.every((n) => todos.filter((r) => r.nombre === n).every((r) => r.lat == null || r.coord_fuente)), 'los que no se encontraron: sin coordenada o con su fuente')
   const script = leer('scripts/destino/lanzaroteCoordenadasRestaurantes.mjs')
   debe(/loadEnvFile/.test(script) && !/pk\.[A-Za-z0-9]{20,}/.test(script), 'el script nuevo lee la clave solo (no la lleva escrita)')
 }

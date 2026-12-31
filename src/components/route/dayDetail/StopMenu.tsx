@@ -23,6 +23,7 @@ import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { entranceTargetFor } from '../../../lib/bookings'
 import { admitePorFuera, lugaresConLaMismaEntrada } from '../../../lib/entradasPorFuera'
 import { marcarSoloPorFuera, volverAVerPorDentro } from '../../../lib/marcarPorFuera'
+import { conPrimeraVez } from '../../../store/usePorFueraPrimeraVez'
 
 interface StopMenuProps {
   dayId: string
@@ -86,14 +87,14 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
     ensureSeeded()
     close()
     const otros = lugaresConLaMismaEntrada(route, stop.name, infoDelDestino.entradas).filter((lugar) => !infoDelDestino.porFuera.soloDentro.includes(lugar))
-    if (otros.length > 0) setPreguntandoFuera(true)
-    else sinDeshacer(() => marcarSoloPorFuera([stop.name], entranceTargetFor(stop.name, infoDelDestino.entradas).name))
+    // (V131e §1) Primero la hoja de la primera vez; después, «¿También por fuera?» si comparte entrada.
+    conPrimeraVez(stop.name, () => (otros.length > 0 ? setPreguntandoFuera(true) : marcarSoloPorFuera([stop.name], entranceTargetFor(stop.name, infoDelDestino.entradas).name)))
   }
   const verPorDentro = () => {
     ensureSeeded()
     close()
     const grupo = infoDelDestino.entradas.find((entrada) => entrada.places.includes(stop.name))
-    sinDeshacer(() => volverAVerPorDentro([stop.name, ...(grupo?.places ?? [])], entranceTargetFor(stop.name, infoDelDestino.entradas).name))
+    volverAVerPorDentro([stop.name, ...(grupo?.places ?? [])])
   }
 
   /** No-op si el día ya tiene paradas reales — `realStops` ya es esa misma lista en ese caso. */
