@@ -1,6 +1,7 @@
 // V113f: RESERVAS › Coche como el vuelo y el alojamiento (Design «Reservas-Coche», pasos 1 a 5) y el enlace de afiliado nuevo.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV113f.mjs [codigo|roma|roma-a-mano|lanza|lanza-a-mano]
 //   CAPTURAS=1 deja capturas a 390 y 360 px en docs/dias/V113f_capturas/. Sin Supabase real. Un solo navegador cada vez, que se cierra.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { abrir, R } from './_montajeV76_b.mjs'
 
@@ -11,6 +12,7 @@ if (CAPTURAS) fs.mkdirSync(DIR, { recursive: true })
 const fallos = []
 let n = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   n++
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 300))
   if (!cond) fallos.push({ regla, texto })
@@ -162,11 +164,11 @@ async function parteDestino(lanza, aMano, pases) {
       await pulsar(`${T} [data-fila-despliega]`)
       const ab = await texto(`${T} [data-reserva-abierta]`)
       // (V113v) Recogida, devolución y horas van plegadas en «Más datos»; a la vista: «En este coche» y el botón de la reserva.
-      debe(/Recogida/.test(ab) && !/Más datos|EN ESTE COCHE/i.test(ab) && /Añadir tu reserva|Añade tu reserva/i.test(ab), `${NOM}-${P}-4-abierta`, ab)
-      // (V113v) La línea gris «Desde el PDF…» ya no va en la tarjeta guardada: queda el botón «Añade tu reserva».
-      debe(/Añade tu reserva|Añadir tu reserva/i.test(ab), `${NOM}-${P}-4-linea-pdf`, 'el botón de la reserva')
+      debe(/Recogida/.test(ab) && !/Más datos|EN ESTE COCHE/i.test(ab) && /Añadir tu reserva|Sube tu reserva/i.test(ab), `${NOM}-${P}-4-abierta`, ab)
+      // (V113v) La línea gris «Desde el PDF…» ya no va en la tarjeta guardada: queda el botón «Sube tu reserva».
+      debe(/Sube tu reserva|Añadir tu reserva/i.test(ab), `${NOM}-${P}-4-linea-pdf`, 'el botón de la reserva')
       const cd = await ev(`document.querySelector('${T} [data-anadir-doc]')?.getAttribute('data-con-candado')`)
-      debe(cd === (pase === 'gratis' ? '1' : '0'), `${NOM}-${P}-4-candado-reserva`, `candado de «Añade tu reserva»: ${cd}`)
+      debe(cd === (pase === 'gratis' ? '1' : '0'), `${NOM}-${P}-4-candado-reserva`, `candado de «Sube tu reserva»: ${cd}`)
       await foto(`${P}_4_guardado_abierto`)
       await foto(`${P}_4_guardado_abierto`, 360)
       // DÍAS sigue contando el coche

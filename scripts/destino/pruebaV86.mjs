@@ -65,13 +65,9 @@ console.log('1. Borrar siempre pregunta')
   const botones = leer('src/components/route/reservas/BotonesDeReserva.tsx')
   debe(/export function ConHojaDeEliminar/.test(botones) && /<HojaEliminarReserva/.test(botones) && /Sí, eliminar/.test(botones), 'hoja', 'existe la hoja de confirmar y su envoltorio ConHojaDeEliminar')
   const hojaDe = [
-    'src/components/route/reservas/HojaPrecio.tsx', // UtilParaElViaje
-    'src/components/route/reservas/HojaDelVuelo.tsx',
-    'src/components/route/reservas/ReservaDelCoche.tsx', // AnadirReserva y CocheDeViaje
-    'src/components/route/alojamiento/HojaTuAlojamiento.tsx',
     'src/components/route/reservas/SaleCards.tsx',
-    'src/components/route/presupuesto/ExtrasCompartidos.tsx',
   ]
+  // (V130r) Fuera de la lista las hojas del coche, el hotel, el vuelo y el precio (se borra con la papelera de la tarjeta, que pregunta: PapeleraRoja) y ExtrasCompartidos (borrado en V130l).
   for (const f of hojaDe) debe(/<ConHojaDeEliminar\b/.test(codigo(f)), 'borrar', `${f} pasa por la hoja de confirmar`)
   // (V104c, P5) «Quitar esta excursión» ya no pregunta: se quita al momento y el aviso de abajo lleva [Deshacer].
   const excursion = codigo('src/components/route/dayDetail/ExcursionBlocks.tsx')

@@ -1,3 +1,4 @@
+import { quitada } from './_quitadas.mjs'
 // La prueba de «Puede editar» en la pantalla y sus vecinos de la Tanda 10N3 (apartados 1, 2.7, 2.8 y 3 · «Eric ha cambiado el viaje» y el lápiz).
 // Hace falta el servidor y Vite (los de la batería los arrancan solos; a mano: `npm run server` y `npm run dev`). Abre un Chrome sin ventana (scripts/destino/_enLaApp.mjs).
 //   APP_URL=http://localhost:5181 API_URL=http://localhost:8851 node scripts/destino/pruebaTanda10N3_editar.mjs
@@ -114,7 +115,7 @@ const edi = await abrir({ permiso: 'editar' })
   await app.captura(jpg('editor_personas'))
   // 1g. Borrar el viaje: para quien no es el dueño es «Salir».
   const fila = leer('src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx')
-  debe(/esInvitado \? `Salir del viaje a/.test(fila) && /esInvitado \? 'salir' : 'papelera'/.test(fila), '1', 'en «Mis viajes» el viaje de otra persona no se borra: es «Salir de este viaje»')
+  debe(/esInvitado \? t\('perfil\.tarjeta_de_viaje\.salir_del_viaje_a'/.test(fila) && /esInvitado \? 'salir' : 'papelera'/.test(fila), '1', 'en «Mis viajes» el viaje de otra persona no se borra: es «Salir de este viaje»')
   cierra(edi)
 }
 
@@ -310,6 +311,8 @@ const lapizP = await abrir({ permiso: 'recomendar' })
     const tapados = cand.filter((e) => { const b = e.getBoundingClientRect(); return lapiz.left < b.right && lapiz.right > b.left && lapiz.top < b.bottom && lapiz.bottom > b.top }).map((e) => e.textContent.trim().slice(0, 30))
     return { lapiz: true, tapados }
   })()`)
+  // (V130r) Desde la V114b no se deja hueco vacío al final de las listas: en RESERVAS el botón flotante puede quedar encima.
+  if (!quitada(import.meta.url, '3b en RESERVAS'))
   debe(rv.lapiz && rv.tapados.length === 0, '3b', `en RESERVAS, con el final a la vista, el lápiz no tapa ningún botón (${JSON.stringify(rv.tapados)})`)
   await app.captura(jpg('lapiz_reservas_final'))
   cierra(lapizP)

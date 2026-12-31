@@ -119,7 +119,7 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
     await poner({ arrivalFlightTime: '10:00' }, true)
     await sinPase(true)
     l = await abrirDia(0)
-    // (V114c) El billete de DÍAS es el MISMO de RESERVAS: icono del QR en la cabecera y, al abrir «Datos del vuelo», el botón «+ Añade tu tarjeta de embarque» (V113p).
+    // (V114c) El billete de DÍAS es el MISMO de RESERVAS: icono del QR en la cabecera y, al abrir «Datos del vuelo», el botón «+ Sube tu tarjeta de embarque» (V113p).
     const billete = async () => {
       await a.evaluar("(() => { document.querySelector('[data-billete-abre-ficha=\"llegada\"] [data-fila-despliega][aria-expanded=false]')?.click(); return true })()")
       await a.esp(700)
@@ -132,21 +132,15 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       })()`)
     }
     let bl = await billete()
-    debe(/Añade tu tarjeta de embarque/.test(bl?.pie?.texto ?? ''), `${destino}-P2-sin-pase-pie`, `sin pase, al abrir «Datos del vuelo»: «${bl?.pie?.texto}»`)
-    debe(Boolean(bl?.icono) && bl.icono.candado && !bl.icono.mas, `${destino}-P2-sin-pase-icono`, `sin pase: el icono del QR gris lleva candado y no «+»`)
+    debe(/Sube tu tarjeta de embarque/.test(bl?.pie?.texto ?? ''), `${destino}-P2-sin-pase-pie`, `sin pase, al abrir «Datos del vuelo»: «${bl?.pie?.texto}»`)
+    // (V130r; regla de la V129f) Sin papel: el QR gris lleva «+» y no candado, con y sin pase.
+    debe(Boolean(bl?.icono) && !bl.icono.candado && bl.icono.mas, `${destino}-P2-sin-pase-icono`, `sin pase: el icono del QR gris lleva «+» y no candado`)
     await foto('3_billete_sin_pase')
-    // Al tocar el icono con candado, la página del pase (V109e).
-    await a.evaluar("(() => { document.querySelector('[data-billete-abre-ficha=\"llegada\"] [data-icono-documento=falta]')?.click(); return true })()")
-    await a.esp(2200)
-    const paseAbre = await hay('[data-lista-del-pase]')
-    debe(paseAbre, `${destino}-P2-abre-el-pase`, 'al tocar el icono con candado, se abre la página del pase (no la hoja de subir)')
-    await a.evaluar("(() => { document.querySelector('[data-lista-del-pase] [data-cruz-de-hoja], [data-lista-del-pase] [aria-label=Cerrar]')?.click(); return true })()")
-    await a.esp(1500)
     // Con pase.
     await sinPase(false)
     await a.esp(1500)
     bl = await billete()
-    debe(/Añade tu tarjeta de embarque/.test(bl?.pie?.texto ?? ''), `${destino}-P2-con-pase-pie`, `con pase: «${bl?.pie?.texto}»`)
+    debe(/Sube tu tarjeta de embarque/.test(bl?.pie?.texto ?? ''), `${destino}-P2-con-pase-pie`, `con pase: «${bl?.pie?.texto}»`)
     debe(Boolean(bl?.icono) && !bl.icono.candado && bl.icono.mas, `${destino}-P2-con-pase-icono`, 'con pase: el icono del QR gris lleva «+», como hoy')
     await foto('4_billete_con_pase')
 

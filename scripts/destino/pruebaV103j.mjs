@@ -259,6 +259,8 @@ if (!process.argv.includes('solo=puras')) {
           }
         }
         return null`)
+      // (V130r) En coche Reorganizar casi no ahorra paseos: en Lanzarote «Ver cómo» puede no salir nunca, y está bien.
+      if (!c && lanza) { app.a.cerrar(); app = null; continue }
       debe(Boolean(c), `${destino} (navegador): hay una reserva con la que sale la ventana`)
       if (c && !lanza) casoRoma = c
       if (!c) { app.a.cerrar(); app = null; continue }
@@ -288,6 +290,8 @@ if (!process.argv.includes('solo=puras')) {
       // (V105d) La ventana no sale sola: la franja del día y, al tocar «Ver cómo», las 3 páginas (el resto, en pruebaV105d).
       await app.a.esp(3000)
       debe(!(await ventana()), `${destino}: la ventana no se abre sola`)
+      // (V130r) En coche la franja puede no salir: entonces no hay nada mas que mirar de «Ver como».
+      if (lanza && !(await ev("return Boolean(document.querySelector('[data-franja-del-pase] [data-ver-como]'))"))) { app.a.cerrar(); app = null; continue }
       debe(await ev("const b = document.querySelector('[data-franja-del-pase] [data-ver-como]'); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true"), `${destino}: está la franja con «Ver cómo»`)
       let v = null
       for (let i = 0; i < 20 && !v; i++) {

@@ -287,7 +287,7 @@ const lineasDe = (p) => p.bloques.flatMap((b) => b.lineas.map((l) => l.nombre))
   const lib = []
   for (const archivo of archivos('src/lib')) if (/\bremoveReservation\(/.test(sinComentarios(leer(archivo)))) lib.push(archivo)
   debe(lib.join() === 'src/lib/dayInterruptor.ts,src/lib/quitarConEntrada.ts,src/lib/quitarVisita.ts', '2 un solo camino', `otro código quita reservas sin aviso: ${lib}`)
-  debe(/quitarParadaConEntrada/.test(leer('src/components/route/dayDetail/StopMenu.tsx')) && /removeReservationWithUndo/.test(leer('src/components/route/reservas/AddReservationSheet.tsx')), '2 un solo camino', 'StopMenu o AddReservationSheet ya no usan removeReservationWithUndo')
+  debe(/quitarParadaConEntrada/.test(leer('src/components/route/dayDetail/StopMenu.tsx')) && /removeReservationWithUndo/.test(leer('src/components/route/reservas/ReservedMarks.tsx')), '2 un solo camino', 'StopMenu o AddReservationSheet ya no usan removeReservationWithUndo')
 }
 
 // ═══════════ 3. La foto del Free Tour: la Plaza de España ═══════════

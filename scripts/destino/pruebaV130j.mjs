@@ -76,7 +76,8 @@ for (const lanza of [false, true]) {
       await montar(aMano)
       await a.esp(2000)
       let t = await presupuesto()
-      debe(/Coche de alquiler Pagaste tú entre 4 100 €|entre 4/.test(t), `de partida, entre 4: ${t.slice(0, 260)}`)
+      // (V130r; regla V130l) La línea del gasto enseña caras, no «entre N»: el reparto se ve en «Te deben» (100 € entre 4).
+      debe(/Te deben 75 € · 3 personas/.test(t), `de partida, entre 4: ${t.slice(0, 260)}`)
       // Un gasto con la gente marcada a mano (también Pepe): al quitarlo, «entre 3».
       await ev(`(async () => { window.__gastos = [{ id: 'cena', tripId: window.__tripId, autorId: 'eric', nombre: 'Cena', precio: { amount: 40, currency: 'EUR' }, ambito: 'grupo', estado: 'aceptado', pagadoPor: ['eric'], entre: ['eric', 'ali', 'pepe', 'marta'], decididoPor: null, creadoEn: '2026-12-02' }]; const g = await import('/src/store/useGastosCompartidos.ts'); await g.useGastosCompartidos.getState().cargar(window.__tripId); g.useGastosCompartidos.setState({ yoId: 'eric' }); return true })()`)
       await a.esp(900)
@@ -87,8 +88,8 @@ for (const lanza of [false, true]) {
       debe((r.quitadosSinPagos ?? []).includes('pepe') && !r.salieron?.pepe && !(r.personasSinJutrip ?? []).some((p) => p.id === 'pepe'), `apuntado como quitado sin pagos: ${JSON.stringify(r.quitadosSinPagos)}`)
       t = await presupuesto()
       let d = await deudas()
-      debe(/entre 3/.test(t) && !/PEPE/.test(d) && /ALI debe/.test(d) && /MARTA debe/.test(d), `se reparte entre 3: ${d}`)
-      debe(!/entre 4/.test(t) && /ALI debe 46,66 €|ALI debe 46,67 €/.test(d), `el gasto marcado a mano también se reparte entre 3: ${d}`)
+      debe(!/PEPE/.test(d) && /ALI debe/.test(d) && /MARTA debe/.test(d), `se reparte entre 3: ${d}`)
+      debe(/ALI debe 46,66 €|ALI debe 46,67 €/.test(d), `el gasto marcado a mano también se reparte entre 3: ${d}`)
       // 1. Con pagos: se queda.
       await ev(`(async () => { window.__gastos = [{ id: 'taxi', tripId: window.__tripId, autorId: 'eric', nombre: 'Taxi', precio: { amount: 30, currency: 'EUR' }, ambito: 'grupo', estado: 'aceptado', pagadoPor: ['marta'], entre: ['eric', 'ali', 'marta'], decididoPor: null, creadoEn: '2026-12-02' }]; const g = await import('/src/store/useGastosCompartidos.ts'); await g.useGastosCompartidos.getState().cargar(window.__tripId); g.useGastosCompartidos.setState({ yoId: 'eric' }); return true })()`)
       await a.esp(900)

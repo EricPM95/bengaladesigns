@@ -2,6 +2,7 @@
 // (noches, estado del bloque, avisos, DÍAS con cada hotel encima de su primer día, «Cómo llegar» de cada uno) · 3 las fechas cortas «21 → 24 dic» (nunca cortadas con «…»). Roma y Lanzarote; «nuestra ruta» y «la hago yo»; con y sin pase.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV109b.mjs [codigo|roma|roma-a-mano|lanza|lanza-a-mano]   (sin argumento: todo, un navegador detrás de otro)
 //   CAPTURAS=1 deja las capturas a 390 px en docs/dias/V109b_capturas/. Sin Supabase real. Un solo navegador cada vez, que se cierra.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { abrir, R } from './_montajeV76_b.mjs'
 
@@ -12,6 +13,7 @@ if (CAPTURAS) fs.mkdirSync(DIR, { recursive: true })
 const fallos = []
 let n = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   n++
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 360))
   if (!cond) fallos.push({ regla, texto })

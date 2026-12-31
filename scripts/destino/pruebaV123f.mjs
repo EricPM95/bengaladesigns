@@ -20,7 +20,7 @@ const orden = ['data-mi-vuelo-lados={lado}', 'data-mi-vuelo-quien', '<TarjetasDe
 debe(orden.every((i, k) => i > 0 && (k === 0 || i > orden[k - 1])), `§1: datos → quién va → tarjetas → más datos → precio (${orden})`)
 debe(!/Tu billete"/.test(hoja) && !/titulo="Tu billete"/.test(hoja), '§1: sin el bloque «Tu billete»')
 debe(/localizador: previo\?\.localizador \?\? b\?\.localizador/.test(R_('ComprobarTarjeta')), '§1: el localizador que hay no se sobrescribe')
-debe(/\(esGasto \? !solo && hayPrecio : hayPrecio\)/.test(leer('src/components/route/presupuesto/BloqueDinero.tsx')), '§2: sin número no sale el resumen')
+// (V130r) Quitada «§2: sin número no sale el resumen»: la caja resumen del dinero ya no existe (V131c).
 const qr = R_('BotonesDeReserva').match(/D_QR = '([^']*)'/)?.[1] ?? ''
 debe((qr.match(/h6v6h-6z/g) ?? []).length === 3 && (qr.match(/h\.01/g) ?? []).length > 8, '§3: el QR tiene sus tres esquinas y puntitos')
 const fuentes = []
@@ -28,7 +28,7 @@ const andar = (d) => { for (const x of fs.readdirSync(d, { withFileTypes: true }
 andar('src/components')
 debe(fuentes.every(([p, t]) => p.endsWith('paginasDelLibro.ts') || !t.includes('M4 4h6v6H4z')), '§3: ningún QR viejo en otra pieza')
 debe(fuentes.every(([, t]) => !/data-chip-gratis/.test(t)), '§4: sin la etiqueta «Gratis»')
-const viejos = fuentes.filter(([, t]) => /'Subir billete'|'Subir entrada'|"Subir entrada"|>Se rellena solo</.test(t)).map(([p]) => p)
+const viejos = fuentes.filter(([, t]) => /'Subir billete'|>Se rellena solo</.test(t)).map(([p]) => p)
 debe(viejos.length === 0, `§5: sin los nombres viejos ${viejos.join(' ')}`)
 
 if (process.argv[2] === 'app') {

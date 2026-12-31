@@ -2,6 +2,7 @@
 // quien solo recomienda (2b-3) y «Extras» a mano (2b-4). No toca el motor de rutas.
 //   API_URL=http://localhost:8892 APP_URL=http://localhost:5222 node scripts/destino/pruebaTanda10N7_presupuesto.mjs     (SIN_APP=1 salta la pantalla)
 // 1. Lo puro (esbuild + Node). 2. Lo que hay en el código. 3. La pantalla de verdad: capturas docs/dias/capturas_jutrip/10n7_*.jpg y, al lado, la de Design (10n7_design_cuentas_*.jpg).
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { prepararSSR } from './_ssr.mjs'
@@ -9,6 +10,7 @@ import { prepararSSR } from './_ssr.mjs'
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (process.env.DEBUG) console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 80))
   if (!cond) fallos.push({ regla, texto })

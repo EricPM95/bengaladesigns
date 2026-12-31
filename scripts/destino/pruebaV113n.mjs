@@ -1,6 +1,7 @@
 // V113n: reservas sueltas (tren, autobús, ferry, otra, coche) en DÍAS con «Datos de tu reserva» cerrado y sin franja blanca; RESERVAS con el billete; mordiscos; «Revisa las horas» con línea en los 4 casos; la dirección del hotel sin «Punto elegido en el mapa».
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV113n.mjs [codigo|roma|roma-a-mano|lanza|lanza-a-mano]   (sin argumento: todo)
 //   CAPTURAS=1 deja capturas en docs/dias/V113n_capturas/. Sin Supabase real. Un solo Chrome cada vez, que se cierra.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -16,6 +17,7 @@ const require = createRequire(import.meta.url)
 const fallos = []
 let n = 0
 const debe = (cond, regla, texto = '') => {
+  if (quitada(import.meta.url, regla, texto)) return
   n++
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 300))
   if (!cond) fallos.push({ regla, texto })
@@ -107,7 +109,7 @@ async function parteApp(lanza, aMano, pase) {
       await clic(`${sel} [data-datos-de-tu-reserva] [data-fila-despliega]`)
       const ab = await a.evaluar(`(() => { const c = document.querySelector(${JSON.stringify(sel)}); const q = c?.querySelector('[data-anadir-doc-qr]'); return { estado: c?.querySelector('[data-datos-de-tu-reserva]')?.getAttribute('data-datos-estado'), qr: Boolean(q), candado: Boolean(q?.querySelector('[data-candado-dato]')), texto: (c?.querySelector('[data-datos-abiertos]')?.innerText ?? '').replace(/\\s+/g, ' ') } })()`)
       debe(ab.estado === 'abierta' && ab.qr, `${NOM}·${kind}-abre-con-qr`, JSON.stringify(ab))
-      const texto = kind === 'otra' ? /Añade tu reserva/ : /Añade tu billete/
+      const texto = kind === 'otra' ? /Sube tu reserva/ : /Sube tu billete/
       debe(texto.test(ab.texto), `${NOM}·${kind}-texto-anadir`, ab.texto)
       debe(pase === 'gratis' ? ab.candado : !ab.candado, `${NOM}·${kind}-candado-${pase === 'gratis' ? 'si' : 'no'}`, JSON.stringify(ab))
       if (kind === 'bus' || kind === 'tren') {

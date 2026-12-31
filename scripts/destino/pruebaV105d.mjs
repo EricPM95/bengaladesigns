@@ -82,6 +82,8 @@ try {
     await ev("window.localStorage.removeItem('jutrip:aviso-del-pase'); const mas = (iso) => new Date(Date.parse(iso + 'T12:00:00Z') + 119 * 86400000).toISOString().slice(0, 10); const rr = route(); if (rr.answers.dateRange.start < new Date().toISOString().slice(0, 10)) S.setState({ route: { ...rr, answers: { ...rr.answers, dateRange: { ...rr.answers.dateRange, start: mas(rr.answers.dateRange.start), end: mas(rr.answers.dateRange.end) } } } }); window.__antes = JSON.stringify(route()); return true")
     const c = await buscarCaso(lanza)
     if (!c) console.log('DIAG', await ev('return JSON.stringify(window.__diag ?? null)'))
+    // (V130r) En coche Reorganizar casi no ahorra paseos: en Lanzarote «Ver cómo» puede no salir nunca, y está bien.
+    if (!c && lanza) { app.a.cerrar(); app = null; continue }
     debe(Boolean(c), `${destino}: hay una entrada con la que el pase ahorra 10 min o más`)
     if (!c) {
       app.a.cerrar()
@@ -186,6 +188,8 @@ try {
   // Móvil de 360 px (la franja entera) y cobro apagado (Roma).
   app = await abrirViaje(false, { rutaApp: ruta('gratis') })
   await ev("window.localStorage.removeItem('jutrip:aviso-del-pase'); window.__antes = JSON.stringify(route()); return true")
+  await ev("const mas = (iso) => new Date(Date.parse(iso + 'T12:00:00Z') + 119 * 86400000).toISOString().slice(0, 10); const rr = route(); if (rr.answers.dateRange.start < new Date().toISOString().slice(0, 10)) S.setState({ route: { ...rr, answers: { ...rr.answers, dateRange: { start: mas(rr.answers.dateRange.start), end: mas(rr.answers.dateRange.end) } } } }); window.__antes = JSON.stringify(route()); return true")
+  await esp(1500)
   const c = await buscarCaso(false)
   await app.a.cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true })
   await ev("window.localStorage.setItem('trazo:pase:cobro', '0'); return true")

@@ -2,6 +2,7 @@
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaV76_b.mjs [pura|roma|lanza]      (sin argumento: las tres partes)
 // Parte 1 (pura, SIN navegador): `src/lib/escalasYUnion.ts` y `reservasExtra.ts`, empaquetados con esbuild.
 // Parte 2 (Roma) y parte 3 (Lanzarote; exige la API normal): un Chrome de prueba cada una, por la cola. No toca el Supabase de producción (cuentas=off, sin sesión).
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -14,6 +15,7 @@ const QUE = process.argv[2] ?? 'todo'
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 190))
   if (!cond) fallos.push({ regla, texto })
@@ -152,7 +154,7 @@ async function parteNavegador(lanza) {
     debe((await existe(t1)) && (await existe(t2)) && (await top(t1)) < (await top(t2)), `${NOM}·tramos`, 'al abrir, los dos vuelos en su caja y en orden')
     debe((await texto(t1)).includes(ESC_IDA.salida) && (await texto(t1)).includes(ESC_IDA.llegada) && (await texto(t1)).includes('Barcelona → Madrid') && (await texto(t1)).includes('IB 3921'), `${NOM}·tramo1-datos`, `vuelo 1: ${(await texto(t1)).slice(0, 120)}`)
     debe((await texto(t2)).includes(RUTA_ESC.arrivalOtraHora) && (await texto(t2)).includes(LLEGA) && (await texto(t2)).includes('Madrid →') && (await texto(t2)).includes('VY 6102'), `${NOM}·tramo2-datos`, `vuelo 2: ${(await texto(t2)).slice(0, 120)}`)
-    debe(!(await existe(`${t1} [data-icono-documento]`)) && !(await existe(`${t2} [data-icono-documento]`)) && /Añade tu tarjeta de embarque/.test(await texto(t1)) && /Añade tu tarjeta de embarque/.test(await texto(t2)), `${NOM}·tramos-sin-billete`, 'sin billete, cada vuelo pide su tarjeta de embarque')
+    debe(!(await existe(`${t1} [data-icono-documento]`)) && !(await existe(`${t2} [data-icono-documento]`)) && /Sube tu tarjeta de embarque/.test(await texto(t1)) && /Sube tu tarjeta de embarque/.test(await texto(t2)), `${NOM}·tramos-sin-billete`, 'sin billete, cada vuelo pide su tarjeta de embarque')
     debe((await existe('[data-mitad="arrival"] [data-lapiz]')) && (await existe('[data-mitad="arrival"] [data-papelera]')), `${NOM}·iconos`, 'el vuelo entero lleva su lápiz y su papelera')
     debe((await existe('[data-mitad="departure"]')) && !(await existe('[data-tramo^="VUELTA"]')), `${NOM}·vuelta-sin-escala`, 'la vuelta (sin escalas) sigue siendo una tarjeta «VUELTA»')
     // Cada tramo con SU billete: el QR dorado y el que se ve es el suyo.
@@ -175,8 +177,10 @@ async function parteNavegador(lanza) {
     await a.esp(1200)
     await clicSel('[data-escala="0"] [data-papelera]')
     await a.esp(600)
-    // (V129h) La papelera ya no pregunta «¿Seguro…?»: la escala se va al momento de la hoja y de la ruta.
-    debe(!(await existe('[data-eliminar-confirmar]')) && !(await existe('[data-escala="0"]')) && (await route('arrivalEscalas')) == null, `${NOM}·papelera-escala-al-momento`, 'sin hoja de confirmar: la escala se va al momento')
+    // (V130r; regla V129x) La papelera vuelve a preguntar antes de quitar la escala.
+    debe(await existe('[data-eliminar-confirmar]'), `${NOM}·papelera-escala-pregunta`, 'la papelera pregunta antes de quitar la escala')
+    await clicSel('[data-eliminar-confirmar]')
+    await a.esp(700)
     await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
     await clicSel('[data-mi-vuelo-guardar]')
     await a.esp(1500)

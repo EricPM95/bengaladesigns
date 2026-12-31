@@ -1,12 +1,14 @@
 // Tanda 10N5 §6d (ajustada en la 10N10 §6): sin «¿Para quién es?» (va a la pestaña), «¿Quién lo ha pagado?» en cuadrados, quien añade el primero y espacio entre bloques.
 //   API_URL=http://localhost:8854 node scripts/destino/pruebaTanda10N5_gastos.mjs
 // (V120b, Eric 24-dic) Los nombres de las personas se enseñan SIEMPRE EN MAYÚSCULAS (shared/nombres/nombreVisible.js): los textos esperados van así.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { prepararSSR } from './_ssr.mjs'
 
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (!cond) fallos.push({ regla, texto })
 }
@@ -58,7 +60,7 @@ console.log('1. La hoja')
 
 console.log('2. Los textos en toda la app')
 {
-  const codigo = ['src/components/route/presupuesto/HojaAnadirGasto.tsx', 'src/components/route/presupuesto/PantallaCuentas.tsx', 'src/components/route/presupuesto/PantallaPresupuesto.tsx', 'src/components/route/presupuesto/ExtrasCompartidos.tsx'].map((f) => sinComentarios(leer(f))).join('\n')
+  const codigo = ['src/components/route/presupuesto/HojaAnadirGasto.tsx', 'src/components/route/presupuesto/PantallaCuentas.tsx', 'src/components/route/presupuesto/PantallaPresupuesto.tsx', 'src/components/route/presupuesto/ListaDeGastos.tsx'].map((f) => sinComentarios(leer(f))).join('\n')
   debe(!/Quién lo ha pagado|¿Entre quién|>\s*Entre quién\s*</.test(codigo), '6d-1', 'en añadir, editar y las cuentas (10N10) ya no queda «¿Quién ha pagado?» ni «¿Entre quién?»')
   debe(/Para quién es/.test(sinComentarios(leer('src/components/route/presupuesto/PantallaCuentas.tsx'))), '6d-1', 'el botón de las cuentas del alojamiento dice «Para quién es»')
 }

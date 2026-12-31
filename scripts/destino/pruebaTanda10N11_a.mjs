@@ -145,6 +145,11 @@ try {
   debe(r.direccion === 'Via Cola di Rienzo, 45', 'A1', `la dirección se guarda en el viaje (${r.direccion})`)
   await ev("document.querySelector('[data-blk=\"aloj\"]')?.scrollIntoView({ block: 'start' }); true")
   await a.esp(600)
+  // (V130r; V106a/V114d) La tarjeta entra cerrada y, en grupo, la lista va plegada en «Más datos».
+  await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha][aria-expanded=false]').forEach((b) => b.click()); true")
+  await a.esp(600)
+  await ev("document.querySelectorAll('[data-blk=\"aloj\"] button').forEach((b) => { if (/^Más datos/.test(b.innerText.trim()) && b.getAttribute('aria-expanded') !== 'true') b.click() }); true")
+  await a.esp(600)
   const tarjeta = await ev("document.querySelector('[data-blk=\"aloj\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
   // (V74) La etiqueta de la zona sale en mayúsculas («ZONA Prati»): se compara sin distinguir mayúsculas.
   debe(/Hotel Aurora/.test(tarjeta) && /Zona Prati/i.test(tarjeta) && /Via Cola di Rienzo, 45/.test(tarjeta) && /* (V129e §4) la tarjeta lleva «cómo llegar» en la fila «Dirección» */ Boolean(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-como-llegar]'))")) && Boolean(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-lapiz=\"aloj-arriba\"]'))")) && /Tu reserva E /.test(tarjeta) /* (V119b/V120d) sin «En este alojamiento»: las caras van en «Tu reserva» */, 'A1', `tarjeta 09p (${tarjeta.slice(0, 200)})`)

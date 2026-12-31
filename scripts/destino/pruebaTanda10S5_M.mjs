@@ -29,7 +29,7 @@ export * from '${path.resolve('src/lib/billeteLeer.ts').replace(/\\/g, '/')}'
 export * from '${path.resolve('src/lib/duracionViaje.ts').replace(/\\/g, '/')}'
 export * from '${path.resolve('src/lib/aeropuertosCiudad.ts').replace(/\\/g, '/')}'
 `)
-await build({ entryPoints: [path.join(tmp, 'entrada.ts')], bundle: true, format: 'esm', platform: 'node', outfile: salida, external: ['zxing-wasm/*', 'pdfjs-dist*'], logLevel: 'silent', loader: { '.json': 'json' } })
+await build({ entryPoints: [path.join(tmp, 'entrada.ts')], bundle: true, format: 'esm', platform: 'node', outfile: salida, external: ['zxing-wasm/*', 'pdfjs-dist*'], logLevel: 'silent', define: { 'import.meta.env': '{"DEV":false}' }, loader: { '.json': 'json' } })
 const L = await import(`file://${salida.replace(/\\/g, '/')}`)
 
 console.log('\n== El código BCBP ==')

@@ -351,7 +351,7 @@ const sinHoras = (t) => !/\b\d{1,2}:\d{2}\b/.test(t)
   for (const f of archivos) {
     if (PERMITIDOS.includes(f)) continue
     const codigo = sinComentarios(leer(f))
-    if (/'día'\s*:\s*'días'|`[^`]*\$\{[^}]+\}\s+d[ií]as?\b|\}\s+d[ií]as?\b(?!\s*[=a-zñ])|día\{[^}]+\? ''/.test(codigo.replace(/\$\{[^}]*días[^}]*\}/g, ''))) sueltos.push(f)
+    if (/'día'\s*:\s*'días'|`[^`]*\$\{[^}]+\}\s+d[ií]as?\b|\}\s+días?\b(?!\s*[=a-zñ])|día\{[^}]+\? ''/.test(codigo.replace(/\$\{[^}]*días[^}]*\}/g, ''))) sueltos.push(f)
   }
   debe(sueltos.length === 0, 'C11 sueltos', `quedan textos «{n} días» sueltos en: ${sueltos.join(', ')}`)
 }

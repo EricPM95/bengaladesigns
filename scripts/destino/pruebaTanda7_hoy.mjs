@@ -42,6 +42,15 @@ console.error = (...a) => (/useLayoutEffect|Warning:|act\(/.test(String(a[0])) ?
 const aTexto = (html) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '\n').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s*\n\s*/g, '\n')
 const plano = (t) => t.replace(/\s+/g, ' ').trim()
 const INICIO = '2027-05-05'
+// (V130r) La prueba fija su hora (las 9:00): antes daba fallos o no según la hora a la que se corriera.
+{
+  const Real = Date
+  const desfase = new Real(`${INICIO}T09:00:00`).getTime() - Real.now()
+  globalThis.Date = class extends Real {
+    constructor(...a) { super(...(a.length ? a : [Real.now() + desfase])) }
+    static now() { return Real.now() + desfase }
+  }
+}
 const sumaDias = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 const BASE = { city: 'Roma', scheduler: 'v3', engine: 'v4' }
 const DIRECCION = 'Via del Corso 1, Roma'

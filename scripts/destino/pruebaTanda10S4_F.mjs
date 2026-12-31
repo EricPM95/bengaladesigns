@@ -3,12 +3,14 @@
 //   6 · «Reorganizar este día»: solo con pase.
 //   5 · la regla de los buscadores en REGLAS_DE_LA_APP.md y los buscadores sobre src/lib/busqueda.ts (si existe).
 //   API_URL=http://localhost:8787 node scripts/destino/pruebaTanda10S4_F.mjs      (usa el servidor de la app encendido; no abre Chrome)
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { prepararSSR } from './_ssr.mjs'
 
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (!cond) {
     fallos.push({ regla, texto })

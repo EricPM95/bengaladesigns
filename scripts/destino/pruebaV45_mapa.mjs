@@ -193,6 +193,9 @@ try {
   await a.esp(1200)
   // (V113d/V129e) La fila «Dirección» con su «cómo llegar» va en «Datos del alojamiento».
   await ev("(() => { document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click()); return true })()")
+  // (V130r; V114d) En grupo, la lista va plegada en «Más datos».
+  await a.esp(500)
+  await ev("(() => { document.querySelectorAll('[data-blk=\"aloj\"] button').forEach((b) => { if (/^Más datos/.test(b.innerText.trim()) && b.getAttribute('aria-expanded') !== 'true') b.click() }); return true })()")
   await a.esp(900)
   const tarj = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: Array.from(b.querySelectorAll('[data-direccion-tarjeta]')).map((x) => x.innerText.replace(/\\s+/g, ' ').trim()), cambiar: Boolean(b.querySelector('[data-alojamiento-cambiar-punto]')), comoLlegar: b.querySelector('[data-como-llegar="direccion"]')?.getAttribute('href') ?? null } })()`)
   debe(!tarj.mapa && !tarj.cambiar, 'tarjeta M3', '(V129e) fuera, la tarjeta no lleva mapa ni [Cambiar]: se cambia con el lápiz')
@@ -224,6 +227,9 @@ try {
   await a.esp(1200)
   // (V113p/V116b) Sin punto, la dirección va en «Datos del alojamiento», que entra cerrado: se abre.
   await ev("(() => { document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click()); return true })()")
+  // (V130r; V114d) En grupo, la lista va plegada en «Más datos».
+  await a.esp(500)
+  await ev("(() => { document.querySelectorAll('[data-blk=\"aloj\"] button').forEach((b) => { if (/^Más datos/.test(b.innerText.trim()) && b.getAttribute('aria-expanded') !== 'true') b.click() }); return true })()")
   await a.esp(800)
   const viejo = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); return { mapa: Boolean(b.querySelector('[data-alojamiento-mapa-tarjeta]')), dirs: b.innerText.match(/Via Cavour 12, Roma/g) ?? [], href: b.querySelector('[data-como-llegar="direccion"]')?.getAttribute('href') ?? '' } })()`)
   const hoyViejo = await R(`return { p: D.puntoDelAlojamiento(route()), e: D.enlaceComoLlegarAlojamiento(D.direccionDelAlojamiento(route()), route().destination, null) }`)

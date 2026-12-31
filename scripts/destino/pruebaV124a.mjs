@@ -25,11 +25,11 @@ const orden = (t, marcas, que) => {
   const p = marcas.map((m) => t.indexOf(m))
   debe(p.every((x) => x >= 0) && p.every((x, i) => i === 0 || p[i - 1] < x), `§3 ${que}: el orden (${p.join(' < ')})`)
 }
-orden(entrada, ['datos="dia-y-hora"', 'datos="quien-va"', 'datos="las-entradas"', 'data-excursion-mas-datos', 'datos="precio"', 'data-guardar-reserva'], 'entrada, excursión y free tour')
+orden(entrada, ['datos="dia-y-hora"', 'datos="anadir"', 'datos="quien-va"', 'data-excursion-mas-datos', 'datos="precio"', 'data-guardar-reserva'], 'entrada, excursión y free tour')
 orden(extra, ['datos="dia-y-hora"', 'datos="quien-va"', '<PapelDeLaReserva', '<MasDatosDeHoja', 'datos="precio"'], 'tren, bus, ferry y otra')
-orden(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx'), ['datos="quien-va"', '<LaReservaEnHoja', '<MasDatosDeHoja', 'datos="precio"'], 'alojamiento')
-orden(R_('ReservaDelCoche'), ['datos="quien-va"', '<LaReservaEnHoja', '<MasDatosDeHoja', 'datos="precio"'], 'coche')
-orden(R_('HojaSeguro'), ['datos="quien-va"', '<BloqueSubirPapel', '<MasDatosDeHoja', 'datos="precio"'], 'seguro')
+orden(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx'), ['<LaReservaEnHoja', 'datos="quien-va"', '<MasDatosDeHoja', 'datos="precio"'], 'alojamiento')
+orden(R_('ReservaDelCoche'), ['<LaReservaEnHoja', 'datos="quien-va"', '<MasDatosDeHoja', 'datos="precio"'], 'coche')
+orden(R_('HojaSeguro'), ['<BloqueSubirPapel', 'datos="quien-va"', '<MasDatosDeHoja', 'datos="precio"'], 'seguro')
 const caras = leer('src/components/ui/PersonasCuadradas.tsx')
 debe(/data-persona-marca/.test(caras) && /data-persona-circulo/.test(caras) && /data-bloqueada/.test(caras) && !/#1C2230',? color: '#F3D88F'.*aria-pressed/.test(caras), '§4: marcada con ✓ dorado, sin marcar con círculo vacío, bloqueada gris')
 

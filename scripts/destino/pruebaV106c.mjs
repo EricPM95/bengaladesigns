@@ -129,10 +129,13 @@ async function parteDestino(lanza, aMano) {
       debe(fondos.length === 2, `${NOM}·dos-tarjetas`, `Roma: dos tarjetas del coche (V113f: como la del alojamiento) (${fondos.length})`)
       await clicSel('[data-coche-tarjeta="2"] [data-reserva-flecha]')
       await a.esp(500)
+      // (V130r; V114d) En grupo, la lista va plegada en «Más datos».
+      await ev("(() => { document.querySelectorAll('[data-coche-tarjeta=\"2\"] button').forEach((b) => { if (/^Más datos/.test(b.innerText.trim()) && b.getAttribute('aria-expanded') !== 'true') b.click() }); return true })()")
+      await a.esp(500)
       const abierta = await t('[data-coche-tarjeta="2"] [data-reserva-abierta]')
       // V113v: las horas van en la tarjeta (bajo las fechas), la lista no las repite; V113p: sin el rótulo «Tu reserva».
       const tarjeta2 = await t('[data-coche-tarjeta="2"]')
-      debe(/DEVOLUCIÓN/i.test(abierta) && /RECOGIDA/i.test(abierta) && /Añade tu reserva/i.test(abierta) && /12:00/.test(tarjeta2), `${NOM}·abierta`, abierta)
+      debe(/DEVOLUCIÓN/i.test(abierta) && /RECOGIDA/i.test(abierta) /* (V130r; V129u) el botón de subir ya no va dentro */ && /12:00/.test(tarjeta2), `${NOM}·abierta`, abierta)
       await foto('04_bloque_coche_2', '[data-blk="coche"]', 'start')
     }
 

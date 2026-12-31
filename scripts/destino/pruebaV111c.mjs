@@ -198,7 +198,7 @@ async function parteDestino(lanza, aMano, pases) {
       if (await hay('[data-mi-vuelo-guardar]')) {
         const marcas = await cuantos('[role=dialog] [data-obligatorio]')
         // (V125e §4, cambia la V111c) Obligatorio solo el día, el aeropuerto y las dos horas: ni el número de vuelo ni la aerolínea llevan asterisco.
-        debe(marcas === 3, `${NOM}-${P}-vuelo-asteriscos`, `asteriscos en el vuelo: ${marcas}`)
+        debe(marcas === (lanza ? 3 : 4) /* (V130r) día, aeropuerto y dos horas; en Lanzarote solo hay un aeropuerto, ya puesto */, `${NOM}-${P}-vuelo-asteriscos`, `asteriscos en el vuelo: ${marcas}`)
         debe(!(await ev("/·\\s*opcional/i.test(([...document.querySelectorAll('[role=dialog]')].pop()?.innerText ?? '').split(/Precio|¿Cuánto|¿Para quién|Más datos/i)[0])")), `${NOM}-${P}-vuelo-sin-opcional`, 'ningún campo del vuelo (antes del precio) dice «opcional»')
         debe(await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled === true"), `${NOM}-${P}-vuelo-apagado`, 'sin el aeropuerto ni las horas, [Guardar el vuelo] está apagado')
         debe(/\* Obligatorio/.test(await texto('[data-ayuda-de-guardar]')), `${NOM}-${P}-vuelo-ayuda`, 'dice «* Obligatorio» (V116b)')

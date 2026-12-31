@@ -49,7 +49,7 @@ const llegada = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
 const flujo = leer('src/components/route/reservas/FlujoDelBillete.tsx')
 debe(/estadoDelPaseParaDocumentos\(\) === 'sin'/.test(flujo) && !/estadoDelPaseParaPintar/.test(flujo) && !/estadoDelPaseParaPintar/.test(llegada) && !/Cambiar el archivo/.test(llegada), '1h', '(V123f) el vuelo ya no tiene «Cambiar el archivo»: la tarjeta se quita y se sube en su bloque')
 const estado = leer('src/lib/paseEstado.ts')
-debe((estado.match(/fijarServidorDiceSinPase\(/g) ?? []).length >= 3 && /fijarServidorDiceSinPase\(r\.cobro && r\.pases\.length === 0, tripId\)/.test(estado), '1i', '(V114a) el estado del pase del servidor alimenta la única fuente de verdad (respuesta, sin respuesta, forzado)')
+debe((estado.match(/fijarServidorDiceSinPase\(/g) ?? []).length >= 2 && /fijarPaseDesconocido\(tripId\)/.test(estado) && /fijarServidorDiceSinPase\(r\.cobro && r\.pases\.length === 0, tripId\)/.test(estado), '1i', '(V114a) el estado del pase del servidor alimenta la única fuente de verdad (respuesta y forzado; sin respuesta queda «pendiente», V131a)')
 const general = leer('src/lib/pago.ts')
 debe(/export function pagoActivo\(\)[\s\S]*?PAGO_ACTIVO && !servidorDiceSinPase/.test(general), '1j', '`pagoActivo()` no se ha tocado (el resto de la app, igual)')
 

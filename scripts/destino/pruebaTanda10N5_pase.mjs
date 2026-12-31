@@ -24,7 +24,7 @@ if (toca('codigo')) {
   debe(/export function pagoPendiente/.test(pago) && /export function usePagoActivo/.test(pago) && /export function usePasePintable/.test(pago) && /export const fijarPaseDesconocido/.test(pago), 'candados', 'pago.ts avisa cuando cambia el pase (pagoPendiente, usePagoActivo, usePasePintable, fijarPaseDesconocido)')
   debe(/if \(pedida === null && !paseSabido\) return false/.test(pago), 'candados', 'mientras no se sabe si hay pase, pagoActivo() no dice «abierto»')
   const estado = leer('src/lib/paseEstado.ts')
-  debe((estado.match(/fijarServidorDiceSinPase\([^)]*tripId\)/g) ?? []).length >= 3, 'candados', 'paseEstado avisa SIEMPRE al llegar la respuesta (con pase, sin pase y sin servidor): los candados nunca se quedan esperando')
+  debe((estado.match(/fijarServidorDiceSinPase\([^)]*tripId\)/g) ?? []).length >= 2 && /fijarPaseDesconocido\(tripId\)/.test(estado), 'candados', 'paseEstado avisa SIEMPRE al llegar la respuesta (con pase, sin pase y sin servidor): los candados nunca se quedan esperando')
   debe(/useSyncStore\.subscribe/.test(estado) && /fijarPaseDesconocido/.test(estado), 'candados', 'al abrir un viaje el pase pasa a «pendiente» al instante, sin esperar a que se pinte una pantalla')
   debe(/usePaseEstado\(useSyncStore/.test(leer('src/components/pase/ListaDelPaseHost.tsx')), 'candados', 'un guardián siempre montado pregunta lo del pase (también sin RUTA ni HOY a la vista)')
   const candado = sinComentarios(leer('src/components/pase/Candado.tsx'))

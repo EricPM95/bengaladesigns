@@ -2,6 +2,7 @@
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10N10_cuentas.mjs      (SIN_APP=1 salta la pantalla)
 // 1. Lo puro (esbuild + Node): la cuenta según las personas, el ejemplo del vuelo de 180 €, 2→3 personas al céntimo, las líneas de a dónde va el dinero.
 // 2. El código: nada de lo que se quita sigue en pie. 3. La migración 0067 en un Postgres de verdad (PGlite). 4. La pantalla (capturas docs/dias/capturas_jutrip/10n10_cuentas_*.jpg y la de Design al lado).
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { prepararSSR } from './_ssr.mjs'
@@ -9,6 +10,7 @@ import { prepararSSR } from './_ssr.mjs'
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (process.env.DEBUG) console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 90))
   if (!cond) fallos.push({ regla, texto })

@@ -104,7 +104,7 @@ async function parteNavegador(lanza) {
       return { cerrado, abierto: await t(caja), candados: await cuantos(`${caja} [data-con-candado="1"], ${caja} [data-candado]`) }
     }
     const veces = (texto, re) => (texto.match(re) ?? []).length
-    const ANADE = /Añade tu tarjeta de embarque/g
+    const ANADE = /Sube tu tarjeta de embarque/g
     const TUYA = /Tu tarjeta de embarque/g
     await sinPase(false)
     await dias(0, { ruta: {} })
@@ -115,15 +115,15 @@ async function parteNavegador(lanza) {
     bm = await mirar('A4_dias_sin_pase', LL)
     debe(/IDA · 1 ESCALA/.test(bm.cerrado) && /Escala en Milán · 1 h 30 min/.test(bm.cerrado), `${NOM}·A4-escala`, bm.cerrado)
     debe(bm.cerrado.includes('06:40') && bm.cerrado.includes('11:20'), `${NOM}·A4-horas`, 'de principio a fin')
-    // (V129f) Guardar papeles no lleva candado, tampoco sin pase.
-    debe(veces(bm.abierto, ANADE) === 2 && bm.candados === 0, `${NOM}·A4-sin-pase`, JSON.stringify(bm))
+    // (V129f) Sin candado. (V130r; regla V129u) En DÍAS el billete es solo para ver: no lleva «Sube tu…».
+    debe(veces(bm.abierto, ANADE) === 0 && bm.candados === 0, `${NOM}·A4-sin-pase`, JSON.stringify(bm))
     await dias(0, { ruta: IDA2 })
     bm = await mirar('A4b_dias_2_escalas', LL)
-    debe(/IDA · 2 ESCALAS/.test(bm.cerrado) && /2 escalas · Madrid y Milán/.test(bm.cerrado) && veces(bm.abierto, ANADE) === 3 && bm.candados === 0, `${NOM}·A4b`, JSON.stringify(bm))
+    debe(/IDA · 2 ESCALAS/.test(bm.cerrado) && /2 escalas · Madrid y Milán/.test(bm.cerrado) && veces(bm.abierto, ANADE) === 0 && bm.candados === 0, `${NOM}·A4b`, JSON.stringify(bm))
     await sinPase(false)
     await dias(0, { ruta: IDA1, billetes: [DOS[1]] })
     bm = await mirar('A4_dias_1_de_2', LL)
-    debe(veces(bm.abierto, ANADE) === 1 && veces(bm.abierto, TUYA) === 1 && bm.candados === 0, `${NOM}·1-de-2`, bm.abierto)
+    debe(veces(bm.abierto, ANADE) === 0 && veces(bm.abierto, TUYA) === 1 && bm.candados === 0, `${NOM}·1-de-2`, bm.abierto)
     await dias(0, { ruta: IDA1, billetes: DOS })
     bm = await mirar('A4_dias_todas_guardadas', LL)
     debe(veces(bm.abierto, ANADE) === 0 && veces(bm.abierto, TUYA) === 2 && /14C/.test(bm.abierto), `${NOM}·Q1`, bm.abierto)

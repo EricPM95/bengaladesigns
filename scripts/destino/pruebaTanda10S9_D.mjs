@@ -28,7 +28,7 @@ console.log('A. El código')
   debe(/withUndo\(mensaje/.test(lib) && /Hemos adaptado tus días a tus vuelos/.test(lib), 'apartado 3', 'tras «Sí, adaptarlos» sale la franja con [Deshacer]')
   const aloj = leer('src/components/route/reservas/AlojamientoReservas.tsx')
   // (V45/V64) En el alojamiento, «Datos de la reserva» ya no es un segundo lápiz: es el icono del documento (dorado si hay reserva, gris con «+» si falta) junto al lápiz de arriba.
-  debe(/puedeCambiar && hotel && <IconoDeDocumento hay=\{Boolean\(reserva\)\} tipo="reserva" onAbrir=\{abrirDatos\}/.test(aloj), 'apartado 4', 'alojamiento: el icono del documento (reserva) abre los datos de la reserva (quien puede cambiarlo, V120b)')
+  debe(/puedeCambiar && hotel && <IconoDeDocumento hay=\{hayArchivo\} tipo="reserva"/.test(aloj), 'apartado 4', 'alojamiento: (V129s) el icono del documento está dorado solo si hay archivo subido')
   debe(!/<LapizDeReserva[^>]*onLapizDatos|datos="entrada-datos"/.test(leer('src/components/route/reservas/EntradaConBillete.tsx')), 'apartado 4', '(V113q) entradas: una reserva, un lápiz (sin el segundo lápiz de «Datos de la entrada»)')
   // antes → ahora → decisión de Eric (10S9b, 1-nov): `conCodigo || localizador` → `conCodigo || localizador || personasEscritas` (las personas escritas a mano en «Datos de la excursión» cuentan como datos: salen en su fila y abren el bloque con su lápiz). Sin nada guardado sigue sin lápiz.
   debe(!/<LapizDeReserva[^>]*onLapizDatos|datos="excursion-datos"/.test(leer('src/components/route/reservas/ExcursionConBillete.tsx')), 'apartado 4', '(V113q) excursiones: una reserva, un lápiz (sin el segundo lápiz de «Datos de la excursión»)')
@@ -161,8 +161,8 @@ async function lapices(version) {
     await abre('aloj')
     const conDoc = await lapizDe('aloj')
     // (V45/V64) Con la reserva guardada: el lápiz de arriba y, junto a él, el icono DORADO del documento (ya no hay un segundo lápiz «Datos de la reserva»).
-    const iconoDoc = await ev(`document.querySelector('[data-blk="aloj"] [data-icono-documento="si"]') ? 'si' : 'no'`)
-    debe(conDoc === 'aloj-arriba' && iconoDoc === 'si', 'apartado 4', `alojamiento con documento: el lápiz de arriba y el icono dorado del documento (${conDoc}, icono ${iconoDoc})`)
+    const iconoDoc = await ev(`document.querySelector('[data-blk="aloj"] [data-icono-documento="falta"]') ? 'gris' : 'no'`)
+    debe(conDoc === 'aloj-arriba' && iconoDoc === 'gris', 'apartado 4', `alojamiento con datos y sin archivo (V129s): el lápiz de arriba y el icono gris para subirlo (${conDoc}, icono ${iconoDoc})`)
     await a.captura(path.join(SALIDA, `10s9_d_aloj_con_documento_${version}_1.jpg`)).catch(() => {})
     /* — Entrada — */
     const base = await R(`const r = route(); const d = r.days.filter((x) => !x.isReturnLeg && B.dateOfDay(r, x))[1] ?? r.days[0]; const s = d.stops.find((p) => !p.isFreeTour && !p.isNightExperience && !p.passThrough && !p.isBreak && p.name); return { dateIso: B.dateOfDay(r, d), nombre: s.name }`)

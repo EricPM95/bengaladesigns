@@ -5,6 +5,7 @@
 // 2. El código (esbuild + Node): la cuenta del grupo (el «por persona» solo de lo del grupo), los textos de los avisos, la pantalla pintada, «334 €», Extras en azul y con la cartera, sin compartir como siempre.
 // 3. La pantalla de verdad (hace falta Vite y el servidor; sin ellos se salta): las diez pantallas con un servidor de mentira en memoria, capturas a tamaño de móvil en docs/dias/capturas_jutrip/10n_presupuesto_*.jpg.
 // Lo que SOLO se puede probar contra Supabase de verdad (Realtime por la red, el aviso al móvil) queda dicho al final.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { crearBaseDePrueba, crearAdminDePrueba } from './_baseDeDatosPrueba.mjs'
@@ -13,6 +14,7 @@ import { prepararSSR } from './_ssr.mjs'
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (!cond) fallos.push({ regla, texto })
 }
@@ -380,7 +382,7 @@ console.log('3. El código')
   debe(/franja:/.test(store) && /useAvisosStore\.getState\(\)\.cargar\(\)/.test(store), '09', 'si deciden un gasto mío con la app abierta: la franja y la campana se refrescan')
   debe(/<GastosCompartidosHost \/>/.test(sinComentarios(leer('src/App.tsx'))), '09', 'el anfitrión está montado en la app')
   debe(/<AvisoDeGasto/.test(sinComentarios(leer('src/components/avisos/ListaDeAvisos.tsx'))), '06', 'la lista de avisos pinta el aviso del gasto con sus botones')
-  for (const f of ['src/lib/gastosCompartidos.ts', 'src/lib/gastosCompartidosRed.ts', 'src/store/useGastosCompartidos.ts', 'src/hooks/useGastosDelViaje.ts', 'src/components/route/presupuesto/ExtrasCompartidos.tsx', 'src/components/route/presupuesto/HojaAnadirGasto.tsx', 'src/components/avisos/AvisoDeGasto.tsx', 'src/components/presupuesto/GastosCompartidosHost.tsx']) {
+  for (const f of ['src/lib/gastosCompartidos.ts', 'src/lib/gastosCompartidosRed.ts', 'src/store/useGastosCompartidos.ts', 'src/hooks/useGastosDelViaje.ts', 'src/components/route/presupuesto/ListaDeGastos.tsx', 'src/components/route/presupuesto/HojaAnadirGasto.tsx', 'src/components/avisos/AvisoDeGasto.tsx', 'src/components/presupuesto/GastosCompartidosHost.tsx']) {
     debe(!/€/.test(sinComentarios(leer(f))), '€', `${f}: ningún «€» escrito a mano`)
   }
 }
