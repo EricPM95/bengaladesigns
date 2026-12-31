@@ -115,6 +115,8 @@ export interface FilaDeEntradaDeOtro {
   puedo: boolean
   /** (V120e) Soy yo: va primero, como «TÚ». */
   yo?: boolean
+  /** (V133b) No necesita entrada. */
+  sinEntrada?: boolean
 }
 
 /**
@@ -144,6 +146,8 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
               <button type="button" onClick={() => onAbrir(f.persona.id)} className="flex flex-none items-center border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`${palabra === 'entrada' ? 'Entrada' : 'Reserva'} de ${pila}`}>
                 <QrDeCadaUno />
               </button>
+            ) : f.sinEntrada ? (
+              <span data-acceso-sin-entrada className="flex-none" style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Acceso sin entrada</span>
             ) : f.puedo ? (
               <button type="button" onClick={() => onAnadir(f.persona.id)} data-anadir-la-de={f.persona.id} aria-label={f.yo ? 'Subir tu entrada' : `Subir la de ${pila}`} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
                 {esNino(f.persona) && !f.yo ? '+ Añadir la suya' : '↥ Subir'}

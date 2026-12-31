@@ -24,7 +24,7 @@ import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrad
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
 import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, type DocumentoDelBloque } from './DatosDeLaEntrada'
-import { CodigoGrande, CuerpoEnGrupo, useTextosEnGrupo } from './EntradaEnGrupo'
+import { CodigoGrande, CuerpoEnGrupo, useExentos, useTextosEnGrupo } from './EntradaEnGrupo'
 import { rotuloDeTalon } from '../../../lib/entradaEnGrupo'
 
 /**
@@ -161,7 +161,8 @@ export function TarjetaExcursionDesign({
   // (V129s §5) El icono de arriba es de QUIEN MIRA: mi código (o el único para todos); el de otra persona no lo pone en blanco.
   const miDoc = docs.find((x) => x.tuya) ?? null
   const subirLaMia = Boolean(onSubirVarias && uso.modo === 'porPersona' && uso.yoId)
-  const faltanLista = uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []
+  const exentos = useExentos(uso)
+  const faltanLista = uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc) && !exentos.includes(x.personaId)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []
   const localizador = billete?.localizador ? billete.localizador.toUpperCase() : null
   // (10S9b §1) Lo escrito a mano cuenta como datos: el localizador o las personas (igual que si vinieran del documento) abren el bloque con su lápiz.
   const personasEscritas = billete?.personas ?? null

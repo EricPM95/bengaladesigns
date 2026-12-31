@@ -9,6 +9,8 @@ import { usePermisosDelViaje } from './usePermisosDelViaje'
 
 export interface UsoDeDocumentos {
   tipo: TipoDeDocumento
+  /** (V133b) La reserva de la que son. */
+  refId: string
   modo: ModoDeQr
   /** La lista para la tarjeta y la hoja: la mía primero. En 'unico', una sola (la mía). */
   lista: DocumentoDePersona[]
@@ -92,6 +94,7 @@ export function useDocumentosDeLaEntrada(reserva: Pick<Reservation, 'refId' | 'p
   }
   return {
     tipo,
+    refId: reserva?.refId ?? '',
     modo,
     lista,
     yoId,

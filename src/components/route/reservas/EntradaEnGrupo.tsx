@@ -13,6 +13,8 @@ import { FilaUnQr, LosDeCadaUnoDeLaEntrada } from './ReservaEnGrupo'
 import { esNino } from '../../../lib/quienVa'
 import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import type { DocumentoDelBloque } from './DatosDeLaEntrada'
+import { sinEntradaDe } from '../../../lib/archivosDeReserva'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 
 /**
  * (V113x; Design «Reservas en grupo · entradas y excursiones») LO COMÚN de la entrada, la excursión y el Free Tour en grupo: los textos (`useTextosEnGrupo`), lo que va por dentro (`CuerpoEnGrupo`)
@@ -21,13 +23,20 @@ import type { DocumentoDelBloque } from './DatosDeLaEntrada'
  */
 
 /** Los textos de la tarjeta según el grupo y el documento. `gente` = quienes van en ESTA reserva (ya sin quien no va). */
+/** (V133b) Quienes de esta reserva «no necesitan entrada». Sale de los documentos ya cargados (ninguna consulta). */
+export function useExentos(uso: UsoDeDocumentos): string[] {
+  const docs = useDocumentosDeEntrada((s) => s.docs)
+  return sinEntradaDe(docs, uso.tipo, uso.refId)
+}
+
 export function useTextosEnGrupo(tipo: TipoDeReservaEnGrupo, uso: UsoDeDocumentos, gente: Persona[], hayDocumento: boolean): TextosDeLaEntradaEnGrupo {
   const hayGrupo = useViajeCompartido((s) => s.gente.length >= 2)
+  const exentos = useExentos(uso)
   return textosDeLaEntradaEnGrupo({
     tipo,
     modo: uso.modo,
     hayGrupo,
-    quienes: gente.map((p) => ({ nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin, nino: esNino(p), tiene: uso.lista.some((x) => x.personaId === p.id && docConCodigo(x.doc)) })),
+    quienes: gente.map((p) => ({ nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin, nino: esNino(p), sinEntrada: exentos.includes(p.id), tiene: uso.lista.some((x) => x.personaId === p.id && docConCodigo(x.doc)) })),
     conCodigo: uso.lista.filter((x) => docConCodigo(x.doc)).length,
     hayDocumento,
   })
@@ -57,6 +66,7 @@ export function CuerpoEnGrupo({
   onAbrirQr: (personaId: string) => void
   onSubirVarias?: (personaId?: string) => void
 }) {
+  const exentos = useExentos(uso)
    if (!textos.enGrupo) return <>{lista}</>
   // (V120e) Un papel para todos (o ninguno aún): UN desplegable con los datos; quién va se ve en las caras de la fila.
   if (!textos.porPersona) {
@@ -73,7 +83,8 @@ export function CuerpoEnGrupo({
     )
   }
   // TÚ primero (la lista ya viene así).
-  const filas = uso.lista.map((x) => ({ persona: gente.find((p) => p.id === x.personaId) ?? ({ id: x.personaId, nombre: x.nombre, foto: null, esAdmin: false } as Persona), tiene: docConCodigo(x.doc), puedo: uso.puedeSubir(x.personaId), yo: x.esMio }))
+  // (V133b) Quien «no necesita entrada» sale con «Acceso sin entrada».
+  const filas = uso.lista.map((x) => ({ persona: gente.find((p) => p.id === x.personaId) ?? ({ id: x.personaId, nombre: x.nombre, foto: null, esAdmin: false } as Persona), tiene: docConCodigo(x.doc), puedo: uso.puedeSubir(x.personaId), sinEntrada: exentos.includes(x.personaId), yo: x.esMio }))
   return (
     <>
       <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={(id) => onSubirVarias?.(id)} />

@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
-import { ESTILO_ANADELA, BotonAnadirDocumento } from './BotonesDeReserva'
+import { ESTILO_ANADELA } from './BotonesDeReserva'
+import { abrirAvisoPase } from '../../../lib/avisoPase'
+import { CandadoRedondo } from '../../pase/Candado'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { Icono } from '../../ui/Icono'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -111,7 +113,8 @@ export function TarjetaPorReservar({
   onPorFuera?: () => void
   /** (V113g) «Ya las tienes»: sin día ni hora todavía. En vez de [Reservar entrada], [Añadir entrada] (gratis: pone el día y la hora) y [Subir entrada] (el documento, con candado sin pase). */
   yaLaTengo?: boolean
-  onSubir?: () => void
+  /** Sin archivo, va sin pase (abre el pase). */
+  onSubir?: (archivo: File) => void
   parada?: Stop | null
   ciudad?: string
   eyebrow: string
@@ -151,7 +154,18 @@ export function TarjetaPorReservar({
             <button type="button" onClick={onAdd} data-anadir-entrada className="zona-toque flex h-[46px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]" style={{ ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" }}>
               Añadir entrada
             </button>
-            {onSubir && pase !== 'pendiente' && <BotonAnadirDocumento texto="Sube tus entradas" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" sinIcono />}
+            {onSubir && pase !== 'pendiente' && (
+              // (V133b §2) El atajo del pase: con él, sube y se rellena solo; sin él, abre el pase.
+              <label className="zona-toque relative flex h-[46px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]" style={{ ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" }} data-billete-anadir="subir-entrada-tengo" data-anadir-doc="subir-entrada-tengo" data-con-candado={pase === 'sin' ? '1' : '0'}>
+                Subir entrada
+                {pase === 'sin' && <CandadoRedondo esquina />}
+                {pase === 'sin' ? (
+                  <button type="button" aria-label="Subir entrada" className="absolute inset-0 border-none bg-transparent" onClick={() => abrirAvisoPase('documento_entrada')} />
+                ) : (
+                  <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onSubir(f) }} />
+                )}
+              </label>
+            )}
           </div>
         ) : (
         <div className="flex items-center gap-2.5">

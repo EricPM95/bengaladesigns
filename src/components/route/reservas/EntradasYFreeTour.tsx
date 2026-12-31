@@ -343,8 +343,9 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
       name={item.name}
       buyLabel=""
       onBuy={() => setFicha(item)}
-      onAdd={() => setTarget(targetOf(item))}
-      onSubir={() => setTarget(targetOf(item))}
+      // (V133b §2) [Añadir entrada]: directa a la hoja. [Subir entrada]: la misma, leyendo ya el archivo.
+      onAdd={() => setTarget({ ...targetOf(item), sinPuerta: true })}
+      onSubir={(archivo) => setTarget({ ...targetOf(item), sinPuerta: true, archivo })}
       parada={paradaDe(item)}
       ciudad={route.destination}
       freeTour={item.isFreeTour}

@@ -86,7 +86,7 @@ import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoj
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { useReservasSubidas } from './ReservasSubidas'
-import { useCodigosSueltos } from './CodigosSueltos'
+import { useCodigosSueltos, useSinEntrada } from './CodigosSueltos'
 import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 import { refDeArchivos } from '../../../lib/archivosDeReserva'
 import { adultosQueNoSalen } from '../../../lib/entradaEnGrupo'
@@ -124,6 +124,10 @@ export interface ReservationTarget {
   existing?: Reservation | null
   /** «Añadir una excursión · 2 de 2»: viene de elegir la excursión en la hoja de «¿Qué excursión tienes?». */
   paso2?: boolean
+  /** (V133b) Directa a la hoja, sin la puerta «Subir reserva». */
+  sinPuerta?: boolean
+  /** (V133b §2) Un archivo ya elegido ([Subir entrada] con pase): la hoja lo lee sola al abrirse. */
+  archivo?: File
   /**
    * Tanda 10N §8: la entrada que el dueño ya tiene para este sitio, vista por quien quiere ir con él. 'comprar' ([Reservar la mía a la misma hora]): el día y la hora ya vienen elegidos y el botón abre la compra;
    * 'tengo' ([Ya la tengo]): la hoja de siempre para apuntar la que ya le han comprado, partiendo del día y la hora del dueño.
@@ -226,7 +230,7 @@ class SheetBoundary extends Component<{ children: ReactNode; onFail: () => void 
 export function AddReservationSheet({ route, target, onClose }: { route: Route; target: ReservationTarget; onClose: () => void }) {
   // (V107b; Design «Subir reserva» S3) Añadir una entrada o excursión NUEVA («¿Ya la tienes? Añádela»): primero la puerta «Subir reserva» (el documento, y se rellena solo); [Añadir a mano] abre la hoja de siempre.
   // Cambia la regla de la V45 (antes se añadía y el documento se subía después). No pasan por la puerta: cambiar una guardada, «Datos de la entrada», «Reservar la mía a la misma hora», [Reservar] (con sus horas) ni lo que ya viene leído.
-  const conPuerta = !target.existing && !target.lectura && !target.lecturaExcursion && !target.soloDatos && !target.igualQue && target.modo !== 'reservar' && !target.paso2 && !target.libre && !target.sugerencia
+  const conPuerta = !target.existing && !target.lectura && !target.lecturaExcursion && !target.soloDatos && !target.igualQue && target.modo !== 'reservar' && !target.paso2 && !target.libre && !target.sugerencia && !target.sinPuerta
   const [paso, setPaso] = useState<'puerta' | 'hoja'>(conPuerta ? 'puerta' : 'hoja')
   const [leido, setLeido] = useState<DatosEntradaLeida | DatosExcursionLeida | null>(null)
   const [yaEsta, setYaEsta] = useState<Reservation | null>(null)
@@ -855,6 +859,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const reservasSubidas = useReservasSubidas(tipoDoc, target.refId)
   /** (V133a) Los QR que no se sabe de quién son. */
   const sueltos = useCodigosSueltos(tipoDoc, target.refId)
+  const sinEntrada = useSinEntrada(tipoDoc, target.refId)
   /** Lo subido desde la fila de una persona: un QR es el suyo; varios, uno por persona, sin preguntar (empezando por ella y siguiendo por quienes no tienen). */
   const repartirDesde = (fila: string, subidas: EntradaSubida[]) => {
     if (subidas.length === 0) return
@@ -949,6 +954,14 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     if (codigo) preguntarSiEsDeTodos(yoDeEntradas, { nombre: null, codigo })
     return null
   }
+  // (V133b §2) [Subir entrada] con pase: el archivo ya viene elegido y se lee al abrir.
+  const archivoMirado = useRef(false)
+  useEffect(() => {
+    if (!target.archivo || archivoMirado.current) return
+    archivoMirado.current = true
+    void leerEnLaHoja(target.archivo).then((mal) => mal && avisarFallo(typeof mal === 'string' ? mal : mal.titulo))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const lasEntradas = (
     <>
     {esBono && <p data-es-un-bono className="m-0 text-[12.5px] leading-[1.35] text-text/55">Este bono se canjea por la entrada en taquilla.</p>}
@@ -985,6 +998,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     <LasEntradas
       reservas={reservasSubidas}
       sueltos={sueltos}
+      sinEntrada={sinEntrada}
       gente={personasDelViaje}
       onColocar={ponerCodigos}
       onEntraEnElViaje={(id) => setMarcados((antes) => [...new Set([...antes, id])])}
@@ -1209,6 +1223,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     apuntarLoCambiado()
     reservasSubidas.guardar({ yoId: yoDeEntradas, para: paraQuienVisible && marcados.length > 0 ? marcados : [yoDeEntradas] })
     sueltos.guardar({ yoId: yoDeEntradas, para: paraQuienVisible && marcados.length > 0 ? marcados : [yoDeEntradas] })
+    sinEntrada.guardar({ yoId: yoDeEntradas, para: paraQuienVisible && marcados.length > 0 ? marcados : [yoDeEntradas] })
     /** Mi papel puesto o quitado en esta hoja (`undefined`: no se ha tocado). */
     const miNuevo = yoDeEntradas in puestas ? (puestas[yoDeEntradas]?.codigo ?? null) : undefined
     if (isExcursion) {

@@ -20,9 +20,9 @@ export interface QuienVa {
   tiene?: boolean
 }
 
-/** (V132c §1) «Entradas · N de M»: los adultos, más los niños que sí salen en el papel. */
-export function contadorDeEntradas(quienes: readonly { nino?: boolean; tiene?: boolean }[]): { con: number; total: number } {
-  const cuentan = quienes.filter((q) => !q.nino || q.tiene)
+/** (V133b §1) «Entradas · N de M»: cuentan todos los que van, también niños y bebés, salvo quien «no necesita entrada». */
+export function contadorDeEntradas(quienes: readonly { nino?: boolean; tiene?: boolean; sinEntrada?: boolean }[]): { con: number; total: number } {
+  const cuentan = quienes.filter((q) => !q.sinEntrada || q.tiene)
   return { con: cuentan.filter((q) => q.tiene).length, total: cuentan.length }
 }
 

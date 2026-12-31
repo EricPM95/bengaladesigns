@@ -13,14 +13,14 @@ const debe = (ok, que) => {
 const igual = (a, b, que) => debe(JSON.stringify(a) === JSON.stringify(b), `${que}: ${JSON.stringify(a)}`)
 
 console.log('1. «Entradas · N de M»')
-igual(contadorDeEntradas([{ tiene: true }, { tiene: true }, { tiene: true }, { nino: true, tiene: false }]), { con: 3, total: 3 }, 'el niño que no sale en el papel no cuenta')
+igual(contadorDeEntradas([{ tiene: true }, { tiene: true }, { tiene: true }, { nino: true, tiene: false }]), { con: 3, total: 4 }, '(V133b) el niño también cuenta, aunque no salga en el papel no cuenta')
 igual(contadorDeEntradas([{ tiene: true }, { nino: true, tiene: true }]), { con: 2, total: 2 }, 'el niño que sí sale cuenta como uno más')
 igual(contadorDeEntradas([{ tiene: true }, { tiene: false }]), { con: 1, total: 2 }, 'al adulto sin la suya sí se le cuenta')
 
 console.log('2. Los textos de la tarjeta')
 const q = [{ nombre: 'Eric', esYo: true, esAdmin: true, tiene: true }, { nombre: 'Ali', tiene: true }, { nombre: 'Leo', nino: true, tiene: false }]
 const t = textosDeLaEntradaEnGrupo({ tipo: 'entrada', modo: 'porPersona', hayGrupo: true, quienes: q, conCodigo: 2, hayDocumento: true })
-debe(t.detalle === '2 de 2' && t.check === true && t.filaUnQr === null, `un QR por persona con un niño sin entrada: «${t.detalle}», con ✓`)
+debe(t.detalle === '2 de 3' && t.check === false && t.filaUnQr === null, `(V133b) un QR por persona con un niño sin entrada: «${t.detalle}», sin ✓`)
 const c = textosDeLaEntradaEnGrupo({ tipo: 'entrada', modo: 'comun', hayGrupo: true, quienes: q, conCodigo: 3, hayDocumento: true })
 debe(c.filaUnQr === 'qr' && c.conCaras && c.detalle === null, 'un QR para todos: UNA fila con las caras y el QR')
 const f = textosDeLaEntradaEnGrupo({ tipo: 'free', modo: 'porPersona', hayGrupo: true, quienes: q, conCodigo: 0, hayDocumento: false })

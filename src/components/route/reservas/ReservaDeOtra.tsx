@@ -16,7 +16,7 @@ import { HojaNombresDelBillete, decisionesDeSalida, todosSeguros, type NombreDel
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
 import { useReservasSubidas } from './ReservasSubidas'
-import { useCodigosSueltos } from './CodigosSueltos'
+import { useCodigosSueltos, useSinEntrada } from './CodigosSueltos'
 import { repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 
 export interface ApiDeOtra {
@@ -65,6 +65,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
   const [noSalen, setNoSalen] = useState<string[]>([])
   const archivos = useReservasSubidas('excursion', refId)
   const sueltos = useCodigosSueltos('excursion', refId)
+  const sinEntrada = useSinEntrada('excursion', refId)
   const comun = comunQuitado ? null : (deEsta.find((d) => d.clave === 'comun' && d.codigo) ?? null)
   const miCodigo = conCodigo(codigoLeido ?? (refId ? billetes.de(refId)?.codigo : null))
   const orden = [...(ids.length ? ids : [yo])].sort((a, b) => (a === yo ? -1 : b === yo ? 1 : 0))
@@ -178,6 +179,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
       almacen.cambiarPara(tid, 'excursion', reservaId, orden)
       archivos.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
       sueltos.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
+      sinEntrada.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
     },
   }
   const mirado = useRef(false)
@@ -234,6 +236,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
       <LasEntradas
         reservas={archivos}
         sueltos={sueltos}
+        sinEntrada={sinEntrada}
         gente={gente}
         onColocar={poner}
         onEntraEnElViaje={(id) => onQuienVa([...new Set([...orden, id])])}

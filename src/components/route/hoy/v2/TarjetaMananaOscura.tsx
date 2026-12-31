@@ -1,3 +1,4 @@
+import { useDirecta } from '../../reservas/excursionDirecta'
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { avisoDeManana, type TipoAviso } from '../../../../lib/avisosDelTiempo'
 import { leerDatosDeExcursion, type DatosDeExcursion } from '../../../../lib/datosDelDiaEscrito'
@@ -5,7 +6,7 @@ import type { LineaManana, MananaH13 } from '../../../../lib/hoyParada'
 import { excursionDeUnDia } from '../../../../lib/bookings'
 import { fetchHourlyRain, type HourlyRain } from '../../../../lib/rainForecast'
 import type { Route } from '../../../../lib/types'
-import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
+
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { Icono, IconoRuta } from '../../../ui/Icono'
@@ -154,9 +155,8 @@ export function TarjetaMananaOscura({ route, cuando, manana, dateIso }: { route:
   const anadirReserva = (e: MouseEvent) => {
     e.stopPropagation()
     if (!manana.anadirReserva) return
-    // RESERVAS, abierto en esa excursión (la misma petición que el botón de «Excursiones y actividades» de DÍAS).
-    setMode('bookings')
-    useReservasFocusStore.getState().pedirExcursion(manana.anadirReserva.excursion, manana.anadirReserva.dayId)
+    // (V133b §3) La hoja de esa excursión, directa.
+    useDirecta.getState().abrir(manana.anadirReserva.excursion, manana.anadirReserva.dayId)
   }
   const alTeclear = (e: KeyboardEvent) => {
     if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {

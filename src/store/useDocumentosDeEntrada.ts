@@ -3,7 +3,7 @@ import { supabase, usuarioLocal } from '../lib/supabaseClient'
 import { seVe, unaSolaVez } from '../lib/sondeo'
 import { useViajeCompartido } from './useViajeCompartido'
 import type { CodigoDelBillete } from './useBilleteStore'
-import { esRefDeArchivos, esRefDeSueltos, refDeArchivos, refDeSueltos } from '../lib/archivosDeReserva'
+import { esRefDeArchivos, esRefDeSueltos, refDeArchivos, refDeSinEntrada, refDeSueltos } from '../lib/archivosDeReserva'
 import type { DocumentoGuardado, TipoDeDocumento } from '../lib/entradasPorPersona'
 
 /**
@@ -174,7 +174,7 @@ export function quitarFilasDeLaReserva(tripId: string | null, tipo: TipoDeDocume
   if (!tripId) return
   const st = useDocumentosDeEntrada.getState()
   st.cargar(tripId)
-  for (const d of useDocumentosDeEntrada.getState().docs) if (d.tipo === tipo && (d.refId === refId || d.refId === refDeArchivos(refId) || d.refId === refDeSueltos(refId))) useDocumentosDeEntrada.getState().quitar(tripId, d)
+  for (const d of useDocumentosDeEntrada.getState().docs) if (d.tipo === tipo && (d.refId === refId || d.refId === refDeArchivos(refId) || d.refId === refDeSueltos(refId) || d.refId === refDeSinEntrada(refId))) useDocumentosDeEntrada.getState().quitar(tripId, d)
 }
 
 /** Sube una fila (1 `upsert`, ≈ 5 KB). Si falla (sin la 0095, sin conexión), queda pendiente y se reintenta al volver la conexión. */

@@ -109,7 +109,7 @@ if (process.argv[2] === 'app') {
         await docs(`[${doc('yo', 'A')}, ${doc('ali', 'B')}]`)
         await a.esp(1500)
         const cerrada = await texto('[data-blk="entradas"] [data-fila-con-documento]')
-        debe(/Entradas · 2 de 3/.test(cerrada) && (await cuenta('[data-blk="entradas"] [data-fila-con-documento] [data-fila-check]')) === 0, `la fila: ${cerrada}`)
+        debe(/[Ee]ntradas · 2 de 3/.test(cerrada) && (await cuenta('[data-blk="entradas"] [data-fila-con-documento] [data-fila-check]')) === 0, `la fila: ${cerrada}`)
         await clic('[data-blk="entradas"] [data-fila-con-documento]')
         await a.esp(900)
         const filas = await ev(`[...document.querySelectorAll('[data-blk="entradas"] [data-de-cada-uno]')].map((e) => [e.getAttribute('data-de-cada-uno'), e.innerText.replace(/\\s+/g, ' ')])`)

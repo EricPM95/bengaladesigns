@@ -9,6 +9,7 @@ import net from 'node:net'
 
 // [prueba, comprobación] — la comprobación es una expresión que tiene que salir en una línea «bien» de esa prueba.
 const PUNTOS = [
+  ['V133b', 'Niños y bebés sin entrada, «Ya las tienes» y la excursión directa', [['V133b', 'bebé'], ['V133b', '3 de 3'], ['V133b', 'Ya las tienes'], ['V133b', 'Añadir tu reserva']]],
   ['V133a', 'Cada QR a su persona, sin dueño y «¿De quién es?»', [['V133a', 'cada QR a su persona'], ['V133a', 'una foto'], ['V133a', '«Otra persona»']]],
   ['V132f', 'Autobús y ferry, varias reservas y «¿De quién es cada uno?»', [['V132f', 'B3 · un papel para todos'], ['V132f', 'V3 · quitar el segundo'], ['V132f', 'N1 · tocando el QR']]],
   ['V132g', 'Entradas: «+ Subir otra reserva» y «Otra» como una entrada', [['V132g', '']]],

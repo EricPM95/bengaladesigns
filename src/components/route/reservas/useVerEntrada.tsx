@@ -10,7 +10,7 @@ import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { conCodigo as docConCodigo, esParaVarios } from '../../../lib/entradasPorPersona'
 import { AddReservationSheet, type ReservationTarget } from './AddReservationSheet'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
-import { CodigoGrande, CuerpoEnGrupo, useTextosEnGrupo } from './EntradaEnGrupo'
+import { CodigoGrande, CuerpoEnGrupo, useTextosEnGrupo, useExentos } from './EntradaEnGrupo'
 import { CarasPequenas } from './ReservaEnGrupo'
 import { TextoDeFilaConDocumento } from './FilasDeDatos'
 import { yaNoEstan, type EntradaDeAlguien } from '../../../lib/entradasDelGrupo'
@@ -56,6 +56,8 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const salieron = enGrupo && reservation ? yaNoEstan({ reserva: reservation, compradorId: todas.find((x) => x.reserva.id === reservation.id)?.compradorId ?? '' }, todas) : []
   const gente = reservation && route && enGrupo ? idsIncluidos(reservation, grupo.gente).filter((id) => !salieron.includes(id)).map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)) : []
   const textos = useTextosEnGrupo(esFreeTour ? 'free' : 'entrada', uso, gente, docs.length > 0)
+  const exentos = useExentos(uso)
+  const faltan = uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc) && !exentos.includes(x.personaId)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []
 
   const alPulsar = () => {
     if (!reservation || !route) return
@@ -88,7 +90,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
           {error}
         </span>
       )}
-      {ampliado && reservation && textos.enGrupo && <CodigoGrande faltan={uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []} onSubir={reservation && esParaVarios ? () => directo.pedir(reservation, null) : undefined} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
+      {ampliado && reservation && textos.enGrupo && <CodigoGrande faltan={faltan} onSubir={reservation && esParaVarios ? () => directo.pedir(reservation, null) : undefined} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
       {ampliado && reservation && !textos.enGrupo && <CodigoPantallaCompleta rotulo="Tu entrada" codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
       {directo.nodos}
       {hojaDeDia}
@@ -96,7 +98,6 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
     </>
   )
   // (V113p) Como RESERVAS: un solo documento lo abre el QR de arriba (nada de bloque ni [Ampliar]); con varios o faltando alguno, el bloque que se desliza.
-  const faltan = uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []
   const bloque = docs.length > 0 && (docs.length > 1 || faltan.length > 0) && reservation && !textos.enGrupo ? (
     <BloqueDelCodigo
       datos="ficha"
