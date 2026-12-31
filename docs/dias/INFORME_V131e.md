@@ -22,6 +22,8 @@
 - ✅ HECHO · `pruebaV131e` (109 comprobaciones, 0 fallos): Roma y Lanzarote, nuestra ruta y «la hago yo», con y sin pase. Añadida a `pruebaRepaso`.
 - ✅ HECHO · Al día `pruebaV130k` (botón dorado) y `pruebaV88` (coordenadas puestas en la V130q).
 
+Antes de subir: `tsc`, `npm run build`, `pruebaDestinos` (215), `pruebaJutrip` (130) y `pruebaRepaso` (91 puntos): 0 fallos.
+
 ## Decisiones para que Eric las mire
 - ❓ DUDA · La marca de «ya te lo he explicado» se guarda al pulsar [Verlo por fuera]. Con [Cancelar], la hoja vuelve a salir la próxima vez. ¿Así?
 - La marca es del móvil (una vez por móvil), no de la cuenta: no hace falta migración.

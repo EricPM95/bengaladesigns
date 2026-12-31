@@ -17,6 +17,8 @@
 - ✅ HECHO · `pruebaV131d` (111 comprobaciones, 0 fallos): Roma y Lanzarote, nuestra ruta y «la hago yo», con y sin pase. Añadida a `pruebaRepaso`.
 - ✅ HECHO · Puestas al día V113o, V103e y 10S11 C (esperaban la frase quitada). V130o y V130d pasan.
 
+Antes de subir: `tsc`, `npm run build`, `pruebaDestinos` (215), `pruebaJutrip` (130) y `pruebaRepaso` (91 puntos): 0 fallos.
+
 ## Decisiones para que Eric las mire
 - ❓ DUDA · El dibujo pinta dos botones dorados cuando falta el vuelo ([Añadir tu vuelo] y [Añadir lugares]). He dejado uno, [Añadir tu vuelo], por la regla de siempre. ¿Los quieres los dos?
 - Si el coche se devuelve después de que salga el vuelo, la pastilla dice «Muy justo · … después del vuelo».
