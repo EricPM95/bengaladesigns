@@ -85,6 +85,8 @@ import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
+import { useNoCuadra } from './HojaNoCuadra'
+import { personasDelPapel } from '../../../lib/personasDelPapel'
 import { useReservasSubidas } from './ReservasSubidas'
 import { useCodigosSueltos, useSinEntrada } from './CodigosSueltos'
 import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
@@ -875,6 +877,20 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const preguntarSiEsDeTodos = (fila: string, subida: EntradaSubida) => {
     if (paraQuienVisible && idsDeEntradas.length > 1 && subida.codigo.texto && idsDeEntradas.every((id) => id === fila || !codigoDe(id))) setQrAlSubir({ fila, subida })
   }
+  const noCuadra = useNoCuadra()
+  /** (V133c §2) UN solo QR y el papel dice para cuántas personas es: va a quien esté marcado; si no cuadra, se pregunta quién va. Sin decirlo el papel, no hace nada. */
+  const unoParaTodosSegunElPapel = (fila: string, subidas: EntradaSubida[]): boolean => {
+    const n = subidas.length === 1 && subidas[0].codigo.texto ? personasDelPapel(subidas[0].trozo) : null
+    if (!n || n < 2 || !paraQuienVisible || idsDeEntradas.length < 2 || !idsDeEntradas.every((id) => id === fila || !codigoDe(id))) return false
+    const aplicar = (ids: string[]) => {
+      setMarcados(ids)
+      ponerCodigos(Object.fromEntries([...new Set([...idsDeEntradas, ...ids])].map((id) => [id, ids.includes(id) ? subidas[0] : null])))
+      respuestaQr.current = 'todos'
+    }
+    aplicar(idsDeEntradas)
+    if (n !== idsDeEntradas.length) noCuadra.pedir({ personas: n, marcados: idsDeEntradas, cosa: isExcursion ? 'reserva' : 'entrada', aplicar })
+    return true
+  }
   /** (V121b §3) Las entradas con nombre: seguras, se apuntan solas; si no, se pregunta. */
   const ponerConNombres = (s: EntradaSubida[], ids: (string | null)[], total: Importe | null, cuenta: { delDocumento: number; van: number }) => {
     const van = s.flatMap((x, i) => (ids[i] ? [{ ...x, personaId: ids[i] }] : []))
@@ -899,6 +915,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     void reservasSubidas.anadir(Array.isArray(archivo) ? archivo : [archivo])
     const s = r.subidas
     const total = (r.total as Importe | null | undefined) ?? null
+    if (unoParaTodosSegunElPapel(fila, s)) return r.aviso
     if (!paraQuienVisible || s.length === 0 || !s.every((x) => x.nombre)) {
       repartirDesde(fila, s)
       if (s.length === 1) preguntarSiEsDeTodos(fila, s[0])
@@ -983,6 +1000,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       />,
       document.body,
     )}
+    {noCuadra.nodo && createPortal(noCuadra.nodo, document.body)}
     {noSalen.length > 0 && (
       <HojaNoSaleEnLaReserva
         persona={personasDelViaje.find((p) => p.id === noSalen[0]) ?? null}
@@ -999,6 +1017,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       reservas={reservasSubidas}
       sueltos={sueltos}
       sinEntrada={sinEntrada}
+      sonReservas={isExcursion}
       gente={personasDelViaje}
       onColocar={ponerCodigos}
       onEntraEnElViaje={(id) => setMarcados((antes) => [...new Set([...antes, id])])}

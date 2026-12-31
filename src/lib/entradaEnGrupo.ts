@@ -95,7 +95,7 @@ export function textosDeLaEntradaEnGrupo(e: {
   const dueno = e.quienes.find((p) => p.esAdmin) ?? e.quienes[0]
   const pila = dueno ? nombreDePila(dueno.nombre) || 'otra persona' : 'otra persona'
   const rotuloDeBloque = e.hayGrupo && !voy ? `${rotuloDeTalon(e.tipo)} DE ${pila.toUpperCase()}` : null
-  const rotuloDeFila = !enGrupo ? undefined : !voy ? `Reserva de ${pila}` : porPersona ? 'Entradas' : 'Tu reserva'
+  const rotuloDeFila = !enGrupo ? undefined : !voy ? `Reserva de ${pila}` : porPersona ? (e.tipo === 'entrada' ? 'Entradas' : 'Reservas') : 'Tu reserva'
   // (V132c §1) Si de cada persona se sabe si tiene la suya, el contador es el de adultos (más los niños que salen en el papel).
   const cuenta = porPersona && e.quienes.every((q) => q.tiene !== undefined) ? contadorDeEntradas(e.quienes) : { con: e.conCodigo, total: n }
   return {

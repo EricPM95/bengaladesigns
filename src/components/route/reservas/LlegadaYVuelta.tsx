@@ -432,6 +432,7 @@ export function HojaVueloDelAdmin({
         marcados: (l) => dinero.paraIds.filter((id) => !ocupadas(l === 'ida' ? 'arrival' : 'departure').includes(id)),
         ocupadas: (l) => ocupadas(l === 'ida' ? 'arrival' : 'departure'),
         marcar: (id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) },
+        fijar: (ids) => dinero.setPara(ids),
       }}
       extra={(l) => dinero.bloque('vuelo', tipoDeTransporte(principal.mode), propuesta?.nota ?? (leidoOtro ? 'Ida y vuelta' : undefined), { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` }, 'dinero')}
       onClose={onClose}

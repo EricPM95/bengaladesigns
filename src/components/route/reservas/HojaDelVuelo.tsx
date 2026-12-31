@@ -200,6 +200,8 @@ export interface GrupoDeHoja {
   marcados: (lado: 'ida' | 'vuelta') => string[]
   ocupadas: (lado: 'ida' | 'vuelta') => readonly string[]
   marcar: (id: string) => void
+  /** (V133c §2) Deja «¿Quién va?» tal cual estos. */
+  fijar?: (ids: string[]) => void
 }
 
 /**
@@ -1245,6 +1247,7 @@ export function HojaDelVuelo({
           }}
           contexto={{ kind: tramoDe(lado), fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular, ponerNumero: (n) => { apuntarActualizado(`vuelo:${tramoDe(lado)}`, [{ rotulo: 'vuelo', antes: b.codigo, despues: n }]); cambia(lado, { codigo: n }) } }}
           marcar={grupo && !grupo.solo ? grupo.marcar : undefined}
+          fijarQuienVa={grupo && !grupo.solo ? grupo.fijar : undefined}
           ocupadas={grupo?.ocupadas(lado)}
         />
       )}

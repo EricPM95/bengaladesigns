@@ -56,7 +56,9 @@ function IconoQr({ tam }: { tam: number }) {
  * («Toca para ampliar»), el ojito y la papelera (V129o: sin flecha); sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva, reservas, freeTour = false, bloque = 'entrada', sueltos, gente: todos = [], onColocar, onEntraEnElViaje, sinEntrada }: {
+export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva, reservas, freeTour = false, bloque = 'entrada', sueltos, gente: todos = [], onColocar, onEntraEnElViaje, sinEntrada, sonReservas = false }: {
+  /** (V133c §3) En excursiones, actividades y «otra» se llaman reservas. */
+  sonReservas?: boolean
   /** (V133b §1) «No necesita entrada», para niños y bebés. */
   sinEntrada?: UsoDeSinEntrada
   /** (V133a §2) Los códigos sin dueño y cómo pasar un código de una persona a otra (null: se queda sin él). */
@@ -256,7 +258,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
         <>
           {otraReserva}
           <div data-las-entradas-sin-qr>
-            <FilaUnQr gente={gente} />
+            <FilaUnQr gente={gente} tarjeta />
           </div>
         </>
       ) : elComun ? (
@@ -276,17 +278,17 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
           </div>
             </>
           )}
-          <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
-          <FilaUnQr gente={gente} onAbrirQr={() => setViendo(solo)} />
+          <TituloDeSeccionDeHoja datos="las-entradas">{sonReservas ? 'Las reservas' : 'Las entradas'}</TituloDeSeccionDeHoja>
+          <FilaUnQr gente={gente} onAbrirQr={() => setViendo(solo)} tarjeta />
           {archivos.length === 0 && otraReserva}
         </>
       ) : (
         <>
           {archivos.length > 0 && otraReserva}
-          <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
+          <TituloDeSeccionDeHoja datos="las-entradas">{sonReservas ? 'Las reservas' : 'Las entradas'}</TituloDeSeccionDeHoja>
           {varios && (
             <span data-las-entradas-cuantas style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
-              Las entradas · {cuenta.con} de {cuenta.total}
+              {sonReservas ? 'Reservas' : 'Las entradas'} · {cuenta.con} de {cuenta.total}
             </span>
           )}
           {ids.map(fila)}
