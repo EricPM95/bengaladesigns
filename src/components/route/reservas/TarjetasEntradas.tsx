@@ -183,7 +183,7 @@ export function TarjetaPorReservar({
         <div key={g.hora} data-ya-entran={g.hora} className="flex items-center justify-center gap-2 pt-2" style={{ borderTop: '1px dashed rgba(28,34,48,.16)' }}>
           <CarasPequenas gente={g.gente} tam={22} />
           <span style={{ font: "600 12.5px 'Geist'", color: '#1C2230' }}>
-            {verbo === 'salen' ? (g.gente.length > 1 ? 'Ya salen' : 'Ya sale') : g.gente.length > 1 ? 'Ya entran' : 'Ya entra'} a las {g.hora}
+            {g.gente.length > 1 ? 'Tienen' : 'Tiene'} {verbo === 'salen' ? 'reserva' : 'entrada'} a las {g.hora}
           </span>
         </div>
       ))}
