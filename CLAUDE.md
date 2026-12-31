@@ -1039,3 +1039,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 ## V130m (Eric, 31-dic): sin edades a la vista y la tarjeta común más corta
 - **NUNCA se enseña la edad de nadie** (cambia la V130k): «Niño», «Niño 2», «Bebé». La edad se guarda por dentro. La fila de Personas ya no lleva lápiz.
 - La tarjeta de «Cuenta común» no lleva «Has pagado / Te toca» (en «Mi cuenta», sí).
+
+## V130n (Eric, 31-dic): «Lugares pendientes», la primera parada y el menú «···»
+- **Al crear o rehacer una ruta NADA va a «Lugares pendientes».** El bloque de DÍAS solo existe con lo que la persona puso desde HOY o durante el viaje (`puestaPorTi` / `puestaDesdeHoy` en `lib/hoyPendientes.ts`). Lo que el motor no coloca sigue en EXPLORAR. Antes del viaje, las tarjetas de Reorganizar dicen «Sale de tu ruta».
+- **Antes de la primera parada de un día no hay trayecto** (ni a pie ni en coche, ni desde el aeropuerto ni desde el alojamiento).
+- **El menú «···» de DÍAS no lleva [Deshacer]** salvo «Quitar parada». [+ Añadir día] no sale con el último día abierto. `pruebaV130n` lo vigila.

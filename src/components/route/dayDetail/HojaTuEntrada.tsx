@@ -89,7 +89,7 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar, pasoIni
           {texto.slice(lista.length).trim().replace(/^./, (c) => c.toUpperCase())}
         </p>
         {foto && (
-          <span data-misma-entrada-foto className="block h-[170px] w-full overflow-hidden rounded-[20px]" style={{ boxShadow: '0 14px 24px -18px rgba(28,34,48,.6)' }}>
+          <span data-misma-entrada-foto className="relative block h-[170px] w-full shrink-0 overflow-hidden rounded-[20px]" style={{ boxShadow: '0 14px 24px -18px rgba(28,34,48,.6)' }}>
             <ImagenConFundido src={foto} fondo="transparent" loading="lazy" />
           </span>
         )}

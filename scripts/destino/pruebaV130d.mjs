@@ -27,7 +27,7 @@ for (const lanza of (process.env.SOLO ? [false] : [false, true])) for (const con
         // Un sitio dejado en pendientes, para la hoja.
         const otro = r.days.find((d) => !d.isReturnLeg && d.stops.length > 3)
         const dejado = otro.stops.filter((s) => !s.isArrival && !s.isBreak && !s.isNightExperience && !s.passThrough).pop()
-        otro.stops = otro.stops.filter((s) => s !== dejado); otro.spareStops = [dejado]
+        otro.stops = otro.stops.filter((s) => s !== dejado); otro.spareStops = [{ ...dejado, puestaPorTi: true }]
         st.setState({ route: r, reservations: [], screen: 'route' })
         return { ultimo: u.id, numero: u.dayNumber, dejado: dejado.name, otros: JSON.stringify(r.days.filter((d) => d.id !== u.id).map((d) => d.stops.map((s) => s.name))) } })()`)
       await a.esp(1000)

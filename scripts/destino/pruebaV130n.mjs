@@ -11,7 +11,7 @@ let fallos = 0
 const debe = (cond, texto) => {
   n++
   if (!cond) fallos++
-  console.log(cond ? '  bien' : '  MAL', String(texto).slice(0, 300))
+  console.log(cond ? '  bien' : '  MAL', String(texto).slice(0, 4000))
 }
 
 for (const lanza of [false, true]) {
@@ -29,11 +29,11 @@ for (const lanza of [false, true]) {
         await montar({ modo: 'days' })
         await ev(`(sessionStorage.setItem('trazo:version', '${pase}'), true)`)
         // Antes del viaje, recién creado, con algo que el motor no pudo colocar.
-        await ev(`(() => { const s = ${R}; s.getState().setDevSimulatedTodayIso('2026-09-01'); s.setState((q) => ({ route: { ...q.route, days: q.route.days.map((d, i) => ({ ...d, ${aMano ? "dayType: 'manual', " : ''}spareStops: i === 0 ? [{ id: 'sobra-motor', name: 'Sitio que no cabía', time: '', durationMinutes: 60, coordinates: null }] : [] })) } })); s.getState().setActiveDayId(null); return true })()`)
+        await ev(`(async () => { const s = ${R}; s.getState().setDevSimulatedTodayIso('2026-09-01'); s.setState((q) => ({ route: { ...q.route, days: q.route.days.map((d, i) => ({ ...d, ${aMano ? "dayType: 'manual', " : ''}spareStops: i === 0 ? [{ id: 'sobra-motor', name: 'Sitio que no cabía', time: '', durationMinutes: 60, coordinates: null }] : [] })) } })); s.getState().setActiveDayId(null); return true })()`)
         await a.esp(1200)
         debe(!(await hay('[data-dias-pendientes]')), `${NOM}: viaje recién creado, sin «Lugares pendientes»`)
-        const dia = await ev(`(() => { const r = ${R}.getState().route; return (r.days.find((d) => d.stops.filter((s) => !s.isArrival && !s.isBreak).length >= 3 && !d.isReturnLeg) ?? r.days[0]).id })()`)
-        const ultimo = await ev(`(() => { const r = ${R}.getState().route; return r.days[r.days.length - 1].id })()`)
+        const dia = await ev(`(async () => { const r = ${R}.getState().route; return (r.days.find((d) => d.stops.filter((s) => !s.isArrival && !s.isBreak).length >= 3 && !d.isReturnLeg) ?? r.days[0]).id })()`)
+        const ultimo = await ev(`(async () => { const r = ${R}.getState().route; return r.days[r.days.length - 1].id })()`)
         // Lo que pone la persona, sí.
         await ev(`(async () => { const { aplicarPropuesta } = await import('/src/lib/hoyCambiarPlanAplicar.ts'); aplicarPropuesta(${R}.getState().route.id, '2026-09-01', { id: 'p', tipo: 'saltar', ops: [{ t: 'sobra_meter', dia: '${dia}', stop: { id: 'mio', name: 'Sitio guardado por mí', time: '', durationMinutes: 45, coordinates: null } }] }); return true })()`)
         await a.esp(900)
@@ -60,8 +60,8 @@ for (const lanza of [false, true]) {
         // Menú «···»: mover sin aviso; quitar, con [Deshacer].
         await ev(`(${R}.getState().setActiveDayId('${dia}'), true)`)
         await a.esp(2000)
-        const abrirMenu = async (i) => {
-          await ev(`(() => { document.querySelectorAll('[data-day-id="${dia}"] [data-menu-hoja="parada"]')[${i}]?.click(); return true })()`)
+        const abrirMenu = async (i, enDia = dia) => {
+          await ev(`(() => { document.querySelectorAll('[data-day-id="${enDia}"] [data-menu-hoja="parada"]')[${i}]?.click(); return true })()`)
           await a.esp(700)
         }
         const opcion = async (re) => {
@@ -69,12 +69,14 @@ for (const lanza of [false, true]) {
           await a.esp(900)
           return ok
         }
-        const nombres = () => ev(`${R}.getState().route.days.find((d) => d.id === '${dia}').stops.map((s) => s.name).join('|')`)
+        // Todo el orden del día: paradas, horas y detrás de qué parada va cada comida (mover puede saltar una comida).
+        const nombres = () => ev(`(async () => { const d = ${R}.getState().route.days.find((x) => x.id === '${dia}'); return JSON.stringify([d.stops.map((s) => [s.name, s.time]), d.meals.map((m) => [m.mealTime, m.time]), d.mealAfter ?? null]) })()`)
         await sinAvisos()
         const antes = await nombres()
         await abrirMenu(1)
+        const titulo = await ev(`document.querySelector('[data-hoja-opciones-titulo], [data-titulo-de-hoja]')?.textContent ?? 'sin hoja'`)
         debe(await opcion('/Mover después/'), `${NOM}: el menú tiene «Mover después»`)
-        debe((await nombres()) !== antes && !(await aviso())?.deshacer, `${NOM}: mover no saca [Deshacer] (${JSON.stringify(await aviso())})`)
+        debe((await nombres()) !== antes && !(await aviso())?.deshacer, `${NOM}: mover no saca [Deshacer] (${JSON.stringify(await aviso())} · antes ${antes} · ahora ${await nombres()} · menú de ${titulo} · diálogo ${await ev(`[...document.querySelectorAll('[role=dialog]')].map((d) => d.innerText.slice(0, 90)).join(' / ')`)})`)
         await abrirMenu(1)
         await opcion('/Quitar parada/')
         debe((await aviso())?.deshacer === true, `${NOM}: quitar sí lleva [Deshacer]`)
@@ -82,10 +84,14 @@ for (const lanza of [false, true]) {
 
         // «¿También por fuera?» (donde el destino tiene sitios con la misma entrada).
         let hayPregunta = false
-        const cuantas = await ev(`document.querySelectorAll('[data-day-id] [data-menu-hoja="parada"]').length`)
-        for (let i = 0; i < Math.min(cuantas, 16) && !hayPregunta; i++) {
-          await abrirMenu(i)
-          const esColiseo = await ev(`/^Coliseo$/.test(document.querySelector('[data-hoja-opciones-titulo]')?.textContent.trim() ?? '')`)
+        // Solo el día abierto pinta sus paradas: se abre el del Coliseo (donde lo haya).
+        await ev(`(async () => { const s = ${R}; const d = s.getState().route.days.find((x) => x.stops.some((p) => p.name === 'Coliseo')); if (d) s.getState().setActiveDayId(d.id); return true })()`)
+        await a.esp(2000)
+        const delColiseo = await ev(`(async () => ${R}.getState().route.days.find((x) => x.stops.some((p) => p.name === 'Coliseo'))?.id ?? '${dia}')()`)
+        const cuantas = await ev(`document.querySelectorAll('[data-day-id="${delColiseo}"] [data-menu-hoja="parada"]').length`)
+        for (let i = 0; i < Math.min(cuantas, 80) && !hayPregunta; i++) {
+          await abrirMenu(i, delColiseo)
+          const esColiseo = await ev(`/^Coliseo$/.test(document.querySelector('[data-hoja-opciones-titulo], [data-titulo-de-hoja]')?.textContent.trim() ?? '')`)
           if (esColiseo && (await opcion('/Solo lo veré por fuera/'))) hayPregunta = await hay('[data-hoja-opciones="tambien-por-fuera"]')
           if (!hayPregunta) {
             await clic('[data-hoja-cerrar]')
@@ -97,12 +103,13 @@ for (const lanza of [false, true]) {
           debe((await ev(`/¿También por fuera\\?/.test(document.querySelector('${hoja} [data-titulo-de-hoja]')?.textContent ?? '')`)) && (await ev(`/con la misma entrada que/i.test(document.querySelector('${hoja} [data-misma-entrada]')?.innerText ?? '')`)), `${NOM}: título y frase de «¿También por fuera?»`)
           debe(!(await hay(`${hoja} [data-hoja-cerrar]`)) && !(await hay(`${hoja} [data-hoja-tirador]`)), `${NOM}: sin ✕ ni tirador`)
           debe(await ev(`(() => { const no = document.querySelector('${hoja} [data-tambien-no]').getBoundingClientRect(); const si = document.querySelector('${hoja} [data-tambien-si]').getBoundingClientRect(); return Math.abs(no.top - si.top) < 2 && no.right < si.left })()`), `${NOM}: [No, por dentro] y [Sí, también] lado a lado`)
+          debe(await ev(`(() => { const f = document.querySelector('${hoja} [data-misma-entrada-foto]').getBoundingClientRect(); const i = document.querySelector('${hoja} [data-misma-entrada-foto] img').getBoundingClientRect(); const t = document.querySelector('${hoja} [data-titulo-de-hoja]').getBoundingClientRect(); return i.height <= f.height + 1 && t.bottom <= f.top })()`), `${NOM}: la foto va en su tarjeta, debajo del título`)
           if (CAPTURAS) await a.captura(`${CAPTURAS}/${NOM.replace(/[^a-z]+/gi, '_')}_tambien.jpg`)
           await sinAvisos()
           await clic('[data-tambien-si]')
           await a.esp(800)
           debe(!(await aviso())?.deshacer, `${NOM}: desde el menú, sin [Deshacer]`)
-        } else if (!lanza) debe(aMano, `${NOM}: no ha salido «¿También por fuera?»`)
+        } else if (!lanza) debe(aMano, `${NOM}: no ha salido «¿También por fuera?» (paradas: ${await ev(`${R}.getState().route.days.flatMap((d) => d.stops.map((s) => s.name)).join(', ')`)})`)
       }
     }
   } finally {

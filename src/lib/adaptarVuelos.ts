@@ -1,3 +1,4 @@
+import { puestaDesdeHoy } from './hoyPendientes'
 import { todayIso } from './dateRange'
 /**
  * (Tanda 10S7b, apartado 1) LOS VUELOS: LO QUE INFORMA SE ACTUALIZA SOLO, LO QUE MUEVE PARADAS SE PREGUNTA.
@@ -720,7 +721,11 @@ let adaptandoCoche = false
 /** (V103k) El día rehecho sin lo que la app habría mandado a «Lugares pendientes» ni sus avisos (lo que ya estaba ahí y lo que añadió el viajero se quedan). */
 function sinPendientesDeLaApp(antes: DayPlan, rehecho: DayPlan): DayPlan {
   const ya = new Set((antes.spareStops ?? []).map((stop) => stop.name))
-  const spare = (rehecho.spareStops ?? []).filter((stop) => ya.has(stop.name) || stop.addedByUser)
+  // (V130n) Lo que puso la persona se queda TAL CUAL estaba (con su marca), aunque el motor no lo devuelva; salvo que el día rehecho ya lo lleve.
+  const deAntes = new Map((antes.spareStops ?? []).map((stop) => [stop.name, stop]))
+  const devueltas = (rehecho.spareStops ?? []).filter((stop) => ya.has(stop.name) || stop.addedByUser).map((stop) => deAntes.get(stop.name) ?? stop)
+  const dichas = new Set([...devueltas, ...rehecho.stops].map((stop) => stop.name))
+  const spare = [...devueltas, ...(antes.spareStops ?? []).filter((stop) => puestaDesdeHoy(stop) && !dichas.has(stop.name))]
   const { spareStops: _sobran, opcionalesQuitados: _quitados, ...resto } = rehecho
   void _sobran
   void _quitados
