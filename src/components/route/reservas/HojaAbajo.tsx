@@ -13,7 +13,12 @@ export function HojaAbajo({ titleId, onClose, children, ancha = false, capa = 90
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // (V132a §3) Un papel que va a otro bloque cierra la hoja desde la que se subió.
+    window.addEventListener('jutrip:cerrar-hoja', onClose)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('jutrip:cerrar-hoja', onClose)
+    }
   }, [onClose])
   return createPortal(
     <div className="fixed inset-0 flex items-end justify-center md:items-center" style={{ zIndex: capa }} role="dialog" aria-modal="true" aria-labelledby={titleId}>

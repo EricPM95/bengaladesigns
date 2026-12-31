@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import type { HojaDelPapel } from './SubirEnHoja'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -169,7 +170,7 @@ export function PuertaSubirReserva({
   }
 
   // El input vive fuera de la hoja para que siga montado mientras se lee.
-  const input = <input ref={ref} type="file" accept="application/pdf,image/*" multiple hidden data-subir-reserva-archivo={bloque} onChange={(e) => { const elegidos = e.target.files; if (elegidos?.[0]) void import('../../../lib/billeteLeer').then((m) => procesar(m.conCapturas(elegidos)!)) }} />
+  const input = <input ref={ref} type="file" accept="application/pdf,image/*" multiple hidden data-subir-reserva-archivo={bloque} onChange={(e) => { const elegidos = e.target.files; if (elegidos?.[0]) void import('../../../lib/billeteLeer').then(async (m) => { const f = m.conCapturas(elegidos)!; if (!(await desviarSiNoEsDeAqui(f, bloque))) procesar(f) }) }} />
 
   if (noVale) return <>{input}<HojaPapelNoCuadra datos="puerta" titulo={noVale.titulo} gris={noVale.gris} lineas={noVale.lineas} onClose={onClose} /></>
 

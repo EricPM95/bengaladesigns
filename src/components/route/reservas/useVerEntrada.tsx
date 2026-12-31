@@ -1,3 +1,4 @@
+import { useRouteStore } from '../../../store/useRouteStore'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Reservation } from '../../../lib/bookings'
 import type { Route } from '../../../lib/types'
@@ -19,8 +20,7 @@ import { precioEnVista } from '../../../lib/moneda'
 import { idsIncluidos } from '../../../lib/reservasGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { cuandoDeLaReserva } from './EntradasYFreeTour'
-import { HojaAnadirDocumento } from './HojaAnadirDocumento'
-import { HojaEntradasDeCadaUno, useSubirEntradasDirecto } from './HojaEntradasDeCadaUno'
+import { useSubirEntradasDirecto } from './HojaEntradasDeCadaUno'
 import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 
 /**
@@ -39,9 +39,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const uso = useDocumentosDeLaEntrada(reservation, 'entrada', compradorId)
   const { preguntar: preguntarDia, hoja: hojaDeDia } = usePreguntaDeDia()
   const [ampliado, setAmpliado] = useState<DocumentoDelBloque | null>(null)
-  const [subir, setSubir] = useState(false)
-  const [cadaUno, setCadaUno] = useState(false)
-  const directo = useSubirEntradasDirecto('entrada')
+  const directo = useSubirEntradasDirecto('entrada', useRouteStore.getState().route?.answers.dateRange ? Number(useRouteStore.getState().route!.answers.dateRange!.start.slice(0, 4)) : undefined)
   const [sheet, setSheet] = useState<ReservationTarget | null>(null)
   const [error, setError] = useState<string | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
@@ -62,8 +60,8 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const alPulsar = () => {
     if (!reservation || !route) return
     if (docs.length > 0) setAmpliado(docs[0])
-    else if (esParaVarios(reservation)) setCadaUno(true)
-    else setSubir(true)
+    else if (esParaVarios(reservation)) directo.pedir(reservation, null)
+    else archivo.current?.click()
   }
 
   const anio = route?.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
@@ -90,11 +88,9 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
           {error}
         </span>
       )}
-      {ampliado && reservation && textos.enGrupo && <CodigoGrande faltan={uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []} onSubir={reservation && esParaVarios ? () => setSubir(true) : undefined} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
+      {ampliado && reservation && textos.enGrupo && <CodigoGrande faltan={uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []} onSubir={reservation && esParaVarios ? () => directo.pedir(reservation, null) : undefined} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
       {ampliado && reservation && !textos.enGrupo && <CodigoPantallaCompleta rotulo="Tu entrada" codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
-      {subir && <HojaAnadirDocumento clave="documento_entrada" onSubir={() => archivo.current?.click()} onEscribir={() => reservation && target && setSheet({ ...target, existing: reservation, masDatos: true })} onClose={() => setSubir(false)} />}
       {directo.nodos}
-      {cadaUno && reservation && <HojaEntradasDeCadaUno reserva={reservation} tipo="entrada" año={anio} onClose={() => setCadaUno(false)} />}
       {hojaDeDia}
       {sheet && route && <AddReservationSheet route={route} target={sheet} onClose={() => setSheet(null)} />}
     </>
@@ -108,7 +104,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
       paraTodos={paraTodos}
       onAmpliar={(d) => setAmpliado(d)}
       faltan={faltan}
-      onSubir={esParaVarios(reservation) ? () => setCadaUno(true) : undefined}
+      onSubir={esParaVarios(reservation) ? () => directo.pedir(reservation, null) : undefined}
     />
   ) : null
   // (V108d) «DATOS DE LA ENTRADA»: las mismas cajitas y el mismo lápiz que la tarjeta abierta de RESERVAS, del mismo documento y la misma reserva.

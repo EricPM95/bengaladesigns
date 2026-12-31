@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { BloqueDeSubida } from '../../../lib/subirReserva'
 import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { PapeleraRoja } from './BotonesDeReserva'
@@ -36,6 +37,7 @@ export function PapelDeLaReserva({ titulo, codigo, onPoner, datos }: { titulo: s
       <BloqueSubirPapel
         titulo={titulo}
         seccion
+        bloque={datos.replace('extra-', '') as BloqueDeSubida}
         datos={datos}
         leyendo={leyendo}
         textoLeyendo="Leyendo el código…"

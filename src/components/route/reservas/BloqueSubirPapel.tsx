@@ -1,4 +1,6 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { useRef, type ReactNode } from 'react'
+import type { BloqueDeSubida } from '../../../lib/subirReserva'
 import { useBotonDelPase } from '../../../lib/botonDelPase'
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -38,6 +40,7 @@ export function BloqueSubirPapel({
   textoLeyendo = 'Leyendo…',
   onPedir,
   onArchivo,
+  bloque,
   puesto = null,
   atributosArchivo,
   atributosAnadir,
@@ -58,6 +61,8 @@ export function BloqueSubirPapel({
   /** Antes de abrir el selector: devolver `false` para no abrirlo. */
   onPedir?: () => boolean
   onArchivo: (f: File) => void
+  /** (V132a §3) De qué bloque es: si el papel es claramente de otro, se manda allí en vez de guardarse aquí. */
+  bloque?: BloqueDeSubida
   /** Ya hay papel: su miniatura, lo que se lee a su lado y los botones. `pedir` abre el selector. */
   puesto?: ((pedir: () => void) => { miniatura?: ReactNode; texto?: ReactNode; botones: ReactNode }) | null
   atributosArchivo?: Record<string, string>
@@ -66,6 +71,10 @@ export function BloqueSubirPapel({
   children?: ReactNode
 }) {
   const archivo = useRef<HTMLInputElement>(null)
+  const recibir = async (f: File) => {
+    if (bloque && (await desviarSiNoEsDeAqui(f, bloque))) return
+    onArchivo(f)
+  }
   const pedir = () => {
     if (leyendo || onPedir?.() === false) return
     archivo.current?.click()
@@ -75,7 +84,7 @@ export function BloqueSubirPapel({
   return (
     <div className="flex flex-col gap-2.5" data-bloque-papel={datos}>
       {seccion ? <TituloDeSeccionDeHoja datos={`papel-${datos}`}>{titulo}</TituloDeSeccionDeHoja> : <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{titulo}</span>}
-      <input ref={archivo} type="file" accept={accept} className="hidden" {...atributosArchivo} multiple={varios} onChange={(e) => { const elegidos = Array.from(e.target.files ?? []); e.target.value = ''; const f = elegidos[0]; if (!f) return; if (elegidos.length === 1) return onArchivo(f); void import('../../../lib/billeteLeer').then((m) => onArchivo(m.conCapturas(elegidos as unknown as FileList)!)) }} />
+      <input ref={archivo} type="file" accept={accept} className="hidden" {...atributosArchivo} multiple={varios} onChange={(e) => { const elegidos = Array.from(e.target.files ?? []); e.target.value = ''; const f = elegidos[0]; if (!f) return; if (elegidos.length === 1) return void recibir(f); void import('../../../lib/billeteLeer').then((m) => void recibir(m.conCapturas(elegidos as unknown as FileList)!)) }} />
       {lleno ? (
         <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-papel-puesto style={caja}>
           {lleno.miniatura ?? (
