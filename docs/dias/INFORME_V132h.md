@@ -46,4 +46,4 @@ Marcas: ✅ hecho y comprobado · 👀 hecho sin ver en pantalla · ❌ no hecho
 
 ## Pruebas pasadas antes de subir
 `tsc` y `npm run build` bien · `pruebaRepaso` (puntos de reservas) 73, 0 fallan · `pruebaDestinos` 215, 0 fallos · `pruebaJutrip` 130, 0 · `pruebaV132h` 12, 0 · `pruebaV89` 85 de 85 (puesta al día: [Añadir tu billete] ahora pide el archivo) · `pruebaV36_servidor` 32, 0.
-La parte de la app de `pruebaV36` (`_cliente`) es muy lenta y no había terminado al subir. No se ha pasado `pruebaTanda10S7_S`.
+La parte de la app de `pruebaV36` (`_cliente`) acabó después: 33 comprobaciones, 0 fallos. No se ha pasado `pruebaTanda10S7_S`.
