@@ -192,6 +192,28 @@ function lienzo(w: number, h: number): HTMLCanvasElement {
   return c
 }
 
+/** (V132a §3) El texto de un PDF (para saber qué es, sin IA). */
+export async function textoDelPdf(archivo: File): Promise<string> {
+  try {
+    const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
+    pdfjs.GlobalWorkerOptions.workerSrc = worker.default
+    const tarea = pdfjs.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) })
+    const doc = await tarea.promise
+    let texto = ''
+    try {
+      for (let n = 1; n <= Math.min(doc.numPages, 8); n++) {
+        const contenido = await (await doc.getPage(n)).getTextContent()
+        texto += contenido.items.map((i) => ('str' in i ? i.str : '')).join(' ') + '\n'
+      }
+    } finally {
+      void tarea.destroy()
+    }
+    return texto
+  } catch {
+    return ''
+  }
+}
+
 /** (V75 §5b) `todas`: un documento con VARIAS entradas se lee entero (hasta 20 páginas, las que cabe en una lectura); con más de 8 páginas se bajan a 1400 px para no llenar la memoria del móvil. Sin `todas`, las 4 primeras de siempre. */
 export async function paginasDe(archivo: File, todas = false): Promise<HTMLCanvasElement[]> {
   if (archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name)) {

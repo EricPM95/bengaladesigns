@@ -1,3 +1,5 @@
+import type { BloqueDeSubida } from '../../../lib/subirReserva'
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { LeyendoConQr } from './LeyendoConQr'
 import { useEffect, useRef, useState } from 'react'
 import { esTourGratis } from '../../../lib/tourGratis'
@@ -162,7 +164,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
       {datosYDocumento}
     </>
   )
-  const archivoOculto = <>{leyendo && !esOtra && <LeyendoConQr que="billete" />}<input ref={archivo} type="file" multiple accept="application/pdf,image/*" className="hidden" data-extra-archivo={reserva.id} onChange={async (e) => void alElegir(await import('../../../lib/billeteLeer').then((m) => m.conCapturas(e.target.files)))} /></>
+  const archivoOculto = <>{leyendo && !esOtra && <LeyendoConQr que="billete" />}<input ref={archivo} type="file" multiple accept="application/pdf,image/*" className="hidden" data-extra-archivo={reserva.id} onChange={async (e) => { const f = await import('../../../lib/billeteLeer').then((m) => m.conCapturas(e.target.files)); if (f && !(await desviarSiNoEsDeAqui(f, reserva.kind as BloqueDeSubida))) void alElegir(f) }} /></>
   if (!rotulo) {
     // (V113n, Design C1-C3) UN billete como el del vuelo y el de la entrada: a la izquierda el día en azul noche; a la derecha la etiqueta (TREN / AUTOBÚS), el QR, el lápiz y la papelera, el título, la salida y la llegada grandes con sus lugares; debajo, CERRADA, la fila «Datos de tu reserva».
     const palabra = esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`

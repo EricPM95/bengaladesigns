@@ -1,0 +1,41 @@
+import { useRef, useState } from 'react'
+import { leerExcursion } from '../../../lib/billeteLeer'
+import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
+import { useBilleteStore } from '../../../store/useBilleteStore'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
+import { LeyendoConQr } from './LeyendoConQr'
+
+/**
+ * (V132a §2) El icono gris con «+» de HOY y DÍAS abre DIRECTAMENTE el selector del móvil para el papel de ESA reserva (sin pasar por RESERVAS): se guarda igual que desde su tarjeta de RESERVAS.
+ * Consultas a Supabase: ninguna propia (leer el papel es la de siempre, solo con pase).
+ */
+export function useSubirPapelDeReserva(reserva: { id: string }) {
+  const billetes = useBilletesDeExcursiones()
+  const archivo = useRef<HTMLInputElement>(null)
+  const [leyendo, setLeyendo] = useState(false)
+  const inicio = useRouteStore((s) => s.route?.answers.dateRange?.start ?? null)
+  const alElegir = async (fichero: File | undefined) => {
+    if (!fichero) return
+    setLeyendo(true)
+    const noLeido = 'No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.'
+    try {
+      const leida = await leerExcursion(fichero, { anioPorDefecto: inicio ? Number(inicio.slice(0, 4)) : undefined })
+      if (leida.aviso) avisarFallo(leida.aviso)
+      else if (leida.fuentes.length === 0 && !leida.codigo) avisarFallo(noLeido)
+      else useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo, dueno: billetes.de(reserva.id)?.dueno ?? billetes.yoId })
+    } catch {
+      avisarFallo(noLeido)
+    } finally {
+      setLeyendo(false)
+      if (archivo.current) archivo.current.value = ''
+    }
+  }
+  const nodos = (
+    <>
+      {leyendo && <LeyendoConQr que="billete" />}
+      <input ref={archivo} type="file" accept="application/pdf,image/*" hidden data-papel-directo={reserva.id} onClick={(e) => e.stopPropagation()} onChange={(e) => void alElegir(e.target.files?.[0])} />
+    </>
+  )
+  return { pedir: () => archivo.current?.click(), nodos }
+}

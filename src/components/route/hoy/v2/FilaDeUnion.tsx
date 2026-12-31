@@ -1,7 +1,6 @@
+import { useSubirPapelDeReserva } from '../../reservas/useSubirPapelDeReserva'
 import { useState } from 'react'
 import type { Reservation } from '../../../../lib/bookings'
-import { useRouteStore } from '../../../../store/useRouteStore'
-import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { excursionConCodigo } from '../../../../store/useBilleteStore'
 import { useBilletesDeExcursiones } from '../../../../hooks/useBilleteExcursion'
 import { diaEntero } from '../../../../lib/billete'
@@ -24,10 +23,7 @@ export function FilaDeUnion({ reserva, mitad }: { reserva: Reservation; mitad: M
   const billete = billetes.de(reserva.id)
   const hay = excursionConCodigo(billete)
   const [ampliado, setAmpliado] = useState(false)
-  const irAReservas = () => {
-    useRouteStore.getState().setMode('bookings')
-    useReservasFocusStore.getState().pedir('llegada', mitad)
-  }
+  const papel = useSubirPapelDeReserva(reserva)
   const texto = filaDeUnion(reserva)
   return (
     <>
@@ -38,7 +34,8 @@ export function FilaDeUnion({ reserva, mitad }: { reserva: Reservation; mitad: M
         <span data-hoy-union-texto className="min-w-0 flex-1 text-[13.5px] font-semibold leading-[1.3] [overflow-wrap:anywhere]" style={{ color: '#3E2A0C' }}>
           {texto}
         </span>
-        <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={irAReservas} etiqueta={hay ? 'Ver el código en grande' : 'Añade tu billete'} datos={`union-${mitad}`} />
+        <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => setAmpliado(true)} directo onAnadir={papel.pedir} etiqueta={hay ? 'Ver el código en grande' : 'Añade tu billete'} datos={`union-${mitad}`} />
+        {papel.nodos}
       </div>
       {ampliado && hay && billete?.codigo && (
         <CodigoPantallaCompleta codigo={billete.codigo} titulo={[reserva.origen, reserva.destinoDeViaje].filter(Boolean).join(' → ') || reserva.name} cuando={[diaEntero(reserva.dateIso), reserva.time].filter(Boolean).join(' · ')} pie={[reserva.compania, reserva.asiento ? `Asiento ${reserva.asiento}` : ''].filter(Boolean).join(' · ')} onClose={() => setAmpliado(false)} />
