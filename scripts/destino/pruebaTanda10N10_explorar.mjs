@@ -90,8 +90,8 @@ try {
     if (nombre === 'Atracciones') await app.captura(jpg('logros_atracciones'))
     if (nombre === 'Restaurantes') {
       await app.captura(jpg('restaurantes'))
-      const mas = await app.evaluar(`document.querySelectorAll('button[aria-label^="Añadir "]').length`)
-      debe(mas > 0, 'mas_restaurantes', `restaurantes en EXPLORAR llevan el «+» (${mas} botones)`)
+      const mas = await app.evaluar(`document.querySelectorAll('[data-restaurante-boton]').length`)
+      debe(mas > 0, 'mas_restaurantes', `restaurantes en EXPLORAR llevan su [Añadir] (${mas} botones)`)
     }
     const ft = await textoBotones(app)
     debe(!ft.includes('Free Tour'), 'free_tour', `sin botón «Free Tour» arriba en «${nombre}»`)
@@ -144,14 +144,14 @@ try {
     // (V44: ni la entrada del Free Tour ni el botón «Añadir alojamiento en Roma» (el de los hoteles) son restaurantes: se dejan fuera de «otros».)
     const sinCirculo = await app.evaluar(`Array.from(document.querySelectorAll('button[aria-label^="Añadir "]')).filter((b) => (b.textContent || '').trim() !== '+' && !/Free Tour|alojamiento/i.test(b.getAttribute('aria-label') || '')).length`)
     const conCirculo = await app.evaluar(`Array.from(document.querySelectorAll('button[aria-label^="Añadir "]')).filter((b) => (b.textContent || '').trim() === '+' && !b.hasAttribute('data-mas-restaurante')).length`)
-    const restau = await app.evaluar(`document.querySelectorAll('[data-mas-restaurante]').length`)
+    const restau = await app.evaluar(`document.querySelectorAll('[data-restaurante-boton]').length`)
     debe(conCirculo > 0, 'visitar', `al abrir salen sitios para visitar con su «+» (${conCirculo})`)
     debe(restau === 0 && sinCirculo === 0, 'visitar', `al abrir NO salen restaurantes (${restau} con +, ${sinCirculo} otros)`)
     await app.captura(jpg('anadir_parada_lista'))
     const chip = await app.evaluar(`(() => { const c = Array.from(document.querySelectorAll('button[aria-pressed]')).find((b) => /Restaurantes/.test(b.textContent || '')); if (!c) return false; c.click(); return true })()`)
     await app.esp(1200)
-    const restau2 = await app.evaluar(`document.querySelectorAll('[data-mas-restaurante]').length`)
-    debe(chip === true && restau2 > 0, 'visitar', `tocando el bloque Restaurantes salen restaurantes con su «+» (${restau2})`)
+    const restau2 = await app.evaluar(`document.querySelectorAll('[data-restaurante-boton]').length`)
+    debe(chip === true && restau2 > 0, 'visitar', `tocando el bloque Restaurantes salen restaurantes con su [Añadir] (${restau2})`)
     await app.evaluar(`Array.from(document.querySelectorAll('button[aria-pressed="true"]')).find((b) => /Restaurantes/.test(b.textContent || ''))?.click()`)
     await app.esp(800)
   }
@@ -206,7 +206,7 @@ try {
   console.log('5. Revisión del código')
   const pe = leer('src/components/route/placeExplorer/PlaceExplorerScreen.tsx')
   debe(!/>Free Tour<\/button>/.test(pe) && !/>Free Tour<\/button>/.test(leer('src/components/route/addStop/AddStopScreen.tsx')), 'free_tour', 'ya no hay botón «Free Tour» en el código de las dos pantallas')
-  debe(/quickAddLabel="Elegir"/.test(leer('src/components/route/dayDetail/DayDetailPanel.tsx')), 'elegir', '«Comida — vie 30» sigue con «Elegir»')
+  debe(/quickAddLabel=\{[^}]*'Elegir'/.test(leer('src/components/route/dayDetail/DayDetailPanel.tsx')), 'elegir', '«Comida — vie 30» sigue con «Elegir»')
 } catch (e) {
   fallos.push({ regla: 'error', texto: String(e?.stack ?? e) })
   console.log('ERROR', e)

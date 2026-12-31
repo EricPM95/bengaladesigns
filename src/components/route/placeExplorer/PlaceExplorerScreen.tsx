@@ -10,7 +10,7 @@ import { useDestinationPool } from '../../../lib/useDestinationPool'
 import { routeHasFreeTour } from '../reservas/FreeTourSheet'
 import {
   PLACE_FILTER_CHIPS,
-  RESTAURANT_SUB_CATEGORIES,
+  subfiltrosDeRestaurantes,
   categoriesForFilters,
   findPlaceCategoryChip,
   findRestaurantSubCategory,
@@ -27,7 +27,8 @@ import { alDia } from '../../../lib/nombreDeDia'
 import { nucleoDelDestino } from '../../../lib/encuadreDeDestino'
 import { StopsMapView, type StopsMapMarker, type StopsMapMarkerLine } from '../../map/StopsMapView'
 import { StopDetailSheet, type DayStopRef } from '../dayDetail/StopDetailSheet'
-import { RestaurantDetailSheet } from './RestaurantDetailSheet'
+import { TarjetaDeRestaurante } from './TarjetaDeRestaurante'
+import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { Spinner } from '../../ui/Spinner'
 import { CIVITATIS_RED } from '../../../lib/affiliateLinks'
 import { CERRADO_ESTE_DIA, placeHoursOnDate } from '../../../lib/placeHoursOnDate'
@@ -113,6 +114,8 @@ interface PlaceExplorerScreenProps {
   recommendedZone?: string | null
   /** Texto del botón de cada sitio ("+ Añadir" por defecto; "Elegir" al cambiar un restaurante). */
   quickAddLabel?: string
+  /** (V130p) La comida o la cena para la que se abre la lista (el icono de la cena va en azul noche). */
+  paraComida?: 'comida' | 'cena'
   /** Con él, los baños públicos (OpenStreetMap) entran como un filtro más: solo desde Explorar (no se pueden añadir a un día). */
   toiletsEnabled?: boolean
   /**
@@ -373,6 +376,7 @@ export function PlaceExplorerScreen({
   onQuickAdd,
   onQuickAddExcursion,
   onHotels,
+  paraComida,
   temas,
   temasActivos = [],
   onTema,
@@ -836,6 +840,7 @@ export function PlaceExplorerScreen({
 
   if (!open) return null
 
+  const subfiltros = subfiltrosDeRestaurantes(places)
   const selectedChip = selected ? findPlaceCategoryChip(selected.filter_category) : null
 
   // En el body y por encima de todo (el menú de arriba y la barra flotante incluidos), con su cruz para cerrar (paso 6.4).
@@ -994,9 +999,9 @@ export function PlaceExplorerScreen({
         </div>
 
         {/* Segunda fila, solo con Restaurantes activo: sub-categorías excluyentes. */}
-        {restaurantsActive && (
+        {restaurantsActive && subfiltros.length > 0 && (
           <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3" style={{ scrollbarWidth: 'none' }}>
-            {[{ id: null, label: 'Todos', icon: null }, ...RESTAURANT_SUB_CATEGORIES].map((chip) => {
+            {[{ id: null, label: 'Todos', icon: null }, ...subfiltros].map((chip) => {
               const active = activeSubCategory === chip.id
               return (
                 <button
@@ -1266,6 +1271,23 @@ export function PlaceExplorerScreen({
                 // (10N8) Un sitio se puede tener dos veces o más (también el mismo día): el «+» sale siempre, también en los «✓ En ruta». Solo el Free Tour va una sola vez.
                 const freeTourYaEstaba = Boolean(place.solo_entradas) && alreadyInRoute
                 const plusAction = place.solo_entradas ? (onAddFreeTour ?? onFreeTour) : onQuickPick ? () => addDirect(place) : onQuickAdd ? () => onQuickAdd(place) : undefined
+                // (V130p §1) Un restaurante no tiene ficha: su tarjeta solo lleva el nombre, el corazón, cómo llegar y [Añadir] o [Elegir].
+                if (place.kind === 'restaurant' && !pickMode && !cambiando) {
+                  return (
+                    <TarjetaDeRestaurante
+                      key={place.name}
+                      place={place}
+                      destino={destination}
+                      cena={paraComida === 'cena'}
+                      enCoche={esDestinoDeCoche(destination)}
+                      etiqueta={quickAddLabel === 'Elegir' ? 'Elegir' : 'Añadir'}
+                      cerrado={closedToday(place) ? CERRADO_ESTE_DIA : null}
+                      marcada={active}
+                      estrecha={estrecha(index)}
+                      onBoton={onQuickAdd ? () => onQuickAdd(place) : onQuickPick ? () => void addDirect(place) : undefined}
+                    />
+                  )
+                }
                 return (
                   <div
                     key={toilet ? poiId(place) : place.name}
@@ -1475,14 +1497,6 @@ export function PlaceExplorerScreen({
 
         {/* Ficha del lugar — el mismo componente de 3 pestañas de la ruta, que ya carga por su cuenta
             la ficha ampliada curada por (destino, nombre); desde aquí solo se le añade el CTA. */}
-        {/* Un restaurante abre SU ficha (corta, con "Cómo llegar"), nunca la de 3 pestañas de una
-            parada: no tiene qué ver, ni entradas, ni sitio en el itinerario. */}
-        <RestaurantDetailSheet
-          restaurant={selected?.kind === 'restaurant' ? selected : null}
-          destino={destination}
-          onClose={() => setSelected(null)}
-        />
-
         {selected && selected.kind !== 'restaurant' && (
           <StopDetailSheet
             stop={{

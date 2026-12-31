@@ -1,4 +1,5 @@
 import express from 'express'
+import { sinNotasDeTrabajo } from '../shared/viaje/sinNotasDeTrabajo.js'
 import { config } from 'dotenv'
 import { dinnerZones, servesDinner, servesLunch } from '../shared/routeEngine/dinnerZones.js'
 import { ORIGEN_PATTERN } from '../shared/affiliate/civitatis.js'
@@ -4262,7 +4263,7 @@ function restaurantesDeCoche(destinationKey) {
     for (const x of [...Object.values(r.comidas ?? {}).flat(), ...Object.values(r.cenas_por_zona ?? {}).flat()]) {
       if (!x?.nombre || vistos.has(x.nombre) || !Number.isFinite(x.lat) || !Number.isFinite(x.lng)) continue
       vistos.add(x.nombre)
-      lista.push({ name: x.nombre, coordinates: { lat: x.lat, lng: x.lng }, address: String(x.direccion ?? '').replace(/\s*Coordenadas:.*$/, '') || null, hours: x.horario ?? null, what_to_order: x.cocina ?? null, tip: x.reserva ? `Reserva: ${x.reserva}` : null })
+      lista.push({ name: x.nombre, coordinates: { lat: x.lat, lng: x.lng }, address: sinNotasDeTrabajo(x.direccion), hours: x.horario ?? null, what_to_order: sinNotasDeTrabajo(x.cocina), tip: sinNotasDeTrabajo(x.reserva) ? `Reserva: ${sinNotasDeTrabajo(x.reserva)}` : null })
     }
   } catch {
     // Un destino sin este fichero es normal.

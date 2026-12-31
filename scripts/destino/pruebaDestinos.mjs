@@ -22,7 +22,7 @@ const leer = (p) => fs.readFileSync(p, 'utf8')
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 
 // Lo que NO puede salir en un viaje a cada destino (palabras enteras).
-const DE_ROMA = /\b(Roma|Coliseo|Vaticano|Vaticanos|Trastevere|Panteón|Fontana de Trevi|Piazza Navona|Termini|Fiumicino|Ciampino|Italia|Pase Roma|Via Cavour)\b/
+const DE_ROMA = /\b(Roma|Coliseo|Vaticano|Vaticanos|Trastevere|Panteón|Fontana de Trevi|Piazza Navona|Termini|Fiumicino|Ciampino|Italia|Pase Roma|Via Cavour|Trattoria|Pizza|Gelato|Aperitivo|Street Food)\b/
 const DE_LANZAROTE = /\b(Lanzarote|Timanfaya|Teguise|Famara|Arrecife|Jameos|Graciosa|Haría|Órzola|Cueva de los Verdes|Pase Lanzarote)\b/
 
 function parteCodigo() {

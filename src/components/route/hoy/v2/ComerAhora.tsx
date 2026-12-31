@@ -6,7 +6,7 @@ import { displayStopName } from '../../../../lib/format'
 import { numberedStopsOf } from '../../../../lib/stopKind'
 import { estaAqui, urlComoLlegar } from '../../../../lib/hoyParada'
 import { aHora, viajeMin, type Propuesta } from '../../../../lib/hoyCambiarPlan'
-import { RESTAURANT_SUB_CATEGORIES } from '../../../../lib/placeCategories'
+import { subfiltrosDeRestaurantes } from '../../../../lib/placeCategories'
 import { aperturaDeHoy, comidaActiva, horarioDeComer, proponerComerAhora, restaurantesAbiertos, restaurantesMasCercanos, type RestauranteCerca } from '../../../../lib/hoyComer'
 import { zonaDeUbicacion, type ZonaUbicacion } from '../../../../lib/ubicacionHoy'
 import { useExploreAperturaStore } from '../../../../store/useExploreAperturaStore'
@@ -128,7 +128,7 @@ export function HojaComerAhora({ route, day, dateIso, siguiente, ubicacion, enCo
         <div data-comer-hoja="lista" className="flex flex-col gap-3">
           <Titulo texto={tituloHoja} onCerrar={onCerrar} />
           <div data-comer-filtros className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5" style={{ scrollbarWidth: 'none' }}>
-            {[{ id: null, label: 'Todos' }, ...RESTAURANT_SUB_CATEGORIES].map((c) => (
+            {[{ id: null, label: 'Todos' }, ...subfiltrosDeRestaurantes(places)].map((c) => (
               <button key={String(c.id)} type="button" onClick={() => setSub(c.id)} data-comer-filtro={c.id ?? 'todos'} aria-pressed={sub === c.id} className="flex h-9 flex-none items-center rounded-full px-3.5 text-[13px] font-bold" style={sub === c.id ? { background: TINTA, color: '#F3D88F' } : { background: '#FFFDF8', border: '1px solid rgba(28,34,48,.16)', color: TINTA }}>
                 {c.label}
               </button>

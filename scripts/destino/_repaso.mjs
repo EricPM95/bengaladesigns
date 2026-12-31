@@ -89,6 +89,8 @@ const PUNTOS = [
   // (V130o) DÍAS.
   ['D-C1', 'DÍAS: el coche de alquiler junto al vuelo (debajo al llegar, encima al volver)', [['V130o', 'debajo del vuelo de llegada'], ['V130o', 'encima del vuelo de vuelta'], ['V130o', 'en su hueco']]],
   ['D-C2', 'DÍAS: el bloque de comida y cena no abre pantalla al tocarlo', [['V130o', 'no abre ninguna pantalla'], ['V130o', 'cada una con su bot']]],
+  ['R-S1', 'Restaurantes: tocar uno no abre ficha', [['V130p', 'no abre ficha']]],
+  ['R-S2', 'Restaurantes: [Añadir] o [Elegir] según de dónde se venga', [['V130p', 'en EXPLORAR dice'], ['V130p', 'desde \\[Ver restaurantes'], ['V130p', 'desde \\[Cambiar de restaurante']]],
   ['P-1', 'Presupuesto: cada gasto en su categoría, sin «Ruta» ni «Extras»', [['V130l', 'cada tipo en su categor'], ['V130l', 'sin los bloques']]],
   ['P-2', 'Presupuesto: Cuenta común sin «Has pagado / Te toca», filtros por día y la fila de deudas', [['V130l', 'la tarjeta:'], ['V130l', 'solo los de ese d'], ['V130l', 'variante 1'], ['V130l', 'variante 5']]],
   ['P-3', 'Añadir un gasto: orden, seis categorías y «¿Cuándo?»', [['V130l', 'el orden de la hoja'], ['V130l', 'se guarda con categor']]],

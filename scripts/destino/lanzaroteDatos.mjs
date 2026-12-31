@@ -210,7 +210,7 @@ sitio({
   reserva: 'no',
   extra: {
     precio: { adulto: 10, nino_7_12: 3, combinada_con_casa_museo_de_haria: 17, combinada_nino: 4, moneda: 'EUR', fuente: URL.fcm, comprobado: COMPROBADO },
-    ticket_info: ['De pago.', 'Entrada: 10 € (7-12 años: 3 €).', 'Entrada conjunta con la Casa-Museo de Haría: 17 € (niño 4 €); según un blog vale en días distintos, sin confirmar en la web oficial.'],
+    ticket_info: ['De pago.', 'Entrada: 10 € (7-12 años: 3 €).', 'Entrada conjunta con la Casa-Museo de Haría: 17 € (niño 4 €).'],
     dias_de_crucero: ['martes', 'miércoles'], dias_de_crucero_nota: 'Se llena desde las 11:00: ir antes de esa hora o comprar antes.',
   },
   avisos: [aviso('acceso', 'Túneles entre burbujas de menos de 1 m de ancho y 1,90 m de alto (fuente secundaria). Sobre carritos no hay información.', 'La Maleta Inquieta [blog]')],

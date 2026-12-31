@@ -5,7 +5,6 @@ import { DayList } from '../../src/components/route/DayList'
 import { HoyView } from '../../src/components/route/hoy/HoyView'
 import { StopDetailSheet } from '../../src/components/route/dayDetail/StopDetailSheet'
 import { PlaceExplorerScreen, stopFromPlace } from '../../src/components/route/placeExplorer/PlaceExplorerScreen'
-import { RestaurantDetailSheet } from '../../src/components/route/placeExplorer/RestaurantDetailSheet'
 import { MeGusta } from '../../src/components/ui/MeGusta'
 import { shellFromStop } from '../../src/lib/mockDayDetail'
 import { mapSingleGeneratedDay } from '../../src/lib/mapGeneratedRoute'
@@ -28,7 +27,6 @@ export {
   StopDetailSheet,
   PlaceExplorerScreen,
   stopFromPlace,
-  RestaurantDetailSheet,
   MeGusta,
   shellFromStop,
   mapSingleGeneratedDay,

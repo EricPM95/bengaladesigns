@@ -34,7 +34,7 @@ const sinComentarios = (codigo) => codigo.replace(/\/\*[\s\S]*?\*\//g, '').repla
 
 const { M, ponerVersion } = await prepararSSR('scripts/destino/_6y10_ficha_entrada.tsx', { piezasFalsas: [{ filtro: /map\/StopsMapView$/, exporta: 'StopsMapView' }] })
 const {
-  createElement, renderToStaticMarkup, DayList, HoyView, StopDetailSheet, PlaceExplorerScreen, stopFromPlace, RestaurantDetailSheet, shellFromStop, mapSingleGeneratedDay, useRouteStore, useMeGustaStore, totalDe, totalesDe,
+  createElement, renderToStaticMarkup, DayList, HoyView, StopDetailSheet, PlaceExplorerScreen, stopFromPlace, shellFromStop, mapSingleGeneratedDay, useRouteStore, useMeGustaStore, totalDe, totalesDe,
   fetchDestinationPlaces, fetchDestinationExcursions, fetchArrivalInfo, cargaDatosDeHorario, datosDeHorarioEnMemoria, horarioDeParada, normalizaNombre, etiquetaDeHorario, numeroDeRecomendaciones, textoRecomendacion, MIN_RECOMENDACIONES, compareManualExplorer, fetchPlaceDetail,
 } = M
 await fetchArrivalInfo('Roma')
@@ -280,14 +280,11 @@ const cifraTarjeta = (nombre) => tarjetasDe(explorador(catalogo.filter((p) => p.
   debe(totalDe(cuenta(), 'Panteón') === lugar('Panteón').likes_initial + 7, '6 suma', 'el «me gusta» del propio viajero se cuenta dos veces (nube y dispositivo)')
   debe(cifraFicha(stopFromPlace(lugar('Panteón'), 'https://foto/x.jpg')).numero === cifraTarjeta('Panteón')?.numero && cifraTarjeta('Panteón')?.numero === lugar('Panteón').likes_initial + 7, '6 misma cuenta', 'ficha y EXPLORAR no enseñan la suma del Panteón')
   useMeGustaStore.setState((state) => ({ cuentas: { ...state.cuentas, roma: { ...state.cuentas.roma, servidor: { ...state.cuentas.roma.servidor, Panteón: 0 }, servidorMios: [], mios: [] } } }))
-  // 4. La ficha de un restaurante lleva la misma pieza y la misma cuenta que su tarjeta.
+  // 4. La tarjeta de un restaurante lleva la misma pieza y la misma cuenta (V130p: ya no tiene ficha).
   const conCifraCat = catalogo.find((p) => p.kind === 'restaurant' && p.likes_initial > 0)
   const sinCifraCat = catalogo.find((p) => p.kind === 'restaurant' && p.likes_initial === 0)
-  const hojaRest = (r) => pinta(RestaurantDetailSheet, { restaurant: r, destino: 'Roma', onClose() {} }, ruta, { mode: 'explore' })
-  const fichaRest = hojaRest(conCifraCat)
-  debe(plano(aTexto(fichaRest.match(/<button[^>]*data-megusta="ficha"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '')) === `${conCifraCat.likes_initial} lo recomiendan`, '6 misma cuenta', `la ficha de ${conCifraCat.name} no dice «${conCifraCat.likes_initial} lo recomiendan»`)
   debe(tarjetasDe(explorador([conCifraCat]))[0]?.numero === conCifraCat.likes_initial, '6 misma cuenta', `la tarjeta de ${conCifraCat.name} no enseña ${conCifraCat.likes_initial}`)
-  debe(/Sé el primero en recomendarlo/.test(aTexto(hojaRest(sinCifraCat))) && tarjetasDe(explorador([sinCifraCat]))[0]?.numero === null, '6 misma cuenta', `un restaurante sin cifra (${sinCifraCat.name}) enseña un número`)
+  debe(tarjetasDe(explorador([sinCifraCat]))[0]?.numero === null, '6 misma cuenta', `un restaurante sin cifra (${sinCifraCat.name}) enseña un número`)
   // 5. EXPLORAR ordena por la SUMA.
   const orden = (lista) => tarjetasDe(explorador(lista)).map((t) => t.nombre)
   const todos = orden(lugares)
@@ -333,10 +330,10 @@ const cifraTarjeta = (nombre) => tarjetasDe(explorador(catalogo.filter((p) => p.
 {
   const ficha = sinComentarios(leer('src/components/route/dayDetail/StopDetailSheet.tsx'))
   const explorar = sinComentarios(leer('src/components/route/placeExplorer/PlaceExplorerScreen.tsx'))
-  const restaurante = sinComentarios(leer('src/components/route/placeExplorer/RestaurantDetailSheet.tsx'))
+  const restaurante = sinComentarios(leer('src/components/route/placeExplorer/TarjetaDeRestaurante.tsx'))
   const pieza = sinComentarios(leer('src/components/ui/MeGusta.tsx'))
-  debe(/<MeGusta /.test(ficha) && /<MeGusta /.test(explorar) && /<MeGusta /.test(restaurante), '9 pieza', 'la ficha, EXPLORAR y la ficha de restaurante no usan la misma pieza `MeGusta`')
-  for (const [nombre, codigo] of [['StopDetailSheet', ficha], ['PlaceExplorerScreen', explorar], ['RestaurantDetailSheet', restaurante]]) {
+  debe(/<MeGusta /.test(ficha) && /<MeGusta /.test(explorar) && /<MeGusta /.test(restaurante), '9 pieza', 'la ficha, EXPLORAR y la tarjeta de restaurante no usan la misma pieza `MeGusta`')
+  for (const [nombre, codigo] of [['StopDetailSheet', ficha], ['PlaceExplorerScreen', explorar], ['TarjetaDeRestaurante', restaurante]]) {
     debe(!/nombre="gusta"/.test(codigo) && !/togglePlaceLike|fetchPlaceLikes|placeLikesApi/.test(codigo), '9 pieza', `${nombre} dibuja o cuenta «me gusta» por su cuenta`)
   }
   debe(veces(leer('src/components/ui/MeGusta.tsx'), /nombre="gusta"/g) === 1, '9 pieza', 'la pieza `MeGusta` dibuja el corazón en más de un sitio')

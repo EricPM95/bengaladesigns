@@ -53,7 +53,7 @@ export function MealTimeAccordion({ destino, city, coordinates, curatedZone, cur
       name={zoneText ? `${franjaLabel} ${zoneText}` : franjaLabel}
       sub={subtitle ?? 'Te recomendamos restaurantes a pocos minutos.'}
       accion="Ver restaurantes"
-      onAccion={onVerRestaurantes}
+      onAccion={onChange ?? onVerRestaurantes}
     />
   )
 }

@@ -701,11 +701,11 @@ export function DayDetailPanel({
     if (!(minutos > MINUTOS_PARA_AVISAR_LEJOS)) return null
     return { texto: `Tu ${mealTime === 'dinner' ? 'cena' : 'comida'} queda a ${minutos} min`, desde: before.coordinates }
   }
-  const openMealPicker = (mealTime: 'lunch' | 'dinner', cerca: Coordinates | null = null) => {
+  const openMealPicker = (mealTime: 'lunch' | 'dinner', cerca: Coordinates | null = null, sinSitio: Coordinates | null = null) => {
     const restaurant = restaurantOf(mealTime)
     const meal = day.meals.find((candidate) => candidate.mealTime === mealTime)
     // Con el aviso de «queda lejos», [Cambiar] busca cerca de la parada de antes, no del restaurante que queda lejos.
-    setMealPicker({ mealTime, coordinates: cerca ?? restaurant?.coordinates ?? meal?.coordinates ?? null, zone: cerca ? null : (restaurant?.zone ?? meal?.curatedZone ?? null) })
+    setMealPicker({ mealTime, coordinates: cerca ?? restaurant?.coordinates ?? meal?.coordinates ?? sinSitio, zone: cerca ? null : (restaurant?.zone ?? meal?.curatedZone ?? null) })
   }
 
   // "+" entre dos paradas: el lugar elegido entra EXACTAMENTE en ese hueco (no al final del día), y
@@ -1302,8 +1302,7 @@ export function DayDetailPanel({
             nota={lunchReservationNote}
             onIr={irAlRestaurante('lunch')}
             lejos={comidaLejos('lunch', index)?.texto ?? null}
-            onChange={() => openMealPicker('lunch', comidaLejos('lunch', index)?.desde ?? null)}
-            onVerRestaurantes={verRestaurantesDe(lunchCoordinates ?? realStops[Math.max(index, 0)].coordinates)}
+            onChange={() => openMealPicker('lunch', comidaLejos('lunch', index)?.desde ?? null, lunchCoordinates ?? realStops[Math.max(index, 0)].coordinates)}
           />
         </SortableStop>
       )
@@ -1324,8 +1323,7 @@ export function DayDetailPanel({
             nota={dinnerReservationNote}
             onIr={irAlRestaurante('dinner')}
             lejos={comidaLejos('dinner', index)?.texto ?? null}
-            onChange={() => openMealPicker('dinner', comidaLejos('dinner', index)?.desde ?? null)}
-            onVerRestaurantes={verRestaurantesDe(realStops[Math.max(index, 0)].coordinates)}
+            onChange={() => openMealPicker('dinner', comidaLejos('dinner', index)?.desde ?? null, realStops[Math.max(index, 0)].coordinates)}
           />
         </SortableStop>
       )
@@ -1914,11 +1912,16 @@ export function DayDetailPanel({
               initialFilters={['restaurantes']}
               focusCoordinates={mealPicker.coordinates}
               recommendedZone={mealPicker.zone}
-              quickAddLabel="Elegir"
+              quickAddLabel={restaurantOf(mealPicker.mealTime) ? 'Elegir' : '+ Añadir'}
+              paraComida={mealPicker.mealTime === 'dinner' ? 'cena' : 'comida'}
               onQuickAdd={(place) => {
                 // Cambiar de restaurante no mueve ninguna hora: solo cambian los minutos andando que se enseñan.
+                const antes = restaurantOf(mealPicker.mealTime)?.name ?? null
+                const previous = useRouteStore.getState().route
                 setMealRestaurant(day.id, mealPicker.mealTime, { name: place.name, coordinates: place.coordinates, zone: place.zone_label ?? null })
                 setMealPicker(null)
+                // (V130p §1) Sustituir a otro lo dice, con [Deshacer]; poner el primero no lleva aviso (V123c).
+                if (antes && antes !== place.name && previous) useAddFlowStore.setState({ toast: { message: `${mealPicker.mealTime === 'dinner' ? 'Cena cambiada' : 'Comida cambiada'}: ${place.name} en vez de ${antes}`, entero: true, previous, plazoMs: 5000, id: Date.now() } })
               }}
               onClose={() => setMealPicker(null)}
             />,

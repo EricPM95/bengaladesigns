@@ -98,7 +98,7 @@ export function categoriesForFilters(filters: PlaceFilterId[]): PlaceFilterCateg
  * Restaurantes está activo. A diferencia de los filtros principales son excluyentes (una a la vez,
  * o "Todos"): "trattoria + gelato" no es una pregunta que nadie se haga; "¿dónde tomo un helado?" sí.
  */
-export type RestaurantSubCategory = 'trattoria' | 'pizza' | 'gelato' | 'cafe' | 'aperitivo' | 'street_food'
+export type RestaurantSubCategory = 'trattoria' | 'canaria' | 'pescado' | 'tapas' | 'bodega' | 'pizza' | 'gelato' | 'cafe' | 'aperitivo' | 'street_food'
 
 export interface RestaurantSubCategoryChip {
   id: RestaurantSubCategory
@@ -108,12 +108,26 @@ export interface RestaurantSubCategoryChip {
 
 export const RESTAURANT_SUB_CATEGORIES: RestaurantSubCategoryChip[] = [
   { id: 'trattoria', label: 'Trattoria', icon: 'comida' },
+  { id: 'canaria', label: 'Canaria', icon: 'comida' },
+  { id: 'pescado', label: 'Pescado y marisco', icon: 'comida' },
+  { id: 'tapas', label: 'Tapas', icon: 'bocadillo' },
+  { id: 'bodega', label: 'Bodega', icon: 'copa' },
   { id: 'pizza', label: 'Pizza', icon: 'pizza' },
   { id: 'gelato', label: 'Gelato', icon: 'helado' },
   { id: 'cafe', label: 'Café', icon: 'cafe' },
   { id: 'aperitivo', label: 'Aperitivo', icon: 'copa' },
   { id: 'street_food', label: 'Street Food', icon: 'bocadillo' },
 ]
+
+/** (V130p §2) Con menos de estos, el subfiltro no se enseña. */
+const MINIMO_PARA_UN_SUBFILTRO = 7
+
+/** (V130p §2) Los subfiltros de UN destino: salen de sus propios restaurantes, nunca de los de otro. */
+export function subfiltrosDeRestaurantes(lugares: { kind?: string | null; sub_category?: string | null }[]): RestaurantSubCategoryChip[] {
+  const cuantos = new Map<string, number>()
+  for (const l of lugares) if (l.kind === 'restaurant' && l.sub_category) cuantos.set(l.sub_category, (cuantos.get(l.sub_category) ?? 0) + 1)
+  return RESTAURANT_SUB_CATEGORIES.filter((c) => (cuantos.get(c.id) ?? 0) >= MINIMO_PARA_UN_SUBFILTRO)
+}
 
 export function findRestaurantSubCategory(id: string | null | undefined): RestaurantSubCategoryChip | null {
   return RESTAURANT_SUB_CATEGORIES.find((chip) => chip.id === id) ?? null
