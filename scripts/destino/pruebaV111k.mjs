@@ -123,9 +123,11 @@ async function parteDestino(lanza, aMano, pases) {
       await pulsar(`${V} [data-fila-despliega]`)
       debe(!(await hay(`${V} [data-billete-datos]`)), `${NOM}-${P}-vuelo-vuelve-a-cerrar`, 'tocar la fila otra vez lo cierra')
       // El QR gris abre el billete en vez de tocar el de otra tarjeta
+      // (V129f) El QR gris va directo a elegir el archivo, con y sin pase.
+      await ev("(() => { window.__archivos = 0; const o = HTMLInputElement.prototype.click; if (!window.__clicDeArchivo) { window.__clicDeArchivo = o; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__archivos++; return }; return o.call(this) } } return true })()")
       await pulsar(`${V} [data-icono-documento="falta"]`)
-      const abreAlgo = (await hay(`${V} [data-billete-datos-fila][aria-expanded=true], ${V} [data-fila-despliega][aria-expanded=true]`)) || (await hay('[role=dialog]'))
-      debe(abreAlgo, `${NOM}-${P}-qr-gris`, 'el QR gris abre su billete (o la página del pase sin pase) y no toca el de otra tarjeta')
+      const abreAlgo = (await hay(`${V} [data-billete-datos-fila][aria-expanded=true], ${V} [data-fila-despliega][aria-expanded=true]`)) || (await hay('[role=dialog]')) || (await ev('window.__archivos > 0'))
+      debe(abreAlgo, `${NOM}-${P}-qr-gris`, 'el QR gris va a elegir el archivo o abre su billete, y no toca el de otra tarjeta')
       await cerrarHoja()
       // ── B. Con escala
       await montar({ modo: 'bookings', ruta: ESCALA })

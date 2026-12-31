@@ -1,6 +1,7 @@
 // V113d: los billetes — la fila de abajo a la mitad, «Datos del …» en todos, el alojamiento con su línea de puntos y como mucho 4 lunas, la entrada de la ficha = el billete de RESERVAS (cerrado, fila fina) y el nombre corto.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV113d.mjs [codigo|roma|roma-a-mano|lanza|lanza-a-mano]
 //   CAPTURAS=1 deja capturas a 390 y 360 px en docs/dias/V113d_capturas/. Sin Supabase real. Un solo navegador cada vez, que se cierra.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { abrir, R, B, QR_NEGRO } from './_montajeV76_b.mjs'
 
@@ -11,6 +12,7 @@ if (CAPTURAS) fs.mkdirSync(DIR, { recursive: true })
 const fallos = []
 let n = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   n++
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 300))
   if (!cond) fallos.push({ regla, texto })

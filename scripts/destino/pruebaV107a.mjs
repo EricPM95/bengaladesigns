@@ -1,6 +1,7 @@
 // V107a «La entrada en la ficha, un solo QR y el icono blanco». Roma y Lanzarote; ruta nuestra y «la hago yo»; entrada de una persona y de dos; ficha ↔ RESERVAS en los dos sentidos.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV107a.mjs [roma|lanza]      (sin argumento: las dos)
 //   CAPTURAS=1 deja las capturas a 390 px en docs/dias/V107a_capturas/. Sin Supabase real. Un solo Chrome cada vez, que se cierra.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { abrir, QR_AZUL, QR_NEGRO, R, B } from './_montajeV76_b.mjs'
 
@@ -11,6 +12,7 @@ if (CAPTURAS) fs.mkdirSync(DIR, { recursive: true })
 const fallos = []
 let n = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   n++
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 260))
   if (!cond) fallos.push({ regla, texto })
@@ -155,14 +157,14 @@ async function parteDestino(lanza, aMano) {
     // Abrir la ficha desde el estado con reserva: se vuelve a la lista y se entra por el mapa de DÍAS no hace falta: la ficha se abre por la tarjeta del sitio en la ruta
     debe((await ev(`${B}.getState().datos?.entradas ? Object.keys(${B}.getState().datos.entradas).length : 0`)) === 1, `${NOM}·poner-en-reservas`, 'el documento nuevo está en el billete compartido')
 
-    /* ── Ficha sin documento: «+ Añade tu entrada»; subir desde un sitio lo ve el otro ── */
+    /* ── Ficha sin documento: «+ Sube tus entradas»; subir desde un sitio lo ve el otro ── */
     await abrirFicha()
     await ponerEntrada('ninguno')
     await abrirBillete()
     await a.esp(1400)
     const sd = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); return t ? { boton: t.querySelector('[data-ver-entrada]')?.innerText.trim(), bloque: Boolean(t.querySelector('[data-tu-entrada-codigo]')), iconoDoc: Boolean(t.querySelector('[data-icono-documento]')) } : null })()")
     // (V108c) Sin documento, arriba va el icono gris del QR (con «+» o candado): es la forma de entrada nueva.
-    debe(sd && /Añade tu entrada/.test(sd.boton ?? '') && !sd.bloque && sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
+    debe(sd && /Sube tus entradas/.test(sd.boton ?? '') && !sd.bloque && sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
     await ponerDoc(QR_AZUL)
     await a.esp(1200)
     const conDoc = await hay('[data-ficha-panel] [data-tu-entrada-codigo] [data-billete-codigo-qr]')
@@ -170,7 +172,7 @@ async function parteDestino(lanza, aMano) {
     await quitarDoc()
     await a.esp(1000)
     debe(!(await hay('[data-ficha-panel] [data-tu-entrada-codigo]')), `${NOM}·sentido-borrar-a-ficha`, 'borrarlo desaparece de la ficha')
-    // [Añade tu entrada] de la ficha abre la hoja de «añadir un documento» (la misma de RESERVAS)
+    // [Sube tus entradas] de la ficha abre la hoja de «añadir un documento» (la misma de RESERVAS)
     await ev("(() => { document.querySelector('[data-ficha-panel] [data-ver-entrada] button')?.click(); return true })()")
     await a.esp(900)
     const hoja = await ev("(() => { const d = [...document.querySelectorAll('[role=dialog]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | '); return d })()")

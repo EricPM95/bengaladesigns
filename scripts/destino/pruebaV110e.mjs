@@ -45,7 +45,7 @@ function parteCodigo() {
   const host = sinComentarios(leer('src/components/reorganizar/ReorganizarHost.tsx'))
   debe(/conPase && vuelos/.test(host) && /conPase && zona/.test(host) && /usePagoActivo\(\)/.test(host), 'hojas-con-pase', 'las dos hojas de adaptar solo salen con el pase de verdad')
   const store = leer('src/store/useSinPasePrueba.ts')
-  debe(/leido: false/.test(store), 'leido', 'mientras el servidor no contesta lo de «Sin pase (prueba)», la app no lo da por apagado')
+  debe(/leido: guardado !== null/.test(store), 'leido', '(V129r: se recuerda lo último que dijo el servidor) sin nada guardado y mientras el servidor no contesta lo de «Sin pase (prueba)», la app no lo da por apagado')
 }
 
 const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=completa'

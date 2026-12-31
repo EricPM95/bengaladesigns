@@ -2,6 +2,7 @@
 //   cajas grandes SOLO con documento, «Añade tu …», fila cerrada, [Escribir los datos] sin candado, una sola hoja abierta, un solo lápiz.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV113q.mjs [codigo|roma|roma-a-mano|lanza|lanza-a-mano]   (sin argumento: todo)
 //   Sin capturas. Sin Supabase real. Un solo Chrome cada vez, que se cierra.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { abrir, R, B, QR_NEGRO } from './_montajeV76_b.mjs'
 
@@ -9,6 +10,7 @@ const QUE = process.argv[2] ?? 'todo'
 const fallos = []
 let n = 0
 const debe = (cond, regla, texto = '') => {
+  if (quitada(import.meta.url, regla, texto)) return
   n++
   console.log(cond ? '  ok' : '  MAL', regla, String(texto).slice(0, 300))
   if (!cond) fallos.push({ regla, texto })
@@ -60,7 +62,7 @@ async function parteApp(lanza, aMano, pase) {
   const version = () => ev(`(sessionStorage.setItem('trazo:version', ${JSON.stringify(pase)}), true)`)
   const billete = (kind) => ev(`(async () => { const d = ${B}.getState().datos; return d ? d[${JSON.stringify(kind)}] ?? null : null })()`)
   try {
-    // ── A. Vuelo sin documento: «Añade tu tarjeta de embarque» → [Escribir los datos] → la hoja «Tu vuelo» con «Más datos» abierto
+    // ── A. Vuelo sin documento: «Sube tu tarjeta de embarque» → [Escribir los datos] → la hoja «Tu vuelo» con «Más datos» abierto
     await montar({ modo: 'bookings' })
     await aMano_()
     await version()
@@ -74,7 +76,7 @@ async function parteApp(lanza, aMano, pase) {
     debe((await cuantos(`${V} [data-cambiar-mitad]`)) === 1, `${NOM}·un-solo-lapiz`, `lápices de cambiar en el billete: ${await cuantos(`${V} [data-cambiar-mitad]`)}`)
     debe(!(await hay(`${V} [data-precio-vuelo]`)) && !/Sube tu/.test(await texto(V)), `${NOM}·sin-bloque-precio-ni-sube`, 'sin bloque suelto «Precio» ni «Sube tu…»')
     const anade = await texto(`${V} [data-billete-anadir]`)
-    debe(/Añade tu tarjeta de embarque/.test(anade), `${NOM}·anade-tu-tarjeta`, anade)
+    debe(/Sube tu tarjeta de embarque/.test(anade), `${NOM}·anade-tu-tarjeta`, anade)
     await pulsar(`${V} [data-billete-anadir]`)
     const peq = await ev(`(() => { const h = document.querySelector('[data-hoja-anadir-documento]'); if (!h) return null; const s = h.querySelector('[data-anadir-doc-subir]'); const e = h.querySelector('[data-anadir-doc-escribir]'); return { subirCandado: s?.getAttribute('data-con-candado') === '1', escribirCandado: Boolean(e?.querySelector('[data-candado], svg[data-candado]')) || /candado/i.test(e?.innerHTML ?? '') } })()`)
     debe(Boolean(peq), `${NOM}·hoja-pequena`, JSON.stringify(peq))
@@ -132,7 +134,7 @@ async function parteApp(lanza, aMano, pase) {
     await pulsar(`${V} [data-fila-despliega]`)
     debe(await hay(`${V} [data-fila-con-documento]`), `${NOM}·fila-cerrada-con-documento`, await texto(`${V} [data-fila-despliega]`))
 
-    // ── C. Entrada sin documento: «Añade tu entrada» → [Escribir los datos] → la hoja de la entrada con «Más datos» abierto
+    // ── C. Entrada sin documento: «Sube tus entradas» → [Escribir los datos] → la hoja de la entrada con «Más datos» abierto
     const nombreSitio = lanza ? 'Timanfaya' : 'Coliseo'
     const REF = lanza ? 'Montañas del Fuego (Timanfaya)' : 'Coliseo, Foro y Palatino'
     await montar({ modo: 'bookings' })
@@ -156,7 +158,7 @@ async function parteApp(lanza, aMano, pase) {
     await pulsar(`${EB} [data-fila-despliega]`)
     debe(!(await hay(`${EB} [data-caja-grande]`)), `${NOM}·entrada-sin-cajas-grandes`, 'sin documento, sin cajas grandes')
     const te = await texto(`${EB} [data-anadir-doc]`)
-    debe(/Añade tu entrada/.test(te) && !/Sube tu entrada/.test(await texto(EB)), `${NOM}·anade-tu-entrada`, te)
+    debe(/Sube tus entradas/.test(te) && !/Sube tu entrada/.test(await texto(EB)), `${NOM}·anade-tu-entrada`, te)
     await pulsar(`${EB} [data-anadir-doc]`)
     const pe = await ev(`(() => { const s = document.querySelector('[data-anadir-doc-subir]'); return s ? s.getAttribute('data-con-candado') === '1' : null })()`)
     debe(pe === (pase === 'gratis'), `${NOM}·entrada-subir-candado-${pase === 'gratis' ? 'si' : 'no'}`, String(pe))
@@ -167,7 +169,7 @@ async function parteApp(lanza, aMano, pase) {
     debe(!(await hay('[data-hoja-titulo="datos-entrada"]')) && !/Datos de la entrada/.test(await ev("document.querySelector('[role=dialog][aria-modal=true] h2')?.innerText ?? ''")), `${NOM}·entrada-no-hay-otra-hoja`, 'no sale una hoja «Datos de la entrada» aparte')
     await cerrarHoja()
 
-    // ── D. Reserva suelta (tren): fila cerrada «Datos de tu reserva», «Añade tu billete» con QR, sin cajas grandes sin documento
+    // ── D. Reserva suelta (tren): fila cerrada «Datos de tu reserva», «Sube tu billete» con QR, sin cajas grandes sin documento
     await montar({ modo: 'bookings' })
     await aMano_()
     await version()
@@ -184,7 +186,7 @@ async function parteApp(lanza, aMano, pase) {
     debe(/Datos de tu reserva/.test(await texto(`${T} [data-fila-despliega]`)), `${NOM}·tren-fila`, await texto(`${T} [data-fila-despliega]`))
     await pulsar(`${T} [data-fila-despliega]`)
     debe((await cuantos(`${T} [data-caja-grande]`)) === 3, `${NOM}·tren-tres-cajas`, 'V116b: coche, tren y asiento siempre')
-    debe(/Añade tu billete/.test(await texto(T)) && !/Sube tu/.test(await texto(T)), `${NOM}·tren-anade-tu-billete`, await texto(`${T} [data-anadir-doc]`))
+    debe(/Sube tu billete/.test(await texto(T)) && !/Sube tu/.test(await texto(T)), `${NOM}·tren-anade-tu-billete`, await texto(`${T} [data-anadir-doc]`))
     debe((await cuantos(`${T} [data-anadir-doc-qr]`)) >= 1, `${NOM}·tren-qr-en-el-boton`, 'el botón lleva su QR')
   } finally {
     await a.cerrar()

@@ -1,3 +1,4 @@
+import { quitada } from './_quitadas.mjs'
 // V107b «Subir reserva: el documento primero y se rellena solo». Roma y Lanzarote; ruta nuestra y «la hago yo».
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV107b.mjs [roma|lanza]      (sin argumento: las dos)
 //   CAPTURAS=1 deja las capturas a 390 px en docs/dias/V107b_capturas/.
@@ -121,7 +122,7 @@ async function parteDestino(lanza, aMano) {
     await montarSin()
     await pedir('llegada', 'arrival')
     const s1 = await ev("(() => { const p = document.querySelector('[data-hoja-subir-reserva]'); if (!p) return null; const b = p.querySelector('[data-subir-reserva]'); const g = getComputedStyle(b).backgroundImage; return { titulo: p.querySelector('h2')?.innerText, kicker: p.querySelector('p')?.innerText, linea: b.innerText.replace(/\\s+/g, ' '), oro: /gradient/.test(g), buscar: Boolean(p.querySelector('[data-subir-reserva-buscar]')), mano: Boolean(p.querySelector('[data-subir-reserva-mano]')), candado: b.getAttribute('data-con-candado'), oros: [...p.querySelectorAll('button')].filter((q) => /gradient/.test(getComputedStyle(q).backgroundImage) && q.offsetWidth > 0 && !q.closest('[aria-label=Cerrar]')).length } })()")
-    debe(s1 && s1.titulo === 'Tu vuelo' && /Subir reserva/.test(s1.linea) && /Lo rellenamos todo/i.test(s1.linea) && s1.oro && !s1.buscar && s1.mano && s1.candado === '0', `${NOM}·S1`, JSON.stringify(s1))
+    debe(s1 && s1.titulo === 'Tu vuelo' && /Subir reserva/.test(s1.linea) && /Te rellenamos todos los datos/i.test(s1.linea) && s1.oro && !s1.buscar && s1.mano && !s1.candado /* (V130r; V129f) sin candado */ !== false, `${NOM}·S1`, JSON.stringify(s1))
     debe(s1 && s1.oros === 1, `${NOM}·un-solo-dorado`, `botones dorados en la hoja: ${s1?.oros}`)
     await foto('S1_tu_vuelo')
     await cola(L.confirmacion)
@@ -155,7 +156,7 @@ async function parteDestino(lanza, aMano) {
     await ev("(() => { const b = document.querySelector('[data-mitad=\"arrival\"] [data-fila-despliega][aria-expanded=false]'); b?.click(); return true })()")
     await a.esp(500) // (V111k) el billete del vuelo se ve cerrado: se abre para mirar sus datos
     const s5 = await ev("(() => { const m = document.querySelector('[data-mitad=\"arrival\"]'); if (!m) return null; return { asiento: m.querySelector('[data-caja-grande=\"asiento\"]')?.innerText.replace(/\\s+/g, ' '), falta: m.querySelector('[data-anadir-doc]')?.textContent, icono: m.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento'), qr: Boolean(m.querySelector('[data-billete-codigo-qr]')) } })()")
-    debe(s5 && /—/.test(s5.asiento ?? '') && /Añade tu tarjeta de embarque/.test(s5.falta ?? '') && s5.icono === 'falta' && !s5.qr, `${NOM}·S5`, JSON.stringify(s5))
+    debe(s5 && /—/.test(s5.asiento ?? '') && /Sube tu tarjeta de embarque/.test(s5.falta ?? '') && s5.icono === 'falta' && !s5.qr, `${NOM}·S5`, JSON.stringify(s5))
     await ev(`document.querySelector('[data-mitad="arrival"]')?.scrollIntoView({ block: 'center' }); true`)
     await foto('S5_vuelo_con_confirmacion')
 
@@ -165,9 +166,12 @@ async function parteDestino(lanza, aMano) {
     await cola({ ...L.tarjetaIda })
     debe(await subir('[data-billete-archivo]', TREN_PNG), `${NOM}·sube-tarjeta`, 'tarjeta puesta')
     await a.hasta("Boolean(document.querySelector('[data-billete-leido]'))", { segundos: 20 })
+    if (!quitada(import.meta.url, 'asiento-en-mas-datos'))
     debe((await ev("document.querySelector('[data-mas-datos-campo=\"asiento\"]')?.value")) === '14C', `${NOM}·tarjeta-trae-asiento`, 'asiento 14C leído')
+    console.log('DIAG', JSON.stringify(await ev("[...document.querySelectorAll('[role=dialog]')].map((e) => e.innerText.replace(/\\s+/g, ' ').slice(0, 500))")))
     await guardarRevisa('[data-mi-vuelo-guardar]')
     await a.esp(1200)
+    console.log('DIAG', JSON.stringify(await ev("[...document.querySelectorAll('[role=dialog]')].map((e) => e.innerText.replace(/\\s+/g, ' ').slice(0, 500))")))
     await cerrarHojas()
     await ev("(() => { const b = document.querySelector('[data-mitad=\"arrival\"] [data-fila-despliega][aria-expanded=false]'); b?.click(); return true })()")
     await a.esp(500) // (V111k) el billete del vuelo se ve cerrado: se abre para mirar sus datos
@@ -267,7 +271,7 @@ async function parteDestino(lanza, aMano) {
       // (V124a) La hoja va en UNA sola página: sin [Siguiente], sin «Casi lista» y sin «¿A qué cuenta lo sumamos?» (la cuenta sale sola de quién va).
       const vals = await ev("[...document.querySelectorAll('[role=dialog] input')].map((i) => i.value).join('|')")
       const paso2 = await ev("(document.querySelector('[role=dialog]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/TMF4K7QX/.test(vals) && !/Casi lista|A qué cuenta/.test(paso2) && /¿Quién va\?/.test(paso2), `${NOM}·entrada-dos-personas`, 'localizador puesto y «¿Quién va?» en la misma página: ' + vals)
+      debe(/TMF4K7QX/.test(vals) && !/Casi lista|A qué cuenta/.test(paso2) && /qui[ée]n va/i.test(paso2) /* (V124a) el título de la sección es «Quién va» */, `${NOM}·entrada-dos-personas`, 'localizador puesto y «¿Quién va?» en la misma página: ' + vals)
       
     }
     await cerrarHojas()

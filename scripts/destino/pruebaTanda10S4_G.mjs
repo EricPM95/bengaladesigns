@@ -140,6 +140,8 @@ async function pasada(version) {
     // (10S8, 31-oct) antes «Precio · 280 €» → ahora «280 €» en su fila con el icono del euro (Design A1) → decisión de Eric (10S8, 31-oct).
     await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); true")
     await a.esp(600)
+    await ev("[...document.querySelectorAll('[data-blk] button')].filter((b) => /^Más datos/.test(b.textContent.trim())).forEach((b) => b.click()); true") // (V129u) el precio va en «Más datos»
+    await a.esp(600)
     al = await bloque('aloj')
     debe(/280/.test(al.texto), 'precio', `el precio del alojamiento está dentro, en «Datos del alojamiento» (${al.texto.slice(0, 250)})`)
     // (10S8, 31-oct) antes «Cambiar» en texto → ahora el lápiz de arriba (Design) → decisión de Eric (10S8, 31-oct).

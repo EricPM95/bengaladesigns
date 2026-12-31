@@ -31,7 +31,7 @@ function parteCodigo() {
   debe(/sinMiniatura/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), 'p2-sin-cuadro', 'la tarjeta del hotel va sin el cuadro de la cama')
   debe(/data-alojamiento-aviso-buscar/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), 'p2-buscar-en-aviso', 'el aviso de noches lleva «Buscar alojamiento»')
   const pu = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
-  debe(/vaEnAvion && <BuscarVuelos/.test(pu), 'p2-vuelta-se-busca', 'con solo la ida guardada se sigue pudiendo buscar la vuelta')
+  debe(/vaEnAvion && !sinNinguno && <BuscarVuelos/.test(pu) && /<BuscarVuelos route=\{route\} \/>/.test(pu), 'p2-vuelta-se-busca', 'con solo la ida guardada se sigue pudiendo buscar la vuelta')
 }
 
 async function parteDestino(lanza, aMano) {

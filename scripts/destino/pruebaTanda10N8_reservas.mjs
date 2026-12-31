@@ -179,7 +179,7 @@ try {
   await presUi('abrir')
   await a.esp(1500)
   t = await textoPres()
-  debe(/Cuenta conjunta/i.test(t) && /Panteón/.test(t) && !/Lo tuyo/.test(t), '8b-d', `(10N10) en cuenta conjunta, «Mi cuenta» tiene el Panteón (${t.slice(0, 120)})`)
+  debe(/Cuenta común/i.test(t) && /Panteón/.test(t) && !/Lo tuyo/.test(t), '8b-d', `(10N10) (V130i) en la cuenta común, «Mi cuenta» tiene el Panteón (${t.slice(0, 120)})`)
 
   await a.captura(foto('05b_presupuesto_conjunta_lo_tuyo'))
   await presUi('cerrar')

@@ -159,6 +159,8 @@ async function parteApp(lanza, aMano = false) {
       debe(!(await a.evaluar(FRANJA)) && !(await a.evaluar(VENTANA)), `${NOM}·manual-sin-franja`, '«la hago yo»: la franja es de nuestra ruta; aquí no sale')
       return
     }
+    // (V130r) En coche Reorganizar casi no ahorra paseos: en Lanzarote «Ver cómo» puede no salir nunca, y está bien.
+    if (!caso && /^lanza/.test(NOM)) return
     debe(Boolean(caso), `${NOM}·hay-caso`, JSON.stringify(caso))
     if (!caso) return
     await ev(`S.getState().setMode('days'); S.getState().setActiveDayId('${caso.dayId}'); return true`)

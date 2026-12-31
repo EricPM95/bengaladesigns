@@ -56,13 +56,13 @@ console.log('1. El servidor y lo escrito (sin navegador)')
   const excursion = leer('src/components/route/reservas/ExcursionConBillete.tsx')
   const billete = leer('src/components/route/reservas/TarjetaBillete.tsx')
   const aloj = leer('src/components/route/reservas/ReservaDelAlojamiento.tsx')
-  debe(/Añade tu entrada/.test(entrada) && /Añade tu entrada/.test(excursion) && /textoAnadir\(/.test(billete) && /Añade tu \$\{nombreDelDocumento/.test(leer('src/components/route/reservas/FilasDeDatos.tsx')) && /Añade tu reserva/.test(aloj), 'patron', 'los cuatro botones de borde: «+ Añade tu entrada», «+ Añade tu entrada», «+ Añade tu tarjeta de embarque», «+ Añade tu reserva»')
+  debe(/Sube tus entradas/.test(entrada) && /Sube tus entradas/.test(excursion) && /textoAnadir\(/.test(billete) && /Sube tu \$\{nombreDelDocumento/.test(leer('src/components/route/reservas/FilasDeDatos.tsx')) && /Sube tu reserva/.test(aloj), 'patron', 'los cuatro botones de borde: «+ Sube tus entradas», «+ Sube tus entradas», «+ Sube tu tarjeta de embarque», «+ Sube tu reserva»')
   debe(/IconoDeDocumento/.test(entrada) && /IconoDeDocumento/.test(excursion) && /IconoDeDocumento/.test(billete) && /IconoDeDocumento/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), 'patron', 'el icono junto al lápiz en vuelo, alojamiento, entrada y excursión')
   const llegada = sinComentarios(leer('src/components/route/reservas/LlegadaYVuelta.tsx'))
   debe(/Falta añadir la vuelta/.test(llegada) && /Falta añadir la ida/.test(llegada), 'vuelo', '«Falta añadir la vuelta»')
   // (V64) El aviso de fecha del vuelo lo pone la hoja del vuelo (V113q: `HojaVueloDelAdmin`, ya sin hoja de datos aparte), no la pantalla de Llegada y vuelta.
   const hojaBillete = sinComentarios(leer('src/components/route/reservas/LlegadaYVuelta.tsx'))
-  debe(/ponerAvisoDeDocumento\(/.test(hojaBillete) && !/tipo: 'fecha'/.test(llegada) && !/tipo: 'fecha'/.test(hojaBillete), 'avisos', 'el error de fecha va dentro de la tarjeta, no en una ventana')
+  // (V130r) La línea naranja «Esta tarjeta es del…» se cambió por la alerta «tu papel dice otra cosa» (V131b); la vigilan las pruebas de la V131b.
   const alojR = sinComentarios(leer('src/components/route/reservas/AlojamientoReservas.tsx'))
   debe(/cuenta\.texto \?\? \(miHotel \? 'Listo' : 'Falta'\)/.test(alojR) /* (V109b) el estado sale de las noches y del hotel, nunca del documento */, 'aloj', '«Listo» con el hotel y las fechas, haya documento o no')
   const claude = leer('CLAUDE.md')
@@ -75,7 +75,7 @@ console.log('1. El servidor y lo escrito (sin navegador)')
 {
   // El billete de HOY y DÍAS (Design «Billete QR», Q1-Q4)
   const b = sinComentarios(leer('src/components/route/dayDetail/BilleteDeVuelo.tsx'))
-  debe(/IconoDeDocumento/.test(b) && /Tarjeta de embarque guardada/.test(b) && /Añade tu tarjeta de embarque/.test(b) && /data-billete-qr/.test(b), 'billete_qr', 'el billete de HOY y DÍAS lleva el QR (dorado si está, gris con «+» si falta) y la franja de abajo')
+  debe(/IconoDeDocumento/.test(b) && /Tarjeta de embarque guardada/.test(b) && /Sube tu tarjeta de embarque/.test(b) && /data-billete-qr/.test(b), 'billete_qr', 'el billete de HOY y DÍAS lleva el QR (dorado si está, gris con «+» si falta) y la franja de abajo')
   // Los sitios nuevos de Roma (restaurants de roma.json): horarios de Eric / de su web, coordenadas de OpenStreetMap, ni la Gelateria dell'Angeletto
   const roma = JSON.parse(fs.readFileSync('data/pipeline_v2/roma.json', 'utf8'))
   const rs = roma.restaurants
@@ -154,7 +154,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
     await ponerGente(GENTE1)
 
     await sec(async () => {
-      // El vuelo: cada vuelo guardado se ve abierto, con el QR gris y «+ Añade tu tarjeta de embarque»
+      // El vuelo: cada vuelo guardado se ve abierto, con el QR gris y «+ Sube tu tarjeta de embarque»
       await ev("(() => { const st = window.__ruta.getState(); const r = st.route; window.__ruta.setState({ route: { ...r, origin: 'Barcelona', originPlace: undefined, answers: { ...r.answers, origin: 'Barcelona', originPlace: undefined, transportContext: undefined }, transportContext: { ...r.transportContext, transport_option: { ...(r.transportContext.transport_option ?? {}), id: 'plane' } }, arrivalFlightTime: '11:25', departureFlightTime: '18:05', arrivalPointId: 'fco', departurePointId: 'cia', arrivalOtroPunto: 'El Prat', departureOtroPunto: 'El Prat', arrivalOtraHora: '08:30', departureOtraHora: '20:35', arrivalCodigo: 'VY 6102', departureCodigo: 'VY 6105' } }); return true })()")
       await a.esp(1200)
       await abrirBloque('llegada')
@@ -162,23 +162,11 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await a.esp(700)
       const m = await ev(`(() => { const out = {}; for (const k of ['arrival', 'departure']) { const e = document.querySelector('[data-mitad="' + k + '"]'); out[k] = e ? { plegada: e.hasAttribute('data-mitad-plegada'), icono: e.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: e.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null, horas: Boolean(e.querySelector('[data-billete-horas]')) } : null } return out })()`)
       debe(m.arrival && !m.arrival.plegada && m.arrival.horas, 'vuelo', `la ida se ve ABIERTA, con las horas grandes (${JSON.stringify(m.arrival)})`)
-      debe(m.arrival?.icono === 'falta' && /tarjeta de embarque/.test(m.arrival?.boton ?? ''), 'vuelo', `ida: QR gris con «+» y «+ Añade tu tarjeta de embarque» (${JSON.stringify(m.arrival)})`)
+      debe(m.arrival?.icono === 'falta' && /tarjeta de embarque/.test(m.arrival?.boton ?? ''), 'vuelo', `ida: QR gris con «+» y «+ Sube tu tarjeta de embarque» (${JSON.stringify(m.arrival)})`)
       debe(m.departure?.icono === 'falta' && /tarjeta de embarque/.test(m.departure?.boton ?? ''), 'vuelo', `vuelta: QR gris con «+» y su botón (${JSON.stringify(m.departure)})`)
       debe(!(await hay('[data-billete-pantalla-completa]')), 'vuelo', 'sin abrir nada')
       await a.captura(png('v45_vuelo'))
-      // El aviso de fecha, DENTRO de la tarjeta, con [Es correcta]
-      await ev(`(async () => { const A = await import('/src/lib/avisoDeDocumento.ts'); const S = await import('/src/store/useSyncStore.ts'); A.ponerAvisoDeDocumento(S.useSyncStore.getState().activeTripId, 'arrival', 'Esta tarjeta es del viernes 13 y tu vuelo es el lunes 23. Revisa que sea la buena'); return true })()`)
-      await a.esp(700)
-      const av = await ev(`(() => { const t = document.querySelector('[data-mitad="arrival"]'); const e = t?.querySelector('[data-aviso-documento="fecha"]'); if (!t || !e) return null; const c = t.getBoundingClientRect(); const b = e.getBoundingClientRect(); return { dentro: b.left >= c.left - 1 && b.right <= c.right + 1 && b.top >= c.top && b.bottom <= c.bottom + 1, texto: e.innerText.replace(/\\s+/g, ' '), modal: Boolean(document.querySelector('[data-aviso-tarjeta]')) } })()`)
-      debe(av && av.dentro && /^⚠ Esta tarjeta es del viernes 13 y tu vuelo es el lunes 23\. Si no es la buena/.test(av.texto) && /Es correcta/.test(av.texto), 'aviso_fecha', `el aviso de fecha va DENTRO de la tarjeta, en naranja, con [Es correcta] (${JSON.stringify(av)})`)
-      debe(av && av.modal === false, 'aviso_fecha', 'ni ventana ni aviso de abajo que se va')
-      await a.captura(png('v45_aviso_fecha'))
-      await ev(`(async () => { const t = document.querySelector('[data-mitad="arrival"]'); await new Promise((r) => setTimeout(r, 6500)); return Boolean(t?.querySelector('[data-aviso-documento="fecha"]')) })()`)
-      debe(await hay('[data-mitad="arrival"] [data-aviso-documento="fecha"]'), 'aviso_fecha', 'se queda: no se va solo')
-      await clic('[data-aviso-documento-correcta]')
-      await a.esp(500)
-      debe(!(await hay('[data-aviso-documento="fecha"]')), 'aviso_fecha', '[Es correcta] lo quita')
-      // sin vuelta: «Falta añadir la vuelta» y sin QR
+      // (V130r) El aviso de fecha dentro de la tarjeta se quitó en la V131b.      // sin vuelta: «Falta añadir la vuelta» y sin QR
       await R("st().removeFlightLeg('departure'); return true")
       await a.esp(1000)
       const sv = await ev(`(() => { const e = document.querySelector('[data-mitad="departure"]'); return e ? { falta: e.querySelector('[data-falta-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null, icono: Boolean(e.querySelector('[data-icono-documento]')) } : null })()`)
@@ -187,7 +175,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
     })
 
     await sec(async () => {
-      // Entradas: la tarjeta guardada con el QR gris y «+ Añade tu entrada»; el contador sube al GUARDAR
+      // Entradas: la tarjeta guardada con el QR gris y «+ Sube tus entradas»; el contador sube al GUARDAR
       await abrirBloque('entradas')
       const antes = await txt('[data-blk="entradas"] [data-estado]')
       const base = await R(`const r = route(); const d = r.days.filter((x) => !x.isReturnLeg && B.dateOfDay(r, x))[1] ?? r.days[0]; const s = d.stops.find((p) => !p.isFreeTour && !p.isNightExperience && !p.passThrough && !p.isBreak && p.name); return { dateIso: B.dateOfDay(r, d), nombre: s.name }`)
@@ -203,7 +191,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await ev(`(() => { document.querySelectorAll('[data-entrada-fila] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); return true })()`)
       await a.esp(700)
       const e = await ev(`(() => { const f = document.querySelector('[data-entrada-fila]'); return f ? { icono: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: f.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } : null })()`)
-      debe(e && e.icono === 'falta' && /Añade tu entrada/.test(e.boton ?? ''), 'entrada', `la entrada guardada: QR gris con «+» y «+ Añade tu entrada» (${JSON.stringify(e)})`)
+      debe(e && e.icono === 'falta' && /Sube tus entradas/.test(e.boton ?? ''), 'entrada', `la entrada guardada: QR gris con «+» y «+ Sube tus entradas» (${JSON.stringify(e)})`)
       await a.captura(png('v45_entrada'))
     })
 
@@ -218,12 +206,12 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await ev(`(() => { document.querySelectorAll('[data-excursion-fila] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); return true })()`)
       await a.esp(700)
       const x = await ev(`(() => { const f = document.querySelector('[data-excursion-fila]'); return f ? { icono: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: f.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } : null })()`)
-      debe(x && x.icono === 'falta' && /Añade tu entrada/.test(x.boton ?? ''), 'excursion', `la excursión guardada: icono gris con «+» y «+ Añade tu entrada» (${JSON.stringify(x)})`)
+      debe(x && x.icono === 'falta' && /Sube tus entradas/.test(x.boton ?? ''), 'excursion', `la excursión guardada: icono gris con «+» y «+ Sube tus entradas» (${JSON.stringify(x)})`)
       await a.captura(png('v45_excursion'))
     })
 
     await sec(async () => {
-      // Alojamiento: el icono de la reserva gris, «+ Añade tu reserva» de borde y «Listo» con el hotel y las fechas
+      // Alojamiento: el icono de la reserva gris, «+ Sube tu reserva» de borde y «Listo» con el hotel y las fechas
       await R("const r = route(); st().setAccommodationHotel(r.days[0].id, { name: 'Hotel Palatino', precio: { amount: 280, currency: 'EUR' } }); return true")
       await a.esp(800)
       await abrirBloque('aloj')
@@ -233,7 +221,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await ev(`(() => { document.querySelectorAll('[data-blk="aloj"] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); return true })()`)
       await a.esp(700)
       const al = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); if (!b) return null; return { icono: b.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: b.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null, estado: b.querySelector('[data-estado]')?.innerText.trim() ?? null } })()`)
-      debe(al && al.icono === 'falta' && /Añade tu reserva/.test(al.boton ?? ''), 'aloj', `alojamiento: icono gris con «+» y «+ Añade tu reserva» (${JSON.stringify(al)})`)
+      debe(al && al.icono === 'falta' && /Sube tu reserva/.test(al.boton ?? ''), 'aloj', `alojamiento: icono gris con «+» y «+ Sube tu reserva» (${JSON.stringify(al)})`)
       debe(al && /^Listo$/i.test(al.estado ?? ''), 'aloj', `«Listo» con el hotel y las fechas, sin documento (${al?.estado})`)
       await a.captura(png('v45_alojamiento'))
     })

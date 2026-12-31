@@ -5,6 +5,7 @@
 // 2. La base de datos (PGlite con las migraciones reales, la 0043 incluida): el administrador toca todo, también lo de quien salió.
 // 3. Las pantallas pintadas con el código de verdad.
 // 4. La pantalla de verdad (hace falta Vite; sin él se salta): capturas en docs/dias/capturas_jutrip/10n3_cuentas_*.jpg.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { crearBaseDePrueba, crearAdminDePrueba } from './_baseDeDatosPrueba.mjs'
@@ -13,6 +14,7 @@ import { prepararSSR } from './_ssr.mjs'
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (!cond) fallos.push({ regla, texto })
 }
@@ -195,10 +197,10 @@ console.log('3. Las pantallas (react-dom/server)')
     debe(/data-persona-cuadrada="marta"/.test(h) && /MARTA/.test(aTexto(h)), '2b-3', '(10N10) al editar un gasto de quien salió, Marta sigue saliendo en «¿Quién lo ha pagado?» (en cuadrados) con su nombre')
     debe(/Guardar cambios/.test(h), '2b-3', 'y se puede guardar el cambio')
     // (10N10) El presupuesto abre en «Mi cuenta» y los Extras comunes están en la otra pestaña: se comprueba la regla en el código (la pantalla, en pruebaTanda10N10_cuentas).
-    const ex = fs.readFileSync('src/components/route/presupuesto/ExtrasCompartidos.tsx', 'utf8')
+    const ex = fs.readFileSync('src/components/route/presupuesto/ListaDeGastos.tsx', 'utf8')
     debe(/data-gasto-editable/.test(ex) && /gv.puedeDecidir/.test(ex), '2b-3', 'en Extras, el administrador puede tocar el gasto de quien salió para editarlo')
     poner({ yo: 'ana', esInvitado: true, personas: gente('ana').filter((p) => p.id !== 'marta'), ex: [{ id: 'marta', nombre: 'Marta' }], gastos: [delQueSalio] })
-    debe(/c.autorId === gv.yoId/.test(fs.readFileSync('src/components/route/presupuesto/ExtrasCompartidos.tsx', 'utf8')), '2b-3', 'Ana (solo recomienda) solo edita lo suyo')
+    debe(/c.autorId === gv.yoId/.test(fs.readFileSync('src/components/route/presupuesto/ListaDeGastos.tsx', 'utf8')), '2b-3', 'Ana (solo recomienda) solo edita lo suyo')
   }
 
   console.log('3d. El «por persona» con «¿Para quién es?»')

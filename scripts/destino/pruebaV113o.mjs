@@ -57,6 +57,20 @@ async function parteExplorar(lanza, aMano) {
       await a.esp(1500)
     }
   }
+  // (V130r; V130p) Los restaurantes tienen su propia tarjeta: se abre desde ella.
+  const abrirHojaDeRestaurante = async () => {
+    for (let intento = 0; intento < 4; intento++) {
+      if (await a.evaluar("Boolean(document.querySelector('[data-hoja-dia]'))")) return
+      if (!(await a.evaluar("Boolean(document.querySelector('[data-restaurante-boton]'))"))) {
+        await ev(`(${R}.getState().setMode('explore'), true)`)
+        await a.esp(2000)
+        await a.evaluar("(() => { const x = [...document.querySelectorAll('button')].find((b) => /^Restaurantes/.test((b.textContent || '').trim())); x?.click(); return true })()")
+        await a.esp(3000)
+      }
+      await a.evaluar("(() => { document.querySelector('[data-restaurante-boton]')?.click(); return true })()")
+      await a.esp(1500)
+    }
+  }
   const cerrarHoja = async () => {
     await a.evaluar("(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true })()")
     await a.esp(700)
@@ -92,10 +106,10 @@ async function parteExplorar(lanza, aMano) {
     await poner({})
     await ev(`(${R}.setState((s) => ({ route: { ...s.route, days: s.route.days.map((d, i) => i === 0 ? { ...d, meals: d.meals.filter((m) => m.mealTime !== 'dinner').concat([{ id: 'cena-antes', time: '20:30', windowEnd: '22:00', label: 'Cena', nearbyNote: '', restaurants: [], mealTime: 'dinner', coordinates: null, chosenRestaurant: { name: 'Restaurante de antes', coordinates: null, zone: null } }]) } : i === 1 ? { ...d, meals: d.meals.filter((m) => m.mealTime !== 'dinner') } : d) } })), true)`)
     for (const [i, cual, esperado] of [[0, 'Para cenar', /^Cena cambiada: .+ en vez de Restaurante de antes$/], [1, 'Para cenar', /^Cena añadida: .+$/], [1, 'Para comer', /^(Comida (añadida|cambiada)): .+/]]) {
-      await abrirHoja()
-      await a.evaluar(`(() => { const h = document.querySelector('[data-hoja-dia]'); const filas = [...h.querySelectorAll('button')].filter((b) => /^(DOM|LUN|MAR|MIÉ|JUE|VIE|SÁB|DÍA)/.test((b.innerText || '').trim())); filas[${i}].click(); [...h.querySelectorAll('button')].find((b) => b.innerText.trim() === '${cual}').click(); return true })()`)
+      await abrirHojaDeRestaurante()
+      await a.evaluar(`(() => { const h = document.querySelector('[data-hoja-dia]'); const filas = [...h.querySelectorAll('button[data-dia-id]:not([data-bloqueado])')]; filas[${i}].click(); [...h.querySelectorAll('button')].find((b) => b.innerText.trim() === '${cual}').click(); return true })()`)
       await a.esp(400)
-      await a.evaluar("(() => { const h = document.querySelector('[data-hoja-dia]'); [...h.querySelectorAll('button')].find((b) => /^Añadir al/.test(b.innerText.trim())).click(); return true })()")
+      await a.evaluar("(() => { const h = document.querySelector('[data-hoja-dia]'); h.querySelector('[data-hoja-dia-boton]').click(); return true })()")
       await a.esp(900)
       const msg = await ev("(await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast?.message ?? null")
       debe(typeof msg === 'string' && esperado.test(msg), `${NOM}·aviso-${i}-${cual.replace(' ', '_')}`, msg)
@@ -260,6 +274,8 @@ async function parteVerComo(lanza) {
         }
       }
       return null`)
+    // (V130r) En coche Reorganizar casi no ahorra paseos: en Lanzarote «Ver cómo» puede no salir nunca, y está bien.
+    if (!caso && /^lanza/.test(NOM)) return
     debe(Boolean(caso), `${NOM}·hay-caso`, JSON.stringify(caso))
     if (!caso) return
     await ev(`S.getState().setMode('days'); S.getState().setActiveDayId('${caso.dayId}'); return true`)

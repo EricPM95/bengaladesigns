@@ -200,7 +200,7 @@ async function parteNavegador(lanza) {
     // (V106a) Las reservas guardadas entran CERRADAS: se abren para ver su «+ Sube tu billete».
     await ev("document.querySelectorAll('[data-extra-id] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
     await a.esp(500)
-    debe(await ev(`document.querySelector('[data-extra-id="${ferry.id}"]').innerText.includes('Añade tu billete') && document.querySelector('[data-extra-id="${otra.id}"]').innerText.includes('Añade tu reserva')`), `${NOM}·sube-billete`, 'primero se guarda, después se sube: la tarjeta lleva «+ Añade tu billete» / «Añade tu reserva» (V113p)')
+    debe(await ev(`Boolean(document.querySelector('[data-extra-id="${ferry.id}"] [data-icono-documento="falta"]')) && Boolean(document.querySelector('[data-extra-id="${otra.id}"] [data-icono-documento="falta"]'))`), `${NOM}·sube-billete`, '(V129u) primero se guarda, después se sube: cada tarjeta lleva el icono gris para subir su papel')
     debe((await contador()) === antes, `${NOM}·contador-igual`, `el contador «X de N reservas listas» no cambia con las extras (${antes} → ${await contador()})`)
     // El precio entra en los gastos.
     const lineas = () => ev(`(async () => { const P = await import('/src/lib/presupuesto.ts'); const s = ${R}.getState(); const p = P.construirPresupuesto({ route: s.route, reservations: s.reservations, accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, rentalVehicleBooking: null, esimPrecios: {}, moneda: 'EUR', cambio: null, pago: true }); return p.bloques.flatMap((b) => b.lineas.map((l) => l.id)) })()`)
@@ -220,22 +220,14 @@ async function parteNavegador(lanza) {
 
     /* — B. Borrar con la hoja — */
     const borrar = async (r, tipo, frase) => {
-      // (V129h §2) Sin «¿Seguro…?»: borra al momento y deja [Deshacer] abajo.
+      // (V130r; regla V129x) La papelera pregunta antes y no deja [Deshacer].
       const antesN = await ev(`${R}.getState().reservations.length`)
-      const F = "(await import('/src/store/useAddFlowStore.ts')).useAddFlowStore"
       await clic(`[data-extra-id="${r.id}"] [data-papelera]`)
-      await a.esp(1000)
-      const aviso = await ev(`(async () => { const t = ${F}.getState().toast; return t ? { m: t.message, d: Boolean(t.conDeshacer || t.previous) } : null })()`)
-      debe(await ev(`document.querySelector('[data-hoja^="eliminar-"]') === null`), `${NOM}·${tipo}-sin-hoja`, 'la papelera no pregunta')
-      // (La propia reserva deja su aviso, «Ferry/Tren quitado del viaje», y se queda el suyo.)
-      const texto = { ferry: 'Ferry quitado del viaje', tren: 'Tren quitado del viaje', otra: 'Reserva quitada del viaje' }[tipo]
-      debe(aviso?.m === texto && aviso.d && /Deshacer/.test(await ev('document.body.innerText')), `${NOM}·${tipo}-aviso`, `aviso «${texto}» con [Deshacer] (${JSON.stringify(aviso)})`)
-      await ev(`(async () => { ${F}.getState().undo(); return true })()`)
       await a.esp(900)
-      debe((await ev(`${R}.getState().reservations.length`)) === antesN && (await ev(`document.querySelector('[data-extra-id="${r.id}"]') !== null`)), `${NOM}·${tipo}-deshacer`, '[Deshacer] la devuelve')
-      await clic(`[data-extra-id="${r.id}"] [data-papelera]`)
-      await a.esp(1000)
-      debe((await ev(`${R}.getState().reservations.length`)) === antesN - 1 && !(await ev(`${R}.getState().reservations.some((x) => x.id === ${JSON.stringify(r.id)})`)), `${NOM}·${tipo}-borrada`, 'la papelera borra la reserva')
+      debe(await ev(`document.querySelector('[data-hoja^="eliminar-"]') !== null`), `${NOM}·${tipo}-hoja`, 'la papelera pregunta antes')
+      await clic('[data-eliminar-confirmar]')
+      await a.esp(1100)
+      debe((await ev(`${R}.getState().reservations.length`)) === antesN - 1 && !(await ev(`${R}.getState().reservations.some((x) => x.id === ${JSON.stringify(r.id)})`)), `${NOM}·${tipo}-borrada`, 'al confirmar, se borra la reserva')
       debe(await ev(`document.querySelector('[data-extra-id="${r.id}"]') === null && document.querySelector('[data-blk="extra-${tipo}"]') === null`), `${NOM}·${tipo}-bloque-se-va`, `sin ${tipo} guardado, su bloque ya no sale`)
       debe(await ev(`(async () => { const B = (await import('/src/store/useBilleteStore.ts')).useBilleteStore; return !B.getState().datos.excursiones?.[${JSON.stringify(r.id)}] })()`), `${NOM}·${tipo}-billete`, 'su billete también se borra')
       debe(!(await lineas()).includes(`reserva-${r.id}`), `${NOM}·${tipo}-gasto`, 'su gasto sale del presupuesto')
@@ -254,7 +246,10 @@ async function parteNavegador(lanza) {
     debe(bus && bus.name.startsWith('Autobús a') && bus.returnTime === null && bus.precio == null && (await ev("document.querySelector('[data-blk=\"extra-bus\"]') !== null")), `${NOM}·bus`, 'un autobús solo con lo obligatorio se guarda y saca su bloque «Autobús»')
     await clic(`[data-extra-id="${bus.id}"] [data-papelera]`)
     await a.esp(900)
-    debe(/^Autobús quitado del viaje$/.test(await ev("(async () => (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast?.message ?? '')()")), `${NOM}·bus-aviso`, 'el aviso al borrar el autobús: «Autobús quitado del viaje»')
+    // (V130r; regla V129x) Pregunta y, al confirmar, se borra.
+    await clic('[data-eliminar-confirmar]')
+    await a.esp(900)
+    debe(!(await ev(`${R}.getState().reservations.some((x) => x.id === ${JSON.stringify(bus.id)})`)), `${NOM}·bus-borrado`, 'al confirmar, el autobús se borra')
 
     /* — D. El vuelo en un viaje de un solo destino — */
     const abrirVuelo = async () => {
@@ -329,7 +324,7 @@ async function parteNavegador(lanza) {
     await clic(`[data-extra-id="${g.id}"] [data-papelera]`)
     await a.esp(600)
     // (V119b §2) En grupo, [Solo el mío] / [Para todos].
-    await clic('[data-boton-hoja="eliminar-para-todos"]')
+    await clic('[data-boton-hoja="eliminar-para-todos"], [data-eliminar-confirmar]')
     await a.esp(900)
     debe((await ev(`${R}.getState().reservations.length`)) === 0 && (await reparto()) === null, `${NOM}·grupo-borrar`, 'borrar el ferry de grupo quita también su gasto')
   } catch (e) {

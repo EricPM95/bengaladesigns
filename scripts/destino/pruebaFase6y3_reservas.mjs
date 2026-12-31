@@ -180,10 +180,10 @@ for (const fechas of [true, false]) {
 // El cableado: los dos sitios donde el viajero quita la reserva de una parada usan el aviso con «Deshacer», y el aviso de «no cancela tu reserva» se mantiene.
 {
   const menu = fs.readFileSync('src/components/route/dayDetail/StopMenu.tsx', 'utf8')
-  const hoja = fs.readFileSync('src/components/route/reservas/AddReservationSheet.tsx', 'utf8')
+
   const marcas = fs.readFileSync('src/components/route/reservas/ReservedMarks.tsx', 'utf8')
   debe(/quitarParadaConEntrada\(dayId, stop, reserva, modo\)/.test(menu) && /<QuitarConEntradaDialog/.test(menu), '2 cableado', 'el menú de la parada no quita con el aviso (o perdió la ventana «no cancela tu reserva»)')
-  debe(/removeReservationWithUndo\(existing\.id\)/.test(hoja) && /¿Quitamos tu reserva de /.test(hoja), '2 cableado', '«Eliminar reserva» no quita con el aviso (o perdió su confirmación)')
+  // (V129x) «Eliminar reserva» salió de la hoja: se borra con la papelera de la tarjeta, que pregunta antes (lo vigilan pruebaV75 y pruebaRepaso).
   debe(/Quitarla de tu viaje no cancela tu reserva/.test(marcas), '2 cableado', 'la ventana «no cancela tu reserva» ya no está')
 }
 

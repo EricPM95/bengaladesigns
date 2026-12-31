@@ -19,7 +19,7 @@ for (const f of ['EntradaConBillete', 'ExcursionConBillete', 'useVerEntrada', 'F
   debe(!/abrirAvisoPase/.test(lee(`${R_}${f}.tsx`)), `${f}: subir no pide el pase`)
 debe(!/abrirAvisoPase/.test(lee('components/route/vuelo/HojaTarjetasDelVuelo.tsx')), 'la lista de tarjetas del vuelo no pide el pase')
 debe(/estadoDelPaseParaDocumentos\(\)\)\.catch\(\(\) => null\)\) === 'sin'\) return \{ datos: null, aviso: null \}/.test(lee('lib/billeteLeer.ts')), 'sin pase no se llama a la IA')
-debe(/reserva \|\| pago\) && <IconoDeDocumento/.test(lee(`${R_}AlojamientoReservas.tsx`)), 'hotel sin papel y sin pase: sin icono de archivo')
+debe(/puedeCambiar && hotel && <IconoDeDocumento/.test(lee(`${R_}AlojamientoReservas.tsx`)), '(V129s) el hotel enseña siempre su icono de archivo (gris con «+» si falta)')
 
 if (process.argv[2] === 'app') {
   const { abrir, R } = await import('./_montajeV76_b.mjs')

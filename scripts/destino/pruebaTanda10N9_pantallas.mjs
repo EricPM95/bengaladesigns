@@ -23,7 +23,7 @@ if (toca('viajes')) {
   debe(/height: 136/.test(t) && /width: 38, height: 38/.test(t) && /400 34px\/1 'Instrument Serif'/.test(t), 'medidas', '(V113y) portada 136, cámara 38 (al editar), destino 34 px serif')
   debe(/data-recuerdos-del-viaje/.test(t) && /AlbumDelViaje/.test(t), 'boton', '(V113l) el álbum del viaje (antes, el botón redondo de recuerdos de 38 px) en vez de la flecha')
   debe(/ChipDeViaje/.test(t) && /Instrument Serif/.test(t), 'chips', '(V113l) «5 días · 49 paradas» con la forma de Design (número grande + unidad pequeña)')
-  debe(/Faltan \$\{faltan\} días/.test(fs.readFileSync('src/lib/momentoDelViaje.ts', 'utf8')), 'chips', '«Faltan N días» en la etiqueta')
+  debe(/faltan_dias': "Faltan \{faltan\} días"/.test(fs.readFileSync('shared/textos/idiomas/es/perfil.momento_del_viaje.js', 'utf8')) && /momento_del_viaje\.faltan_dias/.test(fs.readFileSync('src/lib/momentoDelViaje.ts', 'utf8')), 'chips', '«Faltan N días» en la etiqueta')
 }
 
 /* A. Mis viajes */

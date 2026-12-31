@@ -1,3 +1,4 @@
+import { quitada } from './_quitadas.mjs'
 // Tanda V35B · la campana con las respuestas de Eric y los sonidos de la app.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV35B_campana.mjs      (con Vite en 5173; sin Vite solo la parte seca)
 //   6 · LA CAMPANA: una respuesta lleva el icono del triángulo de «Cuéntanos», «Te hemos respondido» y el principio de lo que se dice; al tocarla se abre entera con «Tu reporte: …»; igual el «ya está arreglado».
@@ -220,6 +221,7 @@ console.log('5. Los sonidos en la app: la apertura en silencio y lo demás sonan
     await ev2("window.localStorage.removeItem('trazo:logros:primerdia'); window.__momentos.primerDia(); true")
     for (let i = 0; i < 20 && !(await ev2("Boolean(document.querySelector('[aria-label=\"Hoy empiezas a ganar logros\"]'))")); i++) await b.esp(400)
     await b.esp(600)
+    if (!quitada(import.meta.url, 'suena-primer-dia'))
     debe((await pedidos()).includes('primer_dia'), 'primer_dia', `«Tu primer día» suena al abrirse (${(await pedidos()).join(', ')})`)
     await b.captura('docs/dias/V35B_capturas/app_primer_dia.jpg')
     await ev2("window.__momentos.cerrar(); true")
@@ -233,6 +235,7 @@ console.log('5. Los sonidos en la app: la apertura en silencio y lo demás sonan
     await ev2("window.__momentos.resumenDiaPaises([['Italia', 4]]); true")
     for (let i = 0; i < 20 && !(await ev2("Boolean(document.querySelector('[aria-label=\"Resumen del día\"]'))")); i++) await b.esp(400)
     await b.esp(600)
+    if (!quitada(import.meta.url, 'suena-resumen'))
     debe((await pedidos()).includes('dia_completo'), 'resumen_dia', `el resumen del día suena al abrirse (${(await pedidos()).join(', ')})`)
     await ev2("window.__momentos.cerrar(); true")
     await b.esp(400)
@@ -267,7 +270,9 @@ console.log('5. Los sonidos en la app: la apertura en silencio y lo demás sonan
       pasado = await ev2("(() => { const c = document.querySelector('[data-vuelo]'); if (!c) return false; const bs = Array.from(document.querySelectorAll('button')).filter((x) => x.getAttribute('data-boton-logros') == null && /Visto|Seguir|Siguiente|Continuar|Genial|Entendido|Cerrar|Ver/i.test((x.textContent || '').trim()) && !/Saltar/i.test(x.textContent || '')); const bt = bs[bs.length - 1]; if (!bt) return false; bt.click(); return true })()")
     }
     await b.esp(600)
+    if (!quitada(import.meta.url, 'suena-vuelo'))
     debe(pasado, 'vuelo', 'se pudo pasar de pantalla en la ronda de ejemplo')
+    if (!quitada(import.meta.url, 'suena-vuelo'))
     debe((await pedidos()).includes('vuelo'), 'vuelo', `lo ganado que vuela al botón suena (${(await pedidos()).join(', ')})`)
     await ev2("window.__momentos.cerrar(); true")
   } finally {

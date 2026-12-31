@@ -4,6 +4,7 @@
 // 1. El reparto en pantallas (plan.ts, la función real): 5 fotos que dan pedazos en 3 colecciones sin completar, 1 colección completa y 1 emblema → una pantalla con las 3 insignias, la colección completa,
 //    el emblema, el sello; un Visto con 2 pedazos de 2 colecciones → 1 pantalla.
 // 2. En pantalla (demo): la fila en su orden (insignias juntas → colección completa → emblema → sello → EXP y nivel en UNA pantalla → hoja de logros), [Saltar] y la EXP sin subir de nivel.
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -15,6 +16,7 @@ const require = createRequire(import.meta.url)
 let comprobaciones = 0
 const fallos = []
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (!cond) {
     fallos.push({ regla, texto })

@@ -26,7 +26,7 @@ function parteCodigo() {
   const s = leer('src/components/route/reservas/StopReservation.tsx')
   debe(/Otras formas de visitarlo/.test(s) && !/!reservation && data\.entradas\.map/.test(s), 'p2-otras-formas', 'con la entrada reservada, las de siempre salen debajo con su título')
   const i = leer('src/components/route/reservas/BotonesDeReserva.tsx')
-  debe(/if \(sinPase\) return abrirAvisoPase/.test(i), 'p3-icono-directo', 'el icono gris con candado abre el pase directamente')
+  debe(!/return abrirAvisoPase/.test(i) && /sin candado/.test(i), 'p3-icono-sin-candado', '(V129f) el icono gris del documento no lleva candado ni abre el pase')
   const st = leer('src/store/useRouteStore.ts')
   debe(/sinMoverla/.test(st), 'p4-sin-mover', 'el almacén distingue editar sin mover el día ni la hora')
   debe(/reserva-\$\{r\.kind\}:\$\{r\.refId\}/.test(leer('src/lib/precioVuela.ts')), 'p5-clave-estable', 'la cartera compara por sitio, no por el id de la reserva')
@@ -102,11 +102,14 @@ async function parteDestino(lanza, aMano) {
     const icono = await hay('[data-blk="entradas"] [data-icono-documento="falta"]')
     debe(icono, `${NOM}-p3-icono-gris`, 'hay un icono gris del documento en la tarjeta de la entrada')
     await foto('p3_tarjeta_plegada_con_candado')
+    // (V129f) Sin candado: el icono gris añade el papel (abre el archivo o la hoja de añadir), con y sin pase.
+    await ev("(() => { window.__archivos = 0; const o = HTMLInputElement.prototype.click; if (!window.__clicDeArchivo) { window.__clicDeArchivo = o; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__archivos++; return }; return o.call(this) } } return true })()")
     await ev("(() => { document.querySelector('[data-blk=\"entradas\"] [data-icono-documento=\"falta\"]')?.click(); return true })()")
     await a.esp(900)
     const pasePagina = await ev("[...document.querySelectorAll('[role=dialog]')].some((d) => /Todo lo que incluye|Lo que incluye/i.test(d.innerText))")
+    const anade = await ev("window.__archivos > 0 || Boolean(document.querySelector('[data-hoja-anadir-documento]'))")
     const abiertaDespues = await ev("Boolean(document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema] [data-seccion-datos]'))")
-    debe(pasePagina && abiertaDespues === abiertaAntes, `${NOM}-p3-primer-toque`, `el primer toque abre la página del pase (${pasePagina}) y la tarjeta se queda como estaba (${abiertaAntes} → ${abiertaDespues})`)
+    debe(!pasePagina && anade, `${NOM}-p3-primer-toque`, `el primer toque no saca el pase (${pasePagina}) y va a añadir el papel (${anade}); tarjeta ${abiertaAntes} → ${abiertaDespues}`)
     await foto('p3_pase_a_la_primera')
     await ev("(() => { document.querySelector('[data-hoja-cerrar], [aria-label=Cerrar]')?.click(); return true })()")
     await a.esp(700)
@@ -129,7 +132,9 @@ async function parteDestino(lanza, aMano) {
     const e1 = await editar("precio: { amount: 450, currency: 'EUR' }, locator: 'ABC123'")
     debe(e1.modo === 'bookings' && !e1.toast && !e1.foco, `${NOM}-p4-precio-no-mueve`, `cambiar precio y localizador: me quedo en ${e1.modo}, aviso ${e1.toast}, foco ${e1.foco}`)
     const e2 = await editar("time: '10:30'")
-    debe(Boolean(e2.toast) || e2.modo === 'days', `${NOM}-p4-hora-si-mueve`, `cambiar la hora lo enseña como al añadirla: modo ${e2.modo}, aviso ${e2.toast}`)
+    // (V129e §5) Desde RESERVAS ya no se salta a DÍAS ni sale «… colocado», tampoco al cambiar la hora: se queda, con la hora nueva.
+    const horaNueva = await ev(`${R}.getState().reservations.some((q) => q.time === '10:30')`)
+    debe(e2.modo === 'bookings' && !/colocad/i.test(e2.toast ?? '') && horaNueva, `${NOM}-p4-hora-guardada`, `cambiar la hora: me quedo en ${e2.modo}, aviso ${e2.toast}, hora guardada ${horaNueva}`)
     await foto('p4_cambio_de_hora_si_lleva')
 
     // ------------------------------------------------------------ 5 la cartera: un solo número

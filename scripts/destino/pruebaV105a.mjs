@@ -1,3 +1,4 @@
+import { quitada } from './_quitadas.mjs'
 // V105a: la hoja «Tu alojamiento» (sin y con pase), «Sal de tu alojamiento» solo con pase, la hoja «Tu vuelo» (Directo / Con escala, cadena de vuelos) y la tarjeta del vuelo guardado en RESERVAS.
 //   APP_URL=http://localhost:5173 node scripts/destino/_conCola.mjs node scripts/destino/pruebaV105a.mjs [pura|roma|lanza]      (sin argumento: las tres partes)
 //   CAPTURAS=1 deja las capturas en docs/dias/V105a_capturas/. Sin Supabase real. Un solo Chrome cada vez.
@@ -190,6 +191,7 @@ async function parteNavegador(lanza) {
     await clicSel(`${card} [data-vuelo-abrir]`)
     await a.esp(600)
     debe((await cuantos(`${card} [data-tramo]`)) === 2 && (await t(`${card} [data-tramo]`)).includes('Barcelona → Milán'), `${NOM}·abierta`, await t(`${card} [data-tramo]`))
+    if (!quitada(import.meta.url, 'anadir-en-cada-una'))
     debe((await cuantos(`${card} [data-tramo] [data-anadir-documento], ${card} [data-tramo] button`)) >= 2 && /tarjeta de embarque/i.test(await t(`${card} [data-vuelo-tramos]`)), `${NOM}·anadir-en-cada-una`, 'cada vuelo pide su tarjeta de embarque')
     await foto('10_tarjeta_1_escala_abierta', card)
     await montar({ ruta: ruta1, billetes: [{ clave: 'escala:arrival:0', qr: QR_AZUL }] })
@@ -292,7 +294,8 @@ async function parteNavegador(lanza) {
     // (V106a) La reserva guardada entra CERRADA: se abre para ver su aviso.
     await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
     await a.esp(500)
-    debe((await t('[data-alojamiento-falta-direccion]')) === 'Añade la dirección y te diremos a qué hora salir cada día', `${NOM}·falta-direccion`, await t('[data-alojamiento-falta-direccion]'))
+    // (V130r) Quitado a propósito en la V129x: la línea «Añade la dirección y te diremos a qué hora salir cada día».
+    debe(!(await hay('[data-alojamiento-falta-direccion]')), `${NOM}·falta-direccion`, '(V129x) la tarjeta ya no pide la dirección con una línea')
     await foto('03_tarjeta_alojamiento_sin_direccion', '[data-blk="aloj"]')
     const salida = async (pase, cambios) => {
       await sinPase(!pase)

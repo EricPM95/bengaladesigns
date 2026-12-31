@@ -224,6 +224,9 @@ try {
   await R("st().setMode('days'); return true")
   await esperar("document.querySelectorAll('[data-day-id]').length > 0")
   await a.esp(1500)
+  // (V130r; regla V123b §5) Las rayitas salen solo con todos los días cerrados.
+  await R("st().setActiveDayId(null); return true")
+  await a.esp(1200)
   const asa = JSON.parse(await a.evaluar(`(() => { const filas = Array.from(document.querySelectorAll('[data-day-id]')); const conAsa = filas.map((f) => ({ f, h: f.querySelector('[aria-label="Mover este día"]') })).filter((x) => x.h); if (conAsa.length === 0) return JSON.stringify({ n: 0 }); const { f, h } = conAsa[0]; const rf = f.getBoundingClientRect(); const rh = h.getBoundingClientRect(); return JSON.stringify({ n: conAsa.length, centroAsa: rh.left + rh.width / 2, izqTarjeta: rf.left, dentroDeLaCabecera: Boolean(f.querySelector('[role=button] [aria-label="Mover este día"]')), alto: rh.height, ancho: rh.width }) })()`))
   debe(asa.n > 0, 'asa_pantalla', 'DÍAS: hay días con asa')
   debe(asa.centroAsa < asa.izqTarjeta + 4, 'asa_pantalla', `DÍAS: el asa está a la izquierda de la tarjeta (centro ${Math.round(asa.centroAsa)} px, borde de la tarjeta ${Math.round(asa.izqTarjeta)} px)`)

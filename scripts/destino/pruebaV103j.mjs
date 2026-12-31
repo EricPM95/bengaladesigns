@@ -82,8 +82,8 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
   debe(d1.stops.every((s) => { const a = dia.stops.find((x) => x.id === s.id); return s.id === p1.id || !a || s.durationMinutes === a.durationMinutes }), `${destino} sin pase: ninguna visita se acorta`)
   debe(JSON.stringify(s1.route.days.filter((d) => d.id !== dia.id)) === JSON.stringify(base.days.filter((d) => d.id !== dia.id)), `${destino} sin pase, mismo día: los demás días, igual`)
   debe(s1.pedidas.length === 0, `${destino} sin pase: no se pide nada al motor (${s1.pedidas})`)
-  // (V103l, Eric: sin pase sale «Hemos colocado tu entrada · Deshacer».)
-  debe(s1.aviso?.message === 'Hemos colocado tu entrada', `${destino} sin pase: el aviso de abajo de lo colocado (${s1.aviso?.message})`)
+  // (V129e §5, sustituye a V103l: ya no sale «Hemos colocado tu entrada».)
+  debe(!/colocad/i.test(s1.aviso?.message ?? ''), `${destino} sin pase: sin el aviso de «colocado» (${s1.aviso?.message})`)
   if (enCoche) {
     debe(Boolean(d1.coche?.activo && d1.coche.ida && d1.coche.vuelta), `${destino}: el día en coche conserva su ida y su vuelta`)
     debe(d1.stops.slice(1).every((s) => s.trayectoCoche || s.isNightExperience), `${destino}: cada parada menos la primera lleva su tramo de llegada (${d1.stops.map((s) => (s.trayectoCoche ? s.trayectoCoche.minutos : '-'))})`)
@@ -239,6 +239,7 @@ if (!process.argv.includes('solo=puras')) {
   }
 
   try {
+    let casoRoma = null
     for (const [lanza, destino] of [[false, 'Roma'], [true, 'Lanzarote']]) {
       const et = destino.toLowerCase()
       // ── SIN PASE ──
@@ -258,7 +259,10 @@ if (!process.argv.includes('solo=puras')) {
           }
         }
         return null`)
+      // (V130r) En coche Reorganizar casi no ahorra paseos: en Lanzarote «Ver cómo» puede no salir nunca, y está bien.
+      if (!c && lanza) { app.a.cerrar(); app = null; continue }
       debe(Boolean(c), `${destino} (navegador): hay una reserva con la que sale la ventana`)
+      if (c && !lanza) casoRoma = c
       if (!c) { app.a.cerrar(); app = null; continue }
       await verElDia(c.dayId)
       await foto(`${et}_1_antes_sin_pase`)
@@ -270,8 +274,14 @@ if (!process.argv.includes('solo=puras')) {
         await ev(`S.getState().addReservation({ id: 'res-v103j', kind: 'entrada', refId: ${JSON.stringify(c.nombre)}, name: ${JSON.stringify(c.nombre)}, placeNames: [${JSON.stringify(c.nombre)}], dateIso: '${c.fecha}', dayNumber: ${c.dayNumber}, time: '${c.hora}' }); return true`)
       }
       await app.a.esp(900)
+      // (V129e §5) Guardada desde la hoja de RESERVAS, se queda en RESERVAS; puesta desde DÍAS, DÍAS baja hasta la parada.
+      if (puesta) {
+        debe((await ev('return S.getState().mode')) === 'bookings', `${destino} sin pase: al guardar desde RESERVAS se queda en RESERVAS`)
+        await verElDia(c.dayId)
+      }
       const m = await marcada()
-      debe(Boolean(m) && m.aLaVista && m.texto.includes(c.nombre.split(' ')[0]), `${destino} sin pase: DÍAS baja hasta la parada y la resalta (${JSON.stringify(m)})`)
+      if (puesta) debe((await ev(`return route().days.find((x) => x.id === '${c.dayId}').stops.some((s) => s.name === ${JSON.stringify(c.nombre)} && s.time === '${c.hora}')`)), `${destino} sin pase: la parada está en ese día a su hora`)
+      else debe(Boolean(m) && m.aLaVista && m.texto.includes(c.nombre.split(' ')[0]), `${destino} sin pase: DÍAS baja hasta la parada y la resalta (${JSON.stringify(m)})`)
       await foto(`${et}_3_resaltada_sin_pase`)
       debe(!(await ventana()), `${destino}: la ventana no sale antes de ver el día`)
       debe(!/movida/i.test(await app.a.evaluar('document.body.innerText')), `${destino} sin pase: sin etiqueta «movida»`)
@@ -280,6 +290,8 @@ if (!process.argv.includes('solo=puras')) {
       // (V105d) La ventana no sale sola: la franja del día y, al tocar «Ver cómo», las 3 páginas (el resto, en pruebaV105d).
       await app.a.esp(3000)
       debe(!(await ventana()), `${destino}: la ventana no se abre sola`)
+      // (V130r) En coche la franja puede no salir: entonces no hay nada mas que mirar de «Ver como».
+      if (lanza && !(await ev("return Boolean(document.querySelector('[data-franja-del-pase] [data-ver-como]'))"))) { app.a.cerrar(); app = null; continue }
       debe(await ev("const b = document.querySelector('[data-franja-del-pase] [data-ver-como]'); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true"), `${destino}: está la franja con «Ver cómo»`)
       let v = null
       for (let i = 0; i < 20 && !v; i++) {
@@ -288,6 +300,7 @@ if (!process.argv.includes('solo=puras')) {
       }
       await app.a.esp(1200)
       v = await ventana()
+      if (v) { // sin franja no hay páginas que mirar: ya ha fallado arriba; se sigue con el resto
       debe(v?.pagina === '1' && v.texto.includes('Así está tu día') && v.texto.includes(c.hora) && /km/.test(v.texto), `${destino}: página 1 (${v?.texto})`)
       debe(v?.dorados === 1 && v.texto.includes(`Ver el Pase ${destino}`) && !v.texto.includes('Ahora no'), `${destino}: (V114a) un solo dorado y sin «Ahora no»`)
       debe(v?.tapaTodo === true && !(await pestanaALaVista()), `${destino}: la pestaña flotante no tapa la ventana`)
@@ -296,6 +309,7 @@ if (!process.argv.includes('solo=puras')) {
       await ev("document.querySelector('[data-ventana-del-pase] [data-cruz-de-hoja]').click(); return true")
       await app.a.esp(500)
       debe(!(await ventana()), `${destino}: la cruz la cierra`)
+      }
       // Otro día: la parada va a ese día y se resalta.
       const otro = await ev(`
         S.setState({ route: JSON.parse(window.__antes), reservations: [] })
@@ -336,7 +350,9 @@ if (!process.argv.includes('solo=puras')) {
     app = await abrirViaje(false, { rutaApp: ruta('gratis'), antes: relojEn('2026-10-10') })
     await app.a.cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true })
     await app.a.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
-    const poner = `const r = route(); const d = r.days.find((x) => x.stops.some((s) => s.name === 'Coliseo')); S.getState().addReservation({ id: 'res-p', kind: 'entrada', refId: 'Coliseo', name: 'Coliseo', placeNames: ['Coliseo'], dateIso: B.dateOfDay(r, d), dayNumber: d.dayNumber, time: '12:00' }); return true`
+    // (V114c) La franja sale solo si Reorganizar cambia algo: se usa el caso de Roma de antes, no uno fijo (Coliseo a las 12:00).
+    const q = casoRoma ?? { nombre: 'Coliseo', hora: '12:00' }
+    const poner = `const r = route(); const d = r.days.find((x) => x.stops.some((s) => s.name === ${JSON.stringify(q.nombre)})); S.getState().addReservation({ id: 'res-p', kind: 'entrada', refId: ${JSON.stringify(q.nombre)}, name: ${JSON.stringify(q.nombre)}, placeNames: [${JSON.stringify(q.nombre)}], dateIso: B.dateOfDay(r, d), dayNumber: d.dayNumber, time: '${q.hora}' }); return true`
     await ev(`window.localStorage.setItem('trazo:pase:cobro', '0'); window.__antes = JSON.stringify(route()); ${poner}`)
     await app.a.esp(3500)
     debe(!(await ventana()), 'cobro apagado: la ventana no sale')
@@ -352,8 +368,8 @@ if (!process.argv.includes('solo=puras')) {
       await app.a.esp(600)
       debe((await ventana()).sobra <= 1, `360x640: la página 2 cabe sin bajar (${(await ventana()).sobra})`)
       await foto('roma_10_movil_360x640_pagina2')
-      const botones = await app.a.evaluar("(() => ['[data-ver-el-pase]', '[data-ahora-no]'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.bottom <= window.innerHeight && r.height > 30 }))()")
-      debe(botones.every(Boolean), `360x640: los dos botones quedan a la vista (${botones})`)
+      const botones = await app.a.evaluar("(() => ['[data-ver-el-pase]'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.bottom <= window.innerHeight && r.height > 30 }))()")
+      debe(botones.every(Boolean), `360x640: el botón queda a la vista (V114a: sin «Ahora no») (${botones})`)
     } else debe(false, '360x640: sale la ventana')
   } catch (e) {
     debe(false, `navegador: ${e?.stack ?? e}`)

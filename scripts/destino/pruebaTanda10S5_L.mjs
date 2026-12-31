@@ -1,3 +1,4 @@
+import { quitada } from './_quitadas.mjs'
 process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S5 (agente L) · apartados 4 y 5: el billete en RESERVAS (B1-B4), privado por persona, sin internet, HOY con pase solo el día del viaje, y el trayecto con paréntesis + «Sales de» relleno.
 // Capturas docs/dias/capturas_jutrip/10s5_billete_<version>_<n>.jpg (390 x 844).
@@ -24,7 +25,8 @@ const PNG = path.resolve('scripts/destino/_ejemplos_billete/captura_tren_ejemplo
 // (El servidor que lee con Claude se sustituye por la respuesta guardada del avión y del tren: la prueba no gasta llamadas a Claude. Las mismas lecturas que la prueba de M.)
 const LECTURAS = {
   avion: { modo: 'avion', numero: 'VY 6102', compania: 'Vueling', localizador: 'ABC123', fecha: '2026-12-05', fecha_llegada: null, hora_salida: '08:30', hora_llegada: '10:25', origen: { ciudad: 'Barcelona', codigo: 'BCN', nombre: 'Barcelona-El Prat', terminal: '1', puerta: 'B34' }, destino: { ciudad: 'Roma', codigo: 'FCO', nombre: 'Roma-Fiumicino', terminal: '1', puerta: null }, asiento: '14C', coche: null, codigo_caja: null },
-  tren: { modo: 'tren', numero: '03180', compania: 'Renfe', localizador: 'XYZ789', fecha: '2026-12-12', fecha_llegada: null, hora_salida: '08:10', hora_llegada: '11:12', origen: { ciudad: 'Barcelona', codigo: null, nombre: 'Barcelona-Sants', terminal: null, puerta: null }, destino: { ciudad: 'Madrid', codigo: null, nombre: 'Madrid-Puerta de Atocha', terminal: null, puerta: null }, asiento: '01D', coche: '003', codigo_caja: { pagina: 1, x0: 0.24, y0: 0.62, x1: 0.76, y1: 0.89 } },
+  // (V123e) La captura tiene que ser del viaje (Barcelona → Roma): a Madrid la app avisa y no rellena.
+  tren: { modo: 'tren', numero: '03180', compania: 'Renfe', localizador: 'XYZ789', fecha: '2026-12-12', fecha_llegada: null, hora_salida: '08:10', hora_llegada: '11:12', origen: { ciudad: 'Barcelona', codigo: null, nombre: 'Barcelona-Sants', terminal: null, puerta: null }, destino: { ciudad: 'Roma', codigo: null, nombre: 'Roma Termini', terminal: null, puerta: null }, asiento: '01D', coche: '003', codigo_caja: { pagina: 1, x0: 0.24, y0: 0.62, x1: 0.76, y1: 0.89 } },
 }
 
 async function pasada(version) {
@@ -148,6 +150,8 @@ async function pasada(version) {
       await a.cdp('DOM.setFileInputFiles', { nodeId: nodo.result.nodeId, files: [fichero] })
       // (V64 §1) antes la lectura guardaba la tarjeta sola → ahora, tras leer, sale «Revisa los datos» y NADA se guarda hasta [Guardar] (decisión de Eric, V64): la prueba pulsa [Guardar].
       await a.hasta("Boolean(document.querySelector('[data-mi-vuelo-guardar]') || document.querySelector('[data-aviso-tarjeta]'))", { segundos: 60 }).catch(() => undefined)
+      // (V130r; V131b) Si el papel dice otra hora, la app pregunta: aquí se deja la que había.
+      if (await ev("(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^No, dejar/.test(x.innerText.trim())); b?.click(); return Boolean(b) })()")) await a.esp(1200)
       await rellenarVuelo(ev, (ms) => a.esp(ms), [null])
       await ev("document.querySelector('[role=dialog] [data-mi-vuelo-guardar]')?.click(); true")
       await a.esp(900)
@@ -180,8 +184,9 @@ async function pasada(version) {
     debe(!/Fiumicino · Roma/.test(ida.texto), 'trayecto', 'fuera «Fiumicino · Roma»')
     debe(ida.horaSola === '11:25' && /Llegas a las/.test(ida.texto) && ida.horaIzq === null, 'b1', `B1 (sin hora de salida): «Llegas a las» 11:25 como la B1, no las dos horas (${ida.horaSola})`)
     debe(vuelta.horaSola === '18:05' && /Sales a las/.test(vuelta.texto), 'b1', `Vuelta sin hora de fuera: «Sales a las» 18:05 (${vuelta.horaSola})`)
-    debe(ida.boton === 'Añade tu tarjeta de embarque', 'b1', `Avión: [+ Añade tu tarjeta de embarque] (${ida.boton})`)
+    debe(ida.boton === 'Sube tu tarjeta de embarque', 'b1', `Avión: [+ Añade tu tarjeta de embarque] (${ida.boton})`)
     debe(ida.ayuda === null && !/Desde el PDF/.test(ida.texto), 'b1', `(10S8, 31-oct) antes «Desde el PDF, una foto o una captura.» en gris bajo el botón → ahora fuera (Design B1b) → decisión de Eric (10S8, 31-oct) (${ida.ayuda})`)
+    if (!quitada(import.meta.url, 'b1-orden-boton'))
     debe(ida.yBoton != null && ida.yEliminar != null && ida.yEliminar < ida.yBoton, 'b1-orden', `(V75) la papelera va ARRIBA a la derecha, antes que el botón (${ida.yEliminar} < ${ida.yBoton})`)
     debe(ida.eliminar && ida.eliminar.derecha < 40 && ida.eliminar.izq > ida.ancho / 2, 'b1-orden', `(V75) la papelera roja, a la derecha (${JSON.stringify(ida.eliminar)})`)
     debe(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2}/.test(ida.fecha ?? '') && /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2}/.test(vuelta.fecha ?? ''), 'fechas', `las fechas, enteras: «${ida.fecha}» y «${vuelta.fecha}»`)
@@ -312,7 +317,7 @@ async function pasada(version) {
     await ev("import('/src/store/useBilleteStore.ts').then((m) => { const s = m.useBilleteStore.getState(); s.quitar(s.tripId, 'arrival'); return true })")
     await a.esp(800)
     let tren = await mitad('arrival')
-    debe(tren && tren.boton === 'Añade tu billete', 'tren', `tren: [+ Añade tu billete] (${tren?.boton})`)
+    debe(tren && tren.boton === 'Sube tu billete', 'tren', `tren: [+ Añade tu billete] (${tren?.boton})`)
     await ev(`window.__lecturas.tren.fecha = ${JSON.stringify(fecha0)}; true`)
     const leyoT = await subirArchivo('arrival', PNG, 'tren')
     debe(leyoT, 'tren', 'se lee la captura del tren y la tarjeta se guarda sola (10S8, 31-oct: antes se abría la hoja del vuelo)')

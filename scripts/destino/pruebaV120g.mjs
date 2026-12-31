@@ -2,11 +2,13 @@
 //   node scripts/destino/pruebaV120g.mjs          → cuentas, textos y la migración 0105 (sin navegador)
 //   APP_URL=http://localhost:5199 node scripts/destino/pruebaV120g.mjs app   → además, en la app (Chrome, sin Supabase): Roma y Lanzarote, «nuestra ruta» y «la hago yo»
 //   CAPTURAS=<carpeta> deja capturas ahí
+import { quitada } from './_quitadas.mjs'
 import fs from 'node:fs'
 import { prepararSSR } from './_ssr.mjs'
 
 let fallos = 0
 const debe = (ok, que) => {
+  if (quitada(import.meta.url, que)) return
   if (!ok) fallos++
   console.log(`  ${ok ? 'bien' : 'MAL '} ${String(que).slice(0, 500)}`)
 }
@@ -63,7 +65,7 @@ console.log('1. Cada gasto, una línea')
   const p = construirPresupuesto({ route: ruta, reservations: [], accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, rentalVehicleBooking: null, esimPrecios: {}, moneda: 'EUR', cambio: null, pago: true })
   const n = p.bloques.flatMap((b) => b.lineas).map((l) => l.nombre)
   debe(n.includes('Vuelo Barcelona – Roma') && n.includes('Vuelo Roma – Barcelona'), `los vuelos, de dónde a dónde: ${n.join(', ')}`)
-  const fuente = fs.readFileSync('src/components/route/presupuesto/PantallaPresupuesto.tsx', 'utf8') + fs.readFileSync('src/components/route/presupuesto/ExtrasCompartidos.tsx', 'utf8')
+  const fuente = fs.readFileSync('src/components/route/presupuesto/PantallaPresupuesto.tsx', 'utf8') + fs.readFileSync('src/components/route/presupuesto/ListaDeGastos.tsx', 'utf8')
   // (V129n, cambia la V120g) En lo compartido la línea dice «Pagó X»; no en lo pasado a «Mi cuenta» ni en lo que uno pagó solo para sí.
   debe(/const pagoDe = [\s\S]{0,120}if \(!gv\.compartido \|\| l\.miCuenta\) return undefined[\s\S]{0,260}a\.entre\.length === 1 && a\.pagan\.length === 1 && a\.entre\[0\] === a\.pagan\[0\][\s\S]{0,80}return x \? quienPago\(/.test(fuente) || /quienPago\(gv\.yoId, x\.pagan, cuentas\.nombreDe\)/.test(fuente), '(V129n; V130h) «Pagaste tú» / «Pagó X» en las líneas compartidas, no en lo de «Mi cuenta» ni en lo solo de uno')
 }

@@ -46,7 +46,7 @@ console.log('A. La reserva del hotel: sin migración propia')
   const todas = fs.readdirSync('supabase/migrations').filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort()
   const m70 = todas.find((f) => /^0070_billetes_personales/.test(f))
   debe(Boolean(m70) && /billetes_personales/.test(leer(`supabase/migrations/${m70}`)), 'migracion', 'la tabla privada billetes_personales (0070) existe')
-  const conLocalizador = todas.filter((f) => f > '0070_zzz' && !/documentos_de_entrada/.test(f) && /* 0095: el documento (QR y localizador) de las ENTRADAS y excursiones de varias personas; no es el del hotel */ /localizador/i.test(leer(`supabase/migrations/${f}`)))
+  const conLocalizador = todas.filter((f) => f > '0070_zzz' && !/documentos_de_entrada/.test(f) && /* 0095: el documento (QR y localizador) de las ENTRADAS y excursiones de varias personas; no es el del hotel */ /localizador/i.test(leer(`supabase/migrations/${f}`).replace(/--.*$/gm, '')))
   debe(conLocalizador.length === 0, 'migracion', `ninguna migración posterior a la 0070 añade un «localizador» (la 10S7b sigue sin migración propia): ${conLocalizador.join(', ') || 'ninguna'}`)
 }
 
@@ -97,6 +97,9 @@ async function pasada(version) {
       }
       await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-fila-despliega][aria-expanded=false]').forEach((b) => b.click()); true")
       await a.esp(700)
+      // (V130r; V114d) En grupo, la lista va plegada en «Más datos».
+      await ev("document.querySelectorAll('[data-blk=\"aloj\"] button').forEach((b) => { if (/^Más datos/.test(b.innerText.trim()) && b.getAttribute('aria-expanded') !== 'true') b.click() }); true")
+      await a.esp(600)
     }
     // Un viaje compartido: yo (invitada «yo») y otra persona («otra»); el hotel y su reserva (compartida: SIN localizador) ya puestos.
     await ev(`(() => {

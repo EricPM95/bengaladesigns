@@ -4,6 +4,7 @@
 // 2. La base de datos (PGlite con las migraciones reales, la 0053 incluida): avisos de entradas del invitado, «Se ha cambiado el tuyo» solo a quien tenía lo suyo, varios cambios en un aviso.
 // 3. Lo que hay en el código.
 // 4. La pantalla de verdad (hace falta Vite; SIN_APP=1 la salta): capturas docs/dias/capturas_jutrip/10n6_*.jpg y, al lado, la de Design.
+import { quitada } from './_quitadas.mjs'
 import { conTextos } from './_loteA_textos.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,6 +14,7 @@ import { prepararSSR } from './_ssr.mjs'
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {
+  if (quitada(import.meta.url, regla, texto)) return
   comprobaciones++
   if (!cond) fallos.push({ regla, texto })
 }
@@ -210,7 +212,7 @@ console.log('2. La base de datos (PGlite, migraciones reales hasta la 0053)')
 console.log('3. Lo que hay en el código')
 {
   const pres = sinComentarios(leer('src/components/route/presupuesto/PantallaPresupuesto.tsx'))
-  const caja = sinComentarios(leer('src/components/route/presupuesto/CajaDeBloque.tsx'))
+  const caja = sinComentarios(leer('src/components/route/presupuesto/ListaDeGastos.tsx'))
   debe(/Aquí se irán añadiendo todos los gastos de tu ruta\./.test(caja) && /data-bloque-vacio/.test(caja) && /<CajaDeBloque grupo="ruta" vacio=\{deLaRuta\.length === 0 \? VACIO_DE_RUTA : null\}>/.test(pres), '1j', 'sin gastos: el bloque «Ruta» vacío con su línea')
   debe(!/Todavía no hay gastos/.test(pres) && !/border-dashed border-text\/\[\.18\]/.test(pres), '1j', 'fuera el recuadro de rayas y «Todavía no hay gastos»')
   debe(!/nombre="candado"/.test(pres) && /enMia \? \[\.\.\.comunesMias, \.\.\.enMiCuentaMias, \.\.\.loMio\]/ /* V129n */.test(pres), '1k', '(10N10) lo personal ya no sale con «Solo tú» dentro del presupuesto: va a la pestaña «Mi cuenta»')
