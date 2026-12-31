@@ -166,6 +166,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
     reserva.compania ? { clave: 'compania', rotulo: tipo === 'ferry' ? 'Naviera' : 'Compañía', valor: reserva.compania, d: D_FILAS.compania } : null,
     tipo !== 'ferry' && !esOtra && reserva.origen ? { clave: 'estacion', rotulo: 'Estación', valor: reserva.origen, d: D_FILAS.estacion } : null,
     cajasGrandes.length === 0 && asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
+    !esOtra && reserva.anden ? { clave: 'anden', rotulo: 'Andén', valor: reserva.anden.toUpperCase(), d: D_FILAS.estacion } : null,
     reserva.matricula ? { clave: 'matricula', rotulo: 'Vehículo a bordo', valor: reserva.matricula.toUpperCase(), d: D_FILAS.localizador } : null,
     localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: localizador.toUpperCase(), d: D_FILAS.localizador } : null,
     esOtra && reserva.notas ? { clave: 'notas', rotulo: 'Notas', valor: reserva.notas, d: D_FILAS.compania } : null,

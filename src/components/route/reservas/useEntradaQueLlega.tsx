@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { entradaLeidaDe, leerCodigosEnElMovil, type DatosEntradaLeida } from '../../../lib/billeteLeer'
+import { entradaLeidaDe, leerCodigosEnElMovil, leerEntrada, textoDelPdf, type DatosEntradaLeida } from '../../../lib/billeteLeer'
+import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 
@@ -17,16 +18,20 @@ export function useEntradaQueLlega(bloque: 'entrada' | 'excursion', sitios: { no
   useEffect(() => {
     if (!pendiente || sitios.length === 0) return
     const archivo = useSubirReservaStore.getState().recoger(bloque)
-    const leida = archivo ? entradaLeidaDe(archivo) : null
-    if (!archivo || !leida) return
-    void leerCodigosEnElMovil(archivo).catch(() => null).then((r) => {
-      const codigos = r?.codigos ?? []
-      const lectura: DatosEntradaLeida = { fecha: leida.fecha, hora: leida.hora, personas: leida.personas, localizador: leida.localizador, codigo: codigos[0] ?? null, archivoConVarios: codigos.length > 1 ? archivo : null, fuentes: ['servidor'], aviso: null }
-      const suyas = palabras(leida.sitio ?? '')
+    if (!archivo) return
+    const leida = entradaLeidaDe(archivo)
+    void (async () => {
+      // (V133d §2) Desde una puerta que no lo ha leído (la del vuelo, la del coche…): con pase se lee ahora; sin pase, solo el código y las palabras del PDF, en el móvil.
+      const ahora = !leida && estadoDelPaseParaDocumentos() === 'con' ? await leerEntrada(archivo).catch(() => null) : null
+      const codigos = (await leerCodigosEnElMovil(archivo).catch(() => null))?.codigos ?? []
+      const lectura: DatosEntradaLeida = leida
+        ? { fecha: leida.fecha, hora: leida.hora, personas: leida.personas, localizador: leida.localizador, codigo: codigos[0] ?? null, archivoConVarios: codigos.length > 1 ? archivo : null, fuentes: ['servidor'], aviso: null }
+        : (ahora ?? { fecha: null, hora: null, personas: null, localizador: null, codigo: codigos[0] ?? null, archivoConVarios: codigos.length > 1 ? archivo : null, fuentes: ['codigo'], aviso: null, original: archivo })
+      const suyas = palabras(leida?.sitio ?? (await textoDelPdf(archivo).catch(() => '')))
       const van = suyas.length > 0 ? sitios.filter((s) => palabras(s.nombre).some((w) => suyas.includes(w))) : []
       if (van.length === 1) van[0].abrir(lectura)
       else setPreguntar(lectura)
-    })
+    })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendiente, sitios.length])
   if (!preguntar) return null

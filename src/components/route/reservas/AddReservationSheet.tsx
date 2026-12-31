@@ -87,6 +87,7 @@ import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } f
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { useNoCuadra } from './HojaNoCuadra'
 import { personasDelPapel } from '../../../lib/personasDelPapel'
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { useReservasSubidas } from './ReservasSubidas'
 import { useCodigosSueltos, useSinEntrada } from './CodigosSueltos'
 import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
@@ -906,6 +907,9 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }
   const alSubirEntradas = async (fila: string, archivo: File | File[]): Promise<string | null> => {
     // (V129a §3) Varios archivos de golpe: se juntan sus códigos.
+    // (V133d §2) Desde la fila de una persona o desde «La reserva»: un billete o un hotel no se guardan aquí.
+    const primero = Array.isArray(archivo) ? archivo[0] : archivo
+    if (await desviarSiNoEsDeAqui(primero, tipoDoc)) return null
     let r: Awaited<ReturnType<typeof leerLasEntradas>> = null
     for (const a of Array.isArray(archivo) ? archivo : [archivo]) {
       const una = await leerLasEntradas(a)
@@ -972,11 +976,21 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     return null
   }
   // (V133b §2) [Subir entrada] con pase: el archivo ya viene elegido y se lee al abrir.
+  // (V133d §2) Un papel que va a otro bloque cierra también esta hoja (como las demás).
+  useEffect(() => {
+    window.addEventListener('jutrip:cerrar-hoja', onClose)
+    return () => window.removeEventListener('jutrip:cerrar-hoja', onClose)
+  }, [onClose])
   const archivoMirado = useRef(false)
   useEffect(() => {
     if (!target.archivo || archivoMirado.current) return
     archivoMirado.current = true
-    void leerEnLaHoja(target.archivo).then((mal) => mal && avisarFallo(typeof mal === 'string' ? mal : mal.titulo))
+    const elegido = target.archivo
+    void desviarSiNoEsDeAqui(elegido, tipoDoc).then(async (va) => {
+      if (va) return
+      const mal = await leerEnLaHoja(elegido)
+      if (mal) avisarFallo(typeof mal === 'string' ? mal : mal.titulo)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const lasEntradas = (
@@ -1323,7 +1337,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
         <div className="flex shrink-0 justify-center pt-3" aria-hidden="true">
           <TiradorDeHoja />
         </div>
-        {!isFreeTour && <div className="absolute z-10 empty:hidden" style={{ right: 60, top: 16 }} data-junto-a-la-x><SubirEnHoja clave={isExcursion ? 'documento_excursion' : 'documento_entrada'} leer={leerEnLaHoja} /></div>}
+        {!isFreeTour && <div className="absolute z-10 empty:hidden" style={{ right: 60, top: 16 }} data-junto-a-la-x><SubirEnHoja bloque={tipoDoc} clave={isExcursion ? 'documento_excursion' : 'documento_entrada'} leer={leerEnLaHoja} /></div>}
         <CruzDeHoja onCerrar={onClose} estilo={{ right: 12, top: 12 }} />
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">

@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { conCapturas } from '../../../lib/billeteLeer'
 import { esNino } from '../../../lib/quienVa'
 import { LeyendoConQr } from './LeyendoConQr'
@@ -62,6 +63,8 @@ export function BotonAnadirEntrada({ onLeida, año, datos = 'entrada-anadir', on
   const [error, setError] = useState<string | null>(null)
   const alElegir = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, 'entrada')) return
     setLeyendo(true)
     setError(null)
     try {
@@ -163,7 +166,7 @@ export function TarjetaEntradaDesign({
   datos?: string
   /** (V52 §5b) El id de la reserva: la línea naranja «Esta entrada es del… Revisa que sea la buena» + [Es correcta] sale dentro de la tarjeta. */
   claveDeAviso?: string
-  /** (V65) Entrada de más de una persona: [+ Sube tu entrada] abre «Las entradas de cada uno» (`HojaEntradasDeCadaUno`) en vez de subir un solo archivo. */
+  /** (V65) Entrada de más de una persona: [+ Sube tu entrada] va directo a elegir los archivos (`useSubirEntradasDirecto`). */
   onSubirVarias?: (personaId?: string) => void
   /** (V65 §1) En el móvil de quien NO la compró: el nombre de quien la compró («Tú y Eric · La compró Eric»). */
   compro?: string | null
@@ -186,6 +189,8 @@ export function TarjetaEntradaDesign({
   const otroArchivo = useRef<HTMLInputElement>(null)
   const subirOtra = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, 'entrada')) return
     try {
       const leida = await leerEntrada(archivo, { anioPorDefecto: año })
       if (!leida.aviso && (leida.fuentes.length > 0 || leida.codigo)) onLeida(leida)

@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { LeyendoConQr } from './LeyendoConQr'
 import { useRef, useState } from 'react'
 import type { Route } from '../../../lib/types'
@@ -70,6 +71,8 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
   /** (V125f §1) Sin pase, guardar MI billete es gratis: el código se saca en el móvil. */
   const alElegirElMio = async (archivo: File | undefined) => {
     if (!archivo || !uso.yoId) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, bloqueDeMedio(leg.mode))) return
     setLeyendo(true)
     setMensaje(null)
     try {
@@ -91,6 +94,8 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
 
   const alElegirVarios = async (archivos: FileList | null) => {
     if (!archivos || archivos.length === 0) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivos[0], bloqueDeMedio(leg.mode))) return
     setLeyendo(true)
     setMensaje(null)
     try {

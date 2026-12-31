@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { conQuienCompartes, yaCompartes } from '../../../lib/yaVas'
 import { avisarSiYaEstaba } from '../../../lib/actualizadoConPapel'
@@ -56,6 +57,8 @@ export function BotonAnadirReservaCoche({ onLeida, año, onAMano, soloGuardar }:
   const [aviso, setAviso] = useState<string | null>(null)
   const alElegir = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, 'coche')) return
     if (soloGuardar && estadoDelPaseParaDocumentos() === 'sin') {
       soloGuardar(archivo)
       if (ref.current) ref.current.value = ''
@@ -511,7 +514,7 @@ export function HojaReservaCoche({
         titleId="hoja-reserva-coche"
         onClose={onClose}
         capa={115}
-        junto={<SubirEnHoja clave="documento_coche" leer={async (f) => {
+        junto={<SubirEnHoja bloque="coche" clave="documento_coche" leer={async (f) => {
           const d = await leerReservaCoche(f, { anioPorDefecto: fechasDelViaje.start ? Number(fechasDelViaje.start.slice(0, 4)) : undefined })
           if (!d.leida) return d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
           const noVale = revisarFechasDelPapel([d.fechaRecogida, d.fechaDevolucion], fechasDelViaje.start, fechasDelViaje.end, useRouteStore.getState().route?.destination ?? '')

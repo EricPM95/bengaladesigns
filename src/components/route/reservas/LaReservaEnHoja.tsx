@@ -15,7 +15,7 @@ import type { TipoDeReservaComun } from '../../../lib/entradasPorPersona'
  * (V123e §1) «La reserva» dentro de la hoja del hotel y del coche: el mismo bloque que «Las entradas». Leer la reserva es del pase (candado, como siempre); el archivo lo guarda la hoja al pulsar [Guardar].
  * Sin consultas propias: las filas de documentos del viaje, las de siempre.
  */
-export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | null }>({ tipo, refId, leer, onLeida, onQuitar, subirYa }: { /** (V129o ampliación) El vuelo, tren, bus y ferry: se encarga de guardar (y, con pase, de rellenar la hoja) en el momento; sin archivo pendiente. */ subirYa?: (archivo: File) => void; tipo: TipoDeReservaComun | 'vuelo'; refId: string; leer: (archivo: File) => Promise<T>; onLeida: (leidos: T, archivo: File) => void; /** (V129o) Olvida el archivo pendiente de guardar; devuelve cómo recuperarlo. */ onQuitar?: () => () => void }) {
+export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | null }>({ tipo, refId, leer, onLeida, onQuitar, subirYa, bloque }: { /** (V133d §2) El bloque de esta puerta, si no es el del tipo (un tren dentro de «Llegada y vuelta»). */ bloque?: BloqueDeSubida; /** (V129o ampliación) El vuelo, tren, bus y ferry: se encarga de guardar (y, con pase, de rellenar la hoja) en el momento; sin archivo pendiente. */ subirYa?: (archivo: File) => void; tipo: TipoDeReservaComun | 'vuelo'; refId: string; leer: (archivo: File) => Promise<T>; onLeida: (leidos: T, archivo: File) => void; /** (V129o) Olvida el archivo pendiente de guardar; devuelve cómo recuperarlo. */ onQuitar?: () => () => void }) {
   const sinPase = usePaseParaDocumentos() !== 'con'
   const docs = useDocsDelViaje()
   const guardado = docs.find((d) => d.tipo === tipo && d.refId === refId && d.clave === 'comun')?.datos?.archivo ?? null
@@ -61,7 +61,7 @@ export function LaReservaEnHoja<T extends { leida: boolean; aviso?: string | nul
       <BloqueSubirPapel
         titulo="La reserva"
         seccion
-        bloque={tipo as BloqueDeSubida}
+        bloque={bloque ?? (tipo as BloqueDeSubida)}
         varios
         datos={`reserva-${tipo}`}
         accept="application/pdf,image/*"

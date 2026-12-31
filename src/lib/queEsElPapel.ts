@@ -49,11 +49,20 @@ export async function queEsElPapel(archivo: File): Promise<BloqueDeSubida | null
   }
 }
 
+/** (V133d §2) El bloque de un medio de transporte. */
+export const bloqueDeMedio = (mode: string | null | undefined): BloqueDeSubida => (mode === 'tren' || mode === 'bus' || mode === 'ferry' || mode === 'coche' ? mode : 'vuelo')
+
 /** Si el papel es claramente de OTRO bloque, lo manda allí (con el archivo, sin volver a elegirlo), cierra la hoja abierta y devuelve true. «Otra reserva» vale para todo. */
-export async function desviarSiNoEsDeAqui(archivo: File, esperado: BloqueDeSubida): Promise<boolean> {
+export async function desviarSiNoEsDeAqui(archivo: File, esperado: BloqueDeSubida | 'seguro'): Promise<boolean> {
   if (esperado === 'otra') return false
   const clase = await queEsElPapel(archivo)
-  if (!clase || MISMO(esperado, clase)) return false
+  if (!clase || (esperado !== 'seguro' && MISMO(esperado, clase))) return false
+  // (V133d §2) Una póliza habla de vuelos y de hoteles: si el papel habla de un seguro, se queda en «Seguro».
+  if (esperado === 'seguro') {
+    const { textoDelPdf } = await import('./billeteLeer')
+    const texto = await textoDelPdf(archivo).catch(() => '')
+    if (/seguro de viaje|p[oó]liza|insurance|asegurad[oa]/i.test(texto)) return false
+  }
   window.dispatchEvent(new Event('jutrip:cerrar-hoja'))
   mandarAOtroBloque(clase, archivo)
   return true

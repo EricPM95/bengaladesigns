@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useComprobarTarjeta } from './ComprobarTarjeta'
@@ -38,6 +39,8 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
   const conCodigo = Boolean(billete?.codigo && (billete.codigo.dibujo || billete.codigo.imagen))
   const alElegir = async (f: File | undefined) => {
     if (!f) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(f, bloqueDeMedio(medio))) return
     setLeyendo(true)
     try {
       const d = await leerBillete(f, { modo: medio })

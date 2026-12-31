@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -110,6 +111,8 @@ export function BotonAnadirReserva({ onLeida, año, onAMano, soloGuardar }: { /*
   const [aviso, setAviso] = useState<string | null>(null)
   const alElegir = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, 'alojamiento')) return
     if (soloGuardar && estadoDelPaseParaDocumentos() === 'sin') {
       soloGuardar(archivo)
       if (ref.current) ref.current.value = ''
@@ -215,6 +218,8 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
   const otroArchivo = useRef<HTMLInputElement>(null)
   const subirOtro = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, 'alojamiento')) return
     // (V129z §8) Es también el selector del icono gris: sin pase, el papel solo se guarda, como con el botón.
     if (estadoDelPaseParaDocumentos() === 'sin') {
       void guardarArchivoDeReserva('alojamiento', segmentDayId, archivo)

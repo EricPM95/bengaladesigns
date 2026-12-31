@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
@@ -40,6 +41,8 @@ export function FilaDeBilleteUnido({ reserva, esVuelta, conAcciones }: { reserva
   }
   const alElegir = async (fichero: File | undefined) => {
     if (!fichero) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(fichero, bloqueDeMedio(reserva.kind))) return
     setError(null)
     try {
       const leida = await leerExcursion(fichero, { anioPorDefecto: año })

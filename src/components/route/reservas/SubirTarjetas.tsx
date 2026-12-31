@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { LeyendoConQr } from './LeyendoConQr'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { aplicarLoLeidoDeLaTarjeta } from '../../../lib/tarjetaLeida'
@@ -145,6 +146,8 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
 
   const leer = async (files: File[]) => {
     const pedido = desde.current
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(files[0], bloqueDeMedio(medio))) return
     setVarias(files.length > 1)
     setLeyendo(true)
     try {

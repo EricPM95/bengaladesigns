@@ -8,6 +8,8 @@ import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import type { LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { LeyendoTuReserva } from './PuertaSubirReserva'
 import type { ClaveDocumento } from './BotonesDeReserva'
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
+import type { BloqueDeSubida } from '../../../lib/subirReserva'
 
 /** Lo que hay escrito en la hoja, para saber qué ha cambiado el papel. */
 function fotoDeLaHoja(hoja: Element): Map<string, { el: Element; v: string; rotulo: string }> {
@@ -35,7 +37,7 @@ export interface HojaDelPapel {
   lineas?: LineaDeNoCuadra[]
 }
 
-export function SubirEnHoja({ clave, leer, alProcesar }: { /** (V129o ampliación) El bloque «La reserva» de la misma hoja usa el mismo camino que este botón. */ alProcesar?: { current: ((archivo: File) => void) | null }; clave: ClaveDocumento; leer: (archivo: File) => Promise<string | HojaDelPapel | null | void> }) {
+export function SubirEnHoja({ clave, bloque, leer, alProcesar }: { /** (V133d §2) De qué es esta hoja: un papel de otra cosa se manda a la suya antes de leer nada. */ bloque: BloqueDeSubida | 'seguro'; /** (V129o ampliación) El bloque «La reserva» de la misma hoja usa el mismo camino que este botón. */ alProcesar?: { current: ((archivo: File) => void) | null }; clave: ClaveDocumento; leer: (archivo: File) => Promise<string | HojaDelPapel | null | void> }) {
   const [noVale, setNoVale] = useState<HojaDelPapel | null>(null)
   const conPase = usePaseParaDocumentos() === 'con'
   const [ventana, setVentana] = useState(false)
@@ -61,6 +63,7 @@ export function SubirEnHoja({ clave, leer, alProcesar }: { /** (V129o ampliació
   const hoja = () => boton.current?.closest('[role=dialog]') ?? null
   const procesar = async (f: File) => {
     setLinea(null)
+    if (await desviarSiNoEsDeAqui(f, bloque)) return
     const d = hoja()
     d?.querySelectorAll<HTMLButtonElement>('[data-mas-datos-boton][aria-expanded=false]').forEach((b) => b.click())
     await new Promise((ok) => setTimeout(ok, 60))

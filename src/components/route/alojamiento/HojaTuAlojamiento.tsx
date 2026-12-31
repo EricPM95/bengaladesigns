@@ -400,7 +400,7 @@ export function HojaTuAlojamiento({
       titleId="hoja-tu-alojamiento"
       onClose={onClose}
       capa={110}
-      junto={<SubirEnHoja clave="documento_alojamiento" leer={async (f) => {
+      junto={<SubirEnHoja bloque="alojamiento" clave="documento_alojamiento" leer={async (f) => {
         const d = await leerReservaAlojamiento(f, { anioPorDefecto: rangoDelViaje?.start ? Number(rangoDelViaje.start.slice(0, 4)) : undefined })
         if (!d.leida) return d.aviso ?? 'No hemos podido leer ese archivo. Prueba con una captura.'
         const noVale = revisarFechasDelPapel([d.entrada, d.salida], rangoDelViaje?.start, rangoDelViaje?.end, useRouteStore.getState().route?.destination ?? '')

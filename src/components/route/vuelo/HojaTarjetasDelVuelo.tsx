@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { D_QR } from '../reservas/BotonesDeReserva'
 import { useRef, useState } from 'react'
 import type { Route } from '../../../lib/types'
@@ -34,6 +35,8 @@ export function HojaTarjetasDelVuelo({ route, kind, destino, dia, onCerrar }: { 
   const alElegir = async (fichero: File | undefined) => {
     const clave = claveElegida.current
     if (!fichero || !clave) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(fichero, 'vuelo')) return
     setLeyendo(clave)
     setError(null)
     // (V126b §1) La reserva no es la tarjeta de este vuelo.

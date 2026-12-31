@@ -70,6 +70,8 @@ export interface Reservation {
   /** (V116b) Número del tren, autobús o barco (el segundo dato grande del billete). */
   numero?: string | null
   coche?: string | null
+  /** (V133d §1) Tren, autobús y ferry sueltos: el andén. */
+  anden?: string | null
   asiento?: string | null
   lugar?: string | null
   /** (V114d, «Más datos») Solo en «otra»: notas libres del viajero. */

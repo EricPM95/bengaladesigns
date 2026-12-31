@@ -64,6 +64,8 @@ export interface BorradorExtra {
   /** Tren y autobús. */
   coche: string
   asiento: string
+  /** (V133d §1) El andén («Más datos» de la hoja, como en «Llegada y vuelta»). */
+  anden?: string
   /** (V114d, «Más datos») Solo «otra»: un campo libre de notas. */
   notas: string
   /** (V132f §1) Ferry: la matrícula del vehículo que va a bordo. */
@@ -128,6 +130,7 @@ export function construirReservaExtra(b: BorradorExtra, dinero: { id: string; pr
     numero: esOtra ? null : tonto(b.numero ?? ''),
     coche: b.tipo === 'tren' || b.tipo === 'bus' ? tonto(b.coche) : null,
     asiento: esOtra ? null : tonto(b.asiento),
+    ...(!esOtra && b.anden?.trim() ? { anden: b.anden.trim() } : {}),
     lugar: esOtra ? tonto(b.lugar) : null,
     notas: esOtra ? tonto(b.notas ?? '') : null,
     matricula: b.tipo === 'ferry' ? tonto(b.matricula ?? '') : null,
@@ -152,6 +155,7 @@ export function borradorDeLaReserva(r: ReservaExtra): BorradorExtra {
     numero: r.numero ?? '',
     coche: r.coche ?? '',
     asiento: r.asiento ?? '',
+    anden: r.anden ?? '',
     notas: r.notas ?? '',
     matricula: r.matricula ?? '',
   }

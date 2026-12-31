@@ -1,4 +1,4 @@
-import { useRouteStore } from '../../../store/useRouteStore'
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Reservation } from '../../../lib/bookings'
 import type { Route } from '../../../lib/types'
@@ -20,7 +20,7 @@ import { precioEnVista } from '../../../lib/moneda'
 import { idsIncluidos } from '../../../lib/reservasGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { cuandoDeLaReserva } from './EntradasYFreeTour'
-import { useSubirEntradasDirecto } from './HojaEntradasDeCadaUno'
+import { useSubirEntradasDirecto } from './useSubirEntradasDirecto'
 import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 
 /**
@@ -39,7 +39,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const uso = useDocumentosDeLaEntrada(reservation, 'entrada', compradorId)
   const { preguntar: preguntarDia, hoja: hojaDeDia } = usePreguntaDeDia()
   const [ampliado, setAmpliado] = useState<DocumentoDelBloque | null>(null)
-  const directo = useSubirEntradasDirecto('entrada', useRouteStore.getState().route?.answers.dateRange ? Number(useRouteStore.getState().route!.answers.dateRange!.start.slice(0, 4)) : undefined)
+  const directo = useSubirEntradasDirecto('entrada')
   const [sheet, setSheet] = useState<ReservationTarget | null>(null)
   const [error, setError] = useState<string | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
@@ -69,6 +69,8 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const anio = route?.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
   const alElegir = async (f: File | undefined) => {
     if (!f || !reservation || !target) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(f, 'entrada')) return
     setError(null)
     try {
       const leida: DatosEntradaLeida = await leerEntrada(f, { anioPorDefecto: anio })

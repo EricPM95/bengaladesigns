@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { LeyendoConQr } from './LeyendoConQr'
 import { useRef, useState } from 'react'
 import { CajasGrandes, ListaFinaDeDatos, cajasDelBilleteGrandes } from './FilasDeDatos'
@@ -154,6 +155,8 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta }: { route: Route
   const reserva = useEsLaReserva()
   const alElegir = async (fichero: File | undefined) => {
     if (!fichero || !clave) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(fichero, bloqueDeMedio(leg.mode))) return
     setLeyendo(true)
     setError(null)
     // (V126b §1) La reserva no es la tarjeta de este vuelo.

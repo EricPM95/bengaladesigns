@@ -13,6 +13,7 @@ import { useDineroDeReserva } from './DineroDeReserva'
 import { HojaAbajo } from './HojaAbajo'
 import { SubirEnHoja } from './SubirEnHoja'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { BotonesDeDocumento, MiniaturaDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
 import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
@@ -98,7 +99,7 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
   return (
     <HojaAbajo
       // (V129j §2) El botón junto a la X: sube la póliza (el seguro no tiene lectura con IA).
-      junto={<SubirEnHoja clave="documento_excursion" leer={async (f) => { await subir(f) }} />}
+      junto={<SubirEnHoja bloque="seguro" clave="documento_excursion" leer={async (f) => { await subir(f) }} />}
       titleId="hoja-seguro"
       onClose={onClose}
       capa={100}
@@ -136,7 +137,7 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
             titulo="La póliza"
             seccion
             datos="poliza"
-            onArchivo={(f) => void subir(f)}
+            onArchivo={(f) => void desviarSiNoEsDeAqui(f, 'seguro').then((va) => (va ? undefined : subir(f)))}
             atributosArchivo={{ 'data-la-poliza-archivo': '' }}
             atributosAnadir={{ 'data-la-poliza-anadir': '' }}
             puesto={fichero ? () => ({

@@ -1,3 +1,4 @@
+import { useRouteStore } from '../store/useRouteStore'
 import { useAnadirReservaStore } from '../store/useAnadirReservaStore'
 import { useReservasFocusStore } from '../store/useReservasFocusStore'
 import { useSubirReservaStore } from '../store/useSubirReservaStore'
@@ -13,6 +14,8 @@ import type { BloqueDeSubida } from './subirReserva'
 export function mandarAOtroBloque(tipo: BloqueDeSubida, archivo: File): void {
   const sub = useSubirReservaStore.getState()
   const foco = useReservasFocusStore.getState()
+  // (V133d §2) Desde DÍAS, HOY o la ficha, el bloque al que va el papel está en RESERVAS.
+  useRouteStore.getState().setMode('bookings')
   switch (tipo) {
     case 'alojamiento':
       sub.mandar(tipo, archivo)

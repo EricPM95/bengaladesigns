@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { createPortal } from 'react-dom'
 import { duenoDePagina } from '../../../lib/nombrePorPagina'
 import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
@@ -371,6 +372,8 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
 
   /** (V129a §3) Varios archivos de golpe: se juntan sus códigos y cada uno va a su persona. */
   const leerVarios = async (files: File[]) => {
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(files[0], avion ? 'vuelo' : bloqueDeMedio(medio === 'autobús' ? 'bus' : medio))) return
     if (files.length === 1) return leer(files[0])
     const fila = desde.current
     setVariasALaVez(true)

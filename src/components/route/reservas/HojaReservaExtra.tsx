@@ -1,6 +1,7 @@
 import { revisarFechasDelPapel } from '../../../lib/papelDelViaje'
 import { SubirEnHoja } from './SubirEnHoja'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { HojaDelVuelo, type GrupoDeHoja, type LoLeidoEnHoja, type SueltoDeHoja } from './HojaDelVuelo'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { esTourGratis } from '../../../lib/tourGratis'
@@ -33,10 +34,11 @@ import { queEliminarReservaExtra, trayectoDeLaReservaExtra } from '../../../lib/
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { PapelDeLaReserva } from './PapelDeLaReserva'
-import { TarjetasDeEmbarque, type DatosDeTarjeta } from './TarjetasDeEmbarque'
+import type { DatosDeTarjeta } from './TarjetasDeEmbarque'
 import { guardarLoDePersona } from './ComprobarTarjeta'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { vaEnBrazos } from '../../../lib/billetesDelGrupo'
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { ReservaDeOtra, type ApiDeOtra } from './ReservaDeOtra'
 import { ReservasSubidas, useReservasSubidas } from './ReservasSubidas'
 import { nombreVisible } from '../../../lib/nombrePersona'
@@ -170,10 +172,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const falta = loQueFalta(b)
   const listo = falta.length === 0
   const enGrupo = !dinero.solo
-  const diaElegido = dias.find((day) => (conFechas ? dateOfDay(route, day) === b.dateIso : String(day.dayNumber) === b.dayNumber)) ?? null
-  const esTransporte = tipo !== 'otra'
 
-  const compania = tipo === 'ferry' ? 'Naviera' : 'Compañía'
   const marcados = dinero.paraIds
   const cuenta = cuentaDelViaje(dinero.gente.length, route?.answers?.companion) === 'grupo' ? 'grupo' : 'conjunta'
   const codigoLeido = ((leido && 'billete' in leido ? leido.billete.codigo : leido && 'excursion' in leido ? leido.excursion.codigo : null) ?? null) as CodigoDelBillete | null
@@ -183,16 +182,17 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   // (V119a §5) Una «Otra reserva» que es un free tour: sin precio.
   const sinPrecio = tipo === 'otra' && esTourGratis({ name: b.nombre })
 
-  const guardar = () => {
-    if (!listo || !diaElegido) return
+  const guardar = (borrador: BorradorExtra = b) => {
+    const dia = dias.find((day) => (conFechas ? dateOfDay(route, day) === borrador.dateIso : String(day.dayNumber) === borrador.dayNumber)) ?? null
+    if (loQueFalta(borrador).length > 0 || !dia) return
     const id = idNuevo
     const mio = conFilas ? datosDe(titular) : null
     const reserva = construirReservaExtra(
       // El coche y el asiento de la tarjeta de fuera son los de MI fila.
-      mio ? { ...b, asiento: mio.asiento, coche: mio.coche } : b,
+      mio ? { ...borrador, asiento: mio.asiento, coche: mio.coche } : borrador,
       { id, precio: sinPrecio ? null : dinero.precio.importe, ...(enGrupo ? { paraQuien: dinero.paraIds, pagadoPor: !sinPrecio && dinero.paraIds.length > 1 && dinero.precio.importe ? dinero.pagadoIds : null } : {}) },
       conFechas,
-      diaElegido.dayNumber,
+      dia.dayNumber,
     )
     // (V76, R5) Un ferry, tren o autobús que cae el día de una excursión de la ruta: antes de guardar, «¿Es para tu excursión a …?». Al CAMBIAR uno ya guardado no se vuelve a preguntar (se queda como estaba).
     const otras = [...reservations, ...misReservas]
@@ -259,7 +259,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   // (V111c, Design R) Debajo del botón dorado, mientras falte algo: «Rellena lo marcado con * para guardar».
   const pieConAyuda = (
     <>
-      <button type="button" disabled={!listo} data-guardar-extra={tipo} onClick={guardar} className="h-[54px] w-full rounded-2xl text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40" style={{ ...BOTON_ORO, border: 'none' }}>
+      <button type="button" disabled={!listo} data-guardar-extra={tipo} onClick={() => guardar()} className="h-[54px] w-full rounded-2xl text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40" style={{ ...BOTON_ORO, border: 'none' }}>
         {botonTexto}
       </button>
       <AyudaDeGuardar falta={!listo} faltan={() => falta.map((f) => (f === 'dia' ? '[data-extra-dias]' : f === 'hora' ? '[data-extra-hora]' : `[data-extra-campo="${f}"]`))} />
@@ -268,207 +268,50 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
 
   const leerDelPapel = async (f: File) => {
       const anio = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
-      const { leerBillete, leerExcursion } = await import('../../../lib/billeteLeer')
-      let leido: LeidoExtra
-      if (tipo === 'otra') leido = { excursion: await leerExcursion(f, { anioPorDefecto: anio }) }
-      else leido = { billete: await leerBillete(f, { modo: tipo === 'ferry' ? 'ferry' : tipo }) }
-      const del = 'billete' in leido ? [leido.billete.fecha, leido.billete.fechaLlegada] : [leido.excursion.fecha]
-      const noVale = revisarFechasDelPapel(del, route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination)
+      const { leerExcursion } = await import('../../../lib/billeteLeer')
+      const leidoAhora: LeidoExtra = { excursion: await leerExcursion(f, { anioPorDefecto: anio }) }
+      const noVale = revisarFechasDelPapel([leidoAhora.excursion.fecha], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination)
       if (noVale) return noVale
-      const parche = Object.fromEntries(Object.entries(borradorDeLoLeido(tipo, leido, route)).filter((x) => x[1] !== '' && x[1] != null)) as Partial<BorradorExtra>
-      const codigo = ('billete' in leido ? leido.billete.codigo : leido.excursion.codigo) as CodigoDelBillete | null
-      if (codigo && tipo !== 'otra') setPapel(codigo)
-      if ('excursion' in leido) otra.current?.recibir(f, codigo, Boolean(leido.excursion.archivoConVarios))
+      const parche = Object.fromEntries(Object.entries(borradorDeLoLeido(tipo, leidoAhora, route)).filter((x) => x[1] !== '' && x[1] != null)) as Partial<BorradorExtra>
+      const codigo = leidoAhora.excursion.codigo as CodigoDelBillete | null
+      otra.current?.recibir(f, codigo, Boolean(leidoAhora.excursion.archivoConVarios))
       if (Object.keys(parche).length === 0 && !codigo) return 'No hemos podido leer ese archivo. Prueba con una captura.'
       set(parche)
       setMasAbierto(true)
       return null
   }
-  leerPendiente.current = leerDelPapel
 
-  return (
+  /** (V133d §1) Lo mismo para un tren, autobús o ferry: lo leído, con los nombres de casilla de la hoja común. */
+  const leerTransporte = async (f: File): Promise<LoLeidoEnHoja> => {
+    if (tipo === 'otra') return {}
+    const { leerBillete } = await import('../../../lib/billeteLeer')
+    const billete = await leerBillete(f, { modo: tipo === 'ferry' ? 'ferry' : tipo })
+    const noVale = revisarFechasDelPapel([billete.fecha, billete.fechaLlegada], route.answers.dateRange?.start, route.answers.dateRange?.end, route.destination)
+    if (noVale) return { hoja: noVale }
+    const x = borradorDeLoLeido(tipo, { billete }, route)
+    const codigo = billete.codigo as CodigoDelBillete | null
+    if (codigo) setPapel(codigo)
+    const ida = Object.fromEntries(
+      Object.entries({ fecha: x.dateIso, otroPunto: x.origen, punto: x.destino, otraHora: x.hora, hora: x.llegada, compania: x.compania, codigo: x.numero, localizador: x.localizador, coche: x.coche, asiento: x.asiento }).filter((v) => v[1]),
+    ) as Record<string, string>
+    if (Object.keys(ida).length === 0 && !codigo) return { aviso: 'No hemos podido leer ese archivo. Prueba con una captura.' }
+    return { ida }
+  }
+  leerPendiente.current = async (f: File) => {
+    if (tipo === 'otra') return leerDelPapel(f)
+    const r = await leerTransporte(f)
+    if (r.hoja) return r.hoja
+    if (r.aviso) return r.aviso
+    const v = r.ida ?? {}
+    set(Object.fromEntries(Object.entries({ dateIso: v.fecha, origen: v.otroPunto, destino: v.punto, hora: v.otraHora, llegada: v.hora, compania: v.compania, numero: v.codigo, localizador: v.localizador }).filter((x) => x[1])) as Partial<BorradorExtra>)
+    return null
+  }
+
+  /** (V76, R5, R11 y R10) Las preguntas de después de [Guardar], iguales para todas. */
+  let preguntas: ReactNode = null
+
+  preguntas = (
     <>
-    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda} junto={<SubirEnHoja clave={tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren'} leer={leerDelPapel} />}>
-      <div data-hoja-reserva-extra={tipo} className="flex flex-col gap-5">
-        {/* (V111c, Design R) La cabecera de todo formulario: círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
-        <CabeceraDeFormulario
-          icono={tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'bus' : tipo === 'ferry' ? 'barco' : 'reservas'}
-          kicker={existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
-          titulo={leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
-          id="hoja-reserva-extra"
-          datos={{ 'data-extra-titulo': '' }}
-        />
-
-            <TituloDeSeccionDeHoja datos="la-reserva">{tipo === 'tren' ? 'El tren' : tipo === 'bus' ? 'El autobús' : tipo === 'ferry' ? 'El ferry' : 'La reserva'}</TituloDeSeccionDeHoja>
-            {tipo === 'otra' ? (
-              <CampoTexto etiqueta="Nombre" obligatorio valor={b.nombre} onChange={(v) => set({ nombre: v })} ejemplo="Tour en kayak" datos="nombre" />
-            ) : (
-              <>
-                <CampoTexto etiqueta={compania} valor={b.compania} onChange={(v) => set({ compania: v })} ejemplo={tipo === 'ferry' ? 'Fred. Olsen' : tipo === 'tren' ? 'Iryo' : 'Alsa'} datos="compania" />
-                <div className="flex gap-3">
-                  <CampoTexto etiqueta={tipo === 'ferry' ? 'De' : 'Estación de salida'} obligatorio valor={b.origen} onChange={(v) => set({ origen: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'Órzola' : 'Puerto de salida') : tipo === 'tren' ? 'Sants' : 'Sur'} datos="origen" />
-                  <CampoTexto etiqueta={tipo === 'ferry' ? 'A' : 'Estación de llegada'} obligatorio valor={b.destino} onChange={(v) => set({ destino: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'La Graciosa' : 'Puerto de llegada') : tipo === 'tren' ? 'Atocha' : 'Aeropuerto'} datos="destino" />
-                </div>
-              </>
-            )}
-
-            <TituloDeSeccionDeHoja datos="dia-y-hora">Día y hora</TituloDeSeccionDeHoja>
-            <div className="flex flex-col gap-2" data-extra-dias>
-              <Etiqueta obligatorio>Día</Etiqueta>
-              <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Día de tu reserva" style={{ scrollSnapType: 'x proximity' }}>
-                {dias.map((day) => {
-                  const iso = conFechas ? (dateOfDay(route, day) ?? '') : ''
-                  const elegido = conFechas ? b.dateIso === iso : b.dayNumber === String(day.dayNumber)
-                  const ficha = fichaDeDia(route, day)
-                  return (
-                    <button
-                      key={day.id}
-                      type="button"
-                      aria-pressed={elegido}
-                      data-dia-cuadrado={day.id}
-                      data-elegida={elegido ? '1' : '0'}
-                      onClick={() => set(conFechas ? { dateIso: iso, dayNumber: '' } : { dayNumber: String(day.dayNumber), dateIso: '' })}
-                      className="relative flex h-[72px] w-[72px] flex-none flex-col items-center justify-center gap-0.5 rounded-2xl"
-                      style={{ scrollSnapAlign: 'start', border: `1px solid ${elegido ? '#1C2230' : 'rgba(181,138,46,.14)'}`, background: elegido ? 'var(--azul-noche-degradado)' : '#FFFDF9', boxShadow: elegido ? '0 12px 20px -14px rgba(14,21,48,.7)' : '0 1px 2px rgba(28,34,48,.05), 0 10px 18px -14px rgba(28,34,48,.3)', color: elegido ? '#F3D88F' : '#1C2230' }}
-                    >
-                      <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', opacity: 0.7 }}>{ficha.semana}</span>
-                      <span style={{ font: "400 26px/1 'Instrument Serif',serif" }}>{ficha.numero}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-extra-hora>
-                <Etiqueta obligatorio>{tipo === 'otra' ? 'Hora' : 'Hora de salida'}</Etiqueta>
-                <CampoDeHora valor={b.hora || null} onChange={(h) => set({ hora: h ?? '' })} titulo={tipo === 'otra' ? 'Hora de la reserva' : 'Hora de salida'} ejemplo={tipo === 'ferry' ? '10:00' : tipo === 'tren' ? '08:30' : '14:30'} quitable={false} datos={`extra-${tipo}-hora`} />
-              </div>
-              {esTransporte && (
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-extra-llegada>
-                  <Etiqueta>Llega</Etiqueta>
-                  <CampoDeHora valor={b.llegada || null} onChange={(h) => set({ llegada: h ?? '' })} titulo="Hora de llegada" ejemplo={tipo === 'ferry' ? '10:45' : tipo === 'tren' ? '11:15' : '15:00'} quitable datos={`extra-${tipo}-llegada`} />
-                </div>
-              )}
-              {/* (V81) «Otra»: «Hasta las…» (opcional), con la misma rueda de hora; alimenta la caja HASTA y el fin del rato en el choque con una parada. */}
-              {!esTransporte && (
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-extra-hasta>
-                  <Etiqueta>Hasta las…</Etiqueta>
-                  <CampoDeHora valor={b.llegada || null} onChange={(h) => set({ llegada: h ?? '' })} titulo="Hasta las…" ejemplo="20:30" quitable datos="extra-otra-hasta" />
-                </div>
-              )}
-            </div>
-
-            {tipo === 'otra' && <CampoTexto etiqueta="Lugar" valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />}
-            {enGrupo && (
-              <div className="flex flex-col gap-3" data-para-quien>
-                <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
-                {dinero.bloque('excursion', tipo, undefined, undefined, 'quien')}
-              </div>
-            )}
-            {/* (V132c §2) «La reserva» va después de «¿Quién va?», como en las entradas. */}
-            {tipo === 'otra' ? (
-              <ReservaDeOtra api={otra} refId={existente?.id ?? ''} ids={marcados} yoId={dinero.yoId ?? null} gente={dinero.gente} titulo={b.nombre || 'Tu reserva'} puedeEditar={dinero.permiso !== 'recomendar'} codigoLeido={existente ? null : codigoLeido} original={!existente && leido && 'excursion' in leido ? (leido.excursion.archivoConVarios ?? leido.excursion.original) : undefined} conVarios={Boolean(!existente && leido && 'excursion' in leido && leido.excursion.archivoConVarios)} freeTour={sinPrecio} onQuitarDeQuienVa={(id) => dinero.setPara(marcados.filter((x) => x !== id))} onQuienVa={dinero.setPara} />
-            ) : (
-              <div className="flex flex-col gap-3">
-              {archivos.lista.length === 0 ? (
-                <PapelDeLaReserva titulo="La reserva" inicial={archivoInicial} codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} onArchivo={(f) => { void archivos.anadir([f]); repartirRef.current?.(f) }} />
-              ) : (
-                <ReservasSubidas
-                  uso={archivos}
-                  onElegir={(files) => {
-                    void (async () => {
-                      await archivos.anadir(files)
-                      for (const f of files) repartirRef.current?.(f)
-                    })()
-                  }}
-                  pregunta={(a) => {
-                    const de = marcados.filter((id) => datosDe(id).deArchivo === a.nombre).map((id) => (id === titular ? 'TÚ' : nombreVisible(nombreDePila(dinero.gente.find((p) => p.id === id) ?? null))))
-                    return `¿Quitar ${a.nombre}?${de.length ? ` Se quitarán los billetes de ${de.join(' y ')}.` : ''}`
-                  }}
-                  alQuitar={(id) => {
-                    const a = archivos.lista.find((x) => x.id === id)
-                    archivos.quitar(id)
-                    if (!a) return
-                    for (const persona of marcados) if (datosDe(persona).deArchivo === a.nombre) {
-                      if (sueltaEn && docs.some((d) => d.tipo === sueltaEn.tipo && d.refId === idNuevo && d.clave === persona)) guardarLoDePersona('arrival', persona, { codigo: null, deArchivo: '' }, sueltaEn)
-                      ponerDe(persona, { codigo: null, deArchivo: '' })
-                    }
-                    if (codigoEnLaHoja?.archivo === a.nombre) setPapel(null)
-                  }}
-                />
-              )}
-              {conFilas && sueltaEn && (
-                <TarjetasDeEmbarque
-                  avion={false}
-                  medio={tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'autobús' : 'ferry'}
-                  conCoche={tipo === 'tren'}
-                  marcados={marcados}
-                  titularId={titular}
-                  datosDe={datosDe}
-                  poner={ponerDe}
-                  quitarYa={(id) => {
-                    if (docs.some((d) => d.tipo === sueltaEn.tipo && d.refId === idNuevo && d.clave === id)) guardarLoDePersona('arrival', id, { codigo: null }, sueltaEn)
-                    ponerDe(id, { codigo: null })
-                  }}
-                  alLeer={() => undefined}
-                  localizadorReserva={b.localizador}
-                  contexto={{ kind: 'arrival', fecha: b.dateIso || null, numeros: [], otroPunto: b.origen }}
-                  marcar={(id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) }}
-                  desmarcar={(id) => dinero.setPara(marcados.filter((x) => x !== id))}
-                  fijarQuienVa={(ids) => dinero.setPara(ids)}
-                  grande={{ titulo: [b.origen, b.destino].filter(Boolean).join(' → ') || tituloDeLaHojaExtra(tipo), cuando: b.hora, vuelta: false, datos: [] }}
-                  hayReserva={Boolean(codigoEnLaHoja)}
-                  repartirRef={repartirRef}
-                  sueltosRef={sueltosRef}
-                  guardadoEn={sueltaEn}
-                />
-              )}
-            </div>
-            )}
-            {/* (V114d) «Más datos»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después. */}
-            <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={conFilas && tipo === 'tren' ? 'Nº de tren, nº de reserva…' : conFilas && tipo === 'bus' ? 'Nº de autobús, nº de reserva…' : tipo === 'tren' ? 'Coche, tren, asiento…' : tipo === 'bus' ? 'Coche, autobús, asiento…' : tipo === 'ferry' ? 'Barco, asiento, nº de reserva…' : 'Notas, nº de reserva…'} datos={tipo}>
-              {(tipo === 'tren' || tipo === 'bus') && (
-                <CasillaDeDatos rotulo={tipo === 'tren' ? 'Nº de tren' : 'Nº de autobús'} valor={b.numero} onChange={(v) => set({ numero: v })} ejemplo="03180" max={20} dato="numero" atributos={{ 'data-extra-campo': 'numero' }} mayusculas ancha />
-              )}
-              {tipo !== 'otra' && (
-                <div className="flex gap-2.5">
-                  {tipo === 'ferry' ? (
-                    <CasillaDeDatos rotulo="Barco" valor={b.numero} onChange={(v) => set({ numero: v })} ejemplo="Nombre o número" max={40} dato="numero" atributos={{ 'data-extra-campo': 'numero' }} />
-                  ) : conFilas ? null : (
-                    <CasillaDeDatos rotulo="Coche" valor={b.coche} onChange={(v) => set({ coche: v })} ejemplo="5" max={20} dato="coche" atributos={{ 'data-extra-campo': 'coche' }} />
-                  )}
-                  {!conFilas && <CasillaDeDatos rotulo="Asiento" valor={b.asiento} onChange={(v) => set({ asiento: v })} ejemplo="12A" max={20} dato="asiento" atributos={{ 'data-extra-campo': 'asiento' }} mayusculas />}
-                </div>
-              )}
-              {tipo === 'ferry' && <CasillaDeDatos rotulo="Vehículo a bordo" valor={b.matricula} onChange={(v) => set({ matricula: v })} ejemplo="Matrícula" max={20} dato="matricula" atributos={{ 'data-extra-campo': 'matricula' }} mayusculas ancha />}
-              <CasillaDeDatos rotulo="Nº de reserva" valor={b.localizador} onChange={(v) => set({ localizador: v })} ejemplo="K7M2QX" max={30} dato="localizador" atributos={{ 'data-extra-campo': 'localizador' }} mayusculas ancha />
-              {tipo === 'otra' && <CasillaDeDatos rotulo="Notas" valor={b.notas} onChange={(v) => set({ notas: v })} ejemplo="Lleva calzado cómodo; punto de encuentro en la puerta" max={300} dato="notas" atributos={{ 'data-extra-campo': 'notas' }} grande ancha />}
-            </MasDatosDeHoja>
-        {!sinPrecio && (
-          <div className="flex flex-col gap-3" data-extra-dinero>
-            <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
-            <BloqueDinero
-              parte="dinero"
-              quienSinPrecio={enGrupo}
-              tipo="excursion"
-              cosa={tipo}
-              solo={dinero.solo}
-              personas={dinero.personas}
-              yoId={dinero.yoId}
-              paraQuien={marcados}
-              onParaQuien={() => undefined}
-              precio={dinero.precio}
-              pagadoPor={dinero.pagadoIds}
-              onPagadoPor={(id) => dinero.setPagado(dinero.pagadoIds.includes(id) ? dinero.pagadoIds.filter((x) => x !== id) : [...dinero.pagadoIds, id])}
-              cuenta={cuenta}
-              permiso={dinero.permiso}
-              nombreAdmin={dinero.nombreAdmin}
-            />
-          </div>
-        )}
-      </div>
-    </HojaAbajo>
     {/* (V76, R5) «¿Es para tu excursión a La Graciosa?»: el billete debajo, [Sí, unirlo a la excursión] y [No, guardarlo aparte] lado a lado. Si se une, la reserva lleva `unidaA` y cuenta como la de esa excursión. */}
     {unir && (
       <HojaUnirReserva
@@ -543,6 +386,267 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
         }}
       />
     )}
+    </>
+  )
+
+  // (V133d §1) UN TREN, AUTOBÚS O FERRY SUELTO ES LA MISMA HOJA QUE «LLEGADA Y VUELTA» (`HojaDelVuelo`), sin «Ida | Vuelta» y con su día. Su hoja aparte se ha borrado.
+  if (tipo !== 'otra') {
+    const medio = tipo === 'bus' ? 'autobús' : tipo
+    const icono = tipo === 'ferry' ? 'barco' : tipo
+    const sinLado = { activo: false, hora: null, punto: null, fecha: null, hecho: false, dias: [], puntos: [], etiquetaPunto: '', llega: false }
+    const suelto: SueltoDeHoja = {
+      tipo,
+      dias: dias.map((day) => {
+        const ficha = fichaDeDia(route, day)
+        return { id: day.id, valor: conFechas ? (dateOfDay(route, day) ?? '') : `n${day.dayNumber}`, semana: ficha.semana, numero: ficha.numero }
+      }),
+      ejemplos: {
+        salida: tipo === 'ferry' ? (esLanzarote ? 'Órzola' : 'Puerto de salida') : tipo === 'tren' ? 'Sants' : 'Sur',
+        llegada: tipo === 'ferry' ? (esLanzarote ? 'La Graciosa' : 'Puerto de llegada') : tipo === 'tren' ? 'Atocha' : 'Aeropuerto',
+      },
+      matricula: b.matricula,
+      masAbierto,
+      filas: conFilas && sueltaEn
+        ? {
+            titularId: titular,
+            datosDe,
+            poner: ponerDe,
+            quitarYa: (id) => {
+              if (docs.some((d) => d.tipo === sueltaEn.tipo && d.refId === idNuevo && d.clave === id)) guardarLoDePersona('arrival', id, { codigo: null }, sueltaEn)
+              ponerDe(id, { codigo: null })
+            },
+            guardadoEn: sueltaEn,
+            desmarcar: (id) => dinero.setPara(marcados.filter((x) => x !== id)),
+            repartirRef,
+            sueltosRef,
+          }
+        : null,
+      reserva: (
+        <div className="flex flex-col gap-3">
+          {archivos.lista.length === 0 ? (
+            <PapelDeLaReserva titulo="La reserva" inicial={archivoInicial} codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} onArchivo={(f) => { void archivos.anadir([f]); repartirRef.current?.(f) }} />
+          ) : (
+            <ReservasSubidas
+              uso={archivos}
+              onElegir={(files) => {
+                void (async () => {
+                  if (await desviarSiNoEsDeAqui(files[0], tipo)) return
+                  await archivos.anadir(files)
+                  for (const f of files) repartirRef.current?.(f)
+                })()
+              }}
+              pregunta={(a) => {
+                const de = marcados.filter((id) => datosDe(id).deArchivo === a.nombre).map((id) => (id === titular ? 'TÚ' : nombreVisible(nombreDePila(dinero.gente.find((p) => p.id === id) ?? null))))
+                return `¿Quitar ${a.nombre}?${de.length ? ` Se quitarán los billetes de ${de.join(' y ')}.` : ''}`
+              }}
+              alQuitar={(id) => {
+                const a = archivos.lista.find((x) => x.id === id)
+                archivos.quitar(id)
+                if (!a) return
+                for (const persona of marcados) if (datosDe(persona).deArchivo === a.nombre) {
+                  if (sueltaEn && docs.some((d) => d.tipo === sueltaEn.tipo && d.refId === idNuevo && d.clave === persona)) guardarLoDePersona('arrival', persona, { codigo: null, deArchivo: '' }, sueltaEn)
+                  ponerDe(persona, { codigo: null, deArchivo: '' })
+                }
+                if (codigoEnLaHoja?.archivo === a.nombre) setPapel(null)
+              }}
+            />
+          )}
+        </div>
+      ),
+      hayReserva: Boolean(codigoEnLaHoja),
+      guardarPapel: (f) => {
+        void archivos.anadir([f])
+        repartirRef.current?.(f)
+      },
+    }
+    const grupoDeHoja: GrupoDeHoja = {
+      solo: !enGrupo,
+      quien: () => <div data-para-quien>{dinero.bloque('excursion', tipo, undefined, undefined, 'quien')}</div>,
+      marcados: () => marcados,
+      ocupadas: () => [],
+      marcar: (id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) },
+      fijar: (ids) => dinero.setPara(ids),
+    }
+    return (
+      <>
+        <HojaDelVuelo
+          titulo={leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
+          textoGuardar={botonTexto}
+          datos={`suelto-${tipo}`}
+          conVuelo
+          suelto={suelto}
+          grupo={grupoDeHoja}
+          leerReserva={leerTransporte}
+          onClose={onClose}
+          lados={{
+            ida: {
+              ...sinLado,
+              activo: true,
+              suelto: true,
+              llega: false,
+              fecha: b.dateIso || (b.dayNumber ? `n${b.dayNumber}` : null),
+              hora: b.llegada || null,
+              punto: b.destino || null,
+              hecho: Boolean(existente),
+              cabecera: { titulo: leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo)), boton: botonTexto, kicker: existente ? 'Cambiar la reserva' : 'Añadir una reserva', icono },
+              extras: {
+                codigo: b.numero,
+                compania: b.compania,
+                otroPunto: b.origen,
+                otraHora: b.hora || null,
+                privados: { localizador: b.localizador, terminal: '', asiento: b.asiento, coche: b.coche, puerta: b.anden ?? '' },
+                nombre: medio,
+                etiquetaCompania: tipo === 'ferry' ? 'Naviera' : 'Compañía',
+                conCoche: tipo === 'tren',
+                icono,
+              },
+            },
+            vuelta: sinLado,
+          }}
+          onGuardar={(lado) => {
+            const conFecha = (lado.fecha ?? '').length > 0 && !(lado.fecha ?? '').startsWith('n')
+            const borrador: BorradorExtra = {
+              ...b,
+              compania: lado.compania,
+              numero: lado.codigo,
+              origen: lado.otroPunto,
+              destino: lado.punto ?? '',
+              hora: lado.otraHora ?? '',
+              llegada: lado.hora,
+              localizador: lado.localizador,
+              anden: lado.puerta,
+              coche: lado.coche || b.coche,
+              asiento: lado.asiento || b.asiento,
+              matricula: lado.matricula,
+              dateIso: conFecha ? (lado.fecha ?? '') : '',
+              dayNumber: conFecha ? '' : (lado.fecha ?? '').slice(1),
+            }
+            setB(borrador)
+            guardar(borrador)
+          }}
+          extra={
+            !sinPrecio && (
+              <div className="flex flex-col gap-3" data-extra-dinero>
+                <BloqueDinero
+                  parte="dinero"
+                  quienSinPrecio={enGrupo}
+                  tipo="excursion"
+                  cosa={tipo}
+                  solo={dinero.solo}
+                  personas={dinero.personas}
+                  yoId={dinero.yoId}
+                  paraQuien={marcados}
+                  onParaQuien={() => undefined}
+                  precio={dinero.precio}
+                  pagadoPor={dinero.pagadoIds}
+                  onPagadoPor={(id) => dinero.setPagado(dinero.pagadoIds.includes(id) ? dinero.pagadoIds.filter((x) => x !== id) : [...dinero.pagadoIds, id])}
+                  cuenta={cuenta}
+                  permiso={dinero.permiso}
+                  nombreAdmin={dinero.nombreAdmin}
+                />
+              </div>
+            )
+          }
+        />
+        {preguntas}
+      </>
+    )
+  }
+
+  return (
+    <>
+    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda} junto={<SubirEnHoja bloque="otra" clave="documento_excursion" leer={leerDelPapel} />}>
+      <div data-hoja-reserva-extra={tipo} className="flex flex-col gap-5">
+        {/* (V111c, Design R) La cabecera de todo formulario: círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
+        <CabeceraDeFormulario
+          icono="reservas"
+          kicker={existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
+          titulo={leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
+          id="hoja-reserva-extra"
+          datos={{ 'data-extra-titulo': '' }}
+        />
+
+            <TituloDeSeccionDeHoja datos="la-reserva">La reserva</TituloDeSeccionDeHoja>
+            <CampoTexto etiqueta="Nombre" obligatorio valor={b.nombre} onChange={(v) => set({ nombre: v })} ejemplo="Tour en kayak" datos="nombre" />
+
+            <TituloDeSeccionDeHoja datos="dia-y-hora">Día y hora</TituloDeSeccionDeHoja>
+            <div className="flex flex-col gap-2" data-extra-dias>
+              <Etiqueta obligatorio>Día</Etiqueta>
+              <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Día de tu reserva" style={{ scrollSnapType: 'x proximity' }}>
+                {dias.map((day) => {
+                  const iso = conFechas ? (dateOfDay(route, day) ?? '') : ''
+                  const elegido = conFechas ? b.dateIso === iso : b.dayNumber === String(day.dayNumber)
+                  const ficha = fichaDeDia(route, day)
+                  return (
+                    <button
+                      key={day.id}
+                      type="button"
+                      aria-pressed={elegido}
+                      data-dia-cuadrado={day.id}
+                      data-elegida={elegido ? '1' : '0'}
+                      onClick={() => set(conFechas ? { dateIso: iso, dayNumber: '' } : { dayNumber: String(day.dayNumber), dateIso: '' })}
+                      className="relative flex h-[72px] w-[72px] flex-none flex-col items-center justify-center gap-0.5 rounded-2xl"
+                      style={{ scrollSnapAlign: 'start', border: `1px solid ${elegido ? '#1C2230' : 'rgba(181,138,46,.14)'}`, background: elegido ? 'var(--azul-noche-degradado)' : '#FFFDF9', boxShadow: elegido ? '0 12px 20px -14px rgba(14,21,48,.7)' : '0 1px 2px rgba(28,34,48,.05), 0 10px 18px -14px rgba(28,34,48,.3)', color: elegido ? '#F3D88F' : '#1C2230' }}
+                    >
+                      <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', opacity: 0.7 }}>{ficha.semana}</span>
+                      <span style={{ font: "400 26px/1 'Instrument Serif',serif" }}>{ficha.numero}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-extra-hora>
+                <Etiqueta obligatorio>Hora</Etiqueta>
+                <CampoDeHora valor={b.hora || null} onChange={(h) => set({ hora: h ?? '' })} titulo="Hora de la reserva" ejemplo="14:30" quitable={false} datos={`extra-${tipo}-hora`} />
+              </div>
+              {/* (V81) «Otra»: «Hasta las…» (opcional), con la misma rueda de hora; alimenta la caja HASTA y el fin del rato en el choque con una parada. */}
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-extra-hasta>
+                <Etiqueta>Hasta las…</Etiqueta>
+                <CampoDeHora valor={b.llegada || null} onChange={(h) => set({ llegada: h ?? '' })} titulo="Hasta las…" ejemplo="20:30" quitable datos="extra-otra-hasta" />
+              </div>
+            </div>
+
+            <CampoTexto etiqueta="Lugar" valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />
+            {enGrupo && (
+              <div className="flex flex-col gap-3" data-para-quien>
+                <TituloDeSeccionDeHoja datos="quien-va">Quién va</TituloDeSeccionDeHoja>
+                {dinero.bloque('excursion', tipo, undefined, undefined, 'quien')}
+              </div>
+            )}
+            {/* (V132c §2) «La reserva» va después de «¿Quién va?», como en las entradas. */}
+            <ReservaDeOtra api={otra} refId={existente?.id ?? ''} ids={marcados} yoId={dinero.yoId ?? null} gente={dinero.gente} titulo={b.nombre || 'Tu reserva'} puedeEditar={dinero.permiso !== 'recomendar'} codigoLeido={existente ? null : codigoLeido} original={!existente && leido && 'excursion' in leido ? (leido.excursion.archivoConVarios ?? leido.excursion.original) : undefined} conVarios={Boolean(!existente && leido && 'excursion' in leido && leido.excursion.archivoConVarios)} freeTour={sinPrecio} onQuitarDeQuienVa={(id) => dinero.setPara(marcados.filter((x) => x !== id))} onQuienVa={dinero.setPara} />
+            {/* (V114d) «Más datos»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después. */}
+            <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen="Notas, nº de reserva…" datos={tipo}>
+              <CasillaDeDatos rotulo="Nº de reserva" valor={b.localizador} onChange={(v) => set({ localizador: v })} ejemplo="K7M2QX" max={30} dato="localizador" atributos={{ 'data-extra-campo': 'localizador' }} mayusculas ancha />
+              <CasillaDeDatos rotulo="Notas" valor={b.notas} onChange={(v) => set({ notas: v })} ejemplo="Lleva calzado cómodo; punto de encuentro en la puerta" max={300} dato="notas" atributos={{ 'data-extra-campo': 'notas' }} grande ancha />
+            </MasDatosDeHoja>
+        {!sinPrecio && (
+          <div className="flex flex-col gap-3" data-extra-dinero>
+            <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
+            <BloqueDinero
+              parte="dinero"
+              quienSinPrecio={enGrupo}
+              tipo="excursion"
+              cosa={tipo}
+              solo={dinero.solo}
+              personas={dinero.personas}
+              yoId={dinero.yoId}
+              paraQuien={marcados}
+              onParaQuien={() => undefined}
+              precio={dinero.precio}
+              pagadoPor={dinero.pagadoIds}
+              onPagadoPor={(id) => dinero.setPagado(dinero.pagadoIds.includes(id) ? dinero.pagadoIds.filter((x) => x !== id) : [...dinero.pagadoIds, id])}
+              cuenta={cuenta}
+              permiso={dinero.permiso}
+              nombreAdmin={dinero.nombreAdmin}
+            />
+          </div>
+        )}
+      </div>
+    </HojaAbajo>
+    {preguntas}
     </>
   )
 }

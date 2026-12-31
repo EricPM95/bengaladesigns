@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { conCapturas } from '../../../lib/billeteLeer'
 import { esNino } from '../../../lib/quienVa'
 import { LeyendoConQr } from './LeyendoConQr'
@@ -40,6 +41,8 @@ export function BotonAnadirExcursion({ onLeida, año, datos = 'excursion-anadir'
   const [error, setError] = useState<string | null>(null)
   const alElegir = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, 'excursion')) return
     setLeyendo(true)
     setError(null)
     try {
@@ -124,7 +127,7 @@ export function TarjetaExcursionDesign({
   reservaId?: string
   /** (V52 §5b) El id de la reserva: la línea naranja «Esta reserva es del… Revisa que sea la buena» + [Es correcta]. */
   claveDeAviso?: string
-  /** (V65) Excursión de más de una persona: [+ Sube tu reserva] abre «Las entradas de cada uno» (`HojaEntradasDeCadaUno`, tipo excursión). */
+  /** (V65) Excursión de más de una persona: [+ Sube tu reserva] va directo a elegir los archivos (`useSubirEntradasDirecto`). */
   onSubirVarias?: (personaId?: string) => void
   /** (V65 §1) En el móvil de quien NO la compró: quién la compró. */
   compro?: string | null
@@ -147,6 +150,8 @@ export function TarjetaExcursionDesign({
   const otroArchivo = useRef<HTMLInputElement>(null)
   const subirOtra = async (archivo: File | undefined) => {
     if (!archivo) return
+    // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
+    if (await desviarSiNoEsDeAqui(archivo, 'excursion')) return
     try {
       const leida = await leerExcursion(archivo, { anioPorDefecto: año })
       if (!leida.aviso && (leida.fuentes.length > 0 || leida.codigo)) onLeida(leida)

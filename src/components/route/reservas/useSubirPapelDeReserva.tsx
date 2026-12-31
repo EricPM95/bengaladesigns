@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { useRef, useState } from 'react'
 import { conCapturas, leerExcursion } from '../../../lib/billeteLeer'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
@@ -10,13 +11,15 @@ import { LeyendoConQr } from './LeyendoConQr'
  * (V132a §2) El icono gris con «+» de HOY y DÍAS abre DIRECTAMENTE el selector del móvil para el papel de ESA reserva (sin pasar por RESERVAS): se guarda igual que desde su tarjeta de RESERVAS.
  * Consultas a Supabase: ninguna propia (leer el papel es la de siempre, solo con pase).
  */
-export function useSubirPapelDeReserva(reserva: { id: string }) {
+export function useSubirPapelDeReserva(reserva: { id: string; kind?: string }) {
   const billetes = useBilletesDeExcursiones()
   const archivo = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const inicio = useRouteStore((s) => s.route?.answers.dateRange?.start ?? null)
   const alElegir = async (fichero: File | undefined) => {
     if (!fichero) return
+    // (V133d §2) Si es un tren, autobús o ferry y el papel es claramente de otra cosa, va a su sitio.
+    if ((reserva.kind === 'tren' || reserva.kind === 'bus' || reserva.kind === 'ferry') && (await desviarSiNoEsDeAqui(fichero, reserva.kind))) return
     setLeyendo(true)
     const noLeido = 'No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.'
     try {

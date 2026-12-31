@@ -1,6 +1,5 @@
 import { useEntradaQueLlega } from './useEntradaQueLlega'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
-import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useMonedaViajero } from '../../../lib/moneda'
@@ -29,7 +28,7 @@ import { ROTULO, TarjetaPorReservar } from './TarjetasEntradas'
 import { Icono } from '../../ui/Icono'
 import { VolverExcursionARuta } from './VolverExcursionARuta'
 import { TarjetaExcursionDesign } from './ExcursionConBillete'
-import { HojaEntradasDeCadaUno, useSubirEntradasDirecto } from './HojaEntradasDeCadaUno'
+import { useSubirEntradasDirecto } from './useSubirEntradasDirecto'
 import { esParaVarios } from '../../../lib/entradasPorPersona'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { useBilleteStore } from '../../../store/useBilleteStore'
@@ -121,11 +120,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const { preguntar: preguntarDia, hoja: hojaDeDia } = usePreguntaDeDia()
   // (10R §4) El billete de cada excursión (privado de esta persona).
   const billetes = useBilletesDeExcursiones()
-  // (V65 §2) «Las entradas de cada uno» de una excursión de más de una persona (va exactamente igual que las entradas).
-  const [cadaUno, setCadaUno] = useState<Reservation | null>(null)
   // (V129a §4) Desde la tarjeta, [↥ Subir] va directo al archivo.
-  const rango = useRouteStore((s) => s.route?.answers.dateRange?.start ?? null)
-  const directo = useSubirEntradasDirecto('excursion', rango ? Number(rango.slice(0, 4)) : undefined)
+  const directo = useSubirEntradasDirecto('excursion')
   // (10S10 §4 y §5) Un bloque como «Entradas y Free Tour»: cerrado al entrar, siempre; el viajero lo abre y lo cierra.
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   useEffect(() => setDesplegadoUsuario(null), [abierto])
@@ -376,7 +372,6 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
         />
       )}
       {directo.nodos}
-      {cadaUno && <HojaEntradasDeCadaUno reserva={cadaUno} tipo="excursion" año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined} onClose={() => setCadaUno(null)} />}
       {hojaDeDia}
       {excursionQueLlega}
       {target && <AddReservationSheet route={route} target={target} onClose={() => setTarget(null)} />}

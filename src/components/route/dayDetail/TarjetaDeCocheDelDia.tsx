@@ -1,3 +1,4 @@
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { useRef, useState } from 'react'
 import type { EventoDeCoche } from '../../../lib/cochesDelViaje'
 import type { GeneralBooking } from '../../../lib/readiness'
@@ -72,7 +73,7 @@ export function TarjetaDeCocheDelDia({ evento, coche, coincidencias, conDia = fa
                 onChange={(e) => {
                   const f = e.target.files?.[0]
                   e.target.value = ''
-                  if (f) void guardarArchivoDeReserva('coche', ref, f)
+                  if (f) void desviarSiNoEsDeAqui(f, 'coche').then((va) => (va ? undefined : guardarArchivoDeReserva('coche', ref, f)))
                 }}
               />
             </span>

@@ -1,6 +1,5 @@
 import { useEntradaQueLlega } from './useEntradaQueLlega'
 import { useLoSuyo } from '../../../store/useLoSuyo'
-import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarParaTodos, salirDeLaVisita } from '../../../lib/quitarVisita'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
 import { useEffect, useState } from 'react'
@@ -8,7 +7,7 @@ import { comoTitulo, nombreCortoDe } from '../../../lib/nombresCortos'
 import { leerImporte, type Importe } from '../../../lib/dinero'
 import type { Route, Stop } from '../../../lib/types'
 import type { DestinationExcursions } from '../../../lib/destinationExcursions'
-import { buildEntradasBloque, type BloqueEntrada, type Reservation } from '../../../lib/bookings'
+import { buildEntradasBloque, type BloqueEntrada } from '../../../lib/bookings'
 import { elDia, fechaCorta, diaTitulo } from '../../../lib/nombreDeDia'
 import { aplicarAvisoFueraDeDia, reservasFueraDeSuDia, type ReservaFueraDeDia } from '../../../lib/reservaFueraDeDia'
 import { TarjetaPorReservar, TarjetaPorFuera, ROTULO } from './TarjetasEntradas'
@@ -23,7 +22,7 @@ import { FueraDeRutaFila } from './FueraDeRutaFila'
 import { FichaEntrada } from './FichaEntrada'
 import { ESTILO_ANADELA } from './BotonesDeReserva'
 import { TarjetaEntradaDesign, CodigoDeEntradaPantallaCompleta } from './EntradaConBillete'
-import { HojaEntradasDeCadaUno, useSubirEntradasDirecto } from './HojaEntradasDeCadaUno'
+import { useSubirEntradasDirecto } from './useSubirEntradasDirecto'
 import { esParaVarios } from '../../../lib/entradasPorPersona'
 import { useBilletesDeEntradas } from '../../../hooks/useBilleteEntrada'
 import { useBilleteStore, type BilleteDeEntrada } from '../../../store/useBilleteStore'
@@ -130,11 +129,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   // (V66, 3.1) Un documento de OTRO día del viaje: se pregunta antes de mover la reserva.
   const { preguntar: preguntarDia, hoja: hojaDeDia } = usePreguntaDeDia()
   const [ficha, setFicha] = useState<BloqueEntrada | null>(null)
-  // (V65 §2) «Las entradas de cada uno»: la hoja de una entrada de más de una persona.
-  const [cadaUno, setCadaUno] = useState<Reservation | null>(null)
   // (V129a §4) Desde la tarjeta, [↥ Subir] va directo al archivo.
-  const rango = useRouteStore((s) => s.route?.answers.dateRange?.start ?? null)
-  const directo = useSubirEntradasDirecto('entrada', rango ? Number(rango.slice(0, 4)) : undefined)
+  const directo = useSubirEntradasDirecto('entrada')
   // (10S7 §3 y §4) El billete de cada entrada (privado de esta persona) y el código a pantalla completa.
   const billetes = useBilletesDeEntradas()
   const [codigoAbierto, setCodigoAbierto] = useState<{ titulo: string; cuando: string; billete: BilleteDeEntrada & { codigo: NonNullable<BilleteDeEntrada['codigo']> } } | null>(null)
@@ -439,7 +435,6 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
         </div>
       </BloqueClaro>
       {directo.nodos}
-      {cadaUno && <HojaEntradasDeCadaUno reserva={cadaUno} tipo="entrada" año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined} onClose={() => setCadaUno(null)} />}
       {hojaDeDia}
       {entradaQueLlega}
       {target && <AddReservationSheet route={route} target={target} onClose={() => setTarget(null)} />}
