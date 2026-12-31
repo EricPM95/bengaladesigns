@@ -1,4 +1,6 @@
 import { duenoDePagina } from '../../../lib/nombrePorPagina'
+import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
+import { FilasSinDueno, HojaDeQuienEsEste, useCodigosSueltos } from './CodigosSueltos'
 import { LeyendoConQr } from './LeyendoConQr'
 import { copiarLocalizador, localizadorDeLaTarjeta } from '../../../lib/localizador'
 import type { DatosBilleteLeido } from '../../../lib/billeteLeer'
@@ -14,7 +16,6 @@ import { HojaTarjetaSuelta } from './TarjetaSuelta'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { acertarPersona, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
 import { leerBCBP, type CodigoBillete } from '../../../lib/billeteLeer'
-import { repartirDesdeUna } from '../../../lib/entradasPorPersona'
 import { duenoDeLaTarjeta, revisarTarjetaDelVuelo, TITULO_NO_ES_DE_TU_VIAJE, TITULO_TARJETA_NO_ES_DE_TU_VIAJE, type LineaDeNoCuadra } from '../../../lib/papelDelViaje'
 import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -24,7 +25,6 @@ import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import type { TipoDeTransporteCompartido } from '../../../lib/entradasPorPersona'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { useRutaEnCodigos } from '../../../lib/codigosDeAeropuerto'
-import { HojaDeQuienEsCadaUno } from './HojaDeQuienEsCadaUno'
 import { ESTILO_TARJETA } from '../../ui/marmol'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { BOTON_CLARO } from '../../ui/botonesOro'
@@ -98,6 +98,8 @@ interface Props {
   repartirRef?: MutableRefObject<((archivo: File) => void) | null>
   /** (V132e §1) La reserva SUELTA de tren, autobús o ferry: sus filas van a su reserva, no a la llegada ni a la vuelta. */
   guardadoEn?: { tipo: TipoDeTransporteCompartido; refId: string }
+  /** (V133a) La reserva suelta NUEVA aún no tiene id: quien la guarda llama aquí con él para guardar los códigos sin dueño. */
+  sueltosRef?: MutableRefObject<((refId: string) => void) | null>
   /** (V132e §3) «No va»: sale de «¿Quién va?» de este trayecto. Sin esto, no se pregunta. */
   desmarcar?: (id: string) => void
 }
@@ -117,7 +119,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef, guardadoEn, desmarcar }: Props) {
+export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef, sueltosRef, guardadoEn, desmarcar }: Props) {
   const tipoFila = guardadoEn?.tipo ?? tipoDelTramo(contexto.kind)
   const refFila: string = guardadoEn?.refId ?? contexto.kind
   /** (V132e §3) Quien va en «¿Quién va?» y no sale en el papel: se pregunta de uno en uno. */
@@ -125,7 +127,9 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
   // (V132f) El archivo de «La reserva» que se está repartiendo (null: lo subido desde una fila).
   const deArchivo = useRef<string | null>(null)
   const ponerDelArchivo = (id: string, cambios: Partial<DatosDeTarjeta>) => poner(id, deArchivo.current ? { ...cambios, deArchivo: deArchivo.current } : cambios)
-  const [deQuien, setDeQuien] = useState<{ billetes: { codigo: CodigoDelBillete; sitio: string }[]; archivo: string } | null>(null)
+  /** (V133a §2) Los códigos sin dueño y la hoja «¿De quién es…?». */
+  const sueltos = useCodigosSueltos(tipoFila, refFila)
+  const [dequien, setDequien] = useState<{ persona: string } | { suelto: string } | null>(null)
   const enBus = medio === 'autobús' || medio === 'ferry'
   // (V132h §2) En avión, las filas dicen «BCN → FCO», con tarjeta o sin ella.
   const rutaCorta = useRutaEnCodigos(grande.titulo, useRouteStore((s) => s.route?.destination ?? ''), avion, puntoDestino)
@@ -176,46 +180,87 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
     aceptar(id, { codigo, ...(asiento ? { asiento } : {}) })
   })
 
+  const paraSueltos = () => ({ yoId: yo?.id ?? titularId, para: [...marcados] })
+  /** Con la reserva ya conocida se guardan al momento; si es nueva, al guardar la hoja. */
+  const guardarSueltos = (nuevos: { codigo: CodigoDelBillete; nombre: string | null }[]) => {
+    sueltos.anadir(nuevos)
+    if (refFila) sueltos.guardar(paraSueltos())
+  }
+  useEffect(() => {
+    if (!sueltosRef) return
+    sueltosRef.current = (refId) => sueltos.guardar({ ...paraSueltos(), refDeLaReserva: refId })
+    return () => { sueltosRef.current = null }
+  })
+  const tocar = (id: string) => (filas.length > 1 && puedeEditar(id) ? setDequien({ persona: id }) : setViendo(id))
+  /** (V133a §2) Pasar un código a otra persona (si ya tenía, se intercambian) o dar dueño a uno suelto. */
+  const asignar = (destino: string, nueva: boolean) => {
+    if (!dequien || !puedeEditar(destino)) return setDequien(null)
+    if (nueva || !marcados.includes(destino)) marcar?.(destino)
+    const delDestino = datosDe(destino).codigo
+    const conSuAsiento = (codigo: CodigoDelBillete) => {
+      const asiento = leerBCBP(codigo.texto ?? null)?.asiento
+      return { codigo, ...(asiento ? { asiento } : {}) }
+    }
+    if ('persona' in dequien) {
+      const origen = dequien.persona
+      const suyo = datosDe(origen).codigo
+      if (suyo && destino !== origen) {
+        poner(destino, conSuAsiento(suyo))
+        if (delDestino) poner(origen, conSuAsiento(delDestino))
+        else quitarYa(origen)
+      }
+    } else {
+      const x = sueltos.lista.find((y) => y.id === dequien.suelto)
+      if (x) {
+        poner(destino, conSuAsiento(x.codigo))
+        sueltos.quitar(x.id)
+        if (delDestino) guardarSueltos([{ codigo: delDestino, nombre: null }])
+      }
+    }
+    setDequien(null)
+  }
+  const enLaHoja = !dequien
+    ? null
+    : 'persona' in dequien
+      ? { codigo: datosDe(dequien.persona).codigo, dueno: dequien.persona, nombre: null }
+      : (() => { const x = sueltos.lista.find((y) => y.id === dequien.suelto); return x ? { codigo: x.codigo, dueno: null, nombre: x.nombre } : null })()
+
   const pedir = (id: string) => {
     desde.current = id
     archivo.current?.click()
   }
   /** (V124b §1) Un archivo con VARIOS códigos: cada uno a su persona (por el nombre si lo lleva; si no, en orden), sin preguntar. Devuelve false si no hay al menos dos que sirvan. */
-  const repartirVarios = async (fila: string, codigos: CodigoBillete[], paginas: string[] = []): Promise<boolean> => {
-    const sirven: { nombre: string | null; codigo: CodigoDelBillete }[] = []
+  const repartirVarios = async (fila: string, codigos: CodigoBillete[], trozos: readonly string[] = []): Promise<boolean> => {
+    const sirven: { nombre: string | null; codigo: CodigoBillete; trozo: string }[] = []
     let fuera = 0
-    for (const codigo of codigos) {
-      // (V132b §0) Por el nombre que sale en la página de ese código.
+    for (const [i, codigo] of codigos.entries()) {
+      // (V133a §1) El nombre: en el código (avión) o en el texto del PDF que lo acompaña.
       const nombre = nombreDeBCBP(codigo.texto) as string | null
-      const dueno = (nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null) ?? duenoDePagina(paginas[(codigo.pagina ?? 0) - 1] ?? '', gente)
+      const trozo = trozos[i] ?? ''
+      const dueno = (nombre ? acertarPersona(nombre, gente, leerApodos(tripId)).persona : null) ?? personaDelTrozo(trozo, gente)
       // Es de alguien del viaje que no va marcado: no se le da a otra persona.
       if (dueno && !filas.includes(dueno.id)) {
         fuera++
         continue
       }
-      sirven.push({ nombre: dueno?.nombre ?? nombre, codigo })
+      sirven.push({ nombre: dueno ? null : nombre, codigo, trozo: dueno ? `${dueno.nombre ?? ''} ${trozo}` : trozo })
     }
     if (sirven.length < 2) return false
-    // (V132f §3, N1) De «La reserva» y sin ningún nombre: se pregunta de quién es cada uno (no se reparten a ciegas).
-    if (deArchivo.current && !avion && filas.length > 1 && !sirven.some((s) => s.nombre)) {
-      setDeQuien({ billetes: sirven.map((s) => { const t = paginas[((s.codigo as { pagina?: number }).pagina ?? 0) - 1] ?? ''; const c = /(?:coche|carrozza|coach)\s*:?\s*(\d{1,3})/i.exec(t)?.[1]; const a = /(?:asiento|posto|seat)\s*:?\s*(\d{1,3}\s?[A-Z]?)\b/i.exec(t)?.[1]; return { codigo: s.codigo, sitio: [c ? `Coche ${c}` : '', a ? `Asiento ${a}` : ''].filter(Boolean).join(' · ') } }), archivo: deArchivo.current })
-      return true
-    }
-    const reparto = repartirDesdeUna(sirven, filas.map((id) => ({ id, nombre: persona(id)?.nombre ?? null })), fila, (id) => Boolean(datosDe(id).codigo))
-    let puestas = 0
-    for (const [id, x] of Object.entries(reparto)) {
+    const r = repartirPorElPapel(sirven.map((x) => x.trozo), filas.flatMap((id) => persona(id) ?? []), { primero: fila, yaTiene: (id) => Boolean(datosDe(id).codigo), nombres: sirven.map((x) => x.nombre) })
+    const puestos: string[] = []
+    for (const [id, i] of Object.entries(r.puestos)) {
       if (!puedeEditar(id)) continue
-      const asiento = leerBCBP(x.codigo.texto ?? null)?.asiento
-      const texto = paginas[((x.codigo as { pagina?: number }).pagina ?? 0) - 1] ?? ''
-      const coche = /(?:coche|carrozza|coach)\s*:?\s*(\d{1,3})/i.exec(texto)?.[1]
-      const sitio = asiento ?? /(?:asiento|posto|seat)\s*:?\s*(\d{1,3}\s?[A-Z]?)\b/i.exec(texto)?.[1]
-      ponerDelArchivo(id, { codigo: x.codigo, ...(sitio ? { asiento: sitio } : {}), ...(coche ? { coche } : {}) })
-      puestas++
+      const { codigo, trozo } = sirven[i]!
+      const coche = /(?:coche|carrozza|coach)\s*:?\s*(\d{1,3})/i.exec(trozo)?.[1]
+      const sitio = leerBCBP(codigo.texto ?? null)?.asiento ?? /(?:asiento|posto|seat)\s*:?\s*(\d{1,3}\s?[A-Z]?)\b/i.exec(trozo)?.[1]
+      ponerDelArchivo(id, { codigo, ...(sitio ? { asiento: sitio } : {}), ...(coche ? { coche } : {}) })
+      puestos.push(id)
     }
-    if (puestas > 1) avisarPuestas(Object.keys(reparto).filter(puedeEditar))
+    if (r.sueltos.length > 0) guardarSueltos(r.sueltos.map((x) => ({ codigo: sirven[x.indice]!.codigo, nombre: x.nombre })))
+    if (puestos.length > 1) avisarPuestas(puestos)
     // (V132e §3) Solo si el papel trae nombres que se han reconocido: si no, no se sabe quién falta.
-    if (desmarcar && sirven.some((s) => s.nombre && gente.some((p) => p.nombre === s.nombre))) setNoSalen(filas.filter((id) => !reparto[id] && !datosDe(id).codigo && puedeEditar(id) && id !== titularId))
-    if (fuera > 0 || puestas === 0) setAviso(puestas === 0 ? 'No hemos sabido colocar ninguna. Súbelas una a una.' : `Hay ${fuera} que no ${fuera === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
+    if (desmarcar && sirven.some((x) => personaDelTrozo(x.trozo, gente))) setNoSalen(filas.filter((id) => !(id in r.puestos) && !datosDe(id).codigo && puedeEditar(id) && id !== titularId))
+    if (fuera > 0) setAviso(`Hay ${fuera} que no ${fuera === 1 ? 'es' : 'son'} de estas personas o de este viaje.`)
     return true
   }
   const avisarMovida = (a: string, previo: DatosDeTarjeta, de: string, cambios: Partial<DatosDeTarjeta>) =>
@@ -285,7 +330,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
       await repartirTarjetas(fila, deAvion)
       return setLeyendo(null)
     }
-    if (!avion && entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos, await (await import('../../../lib/billeteLeer')).textosDePaginas(f)))) return setLeyendo(null)
+    if (!avion && entero?.conCodigo && entero.codigos.length > 1 && (await repartirVarios(fila, entero.codigos, await (await import('../../../lib/billeteLeer')).trozosDeCodigos(f, entero.codigos)))) return setLeyendo(null)
     const r = await leerTarjetaEnElMovil(f)
     // (V126b §1) Sin código de tarjeta de embarque es la reserva: no se guarda como tarjeta (ni se gasta una lectura).
     if (avion && r && reserva.parar(r.conCodigo ? r.codigo.texto : null)) return setLeyendo(null)
@@ -327,6 +372,8 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
     setPendiente(null)
     const { leerCodigosEnElMovil, leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
     const codigos: CodigoBillete[] = []
+    const trozos: string[] = []
+    const { trozosDeCodigos } = await import('../../../lib/billeteLeer')
     for (const f of files) {
       const entero = await leerCodigosEnElMovil(f)
       let suyos = (entero?.conCodigo ? entero.codigos : []).filter((c) => !avion || leerBCBP(c.texto))
@@ -335,6 +382,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
         if (una) suyos = [una.codigo]
       }
       codigos.push(...suyos)
+      trozos.push(...(await trozosDeCodigos(f, suyos)))
       // Con pase, lo impreso en cada archivo (terminal, puerta, equipaje…).
       if (suyos.length === 1) {
         const todo = await leerEntera(f)
@@ -348,19 +396,19 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
       setLeyendo(null)
       return leer(files[0])
     } else if (avion) await repartirTarjetas(fila, codigos)
-    else await repartirVarios(fila, codigos)
+    else await repartirVarios(fila, codigos, trozos)
     setLeyendo(null)
   }
 
   /** (V132b §0 y §1) LA RESERVA DE TREN, AUTOBÚS O FERRY, subida arriba: sus códigos van cada uno a su persona, gratis y en el móvil. Un solo código y varias personas: se pregunta. */
   const repartirLaReserva = async (f: File) => {
-    const { leerCodigosEnElMovil, textosDePaginas } = await import('../../../lib/billeteLeer')
+    const { leerCodigosEnElMovil, textosDePaginas, trozosDeCodigos } = await import('../../../lib/billeteLeer')
     const leido = await leerCodigosEnElMovil(f).catch(() => null)
     if (!leido?.conCodigo || leido.codigos.length === 0) return
     deArchivo.current = f.name.slice(0, 80)
     try {
       const textos = await textosDePaginas(f)
-      if (leido.codigos.length > 1 && (await repartirVarios(titularId, leido.codigos, textos))) return
+      if (leido.codigos.length > 1 && (await repartirVarios(titularId, leido.codigos, await trozosDeCodigos(f, leido.codigos)))) return
       const codigo = leido.codigos[0]!
       // (V132f §1, B3) Autobús y ferry: un solo código es de todos, sin preguntar.
       if (enBus && filas.length > 1) {
@@ -382,7 +430,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
     return () => { repartirRef.current = null }
   })
   /** (V132b §1 y §2) Sin reserva ni ningún código: en tren, las filas sin [Subir] ni contador; en autobús y ferry, sin filas. */
-  const hayAlgo = avion || hayReserva || marcados.some((id) => datosDe(id).codigo || datosDe(id).asiento.trim())
+  const hayAlgo = avion || hayReserva || sueltos.lista.length > 0 || marcados.some((id) => datosDe(id).codigo || datosDe(id).asiento.trim())
 
   const objeto = avion ? 'tarjeta de embarque' : 'billete'
   const Objeto = avion ? 'Tarjeta de embarque' : 'Billete'
@@ -392,7 +440,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
   const qr = (id: string, c: CodigoDelBillete, lado: number) => {
     const src = miniatura(c)
     return (
-      <button type="button" onClick={() => setViendo(id)} data-tarjeta-ver aria-label={`Ampliar ${objeto}`} className="zona-toque flex flex-none items-center justify-center overflow-hidden rounded-[8px] border-none bg-white p-[2px]" style={{ width: lado, height: lado, color: '#1C2230', boxShadow: '0 3px 8px -4px rgba(28,34,48,.45)' }}>
+      <button type="button" onClick={() => tocar(id)} data-tarjeta-ver aria-label={`Ampliar ${objeto}`} className="zona-toque flex flex-none items-center justify-center overflow-hidden rounded-[8px] border-none bg-white p-[2px]" style={{ width: lado, height: lado, color: '#1C2230', boxShadow: '0 3px 8px -4px rgba(28,34,48,.45)' }}>
         {src ? <img src={src} alt={Objeto} className="h-full w-full object-contain" /> : <IconoQr tam={lado - 8} />}
       </button>
     )
@@ -562,6 +610,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
           {qr(filas[0]!, c0, 44)}
         </div>
       ) : filas.map(fila)}
+      <FilasSinDueno sueltos={sueltos.lista} que="billete" forma="embarque" onAbrir={(id) => setDequien({ suelto: id })} />
       {/* (V129l §3) Dentro de la hoja, bajo la última persona. */}
       {avion && varios && filas.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">{avion ? 'Súbelas al hacer el check-in, unas 24 h antes. Si tienes un PDF con todas, súbelo desde cualquier fila.' : 'Si tienes un PDF con todos, súbelo desde cualquier fila.'}</p>}
       {pendiente && (
@@ -580,15 +629,19 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
         </div>
       )}
       {reserva.nodos}
-      {deQuien && (
-        <HojaDeQuienEsCadaUno
-          billetes={deQuien.billetes}
-          gente={gente.filter((p) => marcados.includes(p.id))}
-          onClose={() => setDeQuien(null)}
-          onGuardar={(de) => {
-            for (const [i, id] of Object.entries(de)) if (puedeEditar(id)) poner(id, { codigo: deQuien.billetes[Number(i)]!.codigo, deArchivo: deQuien.archivo })
-            setDeQuien(null)
-          }}
+      {enLaHoja?.codigo && (
+        <HojaDeQuienEsEste
+          codigo={enLaHoja.codigo}
+          que="billete"
+          gente={gente}
+          duenoId={enLaHoja.dueno}
+          nombreLeido={enLaHoja.nombre}
+          tiene={(id) => Boolean(datosDe(id).codigo)}
+          titulo={grande.titulo}
+          cuando={grande.cuando}
+          onGuardar={asignar}
+          onVerGrande={dequien && 'persona' in dequien ? () => { setViendo(dequien.persona); setDequien(null) } : undefined}
+          onClose={() => setDequien(null)}
         />
       )}
       {noSalen[0] && (

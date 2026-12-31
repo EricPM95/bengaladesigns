@@ -55,6 +55,8 @@ export interface CodigoBillete {
   imagen: string | null
   /** (V132b) La página del archivo donde salía (1, 2…). */
   pagina?: number
+  /** (V133a) Dónde está en la página (0..1): para leer el texto que tiene al lado. */
+  caja?: { x0: number; y0: number; x1: number; y1: number }
 }
 
 /**
@@ -220,6 +222,47 @@ export async function textoDelPdf(archivo: File): Promise<string> {
   } catch {
     return ''
   }
+}
+
+/**
+ * (V133a) El texto que acompaña a CADA código en un PDF: su página o, si en la página hay varios, los trozos de texto más cercanos a cada uno. Gratis, en el móvil.
+ * Fotos y capturas (sin texto): todo vacío.
+ */
+export async function trozosDeCodigos(archivo: File, codigos: readonly Pick<CodigoBillete, 'pagina' | 'caja'>[]): Promise<string[]> {
+  const vacios = codigos.map(() => '')
+  if (!(archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name))) return vacios
+  try {
+    const [pdfjs, worker] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
+    pdfjs.GlobalWorkerOptions.workerSrc = worker.default
+    const tarea = pdfjs.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) })
+    const doc = await tarea.promise
+    const salida = [...vacios]
+    try {
+      for (let n = 1; n <= Math.min(doc.numPages, 20); n++) {
+        const suyos = codigos.map((c, i) => ({ c, i })).filter((x) => (x.c.pagina ?? 1) === n)
+        if (suyos.length === 0) continue
+        const pagina = await doc.getPage(n)
+        const vista = pagina.getViewport({ scale: 1 })
+        const contenido = await pagina.getTextContent()
+        for (const item of contenido.items) {
+          if (!('str' in item) || !item.str.trim()) continue
+          const [x, y] = vista.convertToViewportPoint(item.transform[4] + item.width / 2, item.transform[5])
+          const cerca = suyos.length === 1 ? suyos[0] : [...suyos].sort((a, b) => distancia(a.c.caja, x / vista.width, y / vista.height) - distancia(b.c.caja, x / vista.width, y / vista.height))[0]
+          salida[cerca.i] += item.str + ' '
+        }
+      }
+    } finally {
+      void tarea.destroy()
+    }
+    return salida
+  } catch {
+    return vacios
+  }
+}
+/** Distancia de un punto al centro del código; la altura pesa el doble (los códigos suelen ir uno debajo de otro). */
+function distancia(caja: CodigoBillete['caja'], x: number, y: number): number {
+  if (!caja) return 1
+  return Math.hypot((caja.x0 + caja.x1) / 2 - x, ((caja.y0 + caja.y1) / 2 - y) * 2)
 }
 
 /** (V75 §5b) `todas`: un documento con VARIAS entradas se lee entero (hasta 20 páginas, las que cabe en una lectura); con más de 8 páginas se bajan a 1400 px para no llenar la memoria del móvil. Sin `todas`, las 4 primeras de siempre. */
@@ -665,7 +708,7 @@ export async function leerCodigosEnElMovil(archivo: File): Promise<{ codigos: Co
     const hallazgos = await buscarCodigos(paginas).catch(() => [] as Hallazgo[])
     const unicos: Hallazgo[] = []
     for (const h of hallazgos) if (!unicos.some((u) => u.texto === h.texto)) unicos.push(h)
-    if (unicos.length > 0) return { codigos: await Promise.all(unicos.slice(0, 20).map(async (h) => ({ pagina: h.pagina, formato: h.formato, texto: h.texto, dibujo: await aSvgDataUrl(h.texto, h.formato), imagen: null }) as CodigoBillete)), conCodigo: true }
+    if (unicos.length > 0) return { codigos: await Promise.all(unicos.slice(0, 20).map(async (h) => ({ pagina: h.pagina, caja: h.caja, formato: h.formato, texto: h.texto, dibujo: await aSvgDataUrl(h.texto, h.formato), imagen: null }) as CodigoBillete)), conCodigo: true }
     const e = Math.min(1, 900 / Math.max(paginas[0].width, paginas[0].height))
     const chica = lienzo(paginas[0].width * e, paginas[0].height * e)
     chica.getContext('2d')?.drawImage(paginas[0], 0, 0, chica.width, chica.height)

@@ -16,6 +16,7 @@ import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { contadorDeEntradas, unSoloCodigoParaTodos } from '../../../lib/entradaEnGrupo'
 import { ReservasSubidas, type UsoDeReservasSubidas } from './ReservasSubidas'
+import { FilasSinDueno, HojaDeQuienEsEste, type UsoDeCodigosSueltos } from './CodigosSueltos'
 import type { Persona } from '../../../store/useViajeCompartido'
 
 /** (V120e; Design «Entradas compartidas») Leer las entradas subidas: los QR se sacan en el móvil, GRATIS (con pase, además, los nombres que lleva cada uno para repartirlos). Sin consultas a Supabase. */
@@ -24,17 +25,22 @@ export interface EntradaSubida {
   codigo: CodigoDelBillete
   /** (V121b §3) De quién es, ya contestado en «Este billete es de N personas». */
   personaId?: string | null
+  /** (V133a) El texto del papel que tiene al lado (PDF); vacío en fotos y capturas. */
+  trozo?: string
 }
 
 export async function leerLasEntradas(archivo: File): Promise<{ subidas: EntradaSubida[]; aviso: string | null; total?: { amount: number; currency: string } | null } | null> {
   const lector = await import('../../../lib/billeteLeer')
-  if (estadoDelPaseParaDocumentos() === 'con') {
-    const r = await lector.leerEntradasVarias(archivo)
-    if (r.codigos.length > 0) return { subidas: r.codigos.map((c) => ({ nombre: c.nombre, codigo: c.codigo as CodigoDelBillete })), aviso: null, total: r.total ?? null }
-  }
+  // (V133a §1) Los códigos y el texto de al lado se leen SIEMPRE en el móvil, gratis; con pase, además, los nombres que ve la IA.
   const r = await lector.leerCodigosEnElMovil(archivo)
+  const trozos = r?.conCodigo ? await lector.trozosDeCodigos(archivo, r.codigos) : []
+  const trozoDe = (texto: string | null | undefined) => trozos[r?.codigos.findIndex((c) => c.texto === texto) ?? -1] ?? ''
+  if (estadoDelPaseParaDocumentos() === 'con') {
+    const ia = await lector.leerEntradasVarias(archivo)
+    if (ia.codigos.length > 0) return { subidas: ia.codigos.map((c) => ({ nombre: c.nombre, codigo: c.codigo as CodigoDelBillete, trozo: trozoDe(c.codigo.texto) })), aviso: null, total: ia.total ?? null }
+  }
   if (!r) return null
-  return { subidas: r.codigos.map((c) => ({ nombre: null, codigo: c as CodigoDelBillete })), aviso: r.conCodigo ? null : 'No hemos encontrado el código: se guarda el archivo entero.' }
+  return { subidas: r.codigos.map((c, i) => ({ nombre: null, codigo: c as CodigoDelBillete, trozo: trozos[i] ?? '' })), aviso: r.conCodigo ? null : 'No hemos encontrado el código: se guarda el archivo entero.' }
 }
 
 function IconoQr({ tam }: { tam: number }) {
@@ -50,7 +56,13 @@ function IconoQr({ tam }: { tam: number }) {
  * («Toca para ampliar»), el ojito y la papelera (V129o: sin flecha); sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva, reservas, freeTour = false, bloque = 'entrada' }: {
+export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva, reservas, freeTour = false, bloque = 'entrada', sueltos, gente: todos = [], onColocar, onEntraEnElViaje }: {
+  /** (V133a §2) Los códigos sin dueño y cómo pasar un código de una persona a otra (null: se queda sin él). */
+  sueltos?: UsoDeCodigosSueltos
+  gente?: readonly Persona[]
+  onColocar?: (cambios: Record<string, EntradaSubida | null>) => void
+  /** Quien se añade desde «Otra persona»: queda marcada en «¿Quién va?». */
+  onEntraEnElViaje?: (id: string) => void
   /** (V132g §2) De qué bloque es el papel: «Otra reserva» vale para todo y no lo manda a ningún otro sitio. */
   bloque?: 'entrada' | 'otra'
   /** (V132g §1) Los archivos guardados de la reserva: «La reserva», cada uno con su ojo y papelera, y «+ Subir otra reserva». */
@@ -80,6 +92,9 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const [aviso, setAviso] = useState<string | null>(null)
   const [mirando, setMirando] = useState<string | null>(null)
   const [viendo, setViendo] = useState<string | null>(null)
+  /** (V133a §2) La hoja «¿De quién es…?»: de una persona o de un código sin dueño. */
+  const [dequien, setDequien] = useState<{ persona: string } | { suelto: string } | null>(null)
+  const listaSueltos = sueltos?.lista ?? []
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef(yoId)
   const delBloque = useRef(false)
@@ -101,9 +116,30 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       setLeyendo(null)
     }
   }
+  /** (V133a §2) Tocar el QR o la fila: «¿De quién es?» (ahí el QR se ve en grande). Quien no puede cambiarlo, solo lo ve. */
+  const tocar = (id: string) => (onColocar && varios && puedeEditar(id) ? setDequien({ persona: id }) : setViendo(id))
+  const asignar = (destino: string, nueva: boolean) => {
+    if (!dequien || !onColocar) return
+    if (nueva) onEntraEnElViaje?.(destino)
+    const delDestino = codigoDe(destino)
+    if ('persona' in dequien) {
+      const mio = codigoDe(dequien.persona)
+      if (mio && destino !== dequien.persona) onColocar({ [destino]: { nombre: null, codigo: mio }, [dequien.persona]: delDestino ? { nombre: null, codigo: delDestino } : null })
+    } else {
+      const s = listaSueltos.find((x) => x.id === dequien.suelto)
+      if (s) {
+        onColocar({ [destino]: { nombre: null, codigo: s.codigo } })
+        sueltos?.quitar(s.id)
+        // La que ya tenía esa persona se queda sin dueño.
+        if (delDestino) sueltos?.anadir([{ codigo: delDestino, nombre: null }])
+      }
+    }
+    setDequien(null)
+  }
+  const enLaHoja = !dequien ? null : 'persona' in dequien ? { codigo: codigoDe(dequien.persona), dueno: dequien.persona, nombre: null } : (() => { const s = listaSueltos.find((x) => x.id === dequien.suelto); return s ? { codigo: s.codigo, dueno: null, nombre: s.nombre } : null })()
   const foto = (c: CodigoDelBillete | null) => c?.dibujo ?? c?.imagen ?? c?.tarjeta ?? null
   const qr = (id: string, c: CodigoDelBillete, lado: number) => (
-    <button type="button" onClick={() => setViendo(id)} data-las-entradas-ver aria-label="Ampliar la entrada" className="zona-toque flex flex-none items-center justify-center overflow-hidden rounded-[8px] border-none bg-white p-[2px]" style={{ width: lado, height: lado, color: '#1C2230', boxShadow: '0 3px 8px -4px rgba(28,34,48,.45)' }}>
+    <button type="button" onClick={() => tocar(id)} data-las-entradas-ver aria-label="Ampliar la entrada" className="zona-toque flex flex-none items-center justify-center overflow-hidden rounded-[8px] border-none bg-white p-[2px]" style={{ width: lado, height: lado, color: '#1C2230', boxShadow: '0 3px 8px -4px rgba(28,34,48,.45)' }}>
       {c.dibujo || c.imagen ? <ImagenDelCodigo codigo={c} tam={lado - 4} /> : <IconoQr tam={lado - 8} />}
     </button>
   )
@@ -135,7 +171,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
         fila={
           <div className="flex min-w-0 flex-1 items-center gap-2 px-3.5 py-1.5">
             {cara(id)}
-            <button type="button" onClick={() => (c ? setViendo(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${c ? 'Ampliar' : 'Aún sin entrada'}`} className="flex min-w-0 flex-1 flex-col gap-0.5 border-none bg-transparent p-0 text-left">
+            <button type="button" onClick={() => (c ? tocar(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${c ? 'Ampliar' : 'Aún sin entrada'}`} className="flex min-w-0 flex-1 flex-col gap-0.5 border-none bg-transparent p-0 text-left">
               <span className="block truncate" data-entrada-nombre style={{ font: "700 13.5px 'Geist'", color: '#1C2230' }}>{nombre}</span>
               {/* (V132c §1) A un niño o un bebé no se le dice que le falta nada. */}
               {!c && !esNino(id) && <span className="block truncate" style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Aún sin entrada</span>}
@@ -155,9 +191,9 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const nada = ids.every((id) => !codigoDe(id))
   const archivos = reservas?.lista ?? []
   const paraTodos = unSoloCodigoParaTodos(ids.map(codigoDe))
-  const soloElBloque = nada && archivos.length === 0 && puedeEditar(yoId)
+  const soloElBloque = nada && listaSueltos.length === 0 && archivos.length === 0 && puedeEditar(yoId)
   // (V132g §1, E4) Free Tour u otra visita sin QR: «La reserva» y debajo solo las caras.
-  const sinQr = archivos.length > 0 && ids.every((id) => (freeTour ? !codigoDe(id)?.texto : !codigoDe(id)))
+  const sinQr = archivos.length > 0 && listaSueltos.length === 0 && ids.every((id) => (freeTour ? !codigoDe(id)?.texto : !codigoDe(id)))
   /** «+ Subir otra reserva»: se lee como desde la fila de la primera persona sin entrada. */
   const subirOtra = (f: File[]) => {
     desde.current = ids.find((id) => !codigoDe(id)) ?? (ids.includes(yoId) ? yoId : solo)
@@ -229,11 +265,27 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
             </span>
           )}
           {ids.map(fila)}
+          <FilasSinDueno sueltos={listaSueltos} que="entrada" forma="entrada" onAbrir={(id) => setDequien({ suelto: id })} />
           {archivos.length === 0 && otraReserva}
         </>
       )}
       {ids.length > 1 && !elComun && !soloElBloque && !sinQr && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
+      {enLaHoja?.codigo && (
+        <HojaDeQuienEsEste
+          codigo={enLaHoja.codigo}
+          que="entrada"
+          gente={todos}
+          duenoId={enLaHoja.dueno}
+          nombreLeido={enLaHoja.nombre}
+          tiene={(id) => Boolean(codigoDe(id))}
+          titulo={titulo || 'Tu entrada'}
+          cuando={cuando}
+          onGuardar={asignar}
+          onVerGrande={dequien && 'persona' in dequien ? () => { setViendo(dequien.persona); setDequien(null) } : undefined}
+          onClose={() => setDequien(null)}
+        />
+      )}
       {papel && <VisorDeDocumento url={papel} titulo="La entrada" onClose={() => setMirando(null)} />}
       {tocada >= 0 && (
         <CodigoPantallaCompleta

@@ -8,6 +8,10 @@ const PREFIJO = 'papel:'
 
 export const refDeArchivos = (refId: string) => `${PREFIJO}${refId}`
 export const esRefDeArchivos = (refId: string) => refId.startsWith(PREFIJO)
+/** (V133a) Los códigos SIN DUEÑO de una reserva: `ref_id` = «suelto:<refId>», una fila por código. Tampoco son de ninguna persona. */
+export const refDeSueltos = (refId: string) => `suelto:${refId}`
+export const esRefDeSueltos = (refId: string) => refId.startsWith('suelto:')
+export const claveDeSuelto = (ahora = Date.now(), azar = Math.random()) => `suelto:${ahora.toString(36)}-${azar.toString(36).slice(2, 7)}`
 export const nuevaClaveDeArchivo = (ahora = Date.now(), azar = Math.random()) => `${PREFIJO}${ahora.toString(36)}-${azar.toString(36).slice(2, 7)}`
 
 /** Elegir dos veces el mismo archivo no lo guarda dos veces. */

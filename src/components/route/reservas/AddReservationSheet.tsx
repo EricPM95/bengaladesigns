@@ -86,6 +86,8 @@ import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoj
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { useReservasSubidas } from './ReservasSubidas'
+import { useCodigosSueltos } from './CodigosSueltos'
+import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 import { refDeArchivos } from '../../../lib/archivosDeReserva'
 import { adultosQueNoSalen } from '../../../lib/entradaEnGrupo'
 import { esNino } from '../../../lib/quienVa'
@@ -799,7 +801,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const codigo = comunAntes?.codigo
     return codigo ? Object.fromEntries(idsDeEntradas.map((id) => [id, { nombre: null, codigo }])) : {}
   }
-  const ponerCodigos = (nuevas: Record<string, EntradaSubida>) => {
+  const ponerCodigos = (nuevas: Record<string, EntradaSubida | null>) => {
     respuestaQr.current = null
     const copias = copiasDelComun()
     if (comunAntes) setComunQuitado(true)
@@ -851,12 +853,18 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const [noSalen, setNoSalen] = useState<string[]>([])
   /** (V132g §1) Los archivos de «La reserva»: se guardan con la hoja. */
   const reservasSubidas = useReservasSubidas(tipoDoc, target.refId)
+  /** (V133a) Los QR que no se sabe de quién son. */
+  const sueltos = useCodigosSueltos(tipoDoc, target.refId)
   /** Lo subido desde la fila de una persona: un QR es el suyo; varios, uno por persona, sin preguntar (empezando por ella y siguiendo por quienes no tienen). */
   const repartirDesde = (fila: string, subidas: EntradaSubida[]) => {
     if (subidas.length === 0) return
-    if (subidas.length === 1) return ponerCodigos({ [fila]: subidas[0] })
-    const van = idsDeEntradas.map((id) => ({ id, nombre: nombreDe(personasDelViaje.find((p) => p.id === id)) || null }))
-    ponerCodigos(repartirDesdeUna(subidas, van, fila, (id) => Boolean(codigoDe(id))))
+    const van = idsDeEntradas.flatMap((id) => personasDelViaje.find((p) => p.id === id) ?? [])
+    // (V133a) Uno solo: el de la fila, salvo que el papel diga que es de otra persona que va.
+    if (subidas.length === 1) return ponerCodigos({ [personaDelTrozo(subidas[0].trozo ?? '', van)?.id ?? fila]: subidas[0] })
+    if (van.length < 2) return ponerCodigos(repartirDesdeUna(subidas, idsDeEntradas.map((id) => ({ id, nombre: null })), fila, (id) => Boolean(codigoDe(id))))
+    const r = repartirPorElPapel(subidas.map((x) => x.trozo ?? ''), van, { primero: fila, yaTiene: (id) => Boolean(codigoDe(id)), nombres: subidas.map((x) => x.nombre) })
+    ponerCodigos(Object.fromEntries(Object.entries(r.puestos).map(([id, i]) => [id, subidas[i]])))
+    sueltos.anadir(r.sueltos.map((x) => ({ codigo: subidas[x.indice].codigo, nombre: x.nombre })))
   }
   /** (V124b §1) «¿Es la misma para todos?»: un solo QR, varias personas y nadie más tiene ya el suyo. */
   const preguntarSiEsDeTodos = (fila: string, subida: EntradaSubida) => {
@@ -976,6 +984,10 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     )}
     <LasEntradas
       reservas={reservasSubidas}
+      sueltos={sueltos}
+      gente={personasDelViaje}
+      onColocar={ponerCodigos}
+      onEntraEnElViaje={(id) => setMarcados((antes) => [...new Set([...antes, id])])}
       freeTour={isFreeTour}
       personaDe={(id) => personasDelViaje.find((p) => p.id === id) ?? null}
       esNino={esNinoId}
@@ -1196,6 +1208,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const guardarBilleteDeEntrada = () => {
     apuntarLoCambiado()
     reservasSubidas.guardar({ yoId: yoDeEntradas, para: paraQuienVisible && marcados.length > 0 ? marcados : [yoDeEntradas] })
+    sueltos.guardar({ yoId: yoDeEntradas, para: paraQuienVisible && marcados.length > 0 ? marcados : [yoDeEntradas] })
     /** Mi papel puesto o quitado en esta hoja (`undefined`: no se ha tocado). */
     const miNuevo = yoDeEntradas in puestas ? (puestas[yoDeEntradas]?.codigo ?? null) : undefined
     if (isExcursion) {
