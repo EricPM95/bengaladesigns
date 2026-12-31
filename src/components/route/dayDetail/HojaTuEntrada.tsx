@@ -8,7 +8,7 @@
  * Si el sitio comparte entrada con otros de la ruta (el Coliseo con el Foro y el Palatino), antes de marcarlo pregunta «¿También por fuera?» (C), con los nombres sacados de los datos del destino.
  * «Solo por fuera» solo sale si el sitio lo admite (dato `solo_por_dentro`) y a quien puede cambiar el viaje. Es la MISMA marca que en RESERVAS.
  */
-import { sinDeshacer } from '../../../store/useAddFlowStore'
+import { conPrimeraVez } from '../../../store/usePorFueraPrimeraVez'
 import { useState } from 'react'
 import { entranceTargetFor } from '../../../lib/bookings'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
@@ -44,14 +44,11 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar, pasoIni
   const puedePorFuera = !porFuera && puedeEditar && admitePorFuera([stop.name], info.porFuera.soloDentro, stop.isFreeTour)
   const porDentro = () => {
     const grupo = info.entradas.find((entrada) => entrada.places.includes(stop.name))
-    volverAVerPorDentro([stop.name, ...(grupo?.places ?? [])], objetivo.name)
+    volverAVerPorDentro([stop.name, ...(grupo?.places ?? [])])
   }
   const ponerPorFuera = (tambien: boolean) => {
     onCerrar()
-    const marcar = () => marcarSoloPorFuera(tambien ? [stop.name, ...otros] : [stop.name], objetivo.name)
-    // (V130n §4) Desde el menú «···» (se entra directo a la pregunta) no hay aviso con [Deshacer].
-    if (pasoInicial === 'tambien') sinDeshacer(marcar)
-    else marcar()
+    marcarSoloPorFuera(tambien ? [stop.name, ...otros] : [stop.name], objetivo.name)
   }
 
   if (paso === 'dia') {
@@ -111,7 +108,7 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar, pasoIni
       <OpcionTarjeta icono={ICONOS_OPCION.ficha} titulo="Reservar entrada"  datos="reservar-entrada" onClick={() => { onCerrar(); onReservar() }} />
       <OpcionTarjeta icono={<Icono nombre="reloj" size={20} />} titulo="Ya la tengo"  datos="ya-la-tengo" onClick={() => { if (porFuera && puedeEditar) porDentro(); useRouteStore.getState().ponerYaLaTengo(objetivo.name, true); setPaso('dia') }} />
       {porFuera && puedeEditar && <OpcionTarjeta icono={<Icono nombre="ojo" size={20} />} titulo="Quiero entrar"  datos="quiero-entrar" onClick={() => { onCerrar(); porDentro() }} />}
-      {puedePorFuera && <OpcionTarjeta icono={<Icono nombre="ojo" size={20} />} titulo="Solo lo veré por fuera"  datos="solo-por-fuera" onClick={() => (otros.length > 0 ? setPaso('tambien') : ponerPorFuera(false))} />}
+      {puedePorFuera && <OpcionTarjeta icono={<Icono nombre="ojo" size={20} />} titulo="Solo lo veré por fuera"  datos="solo-por-fuera" onClick={() => conPrimeraVez(stop.name, () => (otros.length > 0 ? setPaso('tambien') : ponerPorFuera(false)))} />}
     </HojaOpciones>
   )
 }

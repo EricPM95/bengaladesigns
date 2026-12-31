@@ -8,6 +8,7 @@ import { AlojamientoHost } from './alojamiento/AlojamientoHost'
 import { BotonFlotanteLogros } from '../logros/momentos/BotonFlotanteLogros'
 import { CamaraDeViajeGlobal } from './CamaraDeViajeGlobal'
 import { VentanaDeUbicacion } from './ubicacion/VentanaDeUbicacion'
+import { HojaPorFueraPrimeraVez } from './dayDetail/HojaPorFueraPrimeraVez'
 import { BotonCuentanos } from '../cuentanos/BotonCuentanos'
 import { PiezaSegura } from '../PiezaSegura'
 import { ReorganizarHost } from '../reorganizar/ReorganizarHost'
@@ -31,6 +32,9 @@ export default function RouteScreen() {
       <BotonFlotanteLogros />
       <CamaraDeViajeGlobal />
       {/* (V118b) «Tu viaje, en su sitio»: una vez por viaje, de 10 días antes al primer día, en cualquier pestaña. */}
+      <PiezaSegura nombre="HojaPorFueraPrimeraVez">
+        <HojaPorFueraPrimeraVez />
+      </PiezaSegura>
       <PiezaSegura nombre="VentanaDeUbicacion">
         <VentanaDeUbicacion />
       </PiezaSegura>

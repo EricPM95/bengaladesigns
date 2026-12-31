@@ -50,7 +50,7 @@ const DONDE = {
   'La Maresía': 'orzola',
   'Malecón Restaurante & Copas': 'charco',
   Lilium: 'arrecife',
-  Naia: 'charco',
+  
   'La Bohemia': 'costa_teguise',
   'Lago Verde': 'costa_teguise',
   'Centro Sociocultural La Tegala': 'haria',

@@ -141,7 +141,7 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       const tres = (x) => x?.cifras.map((c) => `${c.valor} ${c.etiqueta}`).join(' · ')
       debe(l?.titulo === 'Vuelves a casa' && l.cifras.length === 3 && l.cifras[1].etiqueta === 'vuelo' && l.cifras[1].valor === '—' && l.cifras[2].etiqueta === 'libre hasta' && l.cifras[2].valor === '—', `${de}-vuelta-cifras`, `«${l?.titulo}»: ${tres(l)}`)
       debe(l?.falta?.titulo === 'Falta tu vuelo de vuelta' && l.falta.texto === 'Con él te diremos a qué hora salir hacia el aeropuerto y, si te da tiempo, te llenamos el día con lo que te queda por ver.' && !l.falta.pase, `${de}-vuelta-con-pase`, `«${l?.falta?.titulo}» · «${l?.falta?.texto}» · tarjeta del pase: ${l?.falta?.pase ?? 'no'}`)
-      debe(l?.falta?.boton === 'Añadir tu vuelo' && l.falta.invitacion === '¿Aún te queda algo por ver? Añádelo a tu último día.' && /Añadir lugares/.test(l.falta.lugares ?? '') && l.falta.explorar.includes('Lo que te quedó por ver'), `${de}-vuelta-botones`, `[${l?.falta?.boton}] · «${l?.falta?.invitacion}» · [${l?.falta?.lugares}] [${l?.falta?.explorar}]`)
+      debe(l?.falta?.boton === 'Añadir tu vuelo' && !l.falta.invitacion /* (V131d §1) sin vuelo, ninguna frase bajo el título */ && /Añadir lugares/.test(l.falta.lugares ?? '') && l.falta.explorar.includes('Lo que te quedó por ver'), `${de}-vuelta-botones`, `[${l?.falta?.boton}] · «${l?.falta?.invitacion}» · [${l?.falta?.lugares}] [${l?.falta?.explorar}]`)
       debe(l && !l.viejo && !l.finDelViaje && l.oros.length === 1 && l.oros[0] === 'Añadir tu vuelo', `${de}-vuelta-un-dorado`, `sin el bloque de antes; dorados: ${l?.oros.join(' | ')}`)
       await foto('4_vuelta_sin_vuelo_con_pase', ancho)
       // ── Sin pase ──

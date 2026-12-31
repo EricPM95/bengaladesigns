@@ -98,7 +98,7 @@ for (const lanza of [false, true]) {
           debe(l.derecha && l.linea === 'Bebé · Sus billetes los lleváis vosotros', `la del bebé: ${l.t}`)
           debe(!/\d+ años?/.test(await texto('[data-hoja="personas-del-viaje"], [data-fila-dinero]')) && !(await ev(`/\\d+ años?\\)/.test(document.body.innerText)`)), 'ninguna edad en Personas del viaje')
         }
-        debe(await ev(`(() => { const b = document.querySelector('[data-invitar-a-alguien]'); return [b, ...b.querySelectorAll('*')].some((e) => getComputedStyle(e).borderTopStyle === 'dashed') })()`), '«Añadir a alguien», con borde discontinuo')
+        debe(await ev(`(() => { const b = document.querySelector('[data-invitar-a-alguien]'); const g = getComputedStyle(b); return /gradient/.test(g.backgroundImage) && g.borderTopStyle !== 'dashed' })()`), '«Añadir a alguien», en dorado (V131e)')
         debe(await ev(`Boolean(document.querySelector('[data-invitar-a-alguien]').compareDocumentPosition(document.querySelector('[data-fila-dinero]')) & 4)`), 'el bloque del dinero, al final')
         await foto(`${F}_${companion}_1_personas`)
         await personas(false)

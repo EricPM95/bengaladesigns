@@ -114,7 +114,7 @@ export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVue
         </div>
         {aTuManera ? (
           <>
-            <BloqueATuManera texto={textos.invitacion} dorado={false} onAnadirLugares={onAnadirLugares} onLoQueQuedo={onLoQueQuedo} />
+            <BloqueATuManera texto={null} /* (V131d §1) sin vuelo, ninguna frase bajo el título */ dorado={false} onAnadirLugares={onAnadirLugares} onLoQueQuedo={onLoQueQuedo} />
             {conBloqueDelPase && <BloqueDelPaseNoche destino={destino} lineas={textos.lineasDelPase!} onVerPase={onVerPase} />}
           </>
         ) : (

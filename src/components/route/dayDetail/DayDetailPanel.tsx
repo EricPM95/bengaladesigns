@@ -72,7 +72,7 @@ import { VueloDeReservasEnDias } from '../reservas/LlegadaYVuelta'
 import { useRutaConMiVuelo } from '../../../hooks/useRutaConMiVuelo'
 import { TarjetaTuUltimoDia } from './TarjetaTuUltimoDia'
 import { HojaLoQueQuedo } from './HojaLoQueQuedo'
-import { datosDelDiaDeVuelta, textosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
+import { datosDelDiaDeVuelta, trayectoDesdeSuZonaMin, textosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
 import { TarjetaHoyVuelves } from './TarjetaHoyVuelves'
 import { tarjetaHoyVuelvesDelDia } from '../../../lib/planLlegadaVuelta'
 import { useExploreAperturaStore, type AperturaExplorar } from '../../../store/useExploreAperturaStore'
@@ -91,7 +91,7 @@ import { abrirComoLlegar } from '../../../lib/mapsLinks'
 import { unidasAUnaExcursion, extrasSueltasDelDia, lugarDeLaExtraEnElDia, minutosDeLaHora as minutosDeLaReserva } from '../../../lib/reservasUnidas'
 import { TarjetaDeReservaExtraHoy } from '../hoy/v2/TarjetaDeTransporteHoy'
 import { TarjetaDeCocheDelDia, UnionConElCoche } from './TarjetaDeCocheDelDia'
-import { esEnElPuntoDelViaje, pastillaEntre } from '../../../lib/cocheJuntoAlVuelo'
+import { esEnElPuntoDelViaje, libreHastaConElCoche, pastillaDeLaVuelta, pastillaEntre, vaMuyJusto } from '../../../lib/cocheJuntoAlVuelo'
 import type { SueltoEnEdicion } from './EditorDeSueltoEnDias'
 import { useCoincidencias } from '../reservas/CoincideConTuVisita'
 import { useTrayectosDeReservas, type ParDeTrayecto } from './useTrayectosDeReservas'
@@ -1164,8 +1164,13 @@ export function DayDetailPanel({
   // (V130o §1) La recogida donde se llega (y la devolución de donde se sale), ese día, va enganchada al billete; lo demás, en su hueco por hora.
   const seSabeQueHayBilleteDeIda = isFirstDayOfTrip && modes.arrival !== 'coche'
   const seSabeQueHayBilleteDeVuelta = isLastDay && modes.departure !== 'coche' && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo
+  // (V131d §1) El último día el coche que se devuelve va SIEMPRE arriba, unido al vuelo (o a «Falta tu vuelo de vuelta»), sea donde sea la devolución.
+  const hayDondeUnirElCoche = seSabeQueHayBilleteDeVuelta || (isLastDay && faltaElVuelo)
   const cochesConLaIda = seSabeQueHayBilleteDeIda ? eventosDeCocheDelDiaTodos.filter((e) => e.tipo === 'recoge' && esEnElPuntoDelViaje(e.lugar, modes.arrival, arrivalChosen?.corto ?? arrivalChosen?.nombre)) : []
-  const cochesConLaVuelta = seSabeQueHayBilleteDeVuelta ? eventosDeCocheDelDiaTodos.filter((e) => e.tipo === 'devuelve' && esEnElPuntoDelViaje(e.lugar, modes.departure, departureChosen?.corto ?? departureChosen?.nombre)) : []
+  const cochesConLaVuelta = hayDondeUnirElCoche ? eventosDeCocheDelDiaTodos.filter((e) => e.tipo === 'devuelve') : []
+  // (V131d §1) «Libre hasta»: lo que llegue antes, salir hacia el aeropuerto o devolver el coche menos el trayecto. Sin vuelo, solo el coche.
+  const minutosHastaElPunto = datosDeVuelta?.trayecto?.min ?? trayectoDesdeSuZonaMin(arrivalInfo, route?.accommodationZone ?? null, departureChosen) ?? departureChosen?.al_centro_min ?? 0
+  const libreHasta = cochesConLaVuelta.length ? libreHastaConElCoche(datosDeVuelta?.hasta ?? null, cochesConLaVuelta.map((e) => e.hora), minutosHastaElPunto) : (datosDeVuelta?.hasta ?? null)
   const eventosDeCocheDelDiaHoy = eventosDeCocheDelDiaTodos.filter((e) => !cochesConLaIda.includes(e) && !cochesConLaVuelta.includes(e))
   /** Lo que sale suelto en su hora entre las paradas: una reserva de tren, autobús, ferry u «otra», o la recogida o la devolución de un coche. */
   interface Suelto {
@@ -1466,7 +1471,7 @@ export function DayDetailPanel({
       ? [
           { valor: String(visitCount), etiqueta: visitCount === 1 ? 'parada' : 'paradas', apagada: visitCount === 0 },
           { valor: datosDeVuelta.hora ?? '—', etiqueta: datosDeVuelta.palabra ?? 'vuelo', apagada: !datosDeVuelta.hora },
-          { valor: datosDeVuelta.hasta ?? '—', etiqueta: 'libre hasta', apagada: !datosDeVuelta.hasta },
+          { valor: libreHasta ?? '—', etiqueta: 'libre hasta', apagada: !libreHasta },
         ]
       : // (V104c §6) Un día que monta el viajero (tipo «manual»: «Día ejemplo», «Crear la ruta yo mismo») lleva el mismo recuadro que los demás y se rehace en cada render (añadir, quitar o mover una parada lo actualiza al momento). Con 0 paradas, no sale.
         (showsRoute || dayType === 'manual') && !enExcursion && stops.length > 0
@@ -1524,8 +1529,8 @@ export function DayDetailPanel({
         {/* La vuelta: el billete o la barra; sin la hora, el bloque «Falta tu vuelo de vuelta». */}
         {cochesConLaVuelta.map((e) => (
           <Fragment key={e.id}>
-            <div data-bloque-ancho-dias data-coche-con="vuelta" className={ANCHO_DE_LAS_PARADAS}><TarjetaDeCocheDelDia evento={e} coche={cochesDelViaje[e.indice] ?? null} coincidencias={coincidencias.de(e.id)} /></div>
-            <UnionConElCoche texto={pastillaEntre('devuelve', e.hora, departureTime, PALABRA_DEL_VIAJE[modes.departure] ?? 'vuelo')} />
+            <div data-bloque-ancho-dias data-coche-con="vuelta" className={ANCHO_DE_LAS_PARADAS}><TarjetaDeCocheDelDia evento={e} coche={cochesDelViaje[e.indice] ?? null} coincidencias={coincidencias.de(e.id)} muyJusto={vaMuyJusto(e.hora, departureTime)} /></div>
+            <UnionConElCoche texto={pastillaDeLaVuelta(e.hora, departureTime, PALABRA_DEL_VIAJE[modes.departure] ?? 'vuelo')} muyJusto={vaMuyJusto(e.hora, departureTime)} />
           </Fragment>
         ))}
         {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo &&
@@ -1535,7 +1540,7 @@ export function DayDetailPanel({
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} /></div>
           ))}
         {faltaElVuelo && <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}>{tarjetaDelUltimoDia}</div>}
-        {loQueQuedoAbierto && route && <HojaLoQueQuedo route={route} day={day} hasta={datosDeVuelta?.hasta ?? null} onCerrar={() => setLoQueQuedoAbierto(false)} />}
+        {loQueQuedoAbierto && route && <HojaLoQueQuedo route={route} day={day} hasta={libreHasta} onCerrar={() => setLoQueQuedoAbierto(false)} />}
         {/* (V103b, V103e) «Sal de tu alojamiento a las…»: en DÍAS, el bloque suave; el día de vuelta con su vuelo dice hasta cuándo está libre. */}
         {/* (V113g) Con pase, tras poner un sitio «solo por fuera»: «Tu día se ha recolocado · ganas N min». */}
         <BandaRecolocada dayId={day.id} />

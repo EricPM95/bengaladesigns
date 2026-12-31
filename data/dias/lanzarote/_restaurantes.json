@@ -795,16 +795,6 @@
     "coord_fuente": "https://www.openstreetmap.org/node/4680717121"
    },
    {
-    "nombre": "Naia",
-    "nota": "(Charco de San Ginés)",
-    "cocina": "mediterránea; su plato es el arroz de setas. €€.",
-    "horario": "de martes a domingo de 19:30 a 22:30.",
-    "cierra_dias": [
-     1
-    ],
-    "_nota": "Horario (fuentes): de martes a domingo de 19:30 a 22:30 (dato de 2023, sin confirmar)."
-   },
-   {
     "nombre": "Malecón Restaurante & Copas",
     "nota": "(Charco)",
     "cocina": "tapas y paella. Barato (€).",
