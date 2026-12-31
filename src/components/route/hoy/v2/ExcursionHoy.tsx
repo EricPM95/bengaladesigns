@@ -1,3 +1,4 @@
+import { useDirecta } from '../../reservas/excursionDirecta'
 import { useSubirPapelDeReserva } from '../../reservas/useSubirPapelDeReserva'
 import { alTerminarLaExcursion, excursionHechaDe } from '../../../../lib/excursionesHechas'
 import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties, type ReactNode, useRef } from 'react'
@@ -356,7 +357,9 @@ function TarjetaComoVas({ route, day, dateIso, excursion, nombre, lugar, lugarId
   const [papelElegido, setPapelElegido] = useState<File | null>(null)
   const datosForma = forma === 'excursion' || forma === 'coche' ? null : (lugar?.[forma] ?? null)
   const tramos = datosForma?.tramos ?? []
+  // (V133b §3) La hoja de esa excursión, directa; si aún no hay ninguna elegida, a RESERVAS.
   const aReservas = () => {
+    if (excursion) return useDirecta.getState().abrir(excursion, day.id)
     useRouteStore.getState().setMode('bookings')
     useReservasFocusStore.getState().pedir('excursiones' as BloqueReservasId)
   }

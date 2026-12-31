@@ -16,7 +16,7 @@ import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { contadorDeEntradas, unSoloCodigoParaTodos } from '../../../lib/entradaEnGrupo'
 import { ReservasSubidas, type UsoDeReservasSubidas } from './ReservasSubidas'
-import { FilasSinDueno, HojaDeQuienEsEste, type UsoDeCodigosSueltos } from './CodigosSueltos'
+import { FilasSinDueno, HojaDeQuienEsEste, type UsoDeCodigosSueltos, type UsoDeSinEntrada } from './CodigosSueltos'
 import type { Persona } from '../../../store/useViajeCompartido'
 
 /** (V120e; Design «Entradas compartidas») Leer las entradas subidas: los QR se sacan en el móvil, GRATIS (con pase, además, los nombres que lleva cada uno para repartirlos). Sin consultas a Supabase. */
@@ -56,7 +56,11 @@ function IconoQr({ tam }: { tam: number }) {
  * («Toca para ampliar»), el ojito y la papelera (V129o: sin flecha); sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva, reservas, freeTour = false, bloque = 'entrada', sueltos, gente: todos = [], onColocar, onEntraEnElViaje }: {
+export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva, reservas, freeTour = false, bloque = 'entrada', sueltos, gente: todos = [], onColocar, onEntraEnElViaje, sinEntrada, sonReservas = false }: {
+  /** (V133c §3) En excursiones, actividades y «otra» se llaman reservas. */
+  sonReservas?: boolean
+  /** (V133b §1) «No necesita entrada», para niños y bebés. */
+  sinEntrada?: UsoDeSinEntrada
   /** (V133a §2) Los códigos sin dueño y cómo pasar un código de una persona a otra (null: se queda sin él). */
   sueltos?: UsoDeCodigosSueltos
   gente?: readonly Persona[]
@@ -95,6 +99,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   /** (V133a §2) La hoja «¿De quién es…?»: de una persona o de un código sin dueño. */
   const [dequien, setDequien] = useState<{ persona: string } | { suelto: string } | null>(null)
   const listaSueltos = sueltos?.lista ?? []
+  const [abierta, setAbierta] = useState<string | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef(yoId)
   const delBloque = useRef(false)
@@ -161,25 +166,47 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const fila = (id: string) => {
     const c = codigoDe(id)
     const nombre = id === yoId || !nombreDe(id) ? 'TÚ' : nombreDe(id)
+    // (V133b §1, E8) Niño o bebé sin entrada: «+ Añadir la suya» y la flecha con la casilla; marcada, solo «Acceso sin entrada».
+    const menor = Boolean(sinEntrada) && !c && esNino(id) && id !== yoId
+    const exento = menor && sinEntrada!.es(id)
+    const abiertaYa = menor && abierta === id
+    const alternar = () => setAbierta(abiertaYa ? null : id)
     return (
       <FilaTicket
         key={id}
-        forma="entrada"
+        forma={c ? 'embarque' : 'lisa'}
         propia={id === yoId}
         data-entrada-fila={id}
+        {...(exento ? { 'data-sin-entrada': '' } : {})}
+        debajo={abiertaYa && (
+          <div className="relative mx-2.5 pb-2.5 pt-2" style={{ borderTop: '1px dashed rgba(181,138,46,.45)' }}>
+            <button type="button" role="checkbox" aria-checked={exento} disabled={!puedeEditar(id)} data-no-necesita-entrada={exento ? '1' : '0'} onClick={() => { sinEntrada!.poner(id, !exento); setAbierta(null) }} className="flex min-h-[40px] w-full items-center gap-2.5 border-none bg-transparent px-1 text-left">
+              <span aria-hidden="true" className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[7px]" style={exento ? { background: '#1C2230', color: '#F3D88F' } : { border: '1.5px solid rgba(28,34,48,.3)', background: '#fff' }}>
+                {exento && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+              </span>
+              <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>No necesita entrada</span>
+            </button>
+          </div>
+        )}
         {...(c ? { 'data-entrada-codigo-leido': '' } : {})}
         fila={
           <div className="flex min-w-0 flex-1 items-center gap-2 px-3.5 py-1.5">
             {cara(id)}
-            <button type="button" onClick={() => (c ? tocar(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${c ? 'Ampliar' : 'Aún sin entrada'}`} className="flex min-w-0 flex-1 flex-col gap-0.5 border-none bg-transparent p-0 text-left">
+            <button type="button" onClick={() => (exento ? alternar() : c ? tocar(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${c ? 'Ampliar' : 'Aún sin entrada'}`} className="flex min-w-0 flex-1 flex-col gap-0.5 border-none bg-transparent p-0 text-left">
               <span className="block truncate" data-entrada-nombre style={{ font: "700 13.5px 'Geist'", color: '#1C2230' }}>{nombre}</span>
               {/* (V132c §1) A un niño o un bebé no se le dice que le falta nada. */}
               {!c && !esNino(id) && <span className="block truncate" style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Aún sin entrada</span>}
             </button>
             {c && qr(id, c, 40)}
-            {c ? papelera(id) : puedeEditar(id) && (
+            {exento && <span data-acceso-sin-entrada className="flex-none pr-1" style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Acceso sin entrada</span>}
+            {c ? papelera(id) : !exento && puedeEditar(id) && (
               <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-las-entradas-anadir={id} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
                 {leyendo === id ? 'Leyendo…' : esNino(id) && id !== yoId ? '+ Añadir la suya' : '↥ Subir'}
+              </button>
+            )}
+            {menor && !exento && (
+              <button type="button" onClick={alternar} aria-label={abiertaYa ? 'Plegar' : 'Desplegar'} data-entrada-flecha={id} className="zona-toque flex h-7 w-7 flex-none items-center justify-center rounded-full border-none" style={{ background: '#F1E8D6', color: 'rgba(28,34,48,.6)' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: abiertaYa ? 'rotate(180deg)' : undefined }}><path d="M6 9l6 6 6-6" /></svg>
               </button>
             )}
           </div>
@@ -214,7 +241,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
     />
   )
   const elComun = paraTodos ? codigoDe(solo) : null
-  const cuenta = contadorDeEntradas(ids.map((id) => ({ nino: esNino(id), tiene: Boolean(codigoDe(id)) })))
+  const cuenta = contadorDeEntradas(ids.map((id) => ({ nino: esNino(id), tiene: Boolean(codigoDe(id)), sinEntrada: sinEntrada?.es(id) })))
   const gente = ids.map((id) => personaDe(id) ?? ({ id, nombre: nombreDe(id), esYo: id === yoId, esAdmin: id === yoId, foto: null } as Persona))
   const papel = mirando && codigoDe(mirando) ? foto(codigoDe(mirando)) : null
   // (V129o §2) La MISMA tarjeta grande que las de embarque: se desliza entre las personas que van.
@@ -231,7 +258,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
         <>
           {otraReserva}
           <div data-las-entradas-sin-qr>
-            <FilaUnQr gente={gente} />
+            <FilaUnQr gente={gente} tarjeta />
           </div>
         </>
       ) : elComun ? (
@@ -251,17 +278,17 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
           </div>
             </>
           )}
-          <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
-          <FilaUnQr gente={gente} onAbrirQr={() => setViendo(solo)} />
+          <TituloDeSeccionDeHoja datos="las-entradas">{sonReservas ? 'Las reservas' : 'Las entradas'}</TituloDeSeccionDeHoja>
+          <FilaUnQr gente={gente} onAbrirQr={() => setViendo(solo)} tarjeta />
           {archivos.length === 0 && otraReserva}
         </>
       ) : (
         <>
           {archivos.length > 0 && otraReserva}
-          <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
+          <TituloDeSeccionDeHoja datos="las-entradas">{sonReservas ? 'Las reservas' : 'Las entradas'}</TituloDeSeccionDeHoja>
           {varios && (
             <span data-las-entradas-cuantas style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
-              Entradas · {cuenta.con} de {cuenta.total}
+              {sonReservas ? 'Reservas' : 'Las entradas'} · {cuenta.con} de {cuenta.total}
             </span>
           )}
           {ids.map(fila)}

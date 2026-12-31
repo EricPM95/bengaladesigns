@@ -1,3 +1,4 @@
+import { useDirecta } from '../reservas/excursionDirecta'
 import { esNocturna, franjaMinimaPorHora, masTardia, posicionDeLaCena } from '../../../lib/franjaDelDia'
 import { createPortal } from 'react-dom'
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -1609,8 +1610,7 @@ export function DayDetailPanel({
                     // (10S10 §4) «¿Ya la has reservado? Añade tu confirmación» → RESERVAS › Excursiones, con la hoja de ESA excursión y el día puesto (como las entradas).
                     const elegida = excursionOptions.find((option) => option.id === id) ?? viewedExcursion(day)
                     if (!elegida) return
-                    setMode('bookings')
-                    useReservasFocusStore.getState().pedirExcursion(elegida, day.id)
+                    useDirecta.getState().abrir(elegida, day.id) // (V133b §3) La hoja, directa.
                   }}
                   onStayInRoma={() => void pedirInterruptor(day.id, 'roma')}
                   onOwnDay={() => openOwnDayFlow(day.id)}

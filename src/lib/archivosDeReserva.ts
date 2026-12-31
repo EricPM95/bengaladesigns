@@ -10,7 +10,10 @@ export const refDeArchivos = (refId: string) => `${PREFIJO}${refId}`
 export const esRefDeArchivos = (refId: string) => refId.startsWith(PREFIJO)
 /** (V133a) Los códigos SIN DUEÑO de una reserva: `ref_id` = «suelto:<refId>», una fila por código. Tampoco son de ninguna persona. */
 export const refDeSueltos = (refId: string) => `suelto:${refId}`
-export const esRefDeSueltos = (refId: string) => refId.startsWith('suelto:')
+export const esRefDeSueltos = (refId: string) => refId.startsWith('suelto:') || refId.startsWith('sinentrada:')
+/** (V133b) Quien va pero no necesita entrada (un niño o un bebé): una fila por persona en «sinentrada:<refId>». Sin migración. */
+export const refDeSinEntrada = (refId: string) => `sinentrada:${refId}`
+export const sinEntradaDe = (docs: readonly { tipo: string; refId: string; clave: string }[], tipo: string, refId: string): string[] => docs.filter((d) => d.tipo === tipo && d.refId === refDeSinEntrada(refId)).map((d) => d.clave)
 export const claveDeSuelto = (ahora = Date.now(), azar = Math.random()) => `suelto:${ahora.toString(36)}-${azar.toString(36).slice(2, 7)}`
 export const nuevaClaveDeArchivo = (ahora = Date.now(), azar = Math.random()) => `${PREFIJO}${ahora.toString(36)}-${azar.toString(36).slice(2, 7)}`
 

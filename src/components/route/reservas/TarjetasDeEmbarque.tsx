@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { duenoDePagina } from '../../../lib/nombrePorPagina'
 import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 import { FilasSinDueno, HojaDeQuienEsEste, useCodigosSueltos } from './CodigosSueltos'
@@ -21,6 +22,8 @@ import { HojaPapelNoCuadra } from './HojaPapelNoCuadra'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { ciudadDeSalida } from '../../../lib/billete'
 import { HojaValeParaTodos } from './LasEntradas'
+import { useNoCuadra } from './HojaNoCuadra'
+import { personasDelPapel } from '../../../lib/personasDelPapel'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import type { TipoDeTransporteCompartido } from '../../../lib/entradasPorPersona'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
@@ -102,6 +105,8 @@ interface Props {
   sueltosRef?: MutableRefObject<((refId: string) => void) | null>
   /** (V132e §3) «No va»: sale de «¿Quién va?» de este trayecto. Sin esto, no se pregunta. */
   desmarcar?: (id: string) => void
+  /** (V133c §2) Deja «¿Quién va?» tal cual estos (la hoja «no cuadra» de bus y ferry). */
+  fijarQuienVa?: (ids: string[]) => void
 }
 
 const ORO_SUAVE = 'rgba(181,138,46,.55)'
@@ -119,7 +124,8 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef, sueltosRef, guardadoEn, desmarcar }: Props) {
+export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef, sueltosRef, guardadoEn, desmarcar, fijarQuienVa }: Props) {
+  const noCuadra = useNoCuadra()
   const tipoFila = guardadoEn?.tipo ?? tipoDelTramo(contexto.kind)
   const refFila: string = guardadoEn?.refId ?? contexto.kind
   /** (V132e §3) Quien va en «¿Quién va?» y no sale en el papel: se pregunta de uno en uno. */
@@ -348,6 +354,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
     if (!avion) {
       if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda el billete entero.')
       aceptar(fila, cambios)
+      if (entero?.codigos.length === 1 && unoParaTodosSegunElPapel(fila, r.codigo, (await (await import('../../../lib/billeteLeer')).trozosDeCodigos(f, entero.codigos))[0], poner)) return
       if (r.codigo.texto && filas.includes(fila) && filas.some((id) => id !== fila && puedeEditar(id)) && filas.every((id) => id === fila || !datosDe(id).codigo)) setDeTodos({ fila, codigo: r.codigo })
       return
     }
@@ -401,6 +408,19 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
   }
 
   /** (V132b §0 y §1) LA RESERVA DE TREN, AUTOBÚS O FERRY, subida arriba: sus códigos van cada uno a su persona, gratis y en el móvil. Un solo código y varias personas: se pregunta. */
+  /** (V133c §2) Un solo QR y el papel dice para cuántas personas es: va a quien esté marcado; si no cuadra, se pregunta quién va. Sin decirlo, no hace nada. */
+  const unoParaTodosSegunElPapel = (fila: string, codigo: CodigoBillete, texto: string | undefined, poner1: (id: string, cambios: Partial<DatosDeTarjeta>) => void): boolean => {
+    const n = enBus && codigo.texto && fijarQuienVa ? personasDelPapel(texto) : null
+    if (!n || n < 2 || filas.length < 2 || !filas.every((id) => id === fila || !datosDe(id).codigo)) return false
+    const aplicar = (ids: string[]) => {
+      fijarQuienVa!(ids)
+      for (const id of ids) poner1(id, { codigo })
+      for (const id of filas) if (!ids.includes(id)) quitarYa(id)
+    }
+    aplicar(filas)
+    if (n !== filas.length) noCuadra.pedir({ personas: n, marcados: filas, cosa: 'billete', aplicar })
+    return true
+  }
   const repartirLaReserva = async (f: File) => {
     const { leerCodigosEnElMovil, textosDePaginas, trozosDeCodigos } = await import('../../../lib/billeteLeer')
     const leido = await leerCodigosEnElMovil(f).catch(() => null)
@@ -411,6 +431,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
       if (leido.codigos.length > 1 && (await repartirVarios(titularId, leido.codigos, await trozosDeCodigos(f, leido.codigos)))) return
       const codigo = leido.codigos[0]!
       // (V132f §1, B3) Autobús y ferry: un solo código es de todos, sin preguntar.
+      if (unoParaTodosSegunElPapel(titularId, codigo, textos[0], ponerDelArchivo)) return
       if (enBus && filas.length > 1) {
         for (const id of filas) if (puedeEditar(id) && !datosDe(id).codigo) ponerDelArchivo(id, { codigo })
         return
@@ -654,6 +675,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
           onSi={() => setNoSalen((l) => l.slice(1))}
         />
       )}
+      {noCuadra.nodo && createPortal(noCuadra.nodo, document.body)}
       {deTodos && (
         <HojaValeParaTodos
           soloDe={deTodos.fila === yo?.id ? null : nombreDe(deTodos.fila)}

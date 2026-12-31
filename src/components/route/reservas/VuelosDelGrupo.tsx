@@ -259,6 +259,7 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
         marcados: (l) => dinero.paraIds.filter((id) => !ocupadasEn(l === 'ida' ? ida : vuelta).includes(id)),
         ocupadas: (l) => ocupadasEn(l === 'ida' ? ida : vuelta),
         marcar: (id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) },
+        fijar: (ids) => dinero.setPara(ids),
       }}
       extra={(l) => dinero.bloque('vuelo', tipoDe(ida.mode !== 'coche' ? ida : vuelta) as never, undefined, { ids: ocupadasEn(l === 'ida' ? ida : vuelta), nota: `Ya tiene su ${noun}` }, 'dinero')}
       onClose={onClose}

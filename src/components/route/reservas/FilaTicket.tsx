@@ -9,15 +9,15 @@ const R = 8
 
 const hueco = (x: string, y: string) => `radial-gradient(circle at ${x} ${y}, transparent ${R}px, #000 ${R + 0.5}px)`
 
-export function FilaTicket({ forma, propia, abierta = false, fila, debajo, ...resto }: { forma: 'embarque' | 'entrada'; propia: boolean; abierta?: boolean; /** Lo que va en la fila. */ fila: ReactNode; /** Lo que se despliega dentro de la misma tarjeta. */ debajo?: ReactNode } & HTMLAttributes<HTMLDivElement>) {
+export function FilaTicket({ forma, propia, abierta = false, fila, debajo, derecha = DERECHA_DEL_CORTE, ...resto }: { /** (V133c) A cuánto del borde derecho va el corte. */ derecha?: number; forma: 'embarque' | 'entrada' | 'lisa'; propia: boolean; abierta?: boolean; /** Lo que va en la fila. */ fila: ReactNode; /** Lo que se despliega dentro de la misma tarjeta. */ debajo?: ReactNode } & HTMLAttributes<HTMLDivElement>) {
   const color = propia ? '#B58A2E' : 'rgba(181,138,46,.3)'
   const borde = `${propia ? 1.5 : 1}px solid ${color}`
-  const corte = `calc(100% - ${DERECHA_DEL_CORTE}px)`
+  const corte = `calc(100% - ${derecha}px)`
   // Abierta, solo el mordisco de arriba: el corte acaba donde empiezan las casillas.
-  const huecos = forma === 'embarque' ? [hueco(corte, '0'), ...(abierta ? [] : [hueco(corte, '100%')])] : [hueco('0', '50%'), hueco('100%', '50%')]
-  const mascara: CSSProperties = { maskImage: huecos.join(','), WebkitMaskImage: huecos.join(','), maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }
+  const huecos = forma === 'lisa' ? [] : forma === 'embarque' ? [hueco(corte, '0'), ...(abierta ? [] : [hueco(corte, '100%')])] : [hueco('0', '50%'), hueco('100%', '50%')]
+  const mascara: CSSProperties = huecos.length === 0 ? {} : { maskImage: huecos.join(','), WebkitMaskImage: huecos.join(','), maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }
   const filo = (style: CSSProperties) => <span aria-hidden="true" data-mordisco-filo className="pointer-events-none absolute" style={style} />
-  const x = DERECHA_DEL_CORTE - R
+  const x = derecha - R
   return (
     <div {...resto} data-forma-de-fila={forma} className="relative">
       <span aria-hidden="true" className="absolute inset-0 rounded-[20px]" style={{ background: '#FFFDF8', border: borde, ...mascara }} />

@@ -14,7 +14,7 @@ const leer = (f) => fs.readFileSync(`src/components/route/reservas/${f}.tsx`, 'u
 console.log('A. El código')
 debe(!leer('CompartidoAlojCoche').match(/function FilaDeArchivo[\s\S]*?quitar=[\s\S]*?function LineaDeOtroSitio/), '«La reserva» de fuera, sin papelera')
 debe(/\[data-billete-marmol\] \[data-anadir-doc-envoltorio\]/.test(fs.readFileSync('src/index.css', 'utf8')), 'sin botón grande en las tarjetas de fuera')
-debe(/pase !== 'pendiente' && <BotonAnadirDocumento/.test(leer('TarjetasEntradas')), '[Subir entrada] de «Ya las tienes», también sin pase')
+debe(/onSubir && pase !== 'pendiente' && \(/.test(leer('TarjetasEntradas')), '[Subir entrada] de «Ya las tienes», también sin pase') // (V133b) botón propio, con candado sin pase
 
 if (process.argv[2] === 'app') {
   const { abrirViaje, R } = await import('./_montajeV84.mjs')

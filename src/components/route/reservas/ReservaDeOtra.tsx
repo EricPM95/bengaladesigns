@@ -14,9 +14,11 @@ import { nombreDe, type Persona } from '../../../store/useViajeCompartido'
 import { useDocsDelViaje } from './CompartidoAlojCoche'
 import { HojaNombresDelBillete, decisionesDeSalida, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
+import { useNoCuadra } from './HojaNoCuadra'
+import { personasDelPapel } from '../../../lib/personasDelPapel'
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
 import { useReservasSubidas } from './ReservasSubidas'
-import { useCodigosSueltos } from './CodigosSueltos'
+import { useCodigosSueltos, useSinEntrada } from './CodigosSueltos'
 import { repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 
 export interface ApiDeOtra {
@@ -65,6 +67,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
   const [noSalen, setNoSalen] = useState<string[]>([])
   const archivos = useReservasSubidas('excursion', refId)
   const sueltos = useCodigosSueltos('excursion', refId)
+  const sinEntrada = useSinEntrada('excursion', refId)
   const comun = comunQuitado ? null : (deEsta.find((d) => d.clave === 'comun' && d.codigo) ?? null)
   const miCodigo = conCodigo(codigoLeido ?? (refId ? billetes.de(refId)?.codigo : null))
   const orden = [...(ids.length ? ids : [yo])].sort((a, b) => (a === yo ? -1 : b === yo ? 1 : 0))
@@ -92,6 +95,20 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
   const preguntarSiEsDeTodos = (fila: string, subida: EntradaSubida) => {
     if (orden.length > 1 && subida.codigo.texto && orden.every((id) => id === fila || !codigoDe(id))) setQrAlSubir({ fila, subida })
   }
+  const noCuadra = useNoCuadra()
+  /** (V133c §2) Como en las entradas: un QR y el papel dice para cuántas personas es. */
+  const unoParaTodosSegunElPapel = (fila: string, subidas: EntradaSubida[]): boolean => {
+    const n = subidas.length === 1 && subidas[0].codigo.texto ? personasDelPapel(subidas[0].trozo) : null
+    if (!n || n < 2 || orden.length < 2 || !orden.every((id) => id === fila || !codigoDe(id))) return false
+    const aplicar = (ids: string[]) => {
+      onQuienVa(ids)
+      poner(Object.fromEntries([...new Set([...orden, ...ids])].map((id) => [id, ids.includes(id) ? subidas[0] : null])))
+      setParaTodos(true)
+    }
+    aplicar(orden)
+    if (n !== orden.length) noCuadra.pedir({ personas: n, marcados: orden, cosa: 'reserva', aplicar })
+    return true
+  }
   const conNombres = (subidas: EntradaSubida[], quienEs: (string | null)[]) => {
     const van = subidas.flatMap((x, i) => (quienEs[i] ? [{ ...x, personaId: quienEs[i]! }] : []))
     const quienes = van.map((x) => x.personaId)
@@ -110,6 +127,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
     void archivos.anadir(lista)
     const s = r.subidas
     if (s.length === 0) return r.aviso
+    if (unoParaTodosSegunElPapel(fila, s)) return r.aviso
     if (orden.length < 2 || !s.every((x) => x.nombre)) {
       if (s.length === 1) {
         poner({ [fila]: s[0] })
@@ -178,6 +196,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
       almacen.cambiarPara(tid, 'excursion', reservaId, orden)
       archivos.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
       sueltos.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
+      sinEntrada.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
     },
   }
   const mirado = useRef(false)
@@ -219,6 +238,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
           onSi={() => setNoSalen((antes) => antes.slice(1))}
         />
       )}
+      {noCuadra.nodo && createPortal(noCuadra.nodo, document.body)}
       {qrAlSubir && (
         <HojaValeParaTodos
           soloDe={qrAlSubir.fila === yo ? null : nombre(qrAlSubir.fila)}
@@ -234,6 +254,8 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
       <LasEntradas
         reservas={archivos}
         sueltos={sueltos}
+        sinEntrada={sinEntrada}
+        sonReservas
         gente={gente}
         onColocar={poner}
         onEntraEnElViaje={(id) => onQuienVa([...new Set([...orden, id])])}

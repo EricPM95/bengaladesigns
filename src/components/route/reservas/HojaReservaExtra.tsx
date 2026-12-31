@@ -416,6 +416,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
                   contexto={{ kind: 'arrival', fecha: b.dateIso || null, numeros: [], otroPunto: b.origen }}
                   marcar={(id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) }}
                   desmarcar={(id) => dinero.setPara(marcados.filter((x) => x !== id))}
+                  fijarQuienVa={(ids) => dinero.setPara(ids)}
                   grande={{ titulo: [b.origen, b.destino].filter(Boolean).join(' → ') || tituloDeLaHojaExtra(tipo), cuando: b.hora, vuelta: false, datos: [] }}
                   hayReserva={Boolean(codigoEnLaHoja)}
                   repartirRef={repartirRef}

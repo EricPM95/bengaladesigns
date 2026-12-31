@@ -151,7 +151,7 @@ if (process.env.APP_URL) {
         if (abierta) {
           await subir('[data-las-entradas-archivo]', CUATRO)
           let h = await enLaHoja()
-          debe(/Entradas · 4 de 4/.test(h.texto) && h.sin === 0 && !/Es la misma para todos/.test(await todo()), `4 QR para 4, sin preguntar: ${h.texto.match(/Entradas · \d de \d/)?.[0]}`)
+          debe(/[Ee]ntradas · 4 de 4/.test(h.texto) && h.sin === 0 && !/Es la misma para todos/.test(await todo()), `4 QR para 4, sin preguntar: ${h.texto.match(/[Ee]ntradas · \d de \d/)?.[0]}`)
           if (!aMano) await foto('1_cuatro')
           await cerrarTodo()
 
@@ -160,7 +160,7 @@ if (process.env.APP_URL) {
           await abrirEntrada()
           await subir('[data-las-entradas-archivo]', TRES)
           h = await enLaHoja()
-          debe(/Entradas · 3 de 4/.test(h.texto) && h.sin === 1 && !/Es la misma para todos/.test(await todo()), `3 QR para 4: «${h.texto.match(/Entradas · \d de \d/)?.[0]}», uno «Aún sin entrada», sin preguntar`)
+          debe(/[Ee]ntradas · 3 de 4/.test(h.texto) && h.sin === 1 && !/Es la misma para todos/.test(await todo()), `3 QR para 4: «${h.texto.match(/[Ee]ntradas · \d de \d/)?.[0]}», uno «Aún sin entrada», sin preguntar`)
           await cerrarTodo()
 
           console.log(' 3. Un solo QR: «¿Es la misma para todos?»')
@@ -187,7 +187,7 @@ if (process.env.APP_URL) {
           await clic('[data-vale-no]')
           await a.esp(1200)
           h = await enLaHoja()
-          debe(/Entradas · 1 de 4/.test(h.texto), `solo la mía: ${h.texto.match(/Entradas · \d de \d/)?.[0]}`)
+          debe(/[Ee]ntradas · 1 de 4/.test(h.texto), `solo la mía: ${h.texto.match(/[Ee]ntradas · \d de \d/)?.[0]}`)
           await ponerHora()
           debe(!/Es la misma para todos/.test(await todo()), 'no se vuelve a preguntar')
           await guardar()

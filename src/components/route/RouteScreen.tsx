@@ -1,6 +1,7 @@
 import { PreguntaMismaCompra } from './reservas/PreguntaMismaCompra'
 import { AdaptarDiasDeCoche } from './AdaptarDiasDeCoche'
 import { motion } from 'framer-motion'
+import { HuecoDeExcursionDirecta } from './reservas/HuecoDeExcursionDirecta'
 import { RouteView } from './RouteView'
 import { AvisoSolape } from './reservas/AvisoSolape'
 import { AlojamientoHost } from './alojamiento/AlojamientoHost'
@@ -24,6 +25,7 @@ export default function RouteScreen() {
       <RouteView />
       <AvisoSolape />
       <AlojamientoHost />
+      <HuecoDeExcursionDirecta />
       <PreguntaMismaCompra />
       <AdaptarDiasDeCoche />
       <PantallaPresupuesto />

@@ -20,9 +20,9 @@ export interface QuienVa {
   tiene?: boolean
 }
 
-/** (V132c §1) «Entradas · N de M»: los adultos, más los niños que sí salen en el papel. */
-export function contadorDeEntradas(quienes: readonly { nino?: boolean; tiene?: boolean }[]): { con: number; total: number } {
-  const cuentan = quienes.filter((q) => !q.nino || q.tiene)
+/** (V133b §1) «Entradas · N de M»: cuentan todos los que van, también niños y bebés, salvo quien «no necesita entrada». */
+export function contadorDeEntradas(quienes: readonly { nino?: boolean; tiene?: boolean; sinEntrada?: boolean }[]): { con: number; total: number } {
+  const cuentan = quienes.filter((q) => !q.sinEntrada || q.tiene)
   return { con: cuentan.filter((q) => q.tiene).length, total: cuentan.length }
 }
 
@@ -95,7 +95,7 @@ export function textosDeLaEntradaEnGrupo(e: {
   const dueno = e.quienes.find((p) => p.esAdmin) ?? e.quienes[0]
   const pila = dueno ? nombreDePila(dueno.nombre) || 'otra persona' : 'otra persona'
   const rotuloDeBloque = e.hayGrupo && !voy ? `${rotuloDeTalon(e.tipo)} DE ${pila.toUpperCase()}` : null
-  const rotuloDeFila = !enGrupo ? undefined : !voy ? `Reserva de ${pila}` : porPersona ? 'Entradas' : 'Tu reserva'
+  const rotuloDeFila = !enGrupo ? undefined : !voy ? `Reserva de ${pila}` : porPersona ? (e.tipo === 'entrada' ? 'Entradas' : 'Reservas') : 'Tu reserva'
   // (V132c §1) Si de cada persona se sabe si tiene la suya, el contador es el de adultos (más los niños que salen en el papel).
   const cuenta = porPersona && e.quienes.every((q) => q.tiene !== undefined) ? contadorDeEntradas(e.quienes) : { con: e.conCodigo, total: n }
   return {

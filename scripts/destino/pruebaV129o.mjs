@@ -15,7 +15,7 @@ const leer = (f) => fs.readFileSync(`src/components/route/reservas/${f}.tsx`, 'u
 console.log('A. El código')
 for (const f of ['CompartidoAlojCoche', 'LaReservaEnHoja', 'PapelDeLaReserva', 'HojaSeguro', 'TarjetaDeSeguro']) debe(leer(f).includes("from './DocumentoDeReserva'"), `${f}: usa la pieza del documento`)
 for (const f of ['CompartidoAlojCoche', 'LaReservaEnHoja', 'PapelDeLaReserva', 'HojaSeguro', 'TarjetaDeSeguro']) debe(!/>\s*(Ver|Cambiar|Quitar)\s*<\/button>/.test(leer(f).replace(/data-cambiar-reserva-zona/g, '')) || f === 'CompartidoAlojCoche', `${f}: sin [Ver], [Cambiar] ni «Quitar»`)
-debe(!/data-entrada-flecha|Cambiar el archivo/.test(leer('LasEntradas')), 'las filas de entradas, sin flecha')
+debe(!/Cambiar el archivo/.test(leer('LasEntradas')) && /menor && !exento && \(/.test(leer('LasEntradas')), 'las filas de entradas, sin flecha') // (V133b) la flecha, solo en niños y bebés
 
 if (process.argv[2] === 'app') {
   const { abrirViaje, R } = await import('./_montajeV84.mjs')

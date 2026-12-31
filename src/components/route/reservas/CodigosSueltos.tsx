@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { TipoDeDocumento } from '../../../lib/entradasPorPersona'
-import { refDeSueltos, claveDeSuelto } from '../../../lib/archivosDeReserva'
+import { refDeSueltos, claveDeSuelto, refDeSinEntrada, sinEntradaDe } from '../../../lib/archivosDeReserva'
 import { tonoDePersona } from '../../../lib/ninos'
 import { nombreDePila } from '../../../lib/billetesDelGrupo'
 import { nombreVisible } from '../../../lib/nombrePersona'
@@ -59,6 +59,34 @@ export function useCodigosSueltos(tipo: TipoDeDocumento, refId: string) {
 }
 
 export type UsoDeCodigosSueltos = ReturnType<typeof useCodigosSueltos>
+
+/**
+ * (V133b §1) «No necesita entrada», por persona. Lo marcado se guarda con `guardar` (el [Guardar] de la hoja).
+ * CONSULTAS A SUPABASE: las de `documentos_de_entrada` de siempre; 1 `upsert` o 1 `delete` por persona cambiada.
+ */
+export function useSinEntrada(tipo: TipoDeDocumento, refId: string) {
+  const docs = useDocsDelViaje()
+  const guardadas = refId ? sinEntradaDe(docs, tipo, refId) : []
+  const [cambios, setCambios] = useState<Record<string, boolean>>({})
+  const porGuardar = useRef(cambios)
+  porGuardar.current = cambios
+  const es = (id: string) => cambios[id] ?? guardadas.includes(id)
+  const poner = (id: string, si: boolean) => setCambios((antes) => ({ ...antes, [id]: si }))
+  const guardar = ({ yoId, para, refDeLaReserva = refId }: { yoId: string; para: string[]; refDeLaReserva?: string }) => {
+    const tripId = useSyncStore.getState().activeTripId
+    const almacen = useDocumentosDeEntrada.getState()
+    const ref = refDeSinEntrada(refDeLaReserva)
+    for (const [id, si] of Object.entries(porGuardar.current)) {
+      if (si) almacen.poner(tripId, { tipo, refId: ref, clave: id, subidoPor: yoId, para, nombre: null, localizador: null, personas: null, codigo: null })
+      else almacen.quitar(tripId, { tipo, refId: ref, clave: id })
+    }
+    porGuardar.current = {}
+    setCambios({})
+  }
+  return { es, poner, guardar }
+}
+
+export type UsoDeSinEntrada = ReturnType<typeof useSinEntrada>
 
 function IconoQr({ tam }: { tam: number }) {
   return (

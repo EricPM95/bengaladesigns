@@ -1,3 +1,4 @@
+import { FilaTicket } from './FilaTicket'
 import { textoDePlazas } from '../../../lib/entradaEnGrupo'
 import { tonoDePersona } from '../../../lib/ninos'
 import { Avatar } from '../../ajustes/Avatar'
@@ -85,9 +86,9 @@ export function CarasPequenas({ gente, tam = 20 }: { gente: Persona[]; tam?: num
 /**
  * (V132c §1; dibujo E2-E4) UNA sola fila para varias personas: las caras de quien va (niños incluidos; más de 4, en otra línea), «N plazas» y, si hay, el QR de todos. Sin papelera: se quita con la de «La reserva».
  */
-export function FilaUnQr({ gente, onAbrirQr }: { gente: Persona[]; onAbrirQr?: () => void }) {
-  return (
-    <div data-fila-un-qr={gente.length} className="flex items-center gap-3 py-2">
+export function FilaUnQr({ gente, onAbrirQr, tarjeta = false }: { gente: Persona[]; onAbrirQr?: () => void; /** (V133c §1, E2-E4) En la hoja, UNA tarjeta tipo billete. */ tarjeta?: boolean }) {
+  const caras = (
+    <>
       <span className="flex min-w-0 flex-wrap gap-y-1.5 pl-1.5" style={{ maxWidth: 4 * 32 + 14 }} aria-label={gente.map((p) => (p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien')).join(', ')}>
         {gente.map((p) => (
           <span key={p.id} data-cara-de-la-fila={p.id} className="-ml-1.5 flex rounded-full" style={{ boxShadow: '0 0 0 1.5px #FFFDF8' }}>
@@ -99,12 +100,38 @@ export function FilaUnQr({ gente, onAbrirQr }: { gente: Persona[]; onAbrirQr?: (
         <span style={{ font: "400 22px/1 'Instrument Serif',serif" }}>{gente.length}</span>
         <span style={{ font: "700 8.5px 'Geist Mono',monospace", letterSpacing: '.14em' }}>{textoDePlazas(gente.length).split(' ')[1].toUpperCase()}</span>
       </span>
-      {onAbrirQr && (
-        <button type="button" onClick={onAbrirQr} data-fila-un-qr-abrir aria-label="Ampliar el código" className="flex flex-none items-center border-none bg-transparent p-0">
-          <QrDeCadaUno />
-        </button>
-      )}
-    </div>
+    </>
+  )
+  const abrir = onAbrirQr && (
+    <button type="button" onClick={onAbrirQr} data-fila-un-qr-abrir aria-label="Ampliar el código" className="flex flex-none items-center border-none bg-transparent p-0">
+      <QrDeCadaUno />
+    </button>
+  )
+  if (!tarjeta)
+    return (
+      <div data-fila-un-qr={gente.length} className="flex items-center gap-3 py-2">
+        {caras}
+        {abrir}
+      </div>
+    )
+  return (
+    <FilaTicket
+      forma={onAbrirQr ? 'embarque' : 'lisa'}
+      propia={false}
+      derecha={78}
+      data-fila-un-qr={gente.length}
+      data-fila-un-qr-tarjeta=""
+      fila={
+        <>
+          <div className="flex min-w-0 flex-1 items-center gap-2 px-3 py-3">{caras}</div>
+          {abrir && (
+            <div className="flex flex-none items-center justify-center" style={{ width: 78, borderLeft: '1.5px dashed rgba(181,138,46,.55)' }}>
+              {abrir}
+            </div>
+          )}
+        </>
+      }
+    />
   )
 }
 
@@ -115,6 +142,8 @@ export interface FilaDeEntradaDeOtro {
   puedo: boolean
   /** (V120e) Soy yo: va primero, como «TÚ». */
   yo?: boolean
+  /** (V133b) No necesita entrada. */
+  sinEntrada?: boolean
 }
 
 /**
@@ -144,6 +173,8 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
               <button type="button" onClick={() => onAbrir(f.persona.id)} className="flex flex-none items-center border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`${palabra === 'entrada' ? 'Entrada' : 'Reserva'} de ${pila}`}>
                 <QrDeCadaUno />
               </button>
+            ) : f.sinEntrada ? (
+              <span data-acceso-sin-entrada className="flex-none" style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Acceso sin entrada</span>
             ) : f.puedo ? (
               <button type="button" onClick={() => onAnadir(f.persona.id)} data-anadir-la-de={f.persona.id} aria-label={f.yo ? 'Subir tu entrada' : `Subir la de ${pila}`} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
                 {esNino(f.persona) && !f.yo ? '+ Añadir la suya' : '↥ Subir'}
