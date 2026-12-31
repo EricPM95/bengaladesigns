@@ -101,12 +101,24 @@ export const AVISO_SALTADA = 'Parada saltada · la tienes en Lugares pendientes'
  *  · Antes del viaje solo lo que no cupo («No cabía el viernes»): nunca «Ya había cerrado» ni «Saltada hoy».
  * `hoy` = el día de hoy (null antes del viaje); `semana(d)` = «viernes» (o «día 3» sin fechas).
  */
+/** Los motivos con los que HOY apartaba un sitio antes de existir `puestaPorTi` (viajes ya creados). */
+const MOTIVOS_DE_HOY = new Set(['Dejada para meter otra parada.', 'La pasaste desde otro día.', 'No cabía tras un cambio del día.', 'Salió de hoy por el tiempo.'])
+export const puestaDesdeHoy = (s: Stop): boolean => Boolean(s.puestaPorTi) || MOTIVOS_DE_HOY.has(s.spareReason ?? '')
+
+/** (V130n) Lo que acaba de entrar en lo que sobra de un día, porque lo ha hecho la persona: se marca para que salga en «Lugares pendientes». */
+export function marcarPuestas(antes: Route, despues: Route): Route {
+  const habia = new Set(antes.days.flatMap((d) => (d.spareStops ?? []).map((s) => s.id)))
+  if (!despues.days.some((d) => (d.spareStops ?? []).some((s) => !habia.has(s.id) && !s.puestaPorTi))) return despues
+  return { ...despues, days: despues.days.map((d) => (d.spareStops ? { ...d, spareStops: d.spareStops.map((s) => (habia.has(s.id) ? s : { ...s, puestaPorTi: true })) } : d)) }
+}
+
 export function pendientesDelViaje(p: { route: Route; hoy: DayPlan | null; semana: (d: DayPlan) => string }): Pendiente[] {
   const { route, hoy, semana } = p
   const salida: Pendiente[] = hoy ? lugaresPendientes({ route, day: hoy, cerradas: new Set<string>() }) : []
   for (const d of route.days) {
     for (const s of d.spareStops ?? []) {
-      if (s.checkedInAt) continue
+      // (V130n) Al crear o rehacer la ruta NADA va a la lista: solo lo que puso la persona.
+      if (s.checkedInAt || !puestaDesdeHoy(s)) continue
       salida.push({ stop: s, dayId: d.id, dayNumber: d.dayNumber, motivo: 'sin_tiempo', texto: `No cabía el ${semana(d)}`, origen: 'sobra' })
     }
   }

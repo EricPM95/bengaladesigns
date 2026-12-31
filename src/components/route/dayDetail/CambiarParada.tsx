@@ -3,6 +3,7 @@ import type { Stop } from '../../../lib/types'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useDestinationPool } from '../../../lib/useDestinationPool'
 import { fechaDelDia } from '../../../lib/nombreDeDia'
+import { sinDeshacer } from '../../../store/useAddFlowStore'
 import { cambiarParadaPorOtra } from '../../../lib/cambiarParada'
 import { displayStopName } from '../../../lib/format'
 import { PlaceExplorerScreen } from '../placeExplorer/PlaceExplorerScreen'
@@ -29,7 +30,8 @@ export function CambiarParada({ open, dayId, stop, city, sembrar, onClose }: { o
   const cambiar = (nueva: Stop) => {
     if (yaCambiada.current) return
     yaCambiada.current = true
-    cambiarParadaPorOtra(dayId, stop, nueva, sembrar)
+    // (V130n §4) Desde el menú «···» no sale el aviso con [Deshacer].
+    sinDeshacer(() => void cambiarParadaPorOtra(dayId, stop, nueva, sembrar))
     onClose()
   }
 

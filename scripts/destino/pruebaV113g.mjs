@@ -165,8 +165,8 @@ async function parteDestino(lanza, aMano, pases) {
       debe(Boolean(grupo) === pregunta, `${NOM}-${P}-C-pregunta`, `grupo=${grupo?.name ?? 'ninguno'} pregunta=${pregunta}`)
       if (pregunta) {
         const t = await texto('[data-misma-entrada]')
-        debe(/va(n)? con la misma entrada que/.test(t), `${NOM}-${P}-C-texto`, t)
-        debe((await hay('[data-tambien-si]')) && (await hay('[data-tambien-no]')), `${NOM}-${P}-C-botones`, '[Sí, también] y [No, esos por dentro]')
+        debe(/va(n)? con la misma entrada que/i.test(t), `${NOM}-${P}-C-texto`, t)
+        debe((await hay('[data-tambien-si]')) && (await hay('[data-tambien-no]')), `${NOM}-${P}-C-botones`, '[Sí, también] y [No, por dentro]')
         await foto(`${P}_C_tambien`)
         await foto(`${P}_C_tambien`, 360)
         await pulsar('[data-tambien-si]')

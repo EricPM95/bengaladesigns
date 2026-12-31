@@ -84,7 +84,10 @@ export function HojaOpciones({
   z = 94,
   datos,
   foto,
+  hayQueElegir = false,
 }: {
+  /** (V130n) Sin ✕ ni tirador: la hoja se contesta con sus botones. */
+  hayQueElegir?: boolean
   etiqueta?: string
   titulo: ReactNode
   onCerrar: () => void
@@ -133,9 +136,9 @@ export function HojaOpciones({
         }}
       >
         {/* El tirador: se agarra y se baja para cerrar (la zona de agarre es más alta que la rayita). */}
-        <span data-hoja-tirador="1" {...arrastre.props} style={{ alignSelf: 'stretch', height: 24, margin: '-8px 40px -8px', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none', cursor: 'grab' }}>
+        {!hayQueElegir && <span data-hoja-tirador="1" {...arrastre.props} style={{ alignSelf: 'stretch', height: 24, margin: '-8px 40px -8px', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none', cursor: 'grab' }}>
           <TiradorDeHoja />
-        </span>
+        </span>}
         {/* (V81) Título y cabecera juntos: con el teclado del iPhone abierto se quedan fijos arriba y la lista se desliza debajo (regla en index.css). */}
         <div data-hoja-cabecera="1" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: foto ? 'center' : 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 6 }}>
@@ -144,7 +147,7 @@ export function HojaOpciones({
               {etiqueta && <span data-hoja-opciones-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#B58A2E', textTransform: 'uppercase' }}>{etiqueta}</span>}
               <span data-hoja-opciones-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(30), textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>
             </div>
-            <CruzDeHoja enLinea onCerrar={onCerrar} datos={{ 'data-hoja-cerrar': '1' }} />
+            {!hayQueElegir && <CruzDeHoja enLinea onCerrar={onCerrar} datos={{ 'data-hoja-cerrar': '1' }} />}
           </div>
           {cabecera}
         </div>

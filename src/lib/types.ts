@@ -501,6 +501,8 @@ export interface Stop {
   reservationTime?: string | null
   /** Tanda 6: solo en las de «Si te sobra tiempo» — por qué no cabía en su franja. */
   spareReason?: string | null
+  /** (V130n) Está en «Lugares pendientes» porque lo puso la persona (desde HOY, o durante el viaje). Sin esta marca, lo que sobra de un día no se enseña en la lista. */
+  puestaPorTi?: boolean
   /** Tanda 6b: la franja del día a la que pertenece (la manda el servidor; las de después de cenar, 'noche'). */
   franja?: 'manana' | 'tarde' | 'noche'
   /** Tanda 6b: «Lo tienes el día 3» — nota de una sugerencia de HOY. */

@@ -364,7 +364,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         </div>
       )}
       {/* (P2c) Con el viaje acabado no se añaden días: el botón no sale. */}
-      {sePuedeAnadirUnDia(route, simuladaIso, modoPruebas) && (
+      {/* (V130n §3) Con el ÚLTIMO día abierto no sale: quedaba raro tras su texto final. */}
+      {sePuedeAnadirUnDia(route, simuladaIso, modoPruebas) && activeDayId !== route.days[route.days.length - 1]?.id && (
         <div className="ml-2.5">
           <AddDayButton onClick={() => (excursionInfo.excursions.length > 0 ? setChooserOpen(true) : setNameSheet({ dayId: null }))} disabled={!canAddDay(route)} />
         </div>

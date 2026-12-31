@@ -8,6 +8,7 @@
  * Si el sitio comparte entrada con otros de la ruta (el Coliseo con el Foro y el Palatino), antes de marcarlo pregunta «¿También por fuera?» (C), con los nombres sacados de los datos del destino.
  * «Solo por fuera» solo sale si el sitio lo admite (dato `solo_por_dentro`) y a quien puede cambiar el viaje. Es la MISMA marca que en RESERVAS.
  */
+import { sinDeshacer } from '../../../store/useAddFlowStore'
 import { useState } from 'react'
 import { entranceTargetFor } from '../../../lib/bookings'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
@@ -47,7 +48,10 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar, pasoIni
   }
   const ponerPorFuera = (tambien: boolean) => {
     onCerrar()
-    marcarSoloPorFuera(tambien ? [stop.name, ...otros] : [stop.name], objetivo.name)
+    const marcar = () => marcarSoloPorFuera(tambien ? [stop.name, ...otros] : [stop.name], objetivo.name)
+    // (V130n §4) Desde el menú «···» (se entra directo a la pregunta) no hay aviso con [Deshacer].
+    if (pasoInicial === 'tambien') sinDeshacer(marcar)
+    else marcar()
   }
 
   if (paso === 'dia') {
@@ -66,24 +70,35 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar, pasoIni
   if (paso === 'tambien') {
     const { texto, otrosDichos } = fraseDeLaMismaEntrada(otros, stop.name)
     const foto = route.days.flatMap((day) => day.stops).find((candidata) => otros.includes(candidata.name) && candidata.photoUrl)?.photoUrl ?? null
+    const lista = otrosDichos.charAt(0).toUpperCase() + otrosDichos.slice(1)
     return (
-      <HojaOpciones etiqueta="Misma entrada" titulo="¿También por fuera?" onCerrar={onCerrar} datos="tambien-por-fuera">
-        <div data-misma-entrada className="flex items-center gap-3 rounded-[18px] p-2.5" style={{ background: '#fff', border: '1px solid rgba(181,138,46,.35)' }}>
-          {foto && (
-            <span className="block h-12 w-12 flex-none overflow-hidden rounded-[14px]">
-              <ImagenConFundido src={foto} fondo="transparent" loading="lazy" />
-            </span>
-          )}
-          <span className="text-[13.5px] leading-snug text-text">
-            {texto} <span className="sr-only">{otrosDichos}</span>
+      // (V130n §5, Design «También por fuera») Los sitios en el título, la frase gris, la foto y los dos botones lado a lado. Sin ✕ ni tirador.
+      <HojaOpciones
+        hayQueElegir
+        titulo={
+          <>
+            {lista}
+            <span className="block" style={{ color: '#9A7228' }}>¿También por fuera?</span>
+          </>
+        }
+        onCerrar={onCerrar}
+        datos="tambien-por-fuera"
+      >
+        <p data-misma-entrada className="-mt-1 text-[14px]" style={{ color: 'rgba(28,34,48,.55)' }}>
+          <span className="sr-only">{lista} </span>
+          {texto.slice(lista.length).trim().replace(/^./, (c) => c.toUpperCase())}
+        </p>
+        {foto && (
+          <span data-misma-entrada-foto className="block h-[170px] w-full overflow-hidden rounded-[20px]" style={{ boxShadow: '0 14px 24px -18px rgba(28,34,48,.6)' }}>
+            <ImagenConFundido src={foto} fondo="transparent" loading="lazy" />
           </span>
-        </div>
-        <div className="mt-2 flex flex-col gap-2">
-          <button type="button" data-tambien-si onClick={() => ponerPorFuera(true)} className="zona-toque flex h-[50px] w-full items-center justify-center rounded-[15px] text-[14px] font-bold" style={BOTON_ORO}>
-            Sí, también
+        )}
+        <div className="mt-1 grid grid-cols-2 gap-2.5">
+          <button type="button" data-tambien-no onClick={() => ponerPorFuera(false)} className="zona-toque flex h-[52px] items-center justify-center rounded-[15px] text-[14px] font-bold" style={BOTON_CLARO}>
+            No, por dentro
           </button>
-          <button type="button" data-tambien-no onClick={() => ponerPorFuera(false)} className="zona-toque flex h-[50px] w-full items-center justify-center rounded-[15px] text-[14px] font-bold" style={BOTON_CLARO}>
-            No, esos por dentro
+          <button type="button" data-tambien-si onClick={() => ponerPorFuera(true)} className="zona-toque flex h-[52px] items-center justify-center rounded-[15px] text-[14px] font-bold" style={BOTON_ORO}>
+            Sí, también
           </button>
         </div>
       </HojaOpciones>

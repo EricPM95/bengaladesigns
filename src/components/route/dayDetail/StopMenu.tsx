@@ -8,7 +8,7 @@ import { HojaDelMenu } from '../../ui/MenuHoja'
 import { ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { MoverADia } from './MoverADia'
 import { CambiarParada } from './CambiarParada'
-import { withUndo } from '../../../store/useAddFlowStore'
+import { sinDeshacer, withUndo } from '../../../store/useAddFlowStore'
 import { moverParadaAOtroDia } from '../../../lib/cambiarParada'
 import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { cuandoEsLaEntrada, quitarParadaConEntrada, reservaDeLaParada } from '../../../lib/quitarConEntrada'
@@ -87,13 +87,13 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
     close()
     const otros = lugaresConLaMismaEntrada(route, stop.name, infoDelDestino.entradas).filter((lugar) => !infoDelDestino.porFuera.soloDentro.includes(lugar))
     if (otros.length > 0) setPreguntandoFuera(true)
-    else marcarSoloPorFuera([stop.name], entranceTargetFor(stop.name, infoDelDestino.entradas).name)
+    else sinDeshacer(() => marcarSoloPorFuera([stop.name], entranceTargetFor(stop.name, infoDelDestino.entradas).name))
   }
   const verPorDentro = () => {
     ensureSeeded()
     close()
     const grupo = infoDelDestino.entradas.find((entrada) => entrada.places.includes(stop.name))
-    volverAVerPorDentro([stop.name, ...(grupo?.places ?? [])], entranceTargetFor(stop.name, infoDelDestino.entradas).name)
+    sinDeshacer(() => volverAVerPorDentro([stop.name, ...(grupo?.places ?? [])], entranceTargetFor(stop.name, infoDelDestino.entradas).name))
   }
 
   /** No-op si el día ya tiene paradas reales — `realStops` ya es esa misma lista en ese caso. */
@@ -104,11 +104,9 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
     setView('menu')
   }
 
-  const undoable = (message: string, change: () => void) => (freeDay ? withUndo(message, change) : change())
-
   const handleReorder = (direction: 'before' | 'after') => {
     if (moverEnLaLinea) {
-      undoable(direction === 'before' ? `${stop.name}: sube` : `${stop.name}: baja`, () => moverEnLaLinea(stop.id, direction === 'before' ? 'antes' : 'despues'))
+      moverEnLaLinea(stop.id, direction === 'before' ? 'antes' : 'despues')
       close()
       return
     }
@@ -117,14 +115,14 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
     const targetIndex = direction === 'before' ? index - 1 : index + 1
     if (targetIndex < 0 || targetIndex >= ids.length) return
     ;[ids[index], ids[targetIndex]] = [ids[targetIndex], ids[index]]
-    undoable(direction === 'before' ? `${stop.name}: sube` : `${stop.name}: baja`, () => reorderStops(dayId, ids))
+    reorderStops(dayId, ids)
     close()
   }
 
   const handleMoveToDay = (targetDayId: string) => {
     ensureSeeded()
-    // Con «Deshacer» en todos los días (Tanda 7, punto 16): la parada pasa a ese día, más o menos a su hora, y no se quita nada.
-    moverParadaAOtroDia(stop.id, dayId, targetDayId, { llevar: true })
+    // (V130n §4) Sin aviso con [Deshacer] (solo «Quitar parada» lo tiene): la parada pasa a ese día, más o menos a su hora, y no se quita nada.
+    sinDeshacer(() => void moverParadaAOtroDia(stop.id, dayId, targetDayId, { llevar: true }))
     avisarSiCierra(targetDayId, stop)
     close()
   }

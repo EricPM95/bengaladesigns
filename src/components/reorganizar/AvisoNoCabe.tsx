@@ -35,15 +35,6 @@ export function AvisoNoCabe(): ReactNode {
   const sinFechas = !route.answers.dateRange?.start
   // (10S8) Solo los GRANDES tienen su línea; los demás imprescindibles que no caben, juntos en una línea con [Ver].
   const { grandes, resto } = repartirNoCaben(vigentes, route.destination)
-  const verResto = () => {
-    const dia = route.days.find((day) => day.id === resto[0].dayId)
-    if (!dia) return
-    const rutaStore = useRouteStore.getState()
-    rutaStore.setMode('days')
-    // (V77) «Si te sobra tiempo» ya no existe: la lista única es «Lugares pendientes», al final de la lista de días.
-    rutaStore.setActiveDayId(null)
-    useReorganizarStore.getState().verSobraTiempo(dia.id)
-  }
   return (
     <>
       {vigentes.length > 0 &&
@@ -70,9 +61,6 @@ export function AvisoNoCabe(): ReactNode {
                 <span data-no-cabe-resto-texto="1" style={{ flex: 1, minWidth: 0, font: "500 14px/1.3 'Geist',sans-serif" }}>
                   {textoYMasSitios(resto.length)}
                 </span>
-                <button type="button" data-no-cabe-ver="1" onClick={verResto} style={{ flex: 'none', height: 34, padding: '0 12px', borderRadius: 12, border: '1.5px solid rgba(251,243,226,.45)', cursor: 'pointer', background: 'transparent', color: '#FBF3E2', font: "700 13px 'Geist',sans-serif" }}>
-                  Ver
-                </button>
                 <button type="button" className="zona-toque" aria-label="Cerrar el aviso" data-no-cabe-resto-cerrar="1" onClick={() => resto.forEach((item) => useReorganizarStore.getState().quitarNoCaben(item.stopId))} style={{ flex: 'none', width: 30, height: 30, borderRadius: '50%', border: 'none', background: 'rgba(251,243,226,.12)', color: '#FBF3E2', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                   <Icono nombre="cerrar" size={14} grosor={2} />
                 </button>

@@ -1,3 +1,4 @@
+import { yaEsDeViaje } from './diasPasados'
 import { gruposPartidos, gruposQueVanJuntos } from './vanJuntos'
 import { addDaysToIso } from './dateRange'
 import { nombreCortoDe } from './nombresCortos'
@@ -311,7 +312,9 @@ function franjaVerde(route: Route, cambiados: Set<string>, cambios: DiaDespues[]
   return quedan.length > 0 ? `Sigue igual: ${nombresConMas(quedan)}` : null
 }
 
-export function cambiosDeReorganizar(cambios: DiaDespues[], route: Route): CambiosDeReorganizar {
+export function cambiosDeReorganizar(cambios: DiaDespues[], route: Route, enViaje = yaEsDeViaje(route)): CambiosDeReorganizar {
+  // (V130n) «Lugares pendientes» solo existe durante el viaje: antes, lo que no cabe sale de la ruta (sigue en EXPLORAR) y la tarjeta lo dice así.
+  const fuera = (texto: string): { cuando: string; aPendientes: boolean; quitar?: boolean } => (enViaje ? { cuando: texto, aPendientes: true } : { cuando: 'Sale de tu ruta', aPendientes: false, quitar: true })
   const dias = new Map(route.days.map((d) => [d.id, d]))
   const varios = cambios.length > 1
   // Dónde acaba cada sitio de los días que cambian (por nombre).
@@ -400,7 +403,7 @@ export function cambiosDeReorganizar(cambios: DiaDespues[], route: Route): Cambi
           /* sin título: «Día N» */
         }
         for (const s of sitios) cambiados.add(`sitio:${clave(s)}`)
-        ponerTarjeta(destDia, { ...base(principal, nombre, destDia, antes.city), diaEntero: true, ...(aPendientesTodo ? { cuando: 'Pasa a Lugares pendientes', aPendientes: true } : { cuando: `Pasa al ${nombreDelDia(route, destDia)}`, ...cuadradoDelDia(route, destDia) }) }, true, `dia:${antes.id}`)
+        ponerTarjeta(destDia, { ...base(principal, nombre, destDia, antes.city), diaEntero: true, ...(aPendientesTodo ? fuera('Pasa a Lugares pendientes') : { cuando: `Pasa al ${nombreDelDia(route, destDia)}`, ...cuadradoDelDia(route, destDia) }) }, true, `dia:${antes.id}`)
       }
     }
     for (const [clave2, dest] of grupoDeVarios) {
@@ -412,7 +415,7 @@ export function cambiosDeReorganizar(cambios: DiaDespues[], route: Route): Cambi
       if (!destDia) continue
       const principal = [...sitios].sort((x, y) => (y.durationMinutes || 0) - (x.durationMinutes || 0))[0]
       for (const s of sitios) cambiados.add(`sitio:${clave(s)}`)
-      ponerTarjeta(destDia, { ...base(principal, `${sitios.length} sitios de tu ${semanaDelDia(route, antes)}`, destDia, antes.city), diaEntero: true, ...(aPend ? { cuando: 'A Lugares pendientes', aPendientes: true } : { cuando: `Pasan al ${nombreDelDia(route, destDia)}`, ...cuadradoDelDia(route, destDia) }) }, true, `grupo:${antes.id}>${dest}`)
+      ponerTarjeta(destDia, { ...base(principal, `${sitios.length} sitios de tu ${semanaDelDia(route, antes)}`, destDia, antes.city), diaEntero: true, ...(aPend ? fuera('A Lugares pendientes') : { cuando: `Pasan al ${nombreDelDia(route, destDia)}`, ...cuadradoDelDia(route, destDia) }) }, true, `grupo:${antes.id}>${dest}`)
     }
     for (const s of sitiosAntes) {
       if (s.checkedInAt) continue
@@ -438,7 +441,7 @@ export function cambiosDeReorganizar(cambios: DiaDespues[], route: Route): Cambi
       } else {
         // Va a «Lugares pendientes» (Reorganizar NUNCA quita nada del viaje: V68).
         cambiados.add(`sitio:${k}`)
-        ponerTarjeta(antes, { ...base(s, nombre, antes, antes.city), cuando: 'A Lugares pendientes', aPendientes: true }, true)
+        ponerTarjeta(antes, { ...base(s, nombre, antes, antes.city), ...fuera('A Lugares pendientes') }, true)
       }
     }
     // (V69) Si lo que cambia es el ORDEN del mismo día: una frase arriba que dice por qué (nunca 11 tarjetas «Después de X»).

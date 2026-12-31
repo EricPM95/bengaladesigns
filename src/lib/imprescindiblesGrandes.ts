@@ -31,5 +31,5 @@ export function repartirNoCaben<T extends { nombre: string; imprescindible?: boo
 
 /** «Y 4 sitios más pasan a “Lugares pendientes”.» (singular: «Y 1 sitio más pasa a “Lugares pendientes”.») */
 export function textoYMasSitios(cuantos: number): string {
-  return cuantos === 1 ? 'Y 1 sitio más pasa a “Lugares pendientes”.' : `Y ${cuantos} sitios más pasan a “Lugares pendientes”.`
+  return cuantos === 1 ? 'Y 1 sitio más no cabe: sigue en Explorar.' : `Y ${cuantos} sitios más no caben: siguen en Explorar.`
 }

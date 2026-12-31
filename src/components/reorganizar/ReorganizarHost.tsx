@@ -1,3 +1,5 @@
+import { marcarPuestas } from '../../lib/hoyPendientes'
+import { yaEsDeViaje } from '../../lib/diasPasados'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { pagoActivo, usePagoActivo } from '../../lib/pago'
 import { diasPuestosEnDuda } from '../../lib/diasEnDuda'
@@ -153,7 +155,13 @@ export function ReorganizarHost(): ReactNode {
     store.fijarTrabajando(true)
     try {
       if (propone) await proponerReorganizar(store.dias, nombreAdmin)
-      else await reorganizarDias(store.dias)
+      else {
+        const antes = useRouteStore.getState().route
+        await reorganizarDias(store.dias)
+        // (V130n) Durante el viaje, lo que Reorganizar aparta lo ha decidido la persona: se ve en «Lugares pendientes». Antes del viaje, no.
+        const { route: ahora, dev_simulated_today_iso: simulada } = useRouteStore.getState()
+        if (antes && ahora && yaEsDeViaje(ahora, simulada)) useRouteStore.setState({ route: marcarPuestas(antes, ahora) })
+      }
     } finally {
       useReorganizarStore.getState().terminar()
     }
@@ -228,7 +236,7 @@ function AlertaReorganizar({ trabajando, propone, onReorganizar }: { trabajando:
     return () => window.removeEventListener('keydown', alTeclear)
   }, [])
   const mias = cambios.filter((c) => dias.includes(c.dayId))
-  const resumen = useMemo(() => (route ? cambiosDeReorganizar(diasDespuesDeCambios(mias, route), route) : null), [route, mias]) // eslint-disable-line react-hooks/exhaustive-deps
+  const resumen = useMemo(() => (route ? cambiosDeReorganizar(diasDespuesDeCambios(mias, route), route, yaEsDeViaje(route, useRouteStore.getState().dev_simulated_today_iso)) : null), [route, mias]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!route || !resumen) return null
   const v = datosDeVuelo(route, dias)
   const texto = textoDeReorganizar({ ...v, grupo: compartido && vaAparteEnLaLlegada(route), dias: dias.length, cual: cualDeTusDias(route, dias[0]), conTarjetas: resumen.total > 0 })
@@ -262,7 +270,7 @@ function AlertaAdaptarZona(): ReactNode {
     window.addEventListener('keydown', alTeclear)
     return () => window.removeEventListener('keydown', alTeclear)
   }, [])
-  const resumen = useMemo(() => (route && cambios ? cambiosDeReorganizar(diasDespuesDeCambios(cambios, route), route) : null), [route, cambios])
+  const resumen = useMemo(() => (route && cambios ? cambiosDeReorganizar(diasDespuesDeCambios(cambios, route), route, yaEsDeViaje(route, useRouteStore.getState().dev_simulated_today_iso)) : null), [route, cambios])
   if (!route || !cambios || !resumen) return null
   const texto = resumen.total > 0 ? 'Con tu alojamiento en esta zona, así quedarían tus días saliendo desde allí.' : 'Con tu alojamiento en esta zona, tus días cambian de orden para salir desde allí.'
   const alAdaptar = async () => {
@@ -300,7 +308,7 @@ function AlertaAdaptarVuelos(): ReactNode {
     window.addEventListener('keydown', alTeclear)
     return () => window.removeEventListener('keydown', alTeclear)
   }, [])
-  const resumen = useMemo(() => (route && propuesta ? cambiosDeReorganizar(propuesta.dias.map((d) => ({ dayId: d.dayId, despues: d.next })), route) : null), [route, propuesta])
+  const resumen = useMemo(() => (route && propuesta ? cambiosDeReorganizar(propuesta.dias.map((d) => ({ dayId: d.dayId, despues: d.next })), route, yaEsDeViaje(route, useRouteStore.getState().dev_simulated_today_iso)) : null), [route, propuesta])
   if (!route || !propuesta || !resumen) return null
   const ids = propuesta.dias.map((d) => d.dayId)
   const texto = textoDeReorganizar({ ...datosDeVuelo(route, ids, propuesta.planes.llegada), grupo: compartido && vaAparteEnLaLlegada(route), dias: ids.length, cual: cualDeTusDias(route, ids[0]), conTarjetas: resumen.total > 0 })

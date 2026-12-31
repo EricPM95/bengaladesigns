@@ -237,7 +237,7 @@ console.log('2. La hoja del resumen')
   const corto = viaje({ dias: 2, extra: { arrivalFlightTime: '16:00', arrivalPointId: 'fco' } })
   r = await items(corto, [{ que: 'hora', mitad: 'arrival' }])
   t = r.items.map((i) => i.texto)
-  debe(t.includes('El Coliseo lo tienes en «Lugares pendientes» del martes 10: si reservas la entrada, te lo ponemos en el día.'), '2 Si te sobra tiempo', `frases: ${JSON.stringify(t)}`)
+  debe(t.includes('El Coliseo no cabe el martes 10: si reservas la entrada, te lo ponemos en el día.'), '2 Si te sobra tiempo', `frases: ${JSON.stringify(t)}`)
   // La vuelta: la última mañana, un día casi entero y solo el camino, con el lugar de cada medio.
   const filas = [
     ['flight', 'fco', '17:00', 'El sábado 14 tienes una última mañana por Roma antes de irte al aeropuerto.'],

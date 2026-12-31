@@ -873,12 +873,14 @@ export function DayDetailPanel({
   ) => {
     // (V104g) Sin elección del viajero, manda el primero de la lista (`opcionesDelTrayecto`: el transporte va delante si andas 21 min o más y tarda menos; si no, andando). Si el viajero elige otra cosa en la hoja, se queda lo que elija.
     const resolvedMode = modeOverrides[connectorKey] ?? null
-    const conector = transitLabel ? (connectorEntries.find((entry) => entry.connectorKey === connectorKey)?.conTramo ?? null) : connector
+    // (V130n §2) Antes de la PRIMERA parada del día (en el orden de ahora) no va ningún trayecto: ni del aeropuerto ni del alojamiento. El «+ Añadir» sí.
+    const antesDeLaPrimera = addStopIndex === 0
+    const conector = antesDeLaPrimera ? null : transitLabel ? (connectorEntries.find((entry) => entry.connectorKey === connectorKey)?.conTramo ?? null) : connector
     return (
       <StopConnector
         key={connectorKey}
         connector={conector}
-        trayectoCoche={trayectoCoche}
+        trayectoCoche={antesDeLaPrimera ? null : trayectoCoche}
         ciudad={day.city}
         fromName={fromName}
         toName={toName}

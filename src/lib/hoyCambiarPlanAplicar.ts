@@ -1,3 +1,4 @@
+import { marcarPuestas } from './hoyPendientes'
 import { create } from 'zustand'
 import { useRouteStore } from '../store/useRouteStore'
 import { aplicarOps, type Op, type Propuesta } from './hoyCambiarPlan'
@@ -54,7 +55,13 @@ export function abrirHistorial(rutaId: string, fecha: string): void {
   useCambiarPlanStore.setState({ rutaId, fecha, historial, aviso: null })
 }
 
-const escribir = (ops: Op[], dir: 'adelante' | 'atras') => useRouteStore.setState((s) => (s.route ? { route: aplicarOps(s.route, ops, dir) } : s))
+const escribir = (ops: Op[], dir: 'adelante' | 'atras') =>
+  useRouteStore.setState((s) => {
+    if (!s.route) return s
+    const despues = aplicarOps(s.route, ops, dir)
+    // (V130n) Lo que sale de un día desde HOY es lo que se ve en «Lugares pendientes».
+    return { route: dir === 'adelante' ? marcarPuestas(s.route, despues) : despues }
+  })
 
 /** Aplica la propuesta (solo cuando el viajero toca [Aplicar]). */
 export function aplicarPropuesta(rutaId: string, fecha: string, p: Propuesta): void {

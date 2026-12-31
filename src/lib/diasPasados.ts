@@ -40,3 +40,9 @@ export function ordenRespetaLosPasados(route: Route, ordenNuevo: string[], simul
   const antes = route.days.map((day) => day.id)
   return antes.every((id, posicion) => !pasados.has(id) || ordenNuevo[posicion] === id)
 }
+
+/** (V130n) ¿Ha empezado ya el viaje? Sin fechas, no. */
+export function yaEsDeViaje(route: Route, simuladaIso?: string | null): boolean {
+  const inicio = route.answers.dateRange?.start
+  return Boolean(inicio && hoyDelViaje(route, simuladaIso) >= inicio)
+}
