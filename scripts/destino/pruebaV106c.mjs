@@ -97,11 +97,14 @@ async function parteDestino(lanza, aMano) {
     const e1 = await estado()
     debe(e1.primero === 'Hertz' && e1.otros.length === 1 && e1.otros[0] === 'Sixt', `${NOM}·dos-coches`, `el primero se queda y el nuevo va aparte: ${JSON.stringify(e1)}`)
 
-    /* ── 3. Al guardar, a DÍAS con el aviso ── */
-    debe(e1.modo === 'days' && Boolean(e1.dia), `${NOM}·lleva-a-dias`, `modo ${e1.modo}, día ${e1.dia}`)
-    const aviso = await ev("(() => { const f = [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /^Coche colocado/.test(s)); return { aviso: f ?? null, deshacer: [...document.querySelectorAll('button')].some((b) => /Deshacer/.test(b.textContent)) } })()")
-    debe(/^Coche colocado/.test(aviso.aviso ?? '') && !aviso.deshacer, `${NOM}·aviso-colocado`, JSON.stringify(aviso))
+    /* ── 3. (V129e §5) Desde RESERVAS se guarda y se queda en RESERVAS, sin aviso de «colocado» ── */
+    debe(e1.modo === 'bookings', `${NOM}·se-queda-en-reservas`, `modo ${e1.modo}, día ${e1.dia}`)
+    const aviso = await ev("(() => [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /colocad/i.test(s)) ?? null)()")
+    debe(aviso === null, `${NOM}·sin-aviso-colocado`, JSON.stringify(aviso))
     if (!lanza) {
+      // (V129e §5) Ya no se salta a DÍAS al guardar: se abre aquí el día de recogida.
+      await ev(`(async () => { const s = ${R}.getState(); const r = s.route; const n = Math.round((Date.parse('${IDA}T12:00:00Z') - Date.parse(r.answers.dateRange.start + 'T12:00:00Z')) / 86400000); s.setMode('days'); s.setActiveDayId(r.days[n].id); return true })()`)
+      await a.esp(1800)
       const marca = await ev("(() => ({ n: document.querySelectorAll('[data-coche-evento=\"recoge\"]').length, marcada: Boolean(document.querySelector('[data-parada-marcada]')) }))()")
       debe(marca.n === 2, `${NOM}·dias-recoge-2`, `el día de recogida enseña «Recoges el coche» de los dos coches (${marca.n})`)
       await foto('03_dias_recoge_y_aviso', '[data-coche-evento="recoge"]')
@@ -217,8 +220,11 @@ async function parteDestino(lanza, aMano) {
         await ev("(() => { [...document.querySelectorAll('button')].find((b) => /^Guardarla igualmente/.test(b.textContent.trim()))?.click(); return true })()")
         await a.esp(900) // (V123c) sin [Deshacer] el aviso dura 3 s
         const e3 = await estado()
-        const av2 = await ev("(() => { const f = [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /^Tren colocado/.test(s)); return { aviso: f ?? null, deshacer: [...document.querySelectorAll('button')].some((b) => /Deshacer/.test(b.textContent)), tren: Boolean(document.querySelector('[data-hoy-reserva-extra=\"tren\"]')) } })()")
-        debe(e3.modo === 'days' && e3.dia === info.id && /^Tren colocado a las \d{1,2}:\d{2}$/.test(av2.aviso ?? '') && !av2.deshacer && av2.tren, `${NOM}·tren-lleva-a-dias`, `${JSON.stringify(e3)} ${JSON.stringify(av2)}`)
+        const av2 = await ev("(() => ({ aviso: [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /colocad/i.test(s)) ?? null }))()")
+        await ev(`(${R}.getState().setMode('days'), ${R}.getState().setActiveDayId('${info.id}'), true)`)
+        await a.esp(1800)
+        const hayTren = await ev("Boolean(document.querySelector('[data-hoy-reserva-extra=\"tren\"]'))")
+        debe(e3.modo === 'bookings' && av2.aviso === null && hayTren, `${NOM}·tren-en-su-dia`, `${JSON.stringify(e3)} ${JSON.stringify(av2)} tren ${hayTren}`)
         await foto('10_dias_tren_colocado', null)
       }
     } else {
@@ -237,8 +243,11 @@ async function parteDestino(lanza, aMano) {
       await ev("(() => { [...document.querySelectorAll('button')].find((b) => /^Guardarla igualmente/.test(b.textContent.trim()))?.click(); return true })()")
       await a.esp(900) // (V123c) sin [Deshacer] el aviso dura 3 s
       const e3 = await estado()
-      const av2 = await ev("(() => ({ aviso: [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /^Tren colocado/.test(s)) ?? null, tren: Boolean(document.querySelector('[data-hoy-reserva-extra=\"tren\"]')) }))()")
-      debe(e3.modo === 'days' && /^Tren colocado a las/.test(av2.aviso ?? '') && av2.tren, `${NOM}·tren-lleva-a-dias`, `${JSON.stringify(e3)} ${JSON.stringify(av2)}`)
+      const av2 = await ev("(() => ({ aviso: [...document.querySelectorAll('p, span')].map((e) => e.textContent.trim()).find((s) => /colocad/i.test(s)) ?? null }))()")
+      await ev(`(${R}.getState().setMode('days'), ${R}.getState().setActiveDayId('${dias.medio}'), true)`)
+      await a.esp(1800)
+      const hayTren = await ev("Boolean(document.querySelector('[data-hoy-reserva-extra=\"tren\"]'))")
+      debe(e3.modo === 'bookings' && av2.aviso === null && hayTren, `${NOM}·tren-en-su-dia`, `${JSON.stringify(e3)} ${JSON.stringify(av2)} tren ${hayTren}`)
       await foto('10_dias_tren_colocado', null)
     }
   } finally {
