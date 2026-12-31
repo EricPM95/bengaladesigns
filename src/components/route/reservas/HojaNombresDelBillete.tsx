@@ -98,19 +98,29 @@ export function HojaNombresDelBillete({ filas, personas, yoId, tripId, recordado
   }
 
   const boton = { borderRadius: 12, font: "700 13px 'Geist'" } as const
+  const solaDesconocida = filas.length === 1 && decisiones[clave(filas[0]!.nombre)]?.estado === 'nadie' ? filas[0]!.nombre : null
   return (
     <>
-      <HojaAbajo titleId="hoja-nombres-del-billete" onClose={onClose} capa={120} pie={<button type="button" data-nombres-guardar disabled={falta} onClick={guardar} className="h-[54px] w-full" style={{ ...BOTON_ORO, border: 'none', borderRadius: 999, font: "700 16px 'Geist'", opacity: falta ? 0.5 : 1 }}>Guardar</button>}>
+      <HojaAbajo titleId="hoja-nombres-del-billete" onClose={onClose} capa={120} pie={solaDesconocida ? undefined : <button type="button" data-nombres-guardar disabled={falta} onClick={guardar} className="h-[54px] w-full" style={{ ...BOTON_ORO, border: 'none', borderRadius: 999, font: "700 16px 'Geist'", opacity: falta ? 0.5 : 1 }}>Guardar</button>}>
         <div data-hoja-nombres-del-billete>
           <span style={{ font: "700 10px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#8E6820' }}>{kicker.toUpperCase()}</span>
           <div className="flex items-center gap-2">
             <h2 id="hoja-nombres-del-billete" data-titulo-de-hoja="1" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text">
-              {titulo ?? '¿Quién va en este billete?'}
+              {solaDesconocida ? `¿Quién es ${solaDesconocida}?` : (titulo ?? '¿Quién va en este billete?')}
             </h2>
           </div>
           {(archivo || cuantas) && <p className="mt-2 truncate text-[13px] font-semibold text-text/60" data-nombres-archivo>{[cuantas ? `${nombres.length} ${nombres.length === 1 ? 'persona' : 'personas'}` : null, archivo].filter(Boolean).join(' · ')}</p>}
+          {/* (V132f §3, N2) Un solo nombre y de nadie: la hoja pequeña del dibujo. */}
+          {solaDesconocida && (
+            <div className="mt-2 flex flex-col gap-2.5" data-nombre-fila={0} data-nombre-estado="nadie">
+              <p className="m-0 text-[14px] leading-[1.4] text-text/65">Sale en este billete y no está en el viaje.</p>
+              {libres.length > 0 && <button type="button" data-nombre-elegir onClick={() => { setElegida(null); setEligiendo(clave(solaDesconocida)) }} className="mt-1.5 border-none min-h-[54px] w-full rounded-[16px] px-3 text-[15px] font-bold" style={BOTON_ORO}>Es alguien del viaje</button>}
+              <button type="button" data-nombre-anadir onClick={() => anadir(clave(solaDesconocida), solaDesconocida)} className="min-h-[54px] w-full rounded-[16px] px-3 text-[15px] font-bold" style={BOTON_CLARO}>Añadir al viaje</button>
+              <button type="button" data-nombre-no-viene onClick={() => decidir(clave(solaDesconocida), { estado: 'no_viene', personaId: null })} className="h-10 self-center border-none bg-transparent px-4 text-[13px] font-semibold text-text/60">No viene con nosotros</button>
+            </div>
+          )}
           <div className="mt-3 flex flex-col gap-2">
-            {filas.map((f, i) => {
+            {(solaDesconocida ? [] : filas).map((f, i) => {
               const k = clave(f.nombre)
               const d = decisiones[k]
               const p = todas.find((x) => x.id === d.personaId)

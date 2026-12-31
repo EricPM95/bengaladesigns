@@ -43,6 +43,8 @@ export interface DatosDeUnBillete {
   enBrazos?: boolean
   /** (V132e §2) Tren: va en el piso de arriba. */
   pisoArriba?: boolean
+  /** (V132f §2) El archivo de «La reserva» del que salió su billete. */
+  deArchivo?: string
   terminal?: string | null
   coche?: string | null
   embarque?: string | null

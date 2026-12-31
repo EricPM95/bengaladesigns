@@ -71,7 +71,7 @@ export type UsoDeReservasSubidas = ReturnType<typeof useReservasSubidas>
  * La sección «La reserva»: una fila por archivo (miniatura, nombre, ojo y papelera) y «+ Subir otra reserva». `onElegir` recibe lo elegido (quien la usa lee los códigos y llama a `uso.anadir`);
  * sin él, solo se guardan. Sin archivos, pinta solo el botón.
  */
-export function ReservasSubidas({ uso, onElegir, puedeAnadir = true, alQuitar, leyendo = false }: { uso: UsoDeReservasSubidas; onElegir?: (archivos: File[]) => void; puedeAnadir?: boolean; /** En vez de quitar solo ese archivo (p. ej. el único, con un QR para todos). */ alQuitar?: (id: string) => void; leyendo?: boolean }) {
+export function ReservasSubidas({ uso, onElegir, puedeAnadir = true, alQuitar, pregunta, leyendo = false }: { /** (V132f §2) La pregunta de la papelera de cada archivo. */ pregunta?: (a: ReservaSubida) => string; uso: UsoDeReservasSubidas; onElegir?: (archivos: File[]) => void; puedeAnadir?: boolean; /** En vez de quitar solo ese archivo (p. ej. el único, con un QR para todos). */ alQuitar?: (id: string) => void; leyendo?: boolean }) {
   const archivo = useRef<HTMLInputElement>(null)
   const [viendo, setViendo] = useState<string | null>(null)
   const visto = uso.lista.find((a) => a.id === viendo) ?? null
@@ -86,7 +86,7 @@ export function ReservasSubidas({ uso, onElegir, puedeAnadir = true, alQuitar, l
             <span className="truncate" style={{ font: "500 12.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{a.nombre}</span>
           </span>
           <BotonesDeDocumento onVer={() => setViendo(a.id)} />
-          {a.puedoQuitar && <PapeleraRoja onClick={() => (alQuitar ?? uso.quitar)(a.id)} pregunta="¿Seguro que quieres quitar la reserva?" boton="Sí, quitar" etiqueta="Quitar la reserva" que="la reserva" datos="archivo-de-reserva" atributos={{ 'data-quitar-reserva': '' }} />}
+          {a.puedoQuitar && <PapeleraRoja onClick={() => (alQuitar ?? uso.quitar)(a.id)} pregunta={pregunta?.(a) ?? '¿Seguro que quieres quitar la reserva?'} boton="Sí, quitar" etiqueta="Quitar la reserva" que="la reserva" datos="archivo-de-reserva" atributos={{ 'data-quitar-reserva': '' }} />}
         </div>
       ))}
       {puedeAnadir && (
