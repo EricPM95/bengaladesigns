@@ -1053,3 +1053,6 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 ## V130p (Eric, 31-dic): restaurantes sin ficha y filtros de cada destino
 - Un restaurante NO tiene ficha: su tarjeta (`placeExplorer/TarjetaDeRestaurante.tsx`) lleva icono, nombre, corazón, cómo llegar y [Añadir] / [Elegir] (solo al cambiar de restaurante).
 - Los subfiltros salen de los datos del destino (`subfiltrosDeRestaurantes`, `lib/placeCategories.ts`), solo con 7 o más. Nunca notas de trabajo a la vista (`shared/viaje/sinNotasDeTrabajo.js`). `pruebaV130p` lo vigila.
+
+## V130q (Eric, 31-dic): los datos de los restaurantes
+- Cada restaurante lleva `tipos` (sus filtros salen de ahí; pueden ser varios) y sus coordenadas. Un filtro solo sale con 7 o más. En los campos que ve el viajero no va ninguna nota de trabajo («sin confirmar», de dónde sale un horario): eso va en `_nota`. Los de `solo_lista` salen en EXPLORAR y «Comer cerca de ti», nunca en la ruta. Reglas en `docs/REGLAS_RUTAS.md` y `docs/METODO_DESTINOS.md`.

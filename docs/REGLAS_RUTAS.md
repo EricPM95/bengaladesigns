@@ -252,3 +252,11 @@ docs/historico/INVARIANTES_V3.md ← lo muerto (ritmos, bloques, días curados v
 - **Al añadir o mover** a un día en que el sitio cierra: el día dice «Cerrado ese día» y **se puede elegir**; si se pone, un aviso de arriba de 3 s, una vez por sitio y día. No se prohíbe nada ni se avisa al arrastrar.
 - **La tarjeta en DÍAS**, sin pase: sin marca (solo su horario como dato). Con pase: línea naranja «Cerrado ese día» o «Puede que llegues con el sitio cerrado» (solo si, con 30 min de margen, seguiría cerrado; con horas estimadas, ante la duda no se avisa). Desaparece sola cuando cabe.
 - **Una entrada a una hora en que el sitio está cerrado** pasa por «Revisa las horas»: [Revisar la hora] o «Guardarla igualmente».
+
+---
+
+## Restaurantes y sus filtros (V130p y V130q, 31-dic; no son reglas del motor, valen para todos los destinos)
+
+- Los filtros de restaurantes salen de los datos de cada destino, nunca de los de otro.
+- **Un filtro solo se enseña con 7 restaurantes o más.** Un restaurante puede estar en varios.
+- Los que se añaden solo para la lista y el mapa van en `solo_lista`: el motor no los pone en ningún día.

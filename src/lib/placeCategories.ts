@@ -122,10 +122,16 @@ export const RESTAURANT_SUB_CATEGORIES: RestaurantSubCategoryChip[] = [
 /** (V130p §2) Con menos de estos, el subfiltro no se enseña. */
 const MINIMO_PARA_UN_SUBFILTRO = 7
 
+/** (V130q) Los tipos de un restaurante: todos los que traiga, o el único. */
+export function tiposDe(l: { sub_category?: string | null; sub_categories?: string[] }): string[] {
+  if (l.sub_categories?.length) return l.sub_categories
+  return l.sub_category ? [l.sub_category] : []
+}
+
 /** (V130p §2) Los subfiltros de UN destino: salen de sus propios restaurantes, nunca de los de otro. */
-export function subfiltrosDeRestaurantes(lugares: { kind?: string | null; sub_category?: string | null }[]): RestaurantSubCategoryChip[] {
+export function subfiltrosDeRestaurantes(lugares: { kind?: string | null; sub_category?: string | null; sub_categories?: string[] }[]): RestaurantSubCategoryChip[] {
   const cuantos = new Map<string, number>()
-  for (const l of lugares) if (l.kind === 'restaurant' && l.sub_category) cuantos.set(l.sub_category, (cuantos.get(l.sub_category) ?? 0) + 1)
+  for (const l of lugares) if (l.kind === 'restaurant') for (const t of tiposDe(l)) cuantos.set(t, (cuantos.get(t) ?? 0) + 1)
   return RESTAURANT_SUB_CATEGORIES.filter((c) => (cuantos.get(c.id) ?? 0) >= MINIMO_PARA_UN_SUBFILTRO)
 }
 

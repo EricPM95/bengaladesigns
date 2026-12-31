@@ -24,6 +24,7 @@ import {
   type Propuesta,
 } from './hoyCambiarPlan'
 import type { DestinationPlace } from './destinationPlacesApi'
+import { tiposDe } from './placeCategories'
 import type { Coordinates, DayPlan, MealSlot, Route, Stop } from './types'
 
 void _conMeal
@@ -202,7 +203,7 @@ export function restaurantesAbiertos(p: { restaurantes: DestinationPlace[]; orig
     const h = horarioDeComer(r, p.dateIso, p.ahoraMin)
     if (h.abierto === false) continue // (V74, 44) sin horario seguro (abierto === null) YA NO se esconde: sale con «Revisa el horario»
     const sub = r.sub_category ?? null
-    if (p.sub ? sub !== p.sub : sub != null && SOLO_CON_SU_FILTRO.has(sub)) continue
+    if (p.sub ? !tiposDe(r).includes(p.sub) : sub != null && SOLO_CON_SU_FILTRO.has(sub)) continue
     const metros = origen && hasRealCoordinates(origen) ? haversineMeters(origen, r.coordinates) : 0
     const minutos = viajeMin(origen ? { coordinates: origen } : null, { coordinates: r.coordinates }, p.enCoche)
     if (origen && minutos > tope) continue
@@ -222,7 +223,7 @@ export function restaurantesMasCercanos(p: { restaurantes: DestinationPlace[]; o
   for (const r of p.restaurantes) {
     if (r.kind !== 'restaurant' || !hasRealCoordinates(r.coordinates)) continue
     const sub = r.sub_category ?? null
-    if (p.sub ? sub !== p.sub : sub != null && SOLO_CON_SU_FILTRO.has(sub)) continue
+    if (p.sub ? !tiposDe(r).includes(p.sub) : sub != null && SOLO_CON_SU_FILTRO.has(sub)) continue
     const h = horarioDeComer(r, p.dateIso, p.ahoraMin)
     const metros = origen && hasRealCoordinates(origen) ? haversineMeters(origen, r.coordinates) : 0
     const minutos = viajeMin(origen ? { coordinates: origen } : null, { coordinates: r.coordinates }, p.enCoche)

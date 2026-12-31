@@ -4260,10 +4260,11 @@ function restaurantesDeCoche(destinationKey) {
   try {
     const r = JSON.parse(readFileSync(join(__dirname, '../data/dias', destinationKey, '_restaurantes.json'), 'utf8'))
     const vistos = new Set()
-    for (const x of [...Object.values(r.comidas ?? {}).flat(), ...Object.values(r.cenas_por_zona ?? {}).flat()]) {
+    // (V130q) `solo_lista`: los que salen en la lista y el mapa, pero que el motor no pone en ningún día.
+    for (const x of [...Object.values(r.comidas ?? {}).flat(), ...Object.values(r.cenas_por_zona ?? {}).flat(), ...(r.solo_lista ?? [])]) {
       if (!x?.nombre || vistos.has(x.nombre) || !Number.isFinite(x.lat) || !Number.isFinite(x.lng)) continue
       vistos.add(x.nombre)
-      lista.push({ name: x.nombre, coordinates: { lat: x.lat, lng: x.lng }, address: sinNotasDeTrabajo(x.direccion), hours: x.horario ?? null, what_to_order: sinNotasDeTrabajo(x.cocina), tip: sinNotasDeTrabajo(x.reserva) ? `Reserva: ${sinNotasDeTrabajo(x.reserva)}` : null })
+      lista.push({ name: x.nombre, coordinates: { lat: x.lat, lng: x.lng }, address: sinNotasDeTrabajo(x.direccion), hours: x.horario ?? null, what_to_order: sinNotasDeTrabajo(x.cocina), tip: sinNotasDeTrabajo(x.reserva) ? `Reserva: ${sinNotasDeTrabajo(x.reserva)}` : null, sub_category: x.tipos?.[0] ?? null, sub_categories: x.tipos ?? [], closed_on: x.cierra_dias?.length ? x.cierra_dias : null, revisa_horario: x.revisa_horario ?? null })
     }
   } catch {
     // Un destino sin este fichero es normal.
@@ -4389,6 +4390,8 @@ app.post('/api/destination-places', (req, res) => {
       likes_initial: Number.isFinite(place.megusta_inicial) ? place.megusta_inicial : 0,
       schedule: place.hours ?? null,
       sub_category: place.sub_category ?? null,
+      // (V130q) Un restaurante puede ser de varios tipos (canaria y pescado, tapas y bodega…).
+      sub_categories: place.sub_categories ?? undefined,
       // (V44 §5) El tipo de local («restaurante», «cafeteria», «heladeria»…): HOY lo enseña bajo el nombre en «Comer cerca de ti». Un campo de texto más por restaurante (unos 10 bytes × 71): sin coste de red apreciable.
       tipo_local: place.tipo_local ?? null,
       address: place.address ?? null,

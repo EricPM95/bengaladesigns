@@ -7,31 +7,42 @@
    {
     "rol": "restaurante",
     "nombre": "Bodega La Geria (bar de tapas La Cepa)",
-    "direccion": "Ctra. de La Geria, km 19, Yaiza. Coordenadas: 28.969275, -13.714922.",
+    "direccion": "Ctra. de La Geria, km 19, Yaiza.",
     "lat": 28.969275,
     "lng": -13.714922,
-    "cocina": "tapas, montaditos y algún plato (atún, cherne, entrecot), con vinos de la casa. Precio sin confirmar.",
-    "horario": "Wanderlog (datos de Google) da de lunes a sábado de 10:00 a 20:00 y domingo de 11:00 a 19:00. La Maleta Inquieta da de lunes a sábado de 9:00 a 18:00 y domingo de 10:00 a 14:00. El horario de cocina está sin confirmar.",
+    "cocina": "tapas, montaditos y algún plato (atún, cherne, entrecot), con vinos de la casa.",
+    "horario": "de lunes a sábado de 10:00 a 20:00 y domingo de 11:00 a 19:00.",
     "reserva": "no hace falta.",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "tipos": [
+     "tapas",
+     "bodega"
+    ],
+    "_nota": "direccion: Coordenadas: 28.969275, -13.714922. | cocina: Precio sin confirmar. · Horario (fuentes): Wanderlog (datos de Google) da de lunes a sábado de 10:00 a 20:00 y domingo de 11:00 a 19:00. La Maleta Inquieta da de lunes a sábado de 9:00 a 18:00 y domingo de 10:00 a 14:00. El horario de cocina está sin confirmar."
    },
    {
     "rol": "alternativa",
     "nombre": "Restaurante de Bodegas Rubicón",
-    "direccion": "Ctra. Teguise-Yaiza, 2, La Geria. Teléfono 928 173 708. Coordenadas sin confirmar.",
-    "cocina": "canaria casera, guisos y tapas, con vinos de la bodega. Precio sin confirmar.",
-    "horario": "todos los días de 10:00 a 18:30 (Wanderlog). Lanzarote3 da de 10:00 a 19:00.",
-    "reserva": "sin confirmar.",
+    "direccion": "Ctra. Teguise-Yaiza, 2, La Geria.",
+    "cocina": "canaria casera, guisos y tapas, con vinos de la bodega.",
+    "horario": "todos los días de 10:00 a 18:30.",
     "lat": 28.96882,
     "lng": -13.714,
     "coord_fuente": "Mapbox Search Box: Bodegas Rubicón, Crta. Teguise-Yaiza, Yaiza",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "tipos": [
+     "canaria",
+     "tapas",
+     "bodega"
+    ],
+    "telefono": "928 173 708",
+    "_nota": "direccion: Coordenadas sin confirmar. | cocina: Precio sin confirmar. | reserva: sin confirmar. · Horario (fuentes): todos los días de 10:00 a 18:30 (Wanderlog). Lanzarote3 da de 10:00 a 19:00."
    },
    {
     "rol": "tercera",
     "nombre": "Bodega de Uga",
     "nota": "(Uga, a unos 5 minutos)",
-    "direccion": "Ctra. Playa Blanca-Arrecife, km 21. Coordenadas: 28.947351, -13.746375.",
+    "direccion": "Ctra. Playa Blanca-Arrecife, km 21.",
     "lat": 28.947351,
     "lng": -13.746375,
     "cocina": "casa tradicional famosa por su salmón ahumado de Uga y el atún. Unos 45-60 € por persona.",
@@ -40,7 +51,11 @@
     "cierra_dias": [
      0,
      1
-    ]
+    ],
+    "tipos": [
+     "pescado"
+    ],
+    "_nota": "direccion: Coordenadas: 28.947351, -13.746375."
    }
   ],
   "D1_comida_tranquilo": [],
@@ -48,60 +63,87 @@
    {
     "rol": "restaurante",
     "nombre": "Bogavante",
-    "direccion": "Av. Marítima, 39. Teléfono 928 17 35 05.",
+    "direccion": "Av. Marítima, 39.",
     "cocina": "marisco, con la langosta elegida del vivero. Precio €€.",
-    "horario": "todos los días de 12:00 a 21:00 (Wanderlog). Capture the Atlas (2023) daba de 11:30 a 21:30.",
+    "horario": "todos los días de 12:00 a 21:00.",
     "reserva": "aconsejada, sobre todo el domingo a mediodía.",
     "cierra_dias": [],
-    "lat": 28.861096,
-    "lng": -13.832906,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «Avenida Marítima 39», Avenida Marítima 39, 35580 Yaiza, Las Palmas, España; a 241 m del centro de Playa Blanca; es el punto de su dirección en la calle (no el local exacto). Comprobada a mano."
+    "lat": 28.982082,
+    "lng": -13.831639,
+    "coord_fuente": "https://www.openstreetmap.org/way/240426187 ; https://wanderlog.com/place/details/374000 (Av. Marítima 39, 35570 El Golfo, mismo teléfono). Las coordenadas actuales (28.861096, -13.832906, Playa Blanca) son ERRÓNEAS: unos 13 km.",
+    "tipos": [
+     "pescado"
+    ],
+    "telefono": "928 17 35 05",
+    "_nota": "Horario (fuentes): todos los días de 12:00 a 21:00 (Wanderlog). Capture the Atlas (2023) daba de 11:30 a 21:30."
    },
    {
     "rol": "alternativa",
     "nombre": "Lago Verde",
     "cocina": "pescado y marisco, barato (€). Tiene terraza cubierta.",
-    "horario": "de miércoles a domingo de 12:00 a 21:00; cierra lunes y martes. El dato es de 2023 y sigue sin confirmar.",
+    "horario": "de miércoles a domingo de 12:00 a 21:00; cierra lunes y martes.",
     "cierra_dias": [
      1,
      2
-    ]
+    ],
+    "tipos": [
+     "pescado"
+    ],
+    "lat": 28.983205,
+    "lng": -13.831429,
+    "coord_fuente": "https://www.openstreetmap.org/node/3837258436",
+    "_nota": "Horario (fuentes): de miércoles a domingo de 12:00 a 21:00; cierra lunes y martes. El dato es de 2023 y sigue sin confirmar."
    },
    {
     "rol": "tercera",
     "nombre": "Mar Azul (Casa Luis)",
-    "direccion": "Av. Marítima, 42. Teléfono 928 17 31 32.",
+    "direccion": "Av. Marítima, 42.",
     "cocina": "arroz de marisco, sobre la playa. Precio €€.",
     "horario": "de 11:00 a 20:00; el martes hasta las 16:00; cierra el miércoles.",
     "cierra_dias": [
      3
-    ]
+    ],
+    "tipos": [
+     "pescado"
+    ],
+    "lat": 28.982838,
+    "lng": -13.831359,
+    "coord_fuente": "https://www.openstreetmap.org/node/3566357565 (OSM 'Mar Azul', El Golfo)",
+    "telefono": "928 17 31 32"
    }
   ],
   "D2_comida": [
    {
     "rol": "restaurante",
     "nombre": "Tacande",
-    "direccion": "Plaza del Castillo, 5. Teléfono de reservas 928 83 51 17.",
+    "direccion": "Plaza del Castillo, 5.",
     "cocina": "producto de la isla (cabra, pescado local, verduras), con parrilla Josper. Unos 45 € por persona.",
     "horario": "comidas todos los días de 13:00 a 16:00; cenas desde las 17:30 o las 18:00 hasta las 22:00 (Michelin).",
     "reserva": "sí, y sobre todo el sábado.",
     "cierra_dias": [],
     "lat": 29.146728,
     "lng": -13.499276,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «Tacande Restaurant», Plaza del Castillo, 35520 Haría, España; a 852 m del centro de Haría; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Tacande Restaurant», Plaza del Castillo, 35520 Haría, España; a 852 m del centro de Haría; cae en la calle de su dirección. Comprobada a mano.",
+    "tipos": [
+     "canaria"
+    ],
+    "_nota": "direccion: Teléfono de reservas 928 83 51 17."
    },
    {
     "rol": "alternativa",
     "nombre": "La Puerta Verde",
-    "direccion": "C/ Fajardo, 24. Teléfono 928 835 350.",
+    "direccion": "C/ Fajardo, 24.",
     "cocina": "fusión con base canaria (pescado, sancocho). Menos de 20 € por persona (GastroRanking).",
     "horario": "de lunes a jueves de 13:00 a 18:00; viernes y sábado de 13:00 a 22:00; domingo de 13:00 a 21:00.",
-    "reserva": "sin confirmar.",
     "cierra_dias": [],
     "lat": 29.148388,
     "lng": -13.498343,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Puerta Verde», C. Fajardo, 35520 Haría, España; a 1057 m del centro de Haría; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Puerta Verde», C. Fajardo, 35520 Haría, España; a 1057 m del centro de Haría; cae en la calle de su dirección. Comprobada a mano.",
+    "tipos": [
+     "canaria"
+    ],
+    "telefono": "928 835 350",
+    "_nota": "reserva: sin confirmar."
    },
    {
     "rol": "otra",
@@ -109,21 +151,22 @@
     "direccion": "C/ Barranco de Tesnesia, 2A.",
     "cocina": "bandejas de carne o pescado para compartir, barato.",
     "horario": "de martes a sábado de 9:00 a 16:00.",
-    "reserva": "por WhatsApp un día antes (639 10 16 55). No contestan al teléfono y hay que coger número.",
+    "reserva": "por WhatsApp un día antes (639 10 16 55).",
     "lat": 29.14546,
     "lng": -13.50124,
     "coord_fuente": "Mapbox Search Box: Mercado Municipal de Abastos de Haría, C. Barranco de Tesnesia",
     "cierra_dias": [
      0,
      1
-    ]
+    ],
+    "_nota": "reserva: No contestan al teléfono y hay que coger número."
    }
   ],
   "D2_cena": [
    {
     "rol": "restaurante",
     "nombre": "La Casa de la Playa",
-    "direccion": "C/ El Lajero, 1C, junto a la playa de La Garita. Teléfono 928 173 339.",
+    "direccion": "C/ El Lajero, 1C, junto a la playa de La Garita.",
     "cocina": "pescado fresco a la parrilla y parrilladas para compartir. Unos 28 € por persona.",
     "horario": "de jueves a lunes de 10:00 a 22:00; cierra martes y miércoles. Lo confirman dos fuentes.",
     "reserva": "sí (lanzarote.com). La Maleta avisa de que se disfruta más a mediodía.",
@@ -133,40 +176,54 @@
     "cierra_dias": [
      2,
      3
-    ]
+    ],
+    "tipos": [
+     "pescado"
+    ],
+    "telefono": "928 173 339"
    },
    {
     "rol": "alternativa",
     "nombre": "El Amanecer",
-    "direccion": "C/ La Garita, 46. Coordenadas: 29.131536, -13.460945. Teléfono 928 17 92 13.",
+    "direccion": "C/ La Garita, 46.",
     "lat": 29.131536,
     "lng": -13.460945,
-    "cocina": "pescado del día (cherne, sama, abae), con terraza al mar. Precio sin confirmar.",
-    "horario": "de martes a sábado de 13:00 a 21:00; cierra domingo y lunes (Wanderlog).",
+    "cocina": "pescado del día (cherne, sama, abae), con terraza al mar.",
+    "horario": "de martes a sábado de 13:00 a 21:00; cierra domingo y lunes.",
     "reserva": "no acepta reservas (La Voz, 2023).",
     "cierra_dias": [
      0,
      1
-    ]
+    ],
+    "tipos": [
+     "pescado"
+    ],
+    "telefono": "928 17 92 13",
+    "_nota": "direccion: Coordenadas: 29.131536, -13.460945. | cocina: Precio sin confirmar. · Horario (fuentes): de martes a sábado de 13:00 a 21:00; cierra domingo y lunes (Wanderlog)."
    }
   ],
   "D3_comida": [
    {
     "rol": "restaurante",
     "nombre": "La Cantina",
-    "direccion": "C/ León y Castillo, 8. Coordenadas: 29.058535, -13.560330. Teléfono 928 84 55 36.",
+    "direccion": "C/ León y Castillo, 8.",
     "lat": 29.058535,
     "lng": -13.56033,
     "cocina": "tapas y cocina casera en una casa de unos 400 años con patio. Unos 30-45 € por persona.",
     "horario": "todos los días de 10:00 a 23:00.",
     "reserva": "conviene el domingo, por el mercadillo.",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "tipos": [
+     "tapas"
+    ],
+    "telefono": "928 84 55 36",
+    "_nota": "direccion: Coordenadas: 29.058535, -13.560330."
    },
    {
     "rol": "alternativa",
     "nombre": "Ikarus",
-    "direccion": "Plaza Clavijo y Fajardo, 6. Teléfono 928 845 701.",
-    "cocina": "cocina de Lanzarote al día, en una casona. Precio sin confirmar.",
+    "direccion": "Plaza Clavijo y Fajardo, 6.",
+    "cocina": "cocina de Lanzarote al día, en una casona.",
     "horario": "comidas de jueves a sábado de 13:00 a 16:00 y domingo de 12:00 a 16:00. Martes y miércoles solo cenas (19:00-23:00). Lunes, cerrado.",
     "cierra_dias": [
      1,
@@ -175,36 +232,50 @@
     ],
     "lat": 29.0602328,
     "lng": -13.5604902,
-    "coord_fuente": "OpenStreetMap (Nominatim): Ikarus, Plaza de Clavijo y Fajardo, Teguise (27-nov-2026)"
+    "coord_fuente": "OpenStreetMap (Nominatim): Ikarus, Plaza de Clavijo y Fajardo, Teguise (27-nov-2026)",
+    "tipos": [
+     "canaria"
+    ],
+    "telefono": "928 845 701",
+    "_nota": "cocina: Precio sin confirmar."
    }
   ],
   "D3_cena": [
    {
     "rol": "restaurante",
     "nombre": "Castillo de San José",
-    "direccion": "carretera de Los Castillos. Coordenadas: 28.9710, -13.5332. Teléfono 928 81 23 21.",
+    "direccion": "carretera de Los Castillos.",
     "lat": 28.971,
     "lng": -13.5332,
-    "cocina": "canaria actualizada, vinos de Lanzarote y vistas al puerto. Precio sin confirmar.",
+    "cocina": "canaria actualizada, vinos de Lanzarote y vistas al puerto.",
     "horario": "de miércoles a sábado de 11:00 a 23:00; de domingo a martes de 11:00 a 18:00, es decir, sin cenas.",
-    "reserva": "sí, por la web o por teléfono.",
     "cierra_dias": [
      0,
      1,
      2
-    ]
+    ],
+    "tipos": [
+     "canaria"
+    ],
+    "telefono": "928 81 23 21",
+    "_nota": "direccion: Coordenadas: 28.9710, -13.5332. | cocina: Precio sin confirmar. | reserva: sí, por la web o por teléfono."
    },
    {
     "rol": "alternativa",
     "nombre": "Tasca La Raspa",
     "nota": "(en el Charco de San Ginés)",
-    "direccion": "Av. César Manrique, 20. Coordenadas: 28.962326, -13.546774. Teléfono 928 80 84 05.",
+    "direccion": "Av. César Manrique, 20.",
     "lat": 28.962326,
     "lng": -13.546774,
     "cocina": "tapas canarias, con terraza sobre el Charco. Unos 20-30 € por persona.",
     "horario": "todos los días de 13:00 a 00:00.",
-    "reserva": "sin confirmar.",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "tipos": [
+     "canaria",
+     "tapas"
+    ],
+    "telefono": "928 80 84 05",
+    "_nota": "direccion: Coordenadas: 28.962326, -13.546774. | reserva: sin confirmar."
    }
   ],
   "D4_comida": [
@@ -212,9 +283,9 @@
     "rol": "restaurante",
     "nombre": "Liken",
     "nota": "(Marina Rubicón)",
-    "direccion": "Av. Marítima, 159F. Teléfono 928 27 05 87.",
+    "direccion": "Av. Marítima, 159F.",
     "cocina": "canaria, con pescado, marisco y arroces del chef Dailos Perdomo. Unos 35-60 € por persona.",
-    "horario": "Lanzarote3 (actualizado en septiembre de 2025) da todos los días de 12:00 a 23:00. Una reseña de 2021 decía que cerraba los lunes, así que el lunes está sin confirmar.",
+    "horario": "todos los días de 12:00 a 23:00.",
     "reserva": "por su web.",
     "cierra_dias": [],
     "revisa_horario": [
@@ -222,19 +293,31 @@
     ],
     "lat": 28.8585431,
     "lng": -13.8141875,
-    "coord_fuente": "Restaurant Guru (enlace de Google Maps de su ficha): Av. Marítima 159F, Playa Blanca (27-nov-2026)"
+    "coord_fuente": "Restaurant Guru (enlace de Google Maps de su ficha): Av. Marítima 159F, Playa Blanca (27-nov-2026)",
+    "tipos": [
+     "canaria",
+     "pescado"
+    ],
+    "telefono": "928 27 05 87",
+    "_nota": "Horario (fuentes): Lanzarote3 (actualizado en septiembre de 2025) da todos los días de 12:00 a 23:00. Una reseña de 2021 decía que cerraba los lunes, así que el lunes está sin confirmar."
    },
    {
     "rol": "alternativa",
     "nombre": "Brisa Marina",
     "nota": "(paseo marítimo)",
-    "direccion": "Av. Marítima, 97-99. Coordenadas: 28.86287, -13.82898. Teléfono 928 51 72 06.",
+    "direccion": "Av. Marítima, 97-99.",
     "lat": 28.86287,
     "lng": -13.82898,
     "cocina": "canaria con pescado del día, en una antigua casa de pescadores (abierto desde 1987). Unos 35-60 € por persona.",
-    "horario": "sin confirmar.",
+    "horario": null,
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "tipos": [
+     "canaria",
+     "pescado"
+    ],
+    "telefono": "928 51 72 06",
+    "_nota": "direccion: Coordenadas: 28.86287, -13.82898. · Horario (fuentes): sin confirmar."
    }
   ],
   "D4_cena": [
@@ -243,12 +326,16 @@
     "nombre": "La Casa Roja",
     "nota": "(Marina Rubicón)",
     "cocina": "mediterránea; arroz negro y pescado del día. Precio €€.",
-    "horario": "Wanderlog da todos los días de 13:00 a 22:00. En 2023 era de lunes a sábado de 18:00 a 21:30, así que está sin confirmar.",
+    "horario": null,
     "cierra_dias": [],
     "revisa_horario": true,
     "lat": 28.857975,
     "lng": -13.813214,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Casa Roja», Puerto Deportivo Marina Rubicón, 35580 Yaiza, España; a 79 m del centro de Marina Rubicón, Playa Blanca; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Casa Roja», Puerto Deportivo Marina Rubicón, 35580 Yaiza, España; a 79 m del centro de Marina Rubicón, Playa Blanca; cae en la calle de su dirección. Comprobada a mano.",
+    "tipos": [
+     "pescado"
+    ],
+    "_nota": "Horario (fuentes): Wanderlog da todos los días de 13:00 a 22:00. En 2023 era de lunes a sábado de 18:00 a 21:30, así que está sin confirmar."
    },
    {
     "rol": "alternativa",
@@ -262,7 +349,10 @@
     ],
     "lat": 28.859388,
     "lng": -13.816411,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «Restaurant Casa Carlos», Puerto Marina Rubicon, 35580 Yaiza, España; a 1379 m del centro de Playa Blanca; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Restaurant Casa Carlos», Puerto Marina Rubicon, 35580 Yaiza, España; a 1379 m del centro de Playa Blanca; cae en la calle de su dirección. Comprobada a mano.",
+    "tipos": [
+     "pescado"
+    ]
    },
    {
     "rol": "otra",
@@ -276,51 +366,69 @@
    {
     "rol": "restaurante",
     "nombre": "El Risco",
-    "direccion": "Repsol da C/ Montaña Clara, 30. Teléfono 928 528 550.",
+    "direccion": "Repsol da C/ Montaña Clara, 30.",
     "cocina": "pescado, marisco y arroces de la Reserva Marina. €€ según Michelin; Repsol habla de menús desde más de 60 €.",
     "horario": "todos los días de 13:00 a 21:30 (Michelin).",
     "reserva": "sí; suele estar lleno.",
     "cierra_dias": [],
     "lat": 29.1182114,
     "lng": -13.56399,
-    "coord_fuente": "OpenStreetMap (Nominatim): Restaurante El Risco, 30, Calle Montaña Clara, Caleta de Famara (27-nov-2026)"
+    "coord_fuente": "OpenStreetMap (Nominatim): Restaurante El Risco, 30, Calle Montaña Clara, Caleta de Famara (27-nov-2026)",
+    "tipos": [
+     "pescado"
+    ],
+    "telefono": "928 528 550"
    },
    {
     "rol": "alternativa",
     "nombre": "Costa Famara",
     "direccion": "C/ Montaña Clara, 28.",
-    "cocina": "pescado a la brasa y arroces. Precio sin confirmar.",
-    "horario": "sin confirmar.",
+    "cocina": "pescado a la brasa y arroces.",
+    "horario": null,
     "cierra_dias": [],
     "revisa_horario": true,
     "lat": 29.1180305,
     "lng": -13.5639027,
-    "coord_fuente": "OpenStreetMap (Nominatim): Costa Famara, Caleta de Famara (calle Aparejo, a unos 20 m de la Montaña Clara 28 del documento) (27-nov-2026)"
+    "coord_fuente": "OpenStreetMap (Nominatim): Costa Famara, Caleta de Famara (calle Aparejo, a unos 20 m de la Montaña Clara 28 del documento) (27-nov-2026)",
+    "tipos": [
+     "pescado"
+    ],
+    "_nota": "cocina: Precio sin confirmar. · Horario (fuentes): sin confirmar."
    }
   ],
   "D5_cena": [
    {
     "rol": "restaurante",
     "nombre": "Sol",
-    "direccion": "lanzarote.com da C/ Montaña Clara, 26; Mapstr da C/ Salvavidas, 48. Teléfono 928 528 788.",
+    "direccion": "lanzarote.com da C/ Montaña Clara, 26; Mapstr da C/ Salvavidas, 48.",
     "cocina": "canaria moderna, con marisco y arroces. €€.",
     "horario": "de lunes a sábado de 12:00 a 22:00 y domingo de 12:00 a 21:30.",
     "cierra_dias": [],
     "lat": 29.1184626,
     "lng": -13.5649958,
-    "coord_fuente": "OpenStreetMap (Nominatim): Restaurante Sol, calle Salvavidas, Caleta de Famara (la dirección de Mapstr del documento) (27-nov-2026)"
+    "coord_fuente": "OpenStreetMap (Nominatim): Restaurante Sol, calle Salvavidas, Caleta de Famara (la dirección de Mapstr del documento) (27-nov-2026)",
+    "tipos": [
+     "canaria",
+     "pescado"
+    ],
+    "telefono": "928 528 788"
    },
    {
     "rol": "alternativa",
     "nombre": "Dunas de Famara",
     "direccion": "C/ Chirimoya, 13 (Urb. Famara).",
     "cocina": "canaria y marinera actual. Unos 35-60 € por persona.",
-    "horario": "sin confirmar.",
+    "horario": null,
     "lat": 29.1145,
     "lng": -13.54796,
     "coord_fuente": "Mapbox Search Box: Restaurante Dunas de Famara, C. Chirimoya, Teguise",
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "tipos": [
+     "canaria",
+     "pescado"
+    ],
+    "_nota": "Horario (fuentes): sin confirmar."
    }
   ],
   "DG_comida": [
@@ -337,33 +445,42 @@
     ],
     "lat": 29.23119,
     "lng": -13.50336,
-    "coord_fuente": "Photon/OpenStreetMap: Casa Enriqueta, Calle Mar de Barlovento 6, Caleta de Sebo (misma calle y número que la dirección)"
+    "coord_fuente": "Photon/OpenStreetMap: Casa Enriqueta, Calle Mar de Barlovento 6, Caleta de Sebo (misma calle y número que la dirección)",
+    "tipos": [
+     "canaria",
+     "pescado"
+    ]
    },
    {
     "rol": "alternativa",
     "nombre": "El Veril",
     "direccion": "Av. Virgen del Mar, 93-95.",
-    "cocina": "raciones generosas, informal. Precio sin confirmar.",
+    "cocina": "raciones generosas, informal.",
     "horario": "todos los días de 11:00 a 23:00, salvo el lunes, que cierra a las 17:00.",
     "lat": 29.23045,
     "lng": -13.50374,
     "coord_fuente": "Mapbox Search Box: Restaurante El Veril, Av. Virgen del Mar, La Graciosa",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "_nota": "cocina: Precio sin confirmar."
    },
    {
     "rol": "tercera",
     "nombre": "Girasol (Casa Margucha)",
     "direccion": "Av. Virgen del Mar, 99, frente al puerto.",
-    "horario": "sin confirmar.",
+    "horario": null,
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "lat": 29.230612,
+    "lng": -13.50366,
+    "coord_fuente": "https://www.openstreetmap.org/node/6757108936 (OSM 'Girasol', La Graciosa)",
+    "_nota": "Horario (fuentes): sin confirmar."
    }
   ],
   "DG_orzola": [
    {
     "rol": "restaurante",
     "nombre": "La Maresía",
-    "direccion": "C/ La Quemadita, 18. Teléfono 928 84 25 16.",
+    "direccion": "C/ La Quemadita, 18.",
     "cocina": "pescado fresco, con jardín a la sombra y aparcamiento. Barato.",
     "horario": "solo comidas, de 12:30 a 17:30; cierra jueves y viernes.",
     "cierra_dias": [
@@ -372,18 +489,27 @@
     ],
     "lat": 29.222592,
     "lng": -13.452665,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «Restaurante La Maresia», C. la Quemadita, 35541 Haría, España; a 1025 m del centro de Orzola; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Restaurante La Maresia», C. la Quemadita, 35541 Haría, España; a 1025 m del centro de Orzola; cae en la calle de su dirección. Comprobada a mano.",
+    "tipos": [
+     "pescado"
+    ],
+    "telefono": "928 84 25 16"
    },
    {
     "rol": "alternativa",
     "nombre": "Punta Fariones",
-    "direccion": "C/ La Quemadita, 10. Coordenadas: 29.222961, -13.452687. Teléfono 928 84 25 82.",
+    "direccion": "C/ La Quemadita, 10.",
     "lat": 29.222961,
     "lng": -13.452687,
     "cocina": "pescado y marisco junto al puerto, no caro.",
-    "horario": "sin confirmar.",
+    "horario": null,
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "tipos": [
+     "pescado"
+    ],
+    "telefono": "928 84 25 82",
+    "_nota": "direccion: Coordenadas: 29.222961, -13.452687. · Horario (fuentes): sin confirmar."
    },
    {
     "rol": "tercera",
@@ -401,7 +527,7 @@
     "nombre": "Malecón Restaurante & Copas",
     "nota": "(Charco)",
     "cocina": "tapas y paella. Barato (€).",
-    "horario": "de miércoles a lunes de 10:00 a 23:00 (dato de 2023).",
+    "horario": "de miércoles a lunes de 10:00 a 23:00.",
     "cierra_dias": [
      2
     ],
@@ -409,19 +535,28 @@
     "direccion": "Av. César Manrique, 6 (Charco de San Ginés).",
     "lat": 28.961612,
     "lng": -13.545073,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «Malecón», Av. César Manrique, 35500 Arrecife, España; a 136 m del centro de Arrecife; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Malecón», Av. César Manrique, 35500 Arrecife, España; a 136 m del centro de Arrecife; cae en la calle de su dirección. Comprobada a mano.",
+    "tipos": [
+     "tapas"
+    ],
+    "_nota": "Horario (fuentes): de miércoles a lunes de 10:00 a 23:00 (dato de 2023)."
    },
    {
     "rol": "alternativa",
     "nombre": "Tasca La Raspa",
     "nota": "(en el Charco de San Ginés)",
-    "direccion": "Av. César Manrique, 20. Coordenadas: 28.962326, -13.546774. Teléfono 928 80 84 05.",
+    "direccion": "Av. César Manrique, 20.",
     "lat": 28.962326,
     "lng": -13.546774,
     "cocina": "tapas canarias, con terraza sobre el Charco. Unos 20-30 € por persona.",
     "horario": "todos los días de 13:00 a 00:00.",
-    "reserva": "sin confirmar.",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "tipos": [
+     "canaria",
+     "tapas"
+    ],
+    "telefono": "928 80 84 05",
+    "_nota": "direccion: Coordenadas: 28.962326, -13.546774. | reserva: sin confirmar."
    },
    {
     "rol": "tercera",
@@ -429,40 +564,46 @@
     "nota": "(Charco de San Ginés)",
     "direccion": "Av. César Manrique (Charco de San Ginés).",
     "cocina": "tradicional, moderna y de tapas. €€.",
-    "horario": "sin confirmar: un listado (Planomato) da de miércoles a lunes de 13:00 a 23:00 y cierra los martes.",
+    "horario": null,
     "cierra_dias": [],
     "revisa_horario": true,
     "lat": 28.9623017,
     "lng": -13.5466127,
-    "coord_fuente": "OpenStreetMap (Nominatim): Cala, Avenida César Manrique, Arrecife (27-nov-2026)"
+    "coord_fuente": "OpenStreetMap (Nominatim): Cala, Avenida César Manrique, Arrecife (27-nov-2026)",
+    "tipos": [
+     "tapas"
+    ],
+    "_nota": "Horario (fuentes): sin confirmar: un listado (Planomato) da de miércoles a lunes de 13:00 a 23:00 y cierra los martes."
    },
    {
     "rol": "otra",
     "nombre": "La Chalana del Charco",
     "nota": "(Charco de San Ginés)",
-    "direccion": "Av. César Manrique, 15 (esquina calle Braulio de León, 2), Arrecife. Teléfono 682 34 92 69.",
+    "direccion": "Av. César Manrique, 15 (esquina calle Braulio de León, 2), Arrecife.",
     "lat": 28.96217448,
     "lng": -13.54626361,
     "coord_fuente": "Restaurant Guru (enlace de Google Maps de su ficha): La Chalana del Charco (27-nov-2026)",
-    "cocina": "sin confirmar (restaurante del Charco de San Ginés).",
-    "horario": "sin confirmar: Restaurant Guru da todos los días de 11:30 a 00:30 excepto los miércoles, que cierra (27-nov-2026).",
+    "horario": null,
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "telefono": "682 34 92 69",
+    "_nota": "cocina: sin confirmar (restaurante del Charco de San Ginés). · Horario (fuentes): sin confirmar: Restaurant Guru da todos los días de 11:30 a 00:30 excepto los miércoles, que cierra (27-nov-2026)."
    },
    {
     "rol": "otra",
     "nombre": "Charco Vivo",
     "nota": "(antigua Casa Ginory; solo de día)",
-    "direccion": "Calle Juan de Quesada, 9, Arrecife. Teléfono 928 81 19 10.",
+    "direccion": "Calle Juan de Quesada, 9, Arrecife.",
     "lat": 28.9619362,
     "lng": -13.5440793,
     "coord_fuente": "OpenStreetMap (Nominatim): Charco Vivo, calle Juan de Quesada, Arrecife (27-nov-2026)",
-    "cocina": "bar-restaurante de comidas del día; sin confirmar.",
-    "horario": "sin confirmar: Planomato da de lunes a viernes de 07:30 a 16:00 o 16:30 y cierra el domingo (el sábado no lo dice).",
+    "horario": null,
     "cierra_dias": [
      0
     ],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "telefono": "928 81 19 10",
+    "_nota": "cocina: bar-restaurante de comidas del día; sin confirmar. · Horario (fuentes): sin confirmar: Planomato da de lunes a viernes de 07:30 a 16:00 o 16:30 y cierra el domingo (el sábado no lo dice)."
    },
    {
     "nombre": "Lilium",
@@ -478,7 +619,10 @@
      3,
      4
     ],
-    "rol": "otra"
+    "rol": "otra",
+    "lat": 28.962473,
+    "lng": -13.538886,
+    "coord_fuente": "https://www.openstreetmap.org/node/4680717121"
    }
   ]
  },
@@ -486,7 +630,7 @@
   "puerto_del_carmen": [
    {
     "nombre": "La Carmencita del Puerto",
-    "direccion": "C/ Chabusquillo, 47, junto a la Av. de las Playas. Teléfono 928 29 11 69.",
+    "direccion": "C/ Chabusquillo, 47, junto a la Av. de las Playas.",
     "cocina": "canaria y tapas. €€.",
     "horario": "de lunes a viernes de 19:30 a 23:00; cierra sábado y domingo.",
     "reserva": "sí, «llama antes».",
@@ -496,37 +640,55 @@
     "cierra_dias": [
      0,
      6
-    ]
+    ],
+    "tipos": [
+     "canaria",
+     "tapas"
+    ],
+    "telefono": "928 29 11 69"
    },
    {
     "nombre": "El Cangrejo Rojo",
     "nota": "(Puerto Viejo, con vistas al puerto y a Playa Chica)",
     "cocina": "tapas de marisco. €€.",
-    "horario": "de lunes a sábado de 13:00 a 23:00 (dato de 2023).",
+    "horario": "de lunes a sábado de 13:00 a 23:00.",
     "reserva": "aconsejada el fin de semana.",
     "lat": 28.92105,
     "lng": -13.67121,
     "coord_fuente": "Mapbox Search Box: Restaurante El Cangrejo Rojo, C. Roque Nublo, Puerto del Carmen",
     "cierra_dias": [
      0
-    ]
+    ],
+    "tipos": [
+     "tapas",
+     "pescado"
+    ],
+    "_nota": "Horario (fuentes): de lunes a sábado de 13:00 a 23:00 (dato de 2023)."
    },
    {
     "nombre": "Lomo Alto",
     "nota": "(Puerto Viejo)",
-    "direccion": "C/ Hierro, 2. Teléfono 928 51 22 77.",
+    "direccion": "C/ Hierro, 2.",
     "cocina": "carnes a la brasa. €€.",
-    "horario": "todos los días de 12:00 a 23:00 (dato de 2023).",
+    "horario": "todos los días de 12:00 a 23:00.",
     "lat": 28.92049,
     "lng": -13.67044,
     "coord_fuente": "Mapbox Search Box: Lomo Alto, C. Hierro, Puerto del Carmen",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "telefono": "928 51 22 77",
+    "_nota": "Horario (fuentes): todos los días de 12:00 a 23:00 (dato de 2023)."
    },
    {
     "nombre": "Para pescado: La Cofradía",
     "nota": ", en el Varadero. Pescado de la cofradía de pescadores y precios bajos. Horario sin confirmar; la reseña es de 2020. Lanzarote Information",
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "tipos": [
+     "pescado"
+    ],
+    "lat": 28.920914,
+    "lng": -13.67299,
+    "coord_fuente": "https://www.openstreetmap.org/node/3170415664 (OSM 'Cofradía de pescadores la tiñosa', Puerto del Carmen)"
    }
   ],
   "playa_blanca": [
@@ -539,25 +701,37 @@
     ],
     "lat": 28.85688,
     "lng": -13.81261,
-    "coord_fuente": "Photon/OpenStreetMap: Primario Gastrobar, Paseo Marítimo, Playa Blanca (Marina Rubicón; mismo nombre, la calle del OSM es el paseo)"
+    "coord_fuente": "Photon/OpenStreetMap: Primario Gastrobar, Paseo Marítimo, Playa Blanca (Marina Rubicón; mismo nombre, la calle del OSM es el paseo)",
+    "tipos": [
+     "canaria"
+    ]
    },
    {
     "nombre": "La Tapita",
     "nota": ", en C/ El Correíllo, 14. Tapas, unos 12-18 € por persona. Horario sin confirmar. La Maleta, 2026",
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "tipos": [
+     "tapas"
+    ],
+    "lat": 28.863614,
+    "lng": -13.830535,
+    "coord_fuente": "https://www.openstreetmap.org/node/455916157"
    },
    {
     "nombre": "Restaurante La Cubierta",
     "nota": ", en C/ El Berrugo, 2. Todos los días de 12:00 a 22:00. Precio asequible. Es apoyo: solo tengo su ficha de Wanderlog. Wanderlog",
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "lat": 28.856746,
+    "lng": -13.812961,
+    "coord_fuente": "https://www.openstreetmap.org/node/4691206491"
    }
   ],
   "costa_teguise": [
    {
     "nombre": "SeBE",
-    "direccion": "Av. Islas Canarias, 8. Teléfono 928 59 31 55.",
+    "direccion": "Av. Islas Canarias, 8.",
     "cocina": "arroces, pescado y marisco. €€€. Está en la Guía Michelin 2026.",
     "horario": "cenas lunes, martes, jueves y viernes de 20:00 a 23:30. El miércoles solo comidas. Sábado y domingo, cerrado.",
     "cierra_dias": [
@@ -567,32 +741,41 @@
     ],
     "lat": 28.9999799,
     "lng": -13.4898175,
-    "coord_fuente": "OpenStreetMap (Nominatim): Sebe, Avenida Islas Canarias, Costa Teguise (27-nov-2026)"
+    "coord_fuente": "OpenStreetMap (Nominatim): Sebe, Avenida Islas Canarias, Costa Teguise (27-nov-2026)",
+    "tipos": [
+     "pescado"
+    ],
+    "telefono": "928 59 31 55"
    },
    {
     "nombre": "La Bohemia",
     "nota": "(Pueblo Marinero)",
     "cocina": "cocina de mercado y parrilla. Unos 28-38 € por persona.",
-    "horario": "de jueves a martes de 13:00 a 22:30 (dato de 2023).",
+    "horario": "de jueves a martes de 13:00 a 22:30.",
     "reserva": "aconsejada.",
     "cierra_dias": [
      3
     ],
     "lat": 29.000424,
     "lng": -13.490225,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Bohemia», Lanzarote, 35508 Teguise, España; a 160 m del centro de Costa Teguise; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Bohemia», Lanzarote, 35508 Teguise, España; a 160 m del centro de Costa Teguise; cae en la calle de su dirección. Comprobada a mano.",
+    "_nota": "Horario (fuentes): de jueves a martes de 13:00 a 22:30 (dato de 2023)."
    },
    {
     "nombre": "Villa Toledo",
     "nota": "(paseo de Playa Bastián)",
     "cocina": "marisco, con vistas al mar. €€.",
-    "horario": "cenas de martes a domingo de 19:00 a 22:30 o 23:00; cierra el lunes (dato de 2023).",
+    "horario": "cenas de martes a domingo de 19:00 a 22:30 o 23:00; cierra el lunes.",
     "lat": 28.99333,
     "lng": -13.49406,
     "coord_fuente": "Mapbox Search Box: Villa Toledo, Av. los Cocederos, Costa Teguise",
     "cierra_dias": [
      1
-    ]
+    ],
+    "tipos": [
+     "pescado"
+    ],
+    "_nota": "Horario (fuentes): cenas de martes a domingo de 19:00 a 22:30 o 23:00; cierra el lunes (dato de 2023)."
    }
   ],
   "arrecife": [
@@ -606,28 +789,36 @@
     "cierra_dias": [
      0,
      1
-    ]
+    ],
+    "lat": 28.962473,
+    "lng": -13.538886,
+    "coord_fuente": "https://www.openstreetmap.org/node/4680717121"
    },
    {
     "nombre": "Naia",
     "nota": "(Charco de San Ginés)",
     "cocina": "mediterránea; su plato es el arroz de setas. €€.",
-    "horario": "de martes a domingo de 19:30 a 22:30 (dato de 2023, sin confirmar).",
+    "horario": "de martes a domingo de 19:30 a 22:30.",
     "cierra_dias": [
      1
-    ]
+    ],
+    "_nota": "Horario (fuentes): de martes a domingo de 19:30 a 22:30 (dato de 2023, sin confirmar)."
    },
    {
     "nombre": "Malecón Restaurante & Copas",
     "nota": "(Charco)",
     "cocina": "tapas y paella. Barato (€).",
-    "horario": "de miércoles a lunes de 10:00 a 23:00 (dato de 2023).",
+    "horario": "de miércoles a lunes de 10:00 a 23:00.",
     "cierra_dias": [
      2
     ],
     "lat": 28.961612,
     "lng": -13.545073,
-    "coord_fuente": "Mapbox Search Box (2026-11-29): «Malecón», Av. César Manrique, 35500 Arrecife, España; a 136 m del centro de Arrecife; cae en la calle de su dirección. Comprobada a mano."
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Malecón», Av. César Manrique, 35500 Arrecife, España; a 136 m del centro de Arrecife; cae en la calle de su dirección. Comprobada a mano.",
+    "tipos": [
+     "tapas"
+    ],
+    "_nota": "Horario (fuentes): de miércoles a lunes de 10:00 a 23:00 (dato de 2023)."
    }
   ],
   "el_norte": [
@@ -635,12 +826,13 @@
     "nombre": "Volcán de la Corona",
     "nota": ", en Yé (C/ Malpaís, 8).",
     "cocina": "brasa de leña. Unos 20-30 € por persona. Tiene nota de 9,0 sobre más de 4.300 opiniones.",
-    "horario": "sin confirmar. Conviene reservar el domingo.",
+    "horario": null,
     "cierra_dias": [],
     "revisa_horario": true,
     "lat": 29.19582,
     "lng": -13.47857,
-    "coord_fuente": "Photon/OpenStreetMap: Volcán de la Corona, Calle Malpaís, Haría (Yé)"
+    "coord_fuente": "Photon/OpenStreetMap: Volcán de la Corona, Calle Malpaís, Haría (Yé)",
+    "_nota": "Horario (fuentes): sin confirmar. Conviene reservar el domingo."
    },
    {
     "nombre": "Centro Sociocultural La Tegala",
@@ -656,12 +848,13 @@
    {
     "nombre": "El Charcón",
     "nota": ", en Arrieta (C/ El Charcón, 13).",
-    "horario": "sin confirmar si abre por la noche; una ficha solo da «martes de 12:00 a 20:00».",
+    "horario": null,
     "cierra_dias": [],
     "revisa_horario": true,
     "lat": 29.13277,
     "lng": -13.4587,
-    "coord_fuente": "Photon/OpenStreetMap: El Charcón, Haría (Arrieta)"
+    "coord_fuente": "Photon/OpenStreetMap: El Charcón, Haría (Arrieta)",
+    "_nota": "Horario (fuentes): sin confirmar si abre por la noche; una ficha solo da «martes de 12:00 a 20:00»."
    }
   ],
   "el_interior": [
@@ -673,7 +866,10 @@
     "cierra_dias": [
      0,
      6
-    ]
+    ],
+    "lat": 28.951696,
+    "lng": -13.763144,
+    "coord_fuente": "https://www.openstreetmap.org/node/12828518821"
    },
    {
     "nombre": "El Barquillo",
@@ -705,8 +901,123 @@
     "nombre": "Casa Cejas",
     "nota": ", en Teguise (Plaza San Francisco, 5). Tasca canaria, unos 20-25 € por persona. Horario sin confirmar. La Maleta, 2026",
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "tipos": [
+     "canaria",
+     "tapas"
+    ],
+    "lat": 29.058596,
+    "lng": -13.559318,
+    "coord_fuente": "https://www.openstreetmap.org/node/3590413998 (OSM 'Cafeteria Cejas', Teguise)"
    }
   ]
- }
+ },
+ "solo_lista": [
+  {
+   "nombre": "El Chupadero",
+   "direccion": "C/ La Geria, 3, La Geria (Yaiza)",
+   "lat": 28.9675,
+   "lng": -13.712244,
+   "cocina": "Bodega en La Geria con carta de tapas, como papas con mojo, atún ahumado, anchoas o jamón, y vinos de la isla.",
+   "tipos": [
+    "bodega",
+    "tapas"
+   ],
+   "revisa_horario": true,
+   "fuentes": [
+    "https://ociolanzarote.com/en/el-chupadero-2",
+    "https://lanzarote3.com/el-chupadero-de-la-geria/",
+    "https://www.openstreetmap.org/node/2632496590"
+   ],
+   "_nota": "Horarios distintos según la fuente (mar-dom 12-23; mar-sáb 12-23; OSM mié-sáb 13-21)."
+  },
+  {
+   "nombre": "Wine Bar El Grifo",
+   "direccion": "LZ-30, km 11, San Bartolomé",
+   "lat": 29.001951,
+   "lng": -13.645322,
+   "cocina": "Bar de vinos de la bodega El Grifo, con tabla de quesos canarios, jamón ibérico, almogrote y otros platos para picar.",
+   "tipos": [
+    "bodega",
+    "tapas"
+   ],
+   "revisa_horario": true,
+   "fuentes": [
+    "https://elgrifo.com/en/pages/wine-bar-lanzarote",
+    "https://elgrifo.com/en/pages/menu-wine-bar",
+    "https://www.openstreetmap.org/node/10209458452"
+   ],
+   "_nota": "La web oficial se contradice: una página da lun-vie 10:30-18:30 y otra lun-vie 12-19 y sáb-dom 11-17."
+  },
+  {
+   "nombre": "Bodega Santa Bárbara",
+   "direccion": "C/ La Cruz, 5, Teguise",
+   "lat": 29.060014,
+   "lng": -13.56014,
+   "cocina": "Bodega en una casa antigua de Teguise, con patio y tapas canarias, también opciones veganas.",
+   "tipos": [
+    "bodega",
+    "tapas",
+    "canaria"
+   ],
+   "revisa_horario": true,
+   "fuentes": [
+    "https://spinach.guide/venues/bodega-santa-barbara-48962/",
+    "https://wanderlog.com/place/details/4113603/bodega-santa-barbara",
+    "https://www.openstreetmap.org/node/13125356790"
+   ],
+   "_nota": "Dos fuentes dan cerrado viernes y sábado; las horas no coinciden del todo."
+  },
+  {
+   "nombre": "La Bodega de Santiago",
+   "direccion": "C/ Montañas del Fuego, 27, Yaiza",
+   "lat": 28.956752,
+   "lng": -13.760453,
+   "cocina": "Restaurante en una casa del siglo XIX con terraza a la sombra, parrilla, tapas y vinos.",
+   "tipos": [
+    "bodega",
+    "tapas"
+   ],
+   "revisa_horario": true,
+   "fuentes": [
+    "https://wanderlog.com/place/details/497174/la-bodega-de-santiago",
+    "https://lanzaroteinformation.co.uk/?p=7110",
+    "https://www.openstreetmap.org/way/565146611"
+   ],
+   "_nota": "Lunes cerrado en todas las fuentes; las horas varían (OSM: mar-sáb 12:30-23, dom 12:30-18). El tag bodega se apoya en el nombre y la carta de vinos; no consta que sea bodega productora."
+  },
+  {
+   "nombre": "Vino+ Lanzarote",
+   "direccion": "C.C. Playa Blanca, C/ Timanfaya s/n, Puerto del Carmen",
+   "lat": 28.920708,
+   "lng": -13.666642,
+   "cocina": "Tienda de vinos y productos gourmet con bar de tapas y vinos de Lanzarote.",
+   "tipos": [
+    "bodega",
+    "tapas"
+   ],
+   "revisa_horario": true,
+   "fuentes": [
+    "https://wanderlog.com/place/details/1152584/vino--lanzarote-bar",
+    "https://www.lonelyplanet.com/pois/1513096"
+   ],
+   "_nota": "Una sola fuente de horario (martes cerrado, 13-00)."
+  },
+  {
+   "nombre": "Bodeguita Vega Volcán",
+   "direccion": "Camino La Asomada - Las Vegas, 101, Tías",
+   "lat": 28.971409,
+   "lng": -13.690101,
+   "cocina": "Pequeña bodega familiar con vinos propios y quesos locales para degustar.",
+   "tipos": [
+    "bodega"
+   ],
+   "revisa_horario": true,
+   "fuentes": [
+    "https://canariasrecomienda.com/ocio/lanzarote/teguise/bodeguita-vega-volcan/",
+    "https://www.openstreetmap.org/node/10227715474"
+   ],
+   "_nota": "Horarios contradictorios entre listados; no es restaurante, la comida es queso con el vino."
+  }
+ ]
 }

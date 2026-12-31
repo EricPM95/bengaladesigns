@@ -16,6 +16,7 @@ import {
   findRestaurantSubCategory,
   type PlaceFilterId,
   type RestaurantSubCategory,
+  tiposDe,
 } from '../../../lib/placeCategories'
 import { claveDeDestino, totalesDe, useMeGustaStore } from '../../../store/useMeGustaStore'
 import { MeGusta } from '../../ui/MeGusta'
@@ -607,7 +608,7 @@ export function PlaceExplorerScreen({
     // La sub-categoría solo filtra restaurantes: con "Monumentos + Restaurantes + Pizza" activos, los
     // monumentos siguen enteros y son las pizzerías las que se acotan.
     const matchesSubCategory = (place: DestinationPlace) =>
-      place.kind !== 'restaurant' || activeSubCategory === null || place.sub_category === activeSubCategory
+      place.kind !== 'restaurant' || activeSubCategory === null || tiposDe(place).includes(activeSubCategory)
 
     // Buscar por nombre IGNORA los chips de categoría a propósito: quien escribe "coli" quiere el
     // Coliseo, y que no apareciera por tener activo solo "Restaurantes" se lee como que la app no lo
@@ -761,7 +762,7 @@ export function PlaceExplorerScreen({
     const sinFiltros = pinsDeLaLista && activeFilters.length === 0
     for (const place of poiPlaces) {
       if (sinFiltros && place.kind === 'place' && !place.solo_entradas) ids.add(poiId(place))
-      const categoryOn = place.filter_category !== null && categoriesOn.includes(place.filter_category) && (place.kind !== 'restaurant' || activeSubCategory === null || place.sub_category === activeSubCategory)
+      const categoryOn = place.filter_category !== null && categoriesOn.includes(place.filter_category) && (place.kind !== 'restaurant' || activeSubCategory === null || tiposDe(place).includes(activeSubCategory))
       if (categoryOn) ids.add(poiId(place))
       if (ticketsActive && place.requires_ticket && !isOsmPoint(place)) ids.add(ticketId(place))
     }

@@ -49,6 +49,15 @@ Escribe `docs/revision/FECHAS_CLAVE_<DESTINO>.md`. Navidad y Reyes tienen su rev
 
 Criterio de siempre: un local, sin madrugones absurdos, sin esperas largas, sin ir y volver, y ningún texto que prometa lo que la ruta no hace.
 
+## Restaurantes (V130q, todos los destinos)
+
+Antes de dar un destino por bueno:
+
+- [ ] Cada restaurante lleva su tipo (puede ser de varios), sacado de su propia descripción.
+- [ ] **Cada subfiltro que se quiera enseñar tiene 7 restaurantes o más.** Con menos, no se enseña.
+- [ ] Las coordenadas salen de una fuente apuntada; sin fuente, no salen en el mapa. Nada inventado.
+- [ ] Ninguna nota de trabajo en los textos que ve el viajero (van en `_nota`, `telefono`, `coord_fuente`).
+
 ## 5. Pruebas
 
 - **Las 365 fechas** (`prueba365.mjs`): da sus números de todo el año y, aparte, **solo en las fechas clave**.

@@ -85,6 +85,8 @@ export interface DestinationPlace {
   order?: number
   /** Solo restaurantes — ver RESTAURANT_SUB_CATEGORIES. */
   sub_category?: RestaurantSubCategory | null
+  /** (V130q) Todos sus tipos, si es de varios. */
+  sub_categories?: RestaurantSubCategory[]
   /** (V44) Solo restaurantes: el tipo de local de los datos («restaurante», «cafeteria», «heladeria», «bar_de_vinos»…). */
   tipo_local?: string | null
   address?: string | null
