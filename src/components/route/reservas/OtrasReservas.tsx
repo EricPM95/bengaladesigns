@@ -1,3 +1,7 @@
+import { nuevaClaveDeArchivo, refDeArchivos, yaEstaElArchivo } from '../../../lib/archivosDeReserva'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { archivoParaGuardar } from './CompartidoAlojCoche'
+import { tambienAlDeshacer } from '../../../store/useAddFlowStore'
 import type { BloqueDeSubida } from '../../../lib/subirReserva'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { LeyendoConQr } from './LeyendoConQr'
@@ -38,6 +42,16 @@ const ICONO_DEL_TIPO: Record<TipoExtra, 'tren' | 'bus' | 'ferry' | null> = { fer
 const iconoDelTipo = (tipo: TipoExtra) => (tipo === 'otra' ? ICONOS.ticket : iconoDeMedio(ICONO_DEL_TIPO[tipo] as 'tren' | 'bus' | 'ferry'))
 const claveDelDocumento = (tipo: TipoExtra): ClaveDocumento => claveDocumentoDeExtra(tipo)
 
+/** (V132g) CONSULTAS A SUPABASE: 1 `upsert` por archivo subido (hasta el tope de `archivoParaGuardar`). */
+async function guardarArchivoDeLaReserva(tripId: string | null, reserva: ReservaExtra, yoId: string | null, fichero: File): Promise<void> {
+  const archivo = await archivoParaGuardar(fichero)
+  const refId = refDeArchivos(reserva.id)
+  const almacen = useDocumentosDeEntrada.getState()
+  if (!archivo || yaEstaElArchivo(almacen.docs.flatMap((d) => (d.refId === refId && d.datos?.archivo ? [d.datos.archivo] : [])), archivo.url)) return
+  const yo = yoId ?? 'yo'
+  almacen.poner(tripId, { tipo: 'excursion', refId, clave: nuevaClaveDeArchivo(), subidoPor: yo, para: reserva.paraQuien?.length ? reserva.paraQuien : [yo], nombre: null, localizador: null, personas: null, codigo: null, datos: { archivo } })
+}
+
 export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route; reserva: ReservaExtra; /** (V76) «TREN AL CENTRO»: el rótulo de un tren o autobús unido a la llegada o a la vuelta (dentro de «Llegada y vuelta»). */ rotulo?: string }) {
   const billetes = useBilletesDeExcursiones()
   const grupo = useEntradasDelGrupo()
@@ -69,6 +83,8 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
       if (leida.aviso) setError(leida.aviso)
       else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
       else useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo, dueno: billete?.dueno ?? billetes.yoId })
+      // (V132g §2) En «Otra», el archivo subido desde la tarjeta también queda en «La reserva».
+      if (reserva.kind === 'otra') await guardarArchivoDeLaReserva(billetes.tripId, reserva, billetes.yoId, fichero)
     } catch {
       setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
     } finally {
@@ -80,6 +96,13 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   const eliminar = () => {
     if (grupo.esInvitado) useMisReservas.getState().quitar(reserva.id)
     else removeReservationWithUndo(reserva.id)
+    // (V132g §2) Los archivos y los códigos de «Otra» se van con ella (y vuelven con [Deshacer]).
+    if (reserva.kind === 'otra') {
+      const almacen = useDocumentosDeEntrada.getState()
+      const suyos = almacen.docs.filter((d) => d.tipo === 'excursion' && (d.refId === reserva.id || d.refId === refDeArchivos(reserva.id)))
+      for (const d of suyos) almacen.quitar(billetes.tripId, d)
+      if (!grupo.esInvitado && suyos.length > 0) tambienAlDeshacer(() => suyos.forEach((d) => useDocumentosDeEntrada.getState().poner(billetes.tripId, d)))
+    }
     if (billete) useBilleteStore.getState().quitarExcursion(billetes.tripId, reserva.id)
   }
   const horaGrande = { font: "400 38px/1 'Instrument Serif',serif" } as const
