@@ -105,7 +105,7 @@ function CampoTexto({ etiqueta, obligatorio, valor, onChange, ejemplo, datos, ma
 /** (V89, EX14e) Lo que la hoja trae puesto cuando se abre desde «¿Cómo vas a…?» de HOY: el billete ya va unido a la excursión (sin la pregunta R5), con su día y, si se sabe, su estación o puerto. */
 export interface UnirAExcursion { excursionId: string; dateIso: string; dayNumber?: number; origen?: string; destino?: string; titulo?: string }
 
-export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuardada, leido }: { /** (V107b) Lo leído del documento subido en la puerta «Subir reserva»: la hoja sale como «Revisa los datos», con los campos rellenos; el código del billete se guarda con la reserva al pulsar [Guardar]. */ leido?: LeidoExtra | null; tipo: TipoExtra; /** (V89) El billete se une a esta excursión sin preguntar. */ unirA?: UnirAExcursion; /** El id de la reserva guardada que se cambia (el lápiz). */ editar?: string; onClose: () => void; onGuardada?: (reserva: ReservaExtra) => void }) {
+export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuardada, leido, archivoInicial = null }: { /** (V132h §1) El papel elegido fuera de la hoja. */ archivoInicial?: File | null; /** (V107b) Lo leído del documento subido en la puerta «Subir reserva»: la hoja sale como «Revisa los datos», con los campos rellenos; el código del billete se guarda con la reserva al pulsar [Guardar]. */ leido?: LeidoExtra | null; tipo: TipoExtra; /** (V89) El billete se une a esta excursión sin preguntar. */ unirA?: UnirAExcursion; /** El id de la reserva guardada que se cambia (el lápiz). */ editar?: string; onClose: () => void; onGuardada?: (reserva: ReservaExtra) => void }) {
   const route = useRouteStore((state) => state.route)
   // (V100) Los ejemplos grises con sitios de Lanzarote, solo en Lanzarote.
   const esLanzarote = esDestinoDeCoche(route?.destination ?? '')
@@ -370,7 +370,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
             ) : (
               <div className="flex flex-col gap-3">
               {archivos.lista.length === 0 ? (
-                <PapelDeLaReserva titulo="La reserva" codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} onArchivo={(f) => { void archivos.anadir([f]); repartirRef.current?.(f) }} />
+                <PapelDeLaReserva titulo="La reserva" inicial={archivoInicial} codigo={codigoEnLaHoja} onPoner={setPapel} datos={`extra-${tipo}`} onArchivo={(f) => { void archivos.anadir([f]); repartirRef.current?.(f) }} />
               ) : (
                 <ReservasSubidas
                   uso={archivos}

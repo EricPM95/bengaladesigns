@@ -67,7 +67,9 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   const esOtra = tipo === 'otra'
   const dia = diaDeLaTarjetaExtra(route, reserva)
   const trayecto = trayectoDeLaReservaExtra(reserva)
-  const localizador = (reserva.locator ?? billete?.localizador ?? '').trim()
+  // (V132h §4) El nº de reserva leído del billete de cualquiera del viaje también vale: se ve igual en todos los móviles.
+  const deOtro = useDocumentosDeEntrada((st) => st.docs.find((d) => d.tipo === reserva.kind && d.refId === reserva.id && d.localizador))
+  const localizador = (reserva.locator ?? billete?.localizador ?? deOtro?.localizador ?? '').trim()
   const asiento = [reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `Asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(' · ')
   const doc = fraseDelDocumentoExtra(tipo)
   // (V113n) El billete de RESERVAS se ve cerrado al abrir el bloque; se abre a mano.

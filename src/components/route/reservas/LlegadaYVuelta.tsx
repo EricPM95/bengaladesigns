@@ -383,7 +383,7 @@ export function HojaVueloDelAdmin({
         <h2 id="hoja-cambio-de-medio" data-titulo-de-hoja="1" data-cambio-de-medio className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[24px] leading-[1.1] text-text">
           ¿Cambiar tu {cambioDeMedio.viejo} de {cambioDeMedio.vuelta ? 'vuelta' : 'ida'} por este {cambioDeMedio.nuevo}?
         </h2>
-        <p className="mt-2 text-[14px] leading-snug text-text/65">Se quitarán el {cambioDeMedio.viejo} y sus {cambioDeMedio.viejo === 'vuelo' ? 'tarjetas de embarque' : 'billetes'}.</p>
+        <p className="mt-2 text-[14px] leading-snug text-text/65">Se quitarán el {cambioDeMedio.viejo}{route.arrivalPrecio || route.departurePrecio ? ', su precio' : ''} y sus {cambioDeMedio.viejo === 'vuelo' ? 'tarjetas de embarque' : 'billetes'}.</p>
         <div className="mt-4">
           <DosBotonesHoja>
             <button type="button" onClick={() => setCambioDeMedio(null)} data-cambio-de-medio-no style={{ ...BOTON_CLARO, height: 52, borderRadius: 16 }}>No</button>
@@ -530,7 +530,10 @@ export function HojaVueloDelAdmin({
         }
         // (V120c) «Cambiado a Ciampino, como pone tu billete»: el billete leído manda sobre lo puesto a mano.
         const antesDeGuardar = leido ? { leg: leido.kind === 'arrival' ? ida : vuelta, g: leido.kind === 'arrival' ? gIda : gVuelta } : null
-        const puesto = dinero.precio.importe
+        // (V132h §3) Al cambiar de medio, el precio del otro se quita (salvo que en la hoja haya uno distinto, ya del nuevo).
+        const viejoPrecio = leerImporte(route.arrivalPrecio) ?? leerImporte(route.departurePrecio)
+        const esElViejo = deAntes.length > 0 && dinero.precio.importe?.amount === viejoPrecio?.amount && dinero.precio.importe?.currency === viejoPrecio?.currency
+        const puesto = esElViejo ? null : dinero.precio.importe
         // Lo que ya está sumado de quien compró aparte no se cuenta dos veces.
         const nuevas = pagadas.filter((id) => dinero.paraIds.includes(id)).reduce((s, id) => s + (precioDe(id)?.currency === puesto?.currency ? (precioDe(id)?.amount ?? 0) : 0), 0)
         const total = sinLoSumado(puesto, loSumado(gastosDeVuelos(docs), puesto?.currency) + nuevas)

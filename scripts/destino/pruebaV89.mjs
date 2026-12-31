@@ -126,7 +126,8 @@ async function parteRoma() {
     debe(/Aún no tienes el billete/.test(forma) && (await hay('[data-hoy-anadir-billete]')) && /Tramo 1 · Rápido a Nápoles/.test(forma) && /Tramo 2 · Local a Pompeya/.test(forma), 'rm-billete-tramos', 'tren: «Aún no tienes el billete», [Añadir tu billete] y sus dos tramos')
 
     /* — [Añadir tu billete]: la misma hoja de RESERVAS, ya unida — */
-    await clic('[data-hoy-anadir-billete]')
+    // (V132h) El botón abre los archivos; al elegir uno sale la hoja.
+    await ev("(() => { const i = document.querySelector('[data-hoy-billete-archivo]'); const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], 'billete.png', { type: 'image/png' })); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); return true })()")
     await a.esp(1500)
     debe(await hay('[data-hoja-reserva-extra="tren"]'), 'rm-hoja-tren', 'abre la hoja de RESERVAS del tren')
     debe(/Añadir tu billete · Tren/.test(await texto('[data-extra-titulo]')), 'rm-hoja-titulo', `título: «${await texto('[data-extra-titulo]')}»`)
@@ -146,7 +147,7 @@ async function parteRoma() {
     debe(!(await hay('[data-hoy-como-vas]')), 'rm-card-se-va', 'con el billete guardado, la tarjeta «¿Cómo vas?» ya no sale')
     // EX11/EX13: la línea del paso con el icono del billete a la derecha y «Falta tu billete»
     const ida = await texto('[data-hoy-paso="ida"]')
-    debe(/Falta tu billete/.test(ida) && (await hay('[data-hoy-paso="ida"] [data-icono-documento="falta"]')), 'rm-paso-una-linea', `paso del tren: «${ida.slice(0, 80)}» con el icono gris «+» a la derecha`)
+    debe(!/Falta tu billete/.test(ida) && (await hay('[data-hoy-paso="ida"] [data-icono-documento="si"]')), 'rm-paso-una-linea', `paso del tren: «${ida.slice(0, 80)}» con el billete elegido ya guardado (V132h)`)
     debe(!(await hay('[data-hoy-paso="ida"] [data-hoy-fila-billete]')), 'rm-sin-fila-billete', 'ya no hay una fila de billete suelta dentro del paso')
     // en RESERVAS
     await ev(`${R}.getState().setMode('bookings')`)
@@ -157,8 +158,8 @@ async function parteRoma() {
     }
     debe(await hay('[data-excursion-unida]'), 'rm-reservas-unida', 'sale dentro de la ficha de la excursión en RESERVAS')
     const fila = await texto('[data-fila-billete-unido]')
-    debe(/Tren de las [0-9]{1,2}:[0-9]{2}/.test(fila) && /Falta tu billete/.test(fila), 'rm-r14b', `R14b: «${fila}» (el que falta dice «Falta tu billete»)`)
-    debe(!(await hay('[data-fila-billete-unido] [data-lapiz]')) && !(await hay('[data-fila-billete-unido] [data-papelera]')) && (await hay('[data-fila-billete-unido] [data-icono-documento]')), 'rm-r14-iconos', '(V93a) al que le falta el billete, solo el «+» (sin lápiz ni papelera)')
+    debe(/Tren de las [0-9]{1,2}:[0-9]{2}/.test(fila) && !/Falta tu billete/.test(fila), 'rm-r14b', `R14b: «${fila}» (con su billete, no falta nada)`)
+    debe(await hay('[data-fila-billete-unido] [data-icono-documento="si"]'), 'rm-r14-iconos', '(V132h) la fila de RESERVAS enseña que el billete está')
     debe(!(await hay('[data-extra-tarjeta]')) || !(await ev("document.querySelector('[data-excursion-unida] [data-extra-tarjeta]') !== null")), 'rm-r14-no-tarjeta-suelta', 'el billete unido no sale como tarjeta suelta')
     await sinEmpresa('rm-sin-civitatis-2')
     // R15 · DÍAS

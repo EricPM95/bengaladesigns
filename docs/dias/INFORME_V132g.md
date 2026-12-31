@@ -55,4 +55,4 @@ archivos.guardar({ yoId, para: idsDeQuienVa, refDeLaReserva: reserva.id })
 - Con dos cuentas: que el invitado vea los archivos de la reserva en la que va.
 
 ## Comprobaciones antes de subir
-Falta `npm run build`, `pruebaRepaso`, `pruebaDestinos`, `pruebaJutrip`, `pruebaV36` y `pruebaV109c`.
+Después (con la V132h): `npm run build`, `pruebaRepaso`, `pruebaDestinos`, `pruebaJutrip` y `pruebaV36_servidor` pasadas. `pruebaV109c` no se ha pasado.

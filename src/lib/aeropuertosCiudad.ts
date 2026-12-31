@@ -337,9 +337,12 @@ export function codigoDeLado(lado: string | null | undefined): string {
  * (V111k, Design «billete cerrado») El lado de un trayecto en el billete, CORTO y en una línea: «Barcelona (El Prat)» → «Barcelona» (la ciudad solo tiene un aeropuerto: no hace falta); «Roma (Fiumicino)» → «Roma · FCO» (la ciudad tiene varios: el código dice cuál);
  * una estación u otro punto que no conocemos («Roma (Termini)») → «Roma · Termini». Sin paréntesis, tal cual. Síncrona (solo la tabla corta).
  */
-export function ladoCortoDeBillete(lado: string | null | undefined): string {
+export function ladoCortoDeBillete(lado: string | null | undefined, avion = false): string {
   const t = (lado ?? '').replace(/\s+/g, ' ').trim()
   const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(t)
+  // (V132h §2) En avión, una ciudad con un solo aeropuerto lleva su código puesto solo: «Lanzarote · ACE».
+  const sola = avion ? ciudadCorta(m ? m[1].trim() : t) : null
+  if (sola && sola.iatas.length === 1) return `${m ? m[1].trim() : t} · ${sola.iatas[0]}`
   if (!m) return t
   const ciudad = m[1].trim()
   const punto = m[2].trim()

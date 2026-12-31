@@ -289,8 +289,8 @@ export function TarjetaBillete({
   // (V132d §3) Tren, autobús y ferry: «cómo llegar» junto a la estación (puerto) de salida.
   const ruta = useRouteStore((s) => s.route)
   const estacion = ruta ? estacionDeLaMitad({ mode: leg.mode, esIda, ladoFuera: ladoDeFuera(ciudadDeSalida(ruta), leg.otroPunto), point: leg.point, ciudadFuera: ciudadDeSalida(ruta), destino: ruta.destination }) : null
-  const izq = ladoCortoDeBillete(izqLargo)
-  const der = derLargo == null ? undefined : ladoCortoDeBillete(derLargo)
+  const izq = ladoCortoDeBillete(izqLargo, leg.mode === 'avion')
+  const der = derLargo == null ? undefined : ladoCortoDeBillete(derLargo, leg.mode === 'avion')
   // (V111k, Design A, A2 e I) El billete se ve CERRADO (el día, el rótulo, las horas, las ciudades) y debajo una fila fina «Datos del vuelo» con su flecha: al tocarla se abre y esa fila pasa a ser el título.
   const [abierto, setAbierto] = useState(false)
   // (V126b §1) El desplegable de las tarjetas: cerrado cada vez que se abre la tarjeta del vuelo; abierto, el botón de abajo no sale.

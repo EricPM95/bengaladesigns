@@ -24,12 +24,12 @@ import { HojaDeHora } from '../../../ui/HojaDeHora'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { IconoDeDocumento } from '../../reservas/BotonesDeReserva'
 import { useSubirTarjetas } from '../../reservas/SubirTarjetas'
+import { useSubirPapelDeReserva } from '../../reservas/useSubirPapelDeReserva'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import { FilaDeUnion } from './FilaDeUnion'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
 import { useBilletesDeExcursiones } from '../../../../hooks/useBilleteExcursion'
 import { excursionConCodigo } from '../../../../store/useBilleteStore'
-import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { lineasDeEscala, tramoQueToca, tramosDeLaMitad } from '../../../../lib/escalasYUnion'
 import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
 import type { MitadDeHoy } from '../llegadaVuelta'
@@ -146,11 +146,9 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
   const escalaDeHoy = tramoDeHoy && !tramoDeHoy.principal ? tramoDeHoy : null
   const billeteDeEscala = escalaDeHoy ? billetesEscala.de(escalaDeHoy.clave) : null
   const hayQr = actual ? Boolean(actual.codigo) : escalaDeHoy ? excursionConCodigo(billeteDeEscala) : Boolean(guardado?.codigo && (guardado.codigo.dibujo || guardado.codigo.imagen))
+  // (V132h §1) El vuelo de después de la escala también abre los archivos directamente.
+  const papelDeEscala = useSubirPapelDeReserva({ id: actual?.claveDeEscala ?? escalaDeHoy?.clave ?? '' })
   const codigoDeHoy = actual ? actual.codigo : escalaDeHoy ? (billeteDeEscala?.codigo ?? null) : (guardado?.codigo ?? null)
-  const irAReservas = () => {
-    useRouteStore.getState().setMode('bookings')
-    useReservasFocusStore.getState().pedir('llegada', 'arrival')
-  }
   const retraso = route.arrivalRetraso && route.arrivalRetraso.para === route.arrivalFlightTime && route.arrivalRetraso.antes && route.arrivalRetraso.antes !== route.arrivalRetraso.para ? route.arrivalRetraso.antes : null
   // En coche propio no hay reserva: la hora de «He salido tarde» es solo un recuerdo de HOY.
   const horaEstimada = propio && route.arrivalRetraso ? route.arrivalRetraso.para : null
@@ -266,7 +264,7 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
           </span>
           {billete && (
             <span className="absolute right-3.5 top-3">
-              <IconoDeDocumento directo grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? irAReservas() : tarjetas.pedir(null))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-llegada" />
+              <IconoDeDocumento directo grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? papelDeEscala.pedir() : tarjetas.pedir(null))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-llegada" />
             </span>
           )}
           <span data-hoy-llegada-titulo className="absolute inset-x-[18px] bottom-3.5 text-left" style={NOMBRE_SOBRE_FOTO}>
@@ -390,6 +388,7 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
         />
       )}
       {tarjetas.nodos}
+      {papelDeEscala.nodos}
       {actual && ampliado && codigoDeHoy && (
         <CodigoPantallaCompleta
           codigo={codigoDeHoy}

@@ -1,6 +1,6 @@
 import { useSubirPapelDeReserva } from '../../reservas/useSubirPapelDeReserva'
 import { alTerminarLaExcursion, excursionHechaDe } from '../../../../lib/excursionesHechas'
-import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties, type ReactNode, useRef } from 'react'
 import type { DayPlan, Coordinates, Route, Stop } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { useSyncStore } from '../../../../store/useSyncStore'
@@ -351,6 +351,9 @@ function ToursDelLugar({ route, hermanas }: { route: Route; hermanas: string[] }
 function TarjetaComoVas({ route, day, dateIso, excursion, nombre, lugar, lugarId, forma, unidas, hermanas, conBillete }: { route: Route; day: DayPlan; dateIso: string; excursion: ExcursionDelDia; nombre: string; lugar: LugarDeExcursion | null; lugarId: string | null; forma: FormaDeIr; unidas: ReservaExtra[]; hermanas: string[]; /** Para esa forma hay un billete que añadir (tren, autobús, ferry) y aún no se está en el lugar. */ conBillete: boolean }) {
   const formas = formasDelLugar(lugar)
   const [hoja, setHoja] = useState(false)
+  // (V132h §1) [Añadir tu billete] abre los archivos; al elegir, la hoja con el papel ya puesto.
+  const elegirBillete = useRef<HTMLInputElement>(null)
+  const [papelElegido, setPapelElegido] = useState<File | null>(null)
   const datosForma = forma === 'excursion' || forma === 'coche' ? null : (lugar?.[forma] ?? null)
   const tramos = datosForma?.tramos ?? []
   const aReservas = () => {
@@ -408,7 +411,8 @@ function TarjetaComoVas({ route, day, dateIso, excursion, nombre, lugar, lugarId
                 ))}
               </ul>
             )}
-            <button type="button" onClick={() => setHoja(true)} data-hoy-anadir-billete className="flex h-[46px] items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_ORO}>
+            <input ref={elegirBillete} type="file" accept="application/pdf,image/*" hidden data-hoy-billete-archivo onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setPapelElegido(f); setHoja(true) } }} />
+            <button type="button" onClick={() => elegirBillete.current?.click()} data-hoy-anadir-billete className="flex h-[46px] items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_ORO}>
               <Icono nombre="anadir" size={16} grosor={2.2} />
               Añadir tu billete
             </button>
@@ -419,9 +423,10 @@ function TarjetaComoVas({ route, day, dateIso, excursion, nombre, lugar, lugarId
         <Suspense fallback={null}>
           <HojaReservaExtraPerezosa
             key={`como-vas-${forma}`}
+            archivoInicial={papelElegido}
             tipo={tipoDeReserva}
             unirA={{ excursionId: excursion?.id ?? day.id, dateIso: dateOfDay(route, day) ?? dateIso, dayNumber: day.dayNumber, origen: (tramos[0]?.desde ?? datosForma?.salida?.nombre) || undefined, destino: (tramos[0]?.hasta ?? datosForma?.llegada?.nombre) || undefined, titulo: `Añadir tu billete · ${nombreDeLaForma}` }}
-            onClose={() => setHoja(false)}
+            onClose={() => { setHoja(false); setPapelElegido(null) }}
           />
         </Suspense>
       )}

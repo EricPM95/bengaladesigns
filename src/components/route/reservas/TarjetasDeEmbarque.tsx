@@ -23,6 +23,7 @@ import { HojaValeParaTodos } from './LasEntradas'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import type { TipoDeTransporteCompartido } from '../../../lib/entradasPorPersona'
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
+import { useRutaEnCodigos } from '../../../lib/codigosDeAeropuerto'
 import { HojaDeQuienEsCadaUno } from './HojaDeQuienEsCadaUno'
 import { ESTILO_TARJETA } from '../../ui/marmol'
 import { nombreVisible } from '../../../lib/nombrePersona'
@@ -63,6 +64,8 @@ export interface DatosDeTarjeta {
 }
 
 interface Props {
+  /** (V132h §2) El aeropuerto del destino elegido en la hoja. */
+  puntoDestino?: string | null
   /** Avión: «Tarjeta de embarque» y su código se lee y se comprueba. Si no, «Billete». */
   avion: boolean
   /** «vuelo», «tren», «autobús», «ferry». */
@@ -114,7 +117,7 @@ function IconoQr({ tam }: { tam: number }) {
  * (V123f §1, Design «Hoja del vuelo · nuevo orden») LAS TARJETAS DE EMBARQUE (o billetes) de quienes van: con una sola persona, una tarjeta; con varias, una fila por persona (la tuya con borde dorado) que se despliega al tocarla.
  * Al subir una se lee su código en el móvil (sin IA) y va sola a la fila de su dueño. Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef, guardadoEn, desmarcar }: Props) {
+export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, avion, medio, conCoche, marcados, titularId, datosDe, poner, quitarYa, alLeer, alLeerTodo, contexto, marcar, ocupadas = [], grande, hayReserva = false, repartirRef, guardadoEn, desmarcar }: Props) {
   const tipoFila = guardadoEn?.tipo ?? tipoDelTramo(contexto.kind)
   const refFila: string = guardadoEn?.refId ?? contexto.kind
   /** (V132e §3) Quien va en «¿Quién va?» y no sale en el papel: se pregunta de uno en uno. */
@@ -124,6 +127,8 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
   const ponerDelArchivo = (id: string, cambios: Partial<DatosDeTarjeta>) => poner(id, deArchivo.current ? { ...cambios, deArchivo: deArchivo.current } : cambios)
   const [deQuien, setDeQuien] = useState<{ billetes: { codigo: CodigoDelBillete; sitio: string }[]; archivo: string } | null>(null)
   const enBus = medio === 'autobús' || medio === 'ferry'
+  // (V132h §2) En avión, las filas dicen «BCN → FCO», con tarjeta o sin ella.
+  const rutaCorta = useRutaEnCodigos(grande.titulo, useRouteStore((s) => s.route?.destination ?? ''), avion, puntoDestino)
   const gente = useViajeCompartido((s) => s.gente)
   const tripId = useSyncStore((s) => s.activeTripId)
   const rol = usePermisosDelViaje().rol
@@ -458,10 +463,10 @@ export function TarjetasDeEmbarque({ localizadorReserva, avion, medio, conCoche,
     // (V132e §2) En brazos, con su coche si se sabe: «Coche 7 · En brazos».
     const asiento = [conCoche && x.coche.trim() ? `Coche ${x.coche.trim()}` : '', enBrazosYa ? 'En brazos' : x.asiento.trim()].filter(Boolean).join(' · ')
     const leida = avion && c ? leerBCBP(c.texto ?? null) : null
-    const ruta = leida ? `${leida.origen} → ${leida.destino}` : grande.titulo.includes('→') ? grande.titulo : ''
+    const ruta = leida ? `${leida.origen} → ${leida.destino}` : grande.titulo.includes('→') ? rutaCorta : ''
     const equipaje = x.equipaje.trim()
     // (V132f §1, B2) Autobús y ferry sin asiento en el papel: nada debajo del nombre.
-    const resumen = equipaje ? [ruta, equipaje].filter(Boolean).join(' · ') : enBus && !asiento ? '' : c ? ruta || (avion ? 'Con tarjeta' : 'Con billete') : avion ? sinNada : asiento ? ruta : 'Sin asiento'
+    const resumen = equipaje ? [ruta, equipaje].filter(Boolean).join(' · ') : enBus && !asiento ? '' : c ? ruta || (avion ? 'Con tarjeta' : 'Con billete') : avion ? [ruta, sinNada].filter(Boolean).join(' · ') : asiento ? ruta : 'Sin asiento'
     // (V132b §1) Con su billete y sin asiento: «+ Añadir asiento», que despliega su parte.
     const anadirAsiento = !avion && !enBus && Boolean(c || hayReserva) && !asiento && puedeEditar(id) && !(enBrazosYa)
     const nombre = id === yo?.id || !nombreDe(id) ? 'TÚ' : nombreDe(id)

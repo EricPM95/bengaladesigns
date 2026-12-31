@@ -36,6 +36,7 @@ import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { Etiqueta } from '../piezas'
 import { IconoDeDocumento } from '../../reservas/BotonesDeReserva'
 import { useSubirTarjetas } from '../../reservas/SubirTarjetas'
+import { useSubirPapelDeReserva } from '../../reservas/useSubirPapelDeReserva'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import type { MitadDeHoy } from '../llegadaVuelta'
 import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, TARJETA_PARADA } from './ParadaHoy'
@@ -50,7 +51,6 @@ import { logrosActivos } from '../../../../lib/logros'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
 import { useBilletesDeExcursiones } from '../../../../hooks/useBilleteExcursion'
 import { excursionConCodigo } from '../../../../store/useBilleteStore'
-import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { lineasDeEscala, tramoQueToca, tramosDeLaMitad } from '../../../../lib/escalasYUnion'
 import { useFraseDeVuelta } from './useFraseDeVuelta'
 
@@ -170,6 +170,8 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const alSitio = sitio === 'aeropuerto' ? 'al aeropuerto' : sitio === 'puerto' ? 'al puerto' : 'a la estación'
   const enElSitio = sitio === 'aeropuerto' ? 'EN EL AEROPUERTO' : sitio === 'puerto' ? 'EN EL PUERTO' : 'EN LA ESTACIÓN'
   const hayQr = actual ? Boolean(actual.codigo) : escalaDeHoy ? excursionConCodigo(billeteDeEscala) : Boolean(guardado?.codigo && (guardado.codigo.dibujo || guardado.codigo.imagen))
+  // (V132h §1) El vuelo de después de la escala también abre los archivos directamente.
+  const papelDeEscala = useSubirPapelDeReserva({ id: actual?.claveDeEscala ?? escalaDeHoy?.clave ?? '' })
   const codigoDeHoy = actual ? actual.codigo : escalaDeHoy ? (billeteDeEscala?.codigo ?? null) : (guardado?.codigo ?? null)
   const retraso = route.departureRetraso && route.departureRetraso.para === route.departureFlightTime && route.departureRetraso.antes && route.departureRetraso.antes !== route.departureRetraso.para ? route.departureRetraso.antes : null
   const dentroDelSitio = Boolean(ubicacionReal && mitad.point?.coordenadas && hasRealCoordinates(mitad.point.coordenadas) && haversineMeters(ubicacionReal, mitad.point.coordenadas) <= 1500)
@@ -285,11 +287,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${Math.max(n, 2)}, minmax(0, 1fr))` }) as const
   const etiqueta = enEscala ? 'EN LA ESCALA' : yaEnElSitio && !soloEsteVuelo ? `YA ${enElSitio}` : decamino ? `DE CAMINO ${alSitio.toUpperCase()}` : 'VUELTA'
   const textoVerBillete = modo === 'avion' ? segunGrupo('Ver mi tarjeta de embarque', 'Ver mi tarjeta de embarque') : 'Ver mi billete'
-  const irAReservas = () => {
-    useRouteStore.getState().setMode('bookings')
-    useReservasFocusStore.getState().pedir('llegada', 'departure')
-  }
-  const abrirDocumento = () => (hayQr ? setAmpliado(true) : actual?.claveDeEscala || escalaDeHoy ? irAReservas() : tarjetas.pedir(null))
+  const abrirDocumento = () => (hayQr ? setAmpliado(true) : actual?.claveDeEscala || escalaDeHoy ? papelDeEscala.pedir() : tarjetas.pedir(null))
 
   // ── El tiempo libre (VL1c): lo que queda antes de salir, desde que acaba lo que falta por hacer ──
   const saleMin = minutosDe(salida.hasta)
@@ -312,7 +310,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
           </span>
           {billete && (
             <span className="absolute right-3.5 top-3">
-              <IconoDeDocumento directo grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? irAReservas() : tarjetas.pedir(null))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-vuelta" />
+              <IconoDeDocumento directo grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? papelDeEscala.pedir() : tarjetas.pedir(null))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-vuelta" />
             </span>
           )}
           <span data-hoy-vuelta-titulo className="absolute inset-x-[18px] bottom-3.5 text-left" style={NOMBRE_SOBRE_FOTO}>
@@ -465,6 +463,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
       )}
       {cerca && saleMin != null && <HojaAnadirAntesDeSalir route={route} day={day} dateIso={dateIso} desde={desde} ubicacionEnRuta={ubicacionReal} enCoche={enCoche} ahoraMin={ahoraMin} minutosLibres={libreMin} horaDeSalir={horaDeSalir as string} onVerExplorar={onVerExplorar} onCerrar={() => setCerca(false)} />}
       {tarjetas.nodos}
+      {papelDeEscala.nodos}
       {actual && ampliado && codigoDeHoy && (
         <CodigoPantallaCompleta
           codigo={codigoDeHoy}

@@ -11,6 +11,7 @@ import net from 'node:net'
 const PUNTOS = [
   ['V132f', 'Autobús y ferry, varias reservas y «¿De quién es cada uno?»', [['V132f', 'B3 · un papel para todos'], ['V132f', 'V3 · quitar el segundo'], ['V132f', 'N1 · sin nombres']]],
   ['V132g', 'Entradas: «+ Subir otra reserva» y «Otra» como una entrada', [['V132g', '']]],
+  ['V132h', 'Códigos de aeropuerto en la hoja del vuelo', [['V132h', 'las filas dicen'], ['V132h', 'botones de aeropuerto']]],
   ['V132e', 'El tren suelto, con una fila por persona y «no sale en la reserva»', [['V132e', 'T1 · sin reserva'], ['V132e', 'T6 · se pregunta por quien no sale'], ['V132e', 'T4 · el bebé abierto']]],
   ['V132b', 'Cada billete a su persona por el nombre, y «Va en brazos»', [['V132b', 'por el nombre de la página'], ['V132b', 'el bebé sigue'], ['V132b', 'dos en la página']]],
   ['V132a', 'Una sola hoja, el «+» abre los archivos y cada papel a su sitio', [['V132a', 'ninguna puerta abre la hoja vieja'], ['V132a', 'TarjetaDeTransporteHoy.*abre los archivos'], ['V132a', 'comprueba qué es el papel'], ['V132a', 'Musei Vaticani']]],
