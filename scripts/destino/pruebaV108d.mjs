@@ -156,7 +156,7 @@ async function parteDestino(lanza, aMano) {
       debe(f.lapices === 1, `${e}·un-lapiz`, `lápices ${f.lapices}`)
       debe(!f.bloque && !/Ampliar/.test(f.texto) && !f.boton, `${e}·sin-bloque-ni-ampliar`, `bloque ${f.bloque}; botón ${f.boton}`)
     } else {
-      debe(f.boton === 'Añade tu entrada' && !f.bloque && f.botonCandado === (pase === 'gratis'), `${e}·boton-sube-tu-entrada`, `«${f.boton}» candado ${f.botonCandado}; bloque ${f.bloque}`)
+      debe(f.boton === 'Añade tu entrada' && !f.bloque && f.botonCandado === false /* (V129f) subir un papel no lleva candado */, `${e}·boton-sube-tu-entrada`, `«${f.boton}» candado ${f.botonCandado}; bloque ${f.bloque}`)
       debe(f.botonR && f.botonR.r <= f.ancho - ANCHO_PESTANA && f.botonR.l >= f.tarjetaR.l, `${e}·boton-fuera-de-la-pestana`, JSON.stringify(f.botonR))
     }
     if (f.bloqueR) debe(f.bloqueR.r <= f.ancho - ANCHO_PESTANA + 4, `${e}·bloque-fuera-de-la-pestana`, JSON.stringify(f.bloqueR))
@@ -250,7 +250,8 @@ async function parteDestino(lanza, aMano) {
       await a.esp(800)
       await ev("(() => { document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema] [data-papelera=\"entrada\"], [data-blk=\"entradas\"] [data-tarjeta-crema] [data-papelera]')?.click(); return true })()")
       await a.esp(800)
-      await ev("(() => { const b = document.querySelector('[data-eliminar-confirmar]'); b?.click(); return Boolean(b) })()")
+      // (V129h) Se borra al momento; con 2 personas, [Para todos].
+      await ev("(() => { const b = document.querySelector('[data-boton-hoja=eliminar-para-todos]'); b?.click(); return Boolean(b) })()")
       await a.esp(1200)
       const quedan = await ev(`${R}.getState().reservations.length`)
       debe(quedan === 0, `${NOM}·borrar-${con}·reserva-borrada`, `${quedan} reservas`)

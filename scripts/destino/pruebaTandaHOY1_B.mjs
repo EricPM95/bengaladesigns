@@ -473,7 +473,7 @@ if (PARTE === 'todas' || PARTE === '2') {
     await ev("(async () => { const R = await import('/src/store/useRouteStore.ts'); R.useRouteStore.setState({ dev_simulated_today_iso: '2026-11-20' }); return true })()")
     await a.esp(2500)
     const modoDespues = await ev("document.querySelector('[data-camara-viaje=boton]')?.getAttribute('data-modo')")
-    debe(modoDespues === 'despues', `después del viaje: la cámara sigue en HOY (modo «${modoDespues}»)`)
+    debe(!(await hay(ev, '[data-camara-viaje=boton]')), `después del viaje: ya no hay cámara flotante (V117b) (modo «${modoDespues}»)`)
     await cap(a, 'lanzarote_k1c_despues')
     await a.cerrar()
   }

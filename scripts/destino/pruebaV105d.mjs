@@ -93,7 +93,8 @@ try {
     await reservar(c, 'res-d')
     // (V123c) Sin [Deshacer] el aviso dura 3 s: se mira antes.
     await esp(1200)
-    debe(await app.a.evaluar("![...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Deshacer') && document.body.innerText.includes('Hemos colocado tu entrada')"), `${destino}: el aviso de abajo, sin [Deshacer] (V123c)`)
+    // (V129e §5) Ya no sale «Hemos colocado tu entrada» ni su [Deshacer].
+    debe(await app.a.evaluar("!/colocad/i.test(document.body.innerText)"), `${destino}: sin el aviso de «colocado» (V129e)`)
     await esp(2300)
     debe(!(await ventana()), `${destino}: al guardar, las 3 páginas NO se abren solas`)
     await alDia()

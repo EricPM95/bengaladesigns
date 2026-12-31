@@ -267,7 +267,7 @@ async function parteDestino(lanza, aMano) {
       // (V124a) La hoja va en UNA sola página: sin [Siguiente], sin «Casi lista» y sin «¿A qué cuenta lo sumamos?» (la cuenta sale sola de quién va).
       const vals = await ev("[...document.querySelectorAll('[role=dialog] input')].map((i) => i.value).join('|')")
       const paso2 = await ev("(document.querySelector('[role=dialog]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/TMF4K7QX/.test(vals) && !/Casi lista|A qué cuenta/.test(paso2) && /¿Quién va\?/.test(paso2), `${NOM}·entrada-dos-personas`, 'localizador puesto y «¿Quién va?» en la misma página: ' + vals)
+      debe(/TMF4K7QX/.test(vals) && !/Casi lista|A qué cuenta/.test(paso2) && /qui[ée]n va/i.test(paso2) /* (V124a) el título de la sección es «Quién va» */, `${NOM}·entrada-dos-personas`, 'localizador puesto y «¿Quién va?» en la misma página: ' + vals)
       
     }
     await cerrarHojas()

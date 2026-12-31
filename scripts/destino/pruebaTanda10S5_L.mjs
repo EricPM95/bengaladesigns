@@ -24,7 +24,8 @@ const PNG = path.resolve('scripts/destino/_ejemplos_billete/captura_tren_ejemplo
 // (El servidor que lee con Claude se sustituye por la respuesta guardada del avión y del tren: la prueba no gasta llamadas a Claude. Las mismas lecturas que la prueba de M.)
 const LECTURAS = {
   avion: { modo: 'avion', numero: 'VY 6102', compania: 'Vueling', localizador: 'ABC123', fecha: '2026-12-05', fecha_llegada: null, hora_salida: '08:30', hora_llegada: '10:25', origen: { ciudad: 'Barcelona', codigo: 'BCN', nombre: 'Barcelona-El Prat', terminal: '1', puerta: 'B34' }, destino: { ciudad: 'Roma', codigo: 'FCO', nombre: 'Roma-Fiumicino', terminal: '1', puerta: null }, asiento: '14C', coche: null, codigo_caja: null },
-  tren: { modo: 'tren', numero: '03180', compania: 'Renfe', localizador: 'XYZ789', fecha: '2026-12-12', fecha_llegada: null, hora_salida: '08:10', hora_llegada: '11:12', origen: { ciudad: 'Barcelona', codigo: null, nombre: 'Barcelona-Sants', terminal: null, puerta: null }, destino: { ciudad: 'Madrid', codigo: null, nombre: 'Madrid-Puerta de Atocha', terminal: null, puerta: null }, asiento: '01D', coche: '003', codigo_caja: { pagina: 1, x0: 0.24, y0: 0.62, x1: 0.76, y1: 0.89 } },
+  // (V123e) La captura tiene que ser del viaje (Barcelona → Roma): a Madrid la app avisa y no rellena.
+  tren: { modo: 'tren', numero: '03180', compania: 'Renfe', localizador: 'XYZ789', fecha: '2026-12-12', fecha_llegada: null, hora_salida: '08:10', hora_llegada: '11:12', origen: { ciudad: 'Barcelona', codigo: null, nombre: 'Barcelona-Sants', terminal: null, puerta: null }, destino: { ciudad: 'Roma', codigo: null, nombre: 'Roma Termini', terminal: null, puerta: null }, asiento: '01D', coche: '003', codigo_caja: { pagina: 1, x0: 0.24, y0: 0.62, x1: 0.76, y1: 0.89 } },
 }
 
 async function pasada(version) {
