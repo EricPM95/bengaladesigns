@@ -1,5 +1,5 @@
 import { MasDatosPlegable } from './BilletesEnGrupo'
-import { yaCompartes } from '../../../lib/yaVas'
+import { yaCompartes, conQuienCompartes } from '../../../lib/yaVas'
 import { quienLoCompro } from '../../../lib/vuelosDelGrupo'
 import { preguntaQuitarMiAlojamiento, preguntaQuitarMiSitio } from '../../../lib/queEliminar'
 import { LineaActualizadoConPapel } from '../../ui/LineaActualizadoConPapel'
@@ -181,7 +181,8 @@ export function AlojamientoReservas({
   const meUno = (a: AlojamientoDelViaje) => {
     if (!yoId) return
     ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: true, en: new Date().toISOString() } })
-    const de = mayus(idsDe(a.clave).includes(adminId ?? '') ? adminId : (idsDe(a.clave)[0] ?? null))
+    // (V132d §3) Con quien administra (o, si no se aloja ahí, con otra persona que sí).
+    const de = (nombreDe(conQuienCompartes(gente, idsDe(a.clave), yoId)) || 'el grupo').toUpperCase()
     avisarAlta(yaCompartes('alojamiento', de), { texto: 'Poner lo que te costó', hacer: () => setCosto(a.clave) })
   }
   const noMeAlojo = (a: AlojamientoDelViaje) => {

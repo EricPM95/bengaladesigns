@@ -14,7 +14,34 @@ export interface QuienVa {
   nombre: string
   esYo?: boolean
   esAdmin?: boolean
+  /** (V132c §1) Niño o bebé: nunca se le pide la entrada y, si no sale en el papel, no cuenta. */
+  nino?: boolean
+  /** (V132c §1) ¿Tiene ya su código? */
+  tiene?: boolean
 }
+
+/** (V132c §1) «Entradas · N de M»: los adultos, más los niños que sí salen en el papel. */
+export function contadorDeEntradas(quienes: readonly { nino?: boolean; tiene?: boolean }[]): { con: number; total: number } {
+  const cuentan = quienes.filter((q) => !q.nino || q.tiene)
+  return { con: cuentan.filter((q) => q.tiene).length, total: cuentan.length }
+}
+
+/** (V132c §1, E5) Los ADULTOS marcados (nunca yo) que no salen en un papel de varias personas: se pregunta por cada uno. Con un solo nombre en el papel no se pregunta (puede ser el de quien compra). */
+export function adultosQueNoSalen(e: { ids: readonly string[]; enElPapel: readonly string[]; nombresEnElPapel: number; yoId: string; esNino: (id: string) => boolean; tiene: (id: string) => boolean }): string[] {
+  if (e.nombresEnElPapel < 2) return []
+  return e.ids.filter((id) => id !== e.yoId && !e.esNino(id) && !e.enElPapel.includes(id) && !e.tiene(id))
+}
+
+/** (V132c §1, E2) ¿Es UN solo QR para todos? Dos personas o más, todas con el mismo código. */
+export function unSoloCodigoParaTodos(codigos: readonly ({ texto?: string | null; imagen?: string | null; dibujo?: string | null } | null)[]): boolean {
+  if (codigos.length < 2 || codigos.some((c) => !c)) return false
+  const huella = (c: { texto?: string | null; imagen?: string | null; dibujo?: string | null }) => c.texto || c.dibujo || c.imagen || ''
+  const primera = huella(codigos[0]!)
+  return primera !== '' && codigos.every((c) => huella(c!) === primera)
+}
+
+/** «1 plaza» · «4 plazas». */
+export const textoDePlazas = (n: number): string => `${n} ${n === 1 ? 'plaza' : 'plazas'}`
 
 /** (V113z) ¿Voy yo en esta reserva? Sin grupo, o sin nadie marcado, sí. Quien no va NO la ve (cada uno ve solo lo suyo). */
 export const vaYoEnLaReserva = (gente: readonly { esYo?: boolean }[], hayGrupo: boolean): boolean => !hayGrupo || gente.length === 0 || gente.some((p) => p.esYo)
@@ -41,6 +68,8 @@ export interface TextosDeLaEntradaEnGrupo {
   detalle: string | null
   /** (V120e) Las caras de quien va en la fila cerrada (un papel para todos). */
   conCaras: boolean
+  /** (V132c §1) Lo que va en la tarjeta abierta cuando no hay un QR por persona: las caras con su QR, o las caras solas (Free Tour sin QR). */
+  filaUnQr: 'qr' | 'caras' | null
   /** ¿La fila cerrada dice lo del grupo (o lleva documento)? Si no, «Datos de la entrada». */
   filaConCheck: boolean
   /** (V120e) El ✓ dorado: un papel con QR puesto, o todas las entradas subidas. */
@@ -67,6 +96,8 @@ export function textosDeLaEntradaEnGrupo(e: {
   const pila = dueno ? nombreDePila(dueno.nombre) || 'otra persona' : 'otra persona'
   const rotuloDeBloque = e.hayGrupo && !voy ? `${rotuloDeTalon(e.tipo)} DE ${pila.toUpperCase()}` : null
   const rotuloDeFila = !enGrupo ? undefined : !voy ? `Reserva de ${pila}` : porPersona ? 'Entradas' : 'Tu reserva'
+  // (V132c §1) Si de cada persona se sabe si tiene la suya, el contador es el de adultos (más los niños que salen en el papel).
+  const cuenta = porPersona && e.quienes.every((q) => q.tiene !== undefined) ? contadorDeEntradas(e.quienes) : { con: e.conCodigo, total: n }
   return {
     voy,
     enGrupo,
@@ -74,11 +105,12 @@ export function textosDeLaEntradaEnGrupo(e: {
     unQr,
     rotuloDeBloque,
     rotuloDeFila,
-    detalle: porPersona ? `${e.conCodigo} de ${n}` : null,
+    detalle: porPersona ? `${cuenta.con} de ${cuenta.total}` : null,
+    filaUnQr: !unQr || !voy ? null : e.modo === 'comun' && e.hayDocumento ? 'qr' : e.tipo === 'free' && !e.hayDocumento ? 'caras' : null,
     // (V132c §4) Toda fila cerrada de una reserva de grupo enseña las caras de quien va.
     conCaras: unQr || porPersona,
     filaConCheck: e.hayDocumento || enGrupo,
-    check: porPersona ? e.conCodigo >= n : e.hayDocumento || (e.tipo === 'free' && enGrupo),
+    check: porPersona ? cuenta.con >= cuenta.total : e.hayDocumento || (e.tipo === 'free' && enGrupo),
   }
 }
 

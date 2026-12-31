@@ -26,6 +26,8 @@ export interface StopEntradas {
   cubiertaPorElDueno: boolean
   /** (V109c) Las actividades de Civitatis aún están llegando: la pestaña «Entradas» dice «Buscando entradas…» (nunca vacía) y la pastilla de DÍAS espera a que lleguen. */
   buscando: boolean
+  /** (V132c §5) Faltan actividades por llegar de este sitio (aunque ya haya entradas nuestras): la pestaña espera, no enseña una lista a medias. */
+  aMedias: boolean
   /** Viaje de varias personas: la etiqueta de la parada es la corta («Reservada ✓» / «Comprar entrada»). */
   compartido: boolean
   nombreAdmin: string
@@ -79,6 +81,7 @@ export function useStopEntradas(stop: { id: string; name: string; isFreeTour?: b
       : entranceTargetFor(stop.name, info.entradas)
   return {
     buscando,
+    aMedias: info.entradasPendientes === true && (info.sitiosPendientes ?? []).includes(stop.isFreeTour ? FREE_TOUR_KEY : stop.name),
     entradas,
     inTrip: day != null,
     reservation,

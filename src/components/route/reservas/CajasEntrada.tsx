@@ -138,7 +138,8 @@ export function TuEntrada({
           </div>
         )
       )}
-      {children && <div style={{ paddingRight: 22 }}>{children}</div>}
+      {/* (V132c §4) Sin nada dentro no ocupa sitio: bajo «Entradas · 3 de 5» queda el mismo hueco que en RESERVAS. */}
+      {children && <div className="empty:hidden" style={{ paddingRight: 22 }}>{children}</div>}
     </ReservaPlegable>
   )
 }

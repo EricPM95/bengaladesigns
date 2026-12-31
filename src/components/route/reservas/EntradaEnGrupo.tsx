@@ -9,7 +9,9 @@ import { pieDelQrGrande, rotuloDelBloqueDeOtro, textosDeLaEntradaEnGrupo, titulo
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { MasDatosPlegable } from './BilletesEnGrupo'
-import { LosDeCadaUnoDeLaEntrada } from './ReservaEnGrupo'
+import { FilaUnQr, LosDeCadaUnoDeLaEntrada } from './ReservaEnGrupo'
+import { esNino } from '../../../lib/quienVa'
+import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import type { DocumentoDelBloque } from './DatosDeLaEntrada'
 
 /**
@@ -25,7 +27,7 @@ export function useTextosEnGrupo(tipo: TipoDeReservaEnGrupo, uso: UsoDeDocumento
     tipo,
     modo: uso.modo,
     hayGrupo,
-    quienes: gente.map((p) => ({ nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin })),
+    quienes: gente.map((p) => ({ nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin, nino: esNino(p), tiene: uso.lista.some((x) => x.personaId === p.id && docConCodigo(x.doc)) })),
     conCodigo: uso.lista.filter((x) => docConCodigo(x.doc)).length,
     hayDocumento,
   })
@@ -57,7 +59,19 @@ export function CuerpoEnGrupo({
 }) {
    if (!textos.enGrupo) return <>{lista}</>
   // (V120e) Un papel para todos (o ninguno aún): UN desplegable con los datos; quién va se ve en las caras de la fila.
-  if (!textos.porPersona) return <>{lista}</>
+  if (!textos.porPersona) {
+    if (!textos.filaUnQr) return <>{lista}</>
+    // (V132c §1) UNA fila con las caras de quien va: con el QR de todos (E2/E3), o sin él en un Free Tour (E4, «Quién va»).
+    return (
+      <>
+        <div data-fila-un-qr-de={datos}>
+          {textos.filaUnQr === 'caras' && <TituloDeSeccionDeHoja datos="quien-va-tarjeta">Quién va</TituloDeSeccionDeHoja>}
+          <FilaUnQr gente={gente} onAbrirQr={textos.filaUnQr === 'qr' ? () => onAbrirQr(uso.yoId ?? gente[0]?.id ?? '') : undefined} />
+        </div>
+        {lista}
+      </>
+    )
+  }
   // TÚ primero (la lista ya viene así).
   const filas = uso.lista.map((x) => ({ persona: gente.find((p) => p.id === x.personaId) ?? ({ id: x.personaId, nombre: x.nombre, foto: null, esAdmin: false } as Persona), tiene: docConCodigo(x.doc), puedo: uso.puedeSubir(x.personaId), yo: x.esMio }))
   return (

@@ -1,3 +1,5 @@
+import { conCapturas } from '../../../lib/billeteLeer'
+import { esNino } from '../../../lib/quienVa'
 import { LeyendoConQr } from './LeyendoConQr'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { textoBotonTarjetas } from '../../../lib/asignarTarjetas'
@@ -78,7 +80,7 @@ export function BotonAnadirEntrada({ onLeida, año, datos = 'entrada-anadir', on
   return (
     <div className="flex flex-col gap-2.5">
       {leyendo && <LeyendoConQr que="entrada" />}
-      <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo={datos} onChange={(e) => void alElegir(e.target.files?.[0])} />
+      <input ref={ref} type="file" multiple accept="application/pdf,image/*" className="hidden" data-entrada-archivo={datos} onChange={(e) => void alElegir(conCapturas(e.target.files))} />
       <BotonAnadirDocumento estilo={borde ? 'fila' : 'dorado'} texto={leyendo ? 'Leyendo tu entrada…' : 'Sube tus entradas'} clave="documento_entrada" datos={datos} icono={<Trazo d="entrada" size={18} color="#4A3510" grosor={1.9} />} onAnadir={() => !leyendo && (alPulsar ? alPulsar() : ref.current?.click())} aMano={alPulsar ? undefined : onAMano} />
       {error && (
         <span role="status" data-entrada-error className="text-center text-[12.5px] leading-snug text-accent-red">
@@ -203,8 +205,10 @@ export function TarjetaEntradaDesign({
   // (V113x) En grupo: «Tu entrada · 3 de 4», «Los de cada uno» o las caras, «Más datos» plegado; quien va a otra hora, su propio bloque. Quien no va no sale (no está en `gente`).
   const textos = useTextosEnGrupo(freeTour ? 'free' : 'entrada', uso, gente, conCodigo)
   // (V129a §1) En grupo y con un QR por persona, el botón de abajo dice lo que falta.
-  const sinSubir = uso.lista.filter((x) => !docConCodigo(x.doc))
-  const botonDeGrupo = !soloVer && textos.enGrupo && uso.modo === 'porPersona' && onSubirVarias && sinSubir.some((x) => uso.puedeSubir(x.personaId)) ? textoBotonTarjetas(uso.lista.length, sinSubir.map((x) => ({ nombre: nombreVisible(x.nombre) || 'alguien', yo: x.esMio })), 'entrada') : null
+  // (V132c §1) A un niño o un bebé nunca se le reclama la entrada.
+  const losNinos = new Set(gente.filter(esNino).map((p) => p.id))
+  const sinSubir = uso.lista.filter((x) => !docConCodigo(x.doc) && !losNinos.has(x.personaId))
+  const botonDeGrupo = !soloVer && textos.enGrupo && uso.modo === 'porPersona' && onSubirVarias && sinSubir.some((x) => uso.puedeSubir(x.personaId)) ? textoBotonTarjetas(uso.lista.filter((x) => !losNinos.has(x.personaId) || docConCodigo(x.doc)).length, sinSubir.map((x) => ({ nombre: nombreVisible(x.nombre) || 'alguien', yo: x.esMio })), 'entrada') : null
   const { soloRecomienda } = usePermisosDelViaje()
   // (V129b §1) QUITARSE = quitarse todo lo suyo. `onSalir` llega si voy. Quien puede con todo: «Solo la mía / Para todos»; quien solo recomienda (o no puede), solo la pregunta de lo suyo.
   const todos = puedeTodos ?? (!soloVer && !soloRecomienda)
@@ -245,7 +249,7 @@ export function TarjetaEntradaDesign({
       abiertaAlInicio={textos.enGrupo && !textos.voy}
       siempre={
         <>
-          <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
+          <input ref={otroArchivo} type="file" multiple accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(conCapturas(e.target.files))} />
           {avisoFuera}
           {ampliado && <CodigoGrande faltan={faltanLista} onSubir={onSubirVarias} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
         </>
@@ -260,7 +264,7 @@ export function TarjetaEntradaDesign({
       <div className="bloques-del-billete relative" data-seccion-datos="entrada">
         <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="entrada" palabra="entrada" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} datos="entrada" puntoEncuentro={puntoEncuentro} precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
       </div>
-      <div data-entrada-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
+      <div data-entrada-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3 empty:hidden">
         {/* (V113p) Un solo documento: solo el QR de arriba lo abre en grande (nada de [Ampliar] abajo). Con varias personas, el bloque que se desliza se queda. */}
         {!textos.enGrupo && conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="entrada" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
         {botonDeGrupo && <BotonTarjetas {...botonDeGrupo} datos="entrada-grupo" onClick={() => onSubirVarias?.()} />}

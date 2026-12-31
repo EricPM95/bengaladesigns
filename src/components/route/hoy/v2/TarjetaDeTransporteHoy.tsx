@@ -20,6 +20,9 @@ import { FilaQueDespliega, LINEA_PUNTOS } from '../../reservas/BilleteMarmol'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, type CajaGrande, type FilaFina, type TipoDeDocumento } from '../../reservas/FilasDeDatos'
 import { iconoDeMedio } from '../../reservas/BloqueReservas'
+import { ComoLlegarEstacion } from '../../reservas/ComoLlegarEstacion'
+import { estacionDeLaReserva } from '../../../../lib/estacionDeSalida'
+import { useRouteStore } from '../../../../store/useRouteStore'
 import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, TARJETA_PARADA } from './ParadaHoy'
 import { BloqueDeConsejos } from './ConsejosDelDia'
 import type { ConsejoDelDia } from '../../../../lib/consejosDelDia'
@@ -230,6 +233,9 @@ function FilaDeDatosDeUnaExtra({ reserva }: { reserva: ReservaExtra }) {
 export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false, onEditar, coincidencias }: { reserva: Reservation; sinFoto?: boolean; /** (V108e) Solo en DÍAS: el lápiz de RESERVAS (abre la misma hoja de editar). */ onEditar?: () => void; /** (V108e) Solo en DÍAS: con qué otra reserva ya hecha coincide su hora. */ coincidencias?: Coincidencia[] }) {
   const r = reserva as ReservaExtra
   const esOtra = r.kind === 'otra'
+  // (V132d §3) En DÍAS, «cómo llegar» junto a la estación (puerto) de salida: en la esquina de la caja LUGAR.
+  const destino = useRouteStore((s) => s.route?.destination ?? '')
+  const estacion = sinFoto ? estacionDeLaReserva({ kind: r.kind, origen: r.origen, destinoDeViaje: r.destinoDeViaje, destino }) : null
   const etiqueta = esOtra ? 'OTRA' : palabraDelMedio(r).toUpperCase()
   const hasta = r.returnTime ? horaSinCero(r.returnTime) : null
   const cajas: { dato: string; etiqueta: string; grande: string; sub: string; trazo: string }[] = []
@@ -263,7 +269,7 @@ export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false, onEditar, c
         {sinFoto && coincidencias && coincidencias.length > 0 && <FranjaCoincideEnDias coincidencias={coincidencias} />}
         <div data-hoy-cajas className="grid gap-2" style={{ gridTemplateColumns: sinFoto && cajas.some((c) => c.dato === 'lugar') && cajas.length > 1 ? cajas.map((c) => (c.dato === 'lugar' ? 'minmax(0, 1.7fr)' : 'minmax(0, 1fr)')).join(' ') : `repeat(${Math.max(cajas.length, 1)}, minmax(0, 1fr))` }}>
           {cajas.map((c) => (
-            <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} compacta={sinFoto} />
+            <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} compacta={sinFoto} extra={c.dato === 'lugar' && estacion ? <span className="self-end"><ComoLlegarEstacion estacion={estacion} /></span> : undefined} />
           ))}
         </div>
         {sinFoto ? <FilaDeDatosDeUnaExtra reserva={r} /> : <FilaDeBilleteHoy reserva={r} titulo="Tu reserva" sub="" sencilla />}

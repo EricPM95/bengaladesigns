@@ -179,18 +179,25 @@ export interface ActividadCerca {
   /** (V117a) Mínimo de personas por reserva (null = sin mínimo). */
   minPasajeros?: number | null
 }
-export function useActividadesCerca(lat: number | null | undefined, lng: number | null | undefined, activo: boolean): ActividadCerca[] {
+/** (V132c §5) Lo ya pedido, por coordenadas (mientras la app esté abierta): al volver a la ficha no se pide otra vez. */
+const actividadesGuardadas = new Map<string, ActividadCerca[]>()
+
+/** `cargando`: aún no han llegado (la pestaña enseña la pantalla de carga, nunca una lista a medias). */
+export function useActividadesCerca(lat: number | null | undefined, lng: number | null | undefined, activo: boolean): { lista: ActividadCerca[]; cargando: boolean } {
   const encendido = civitatisActiva() && activo && Number.isFinite(lat) && Number.isFinite(lng)
   const [resultado, setResultado] = useState<{ clave: string; lista: ActividadCerca[] } | null>(null)
   const clave = `${lat}|${lng}`
   useEffect(() => {
-    if (!encendido) return undefined
+    if (!encendido || actividadesGuardadas.has(clave)) return undefined
     let cancelado = false
+    // CADA CUÁNTO: una vez por sitio y sesión de la app, al abrir su ficha. CUÁNTO BAJA: ~5-20 KB de nuestra API (no de Supabase).
     cabecerasConSesion()
       .then((headers) => fetch('/api/civitatis/cerca', { method: 'POST', headers, body: JSON.stringify({ lat, lng }) }))
       .then((r) => (r.ok ? r.json() : null))
       .then((cuerpo: { ok?: boolean; datos?: ActividadCerca[] } | null) => {
-        if (!cancelado) setResultado({ clave, lista: cuerpo?.ok && Array.isArray(cuerpo.datos) ? cuerpo.datos : [] })
+        const lista = cuerpo?.ok && Array.isArray(cuerpo.datos) ? cuerpo.datos : null
+        if (lista) actividadesGuardadas.set(clave, lista)
+        if (!cancelado) setResultado({ clave, lista: lista ?? [] })
       })
       .catch(() => {
         if (!cancelado) setResultado({ clave, lista: [] })
@@ -199,7 +206,9 @@ export function useActividadesCerca(lat: number | null | undefined, lng: number 
       cancelado = true
     }
   }, [encendido, lat, lng, clave])
-  return encendido && resultado?.clave === clave ? resultado.lista : []
+  if (!encendido) return { lista: [], cargando: false }
+  const lista = actividadesGuardadas.get(clave) ?? (resultado?.clave === clave ? resultado.lista : null)
+  return { lista: lista ?? [], cargando: lista === null }
 }
 
 /* ------------------------------------------------------------------ */

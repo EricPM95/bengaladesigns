@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { EsperandoCarga } from '../../ui/PantallaDeCarga'
 import { dateOfDay } from '../../../lib/bookings'
 import { recomendarHora, useHorasEnRango } from '../../../lib/actividadesDeLaApi'
 import { useMonedaViajero } from '../../../lib/moneda'
@@ -57,6 +58,14 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
   const data = useStopEntradas(stop)
   const infoDestino = useDestinationExcursions(route?.destination)
   const [sheet, setSheet] = useState(false)
+  // (V132c §5) Si las actividades no terminan de llegar (el servidor deja de reintentarse a los ~50 s), a los 60 s se enseña lo que haya.
+  const [sinMasEspera, setSinMasEspera] = useState(false)
+  const aMedias = data?.aMedias === true && !sinMasEspera
+  useEffect(() => {
+    if (!data?.aMedias) return undefined
+    const t = window.setTimeout(() => setSinMasEspera(true), 60_000)
+    return () => window.clearTimeout(t)
+  }, [data?.aMedias])
   // (V103g) Una entrada abierta cada vez: así en la pantalla hay un solo botón dorado.
   const [abierta, setAbierta] = useState<string | null>(null)
   // (V69, apartado 6) [Ver entrada]: abre el código (a pantalla completa, o el bloque que se desliza con varias personas); sin documento, «+ Subir tu entrada» (la hoja de la V64). Nunca un botón que no hace nada.
@@ -95,10 +104,10 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
       {/* (V23) Cada opción, cerrada y estrecha; al tocarla se abre con los detalles y un solo botón. El enlace es el de ESA actividad (el de la API, el de los datos) y solo si no hay ninguno, el buscador. */}
       {/* (V108d) Con una entrada reservada para este sitio, las entradas a la venta no salen (al borrarla en RESERVAS, vuelven). */}
       {/* (V109c) Con las actividades en camino (el servidor tenía las fichas frías), la pestaña nunca sale vacía: «Buscando entradas…». Cuando llegan, se cambia sola por las tarjetas. */}
-      {data.buscando && !reservation && (
-        <p data-buscando-entradas role="status" className="py-6 text-center" style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
-          Buscando entradas…
-        </p>
+      {aMedias && !reservation && (
+        <div data-buscando-entradas role="status" className="min-h-[220px]">
+          <EsperandoCarga />
+        </div>
       )}
       {/* (V109e, cambia la V108d punto 3) Con la entrada reservada, las de siempre vuelven DEBAJO de la verde, con su título pequeño, por si el viajero cambia de idea (free tour, acceso a la arena…). */}
       {reservation && data.entradas.length > 0 && (
@@ -106,7 +115,7 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
           Otras formas de visitarlo
         </p>
       )}
-      {data.entradas.map((entrada) => (
+      {!(aMedias && !reservation) && data.entradas.map((entrada) => (
         <EntradaDeLaFicha
           key={entrada.nombre}
           entrada={entrada}

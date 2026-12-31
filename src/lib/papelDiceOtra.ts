@@ -63,14 +63,24 @@ export function preguntaDelPapel(papel: 'entrada' | 'reserva' | 'billete', cambi
 
 export const usePapelDiceOtra = create<{ pregunta: (PreguntaDelPapel & { responder: (si: boolean) => void }) | null }>(() => ({ pregunta: null }))
 
+const huella = (p: PreguntaDelPapel): string => JSON.stringify([p.titulo, p.texto, p.lineas, p.si, p.no])
+const mismaPregunta = (a: PreguntaDelPapel, b: PreguntaDelPapel): boolean => huella(a) === huella(b)
+
 /** Pregunta y espera la respuesta. Sin cambios, `true` sin preguntar. */
 export function preguntarSiCambiar(papel: 'entrada' | 'reserva' | 'billete', cambios: readonly CambioDelPapelLeido[]): Promise<boolean> {
   if (cambios.length === 0) return Promise.resolve(true)
+  const nueva = preguntaDelPapel(papel, cambios)
   return new Promise((resolver) => {
-    usePapelDiceOtra.getState().pregunta?.responder(false)
+    const pendiente = usePapelDiceOtra.getState().pregunta
+    // (V132d §6) La MISMA pregunta otra vez (en desarrollo, React repite el efecto que la hace): no se contesta «no» a la primera (dejaba los datos viejos) ni se enseña dos veces; las dos esperan la misma respuesta.
+    if (pendiente && mismaPregunta(pendiente, nueva)) {
+      usePapelDiceOtra.setState({ pregunta: { ...pendiente, responder: (si) => { pendiente.responder(si); resolver(si) } } })
+      return
+    }
+    pendiente?.responder(false)
     usePapelDiceOtra.setState({
       pregunta: {
-        ...preguntaDelPapel(papel, cambios),
+        ...nueva,
         responder: (si) => {
           usePapelDiceOtra.setState({ pregunta: null })
           resolver(si)

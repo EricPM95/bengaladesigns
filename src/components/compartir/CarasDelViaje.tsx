@@ -27,7 +27,9 @@ export function CaraDePersona({ persona, tam = 28, foto = null, borde = '#FFFDF8
         boxShadow: `0 0 0 2px ${borde}`,
       }}
     >
-      {foto ? <FotoEncuadrada src={foto} encuadre={persona.encuadre ?? null} datos="cara" /> : inicialDe(persona)}
+      {/* (V132d §3) La inicial está siempre; la foto la tapa cuando llega (nunca un círculo en blanco esperando). */}
+      {inicialDe(persona)}
+      {foto && <FotoEncuadrada src={foto} encuadre={persona.encuadre ?? null} datos="cara" />}
     </span>
   )
 }

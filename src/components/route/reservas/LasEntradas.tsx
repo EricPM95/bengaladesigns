@@ -11,6 +11,11 @@ import { BloqueSubirPapel } from './BloqueSubirPapel'
 import { D_QR, PapeleraRoja } from './BotonesDeReserva'
 import { inicialDe } from '../../../store/useViajeCompartido'
 import { FilaTicket } from './FilaTicket'
+import { FilaUnQr } from './ReservaEnGrupo'
+import { TituloDeSeccionDeHoja } from './MasDatosDeHoja'
+import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
+import { contadorDeEntradas, unSoloCodigoParaTodos } from '../../../lib/entradaEnGrupo'
+import type { Persona } from '../../../store/useViajeCompartido'
 
 /** (V120e; Design «Entradas compartidas») Leer las entradas subidas: los QR se sacan en el móvil, GRATIS (con pase, además, los nombres que lleva cada uno para repartirlos). Sin consultas a Supabase. */
 export interface EntradaSubida {
@@ -44,7 +49,12 @@ function IconoQr({ tam }: { tam: number }) {
  * («Toca para ampliar»), el ojito y la papelera (V129o: sin flecha); sin entrada, «Aún sin entrada» [Subir]. Arriba, «Entradas · 3 de 4». Con una sola persona, una sola tarjeta. Subir es GRATIS (V120e).
  * Nada se guarda hasta pulsar [Guardar] en la hoja. CONSULTAS A SUPABASE: ninguna.
  */
-export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '' }: {
+export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar, puedeEditar, puedeQuitar, titulo, cuando = '', personaDe = () => null, esNino = () => false, onQuitarLaReserva }: {
+  /** (V132c §1) La persona del viaje (sus caras) y si es un niño o un bebé. */
+  personaDe?: (id: string) => Persona | null
+  esNino?: (id: string) => boolean
+  /** (V132c §1) La papelera de «La reserva», con un solo QR para todos. */
+  onQuitarLaReserva?: () => void
   /** (V129o §2) Para la tarjeta grande: el nombre del sitio y el día. */
   titulo?: string
   cuando?: string
@@ -65,9 +75,11 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
   const [viendo, setViendo] = useState<string | null>(null)
   const archivo = useRef<HTMLInputElement>(null)
   const desde = useRef(yoId)
+  const delBloque = useRef(false)
   const pedir = (id: string) => {
     if (leyendo) return
     desde.current = id
+    delBloque.current = false
     archivo.current?.click()
   }
   const leer = async (f: File[]) => {
@@ -75,6 +87,8 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
     setLeyendo(fila)
     setAviso(null)
     try {
+      // (V132a §3) Desde «Sube tu reserva», un papel que es claramente de otro bloque se manda allí.
+      if (delBloque.current && f.length === 1 && (await desviarSiNoEsDeAqui(f[0], 'entrada'))) return
       setAviso(await onArchivo(fila, f))
     } finally {
       setLeyendo(null)
@@ -93,7 +107,7 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       </span>
     )
   const cara = (id: string) => {
-    const tono = tonoDePersona({ id, esAdmin: id === yoId })
+    const tono = tonoDePersona(personaDe(id) ?? { id, esAdmin: id === yoId })
     return (
       <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ font: "400 16px/1 'Instrument Serif',serif", background: tono.fondo, color: tono.texto }}>
         {inicialDe({ nombre: nombreDe(id) || null, inicial: null })}
@@ -116,12 +130,13 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
             {cara(id)}
             <button type="button" onClick={() => (c ? setViendo(id) : puedeEditar(id) && pedir(id))} aria-label={`Entrada de ${nombreDe(id) || 'ti'}: ${c ? 'Ampliar' : 'Aún sin entrada'}`} className="flex min-w-0 flex-1 flex-col gap-0.5 border-none bg-transparent p-0 text-left">
               <span className="block truncate" data-entrada-nombre style={{ font: "700 13.5px 'Geist'", color: '#1C2230' }}>{nombre}</span>
-              {!c && <span className="block truncate" style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Aún sin entrada</span>}
+              {/* (V132c §1) A un niño o un bebé no se le dice que le falta nada. */}
+              {!c && !esNino(id) && <span className="block truncate" style={{ font: "500 11.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>Aún sin entrada</span>}
             </button>
             {c && qr(id, c, 40)}
             {c ? papelera(id) : puedeEditar(id) && (
               <button type="button" onClick={() => pedir(id)} disabled={leyendo !== null} data-las-entradas-anadir={id} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[12.5px] font-bold" style={BOTON_CLARO}>
-                {leyendo === id ? 'Leyendo…' : '↥ Subir'}
+                {leyendo === id ? 'Leyendo…' : esNino(id) && id !== yoId ? '+ Añadir la suya' : '↥ Subir'}
               </button>
             )}
           </div>
@@ -129,26 +144,50 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
       />
     )
   }
+  const solo = ids[0] ?? yoId
+  const nada = ids.every((id) => !codigoDe(id))
+  const soloElBloque = nada && puedeEditar(yoId)
+  const paraTodos = unSoloCodigoParaTodos(ids.map(codigoDe))
+  const elComun = paraTodos ? codigoDe(solo) : null
+  const cuenta = contadorDeEntradas(ids.map((id) => ({ nino: esNino(id), tiene: Boolean(codigoDe(id)) })))
+  const gente = ids.map((id) => personaDe(id) ?? ({ id, nombre: nombreDe(id), esYo: id === yoId, esAdmin: id === yoId, foto: null } as Persona))
   const papel = mirando && codigoDe(mirando) ? foto(codigoDe(mirando)) : null
   // (V129o §2) La MISMA tarjeta grande que las de embarque: se desliza entre las personas que van.
-  const paginas = ids.map((id) => ({ id, nombre: id === yoId ? 'TÚ' : nombreDe(id) || 'Alguien', codigo: codigoDe(id), pie: id === yoId ? '' : `Entrada de ${nombreDe(id) || 'otra persona'}`, personaId: id }))
+  const paginas = (paraTodos ? [solo] : ids).map((id) => ({ id, nombre: id === yoId ? 'TÚ' : nombreDe(id) || 'Alguien', codigo: codigoDe(id), pie: id === yoId ? '' : `Entrada de ${nombreDe(id) || 'otra persona'}`, personaId: id }))
   const tocada = viendo ? paginas.findIndex((p) => p.id === viendo) : -1
-  const solo = ids[0] ?? yoId
   return (
     <div className="flex flex-col gap-2.5" data-las-entradas={ids.length}>
       {leyendo !== null && <LeyendoConQr que="entrada" />}
       <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-las-entradas-archivo="" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void leer(fs) }} />
-      {varios && (
-        <span data-las-entradas-cuantas style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
-          Entradas · {ids.filter((id) => codigoDe(id)).length} de {ids.length}
-        </span>
-      )}
-      {varios || codigoDe(solo) || !puedeEditar(solo) ? (
-        ids.map(fila)
+      {/* (V132c §1, E0) Sin nada subido, solo «Sube tu reserva»: sin filas. */}
+      {soloElBloque ? (
+        <BloqueSubirPapel titulo="La reserva" seccion bloque="entrada" icono="qr" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = ids.includes(yoId) ? yoId : solo; delBloque.current = true; archivo.current?.click(); return false }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
+      ) : elComun ? (
+        <>
+          {/* (E2/E3) Un QR para todos: «La reserva» (con su papelera) y UNA fila con las caras. */}
+          <div className="flex flex-col gap-2.5" data-la-reserva-de-todos>
+            <TituloDeSeccionDeHoja datos="papel-las-entradas">La reserva</TituloDeSeccionDeHoja>
+            <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' }}>
+              {qr(solo, elComun, 48)}
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-text/70">{elComun.archivo || 'La reserva'}</span>
+              {puedeQuitar(yoId) && onQuitarLaReserva && <PapeleraRoja onClick={onQuitarLaReserva} pregunta="¿Seguro que quieres quitar la reserva?" boton="Sí, quitar" etiqueta="Quitar la reserva" que="la reserva" datos="archivo-de-reserva" atributos={{ 'data-quitar-reserva': '' }} />}
+            </div>
+          </div>
+          <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
+          <FilaUnQr gente={gente} onAbrirQr={() => setViendo(solo)} />
+        </>
       ) : (
-        <BloqueSubirPapel titulo="Tu entrada" bloque="entrada" icono="qr" datos="las-entradas" leyendo={leyendo !== null} textoLeyendo="Leyendo el código…" onPedir={() => { desde.current = solo; return true }} onArchivo={(f) => void leer([f])} atributosAnadir={{ 'data-las-entradas-anadir': solo }} />
+        <>
+          <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
+          {varios && (
+            <span data-las-entradas-cuantas style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>
+              Entradas · {cuenta.con} de {cuenta.total}
+            </span>
+          )}
+          {ids.map(fila)}
+        </>
       )}
-      {ids.length > 1 && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
+      {ids.length > 1 && !elComun && !soloElBloque && <p data-linea-de-golpe className="m-0 text-[12.5px] leading-[1.4] text-text/65">Puedes subirlas una a una o todas de golpe desde cualquier fila.</p>}
       {aviso && <p role="status" data-las-entradas-aviso className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
       {papel && <VisorDeDocumento url={papel} titulo="La entrada" onClose={() => setMirando(null)} />}
       {tocada >= 0 && (
@@ -158,7 +197,8 @@ export function LasEntradas({ ids, yoId, nombreDe, codigoDe, onArchivo, onQuitar
           cuando={cuando}
           codigo={paginas[0].codigo}
           nombreDelPrimero={paginas[0].nombre}
-          quienId={paginas[0].personaId}
+          quienId={paraTodos ? null : paginas[0].personaId}
+          paraIds={paraTodos ? [...ids] : undefined}
           pie={paginas[0].pie}
           otros={paginas.slice(1)}
           inicial={tocada}

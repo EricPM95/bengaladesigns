@@ -19,6 +19,9 @@ import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBillet
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { puntoCorto } from '../../../lib/arrivalReturn'
+import { estacionDeLaMitad } from '../../../lib/estacionDeSalida'
+import { ciudadDeSalida, ladoDeFuera } from '../../../lib/billete'
+import { ComoLlegarEstacion } from './ComoLlegarEstacion'
 import { ladoCortoDeBillete } from '../../../lib/aeropuertosCiudad'
 import { queEliminarTramo } from '../../../lib/queEliminar'
 import { minDeHora } from '../../../lib/vuelosConEscala'
@@ -244,7 +247,9 @@ export function TarjetaBillete({
   // (V116b) Al abrir: los tres datos grandes SIEMPRE (con «—» el que falte), la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu …».
   // (V127b §1) Sin localizador de la reserva, el de la primera tarjeta.
   const billeteVisto = !billete?.localizador && enGrupo?.localizador ? ({ ...(billete ?? {}), localizador: enGrupo.localizador } as BilleteGuardado) : billete
-  const cajasBase = conDatos || enGrupo?.localizador ? cajasDelBillete(leg, billeteVisto, conCodigo ? duracion : null) : []
+  // (V132d §4) La duración es del vuelo, no de quien mira: sale si CUALQUIERA del tramo tiene su tarjeta (antes, solo en el móvil de quien tenía la suya).
+  const duracionVista = conCodigo || (enGrupo?.billetes?.puestos ?? 0) > 0 ? duracion : null
+  const cajasBase = conDatos || enGrupo?.localizador || duracionVista ? cajasDelBillete(leg, billeteVisto, duracionVista) : []
   // (V116b) Los tres datos grandes salen siempre, con pase o sin él; la lista no los repite.
   const { grandes, usadas } = cajasGrandesDelBillete({ ...leg, codigo: leg.codigo ?? enGrupo?.numero ?? null }, billete)
   // (V129a §5) El equipaje de toda la reserva; el mío solo aparte si es distinto.
@@ -281,6 +286,9 @@ export function TarjetaBillete({
   const iconoMedio = iconoDeMedio(leg.mode)
   const horas = horaFuera ? (esIda ? [horaFuera, leg.time] : [leg.time, horaFuera]) : null
   const [izqLargo, derLargo] = trayecto.split(' → ')
+  // (V132d §3) Tren, autobús y ferry: «cómo llegar» junto a la estación (puerto) de salida.
+  const ruta = useRouteStore((s) => s.route)
+  const estacion = ruta ? estacionDeLaMitad({ mode: leg.mode, esIda, ladoFuera: ladoDeFuera(ciudadDeSalida(ruta), leg.otroPunto), point: leg.point, ciudadFuera: ciudadDeSalida(ruta), destino: ruta.destination }) : null
   const izq = ladoCortoDeBillete(izqLargo)
   const der = derLargo == null ? undefined : ladoCortoDeBillete(derLargo)
   // (V111k, Design A, A2 e I) El billete se ve CERRADO (el día, el rótulo, las horas, las ciudades) y debajo una fila fina «Datos del vuelo» con su flecha: al tocarla se abre y esa fila pasa a ser el título.
@@ -395,7 +403,10 @@ export function TarjetaBillete({
         <span data-billete-trayecto className="mt-2.5 flex items-start justify-between gap-2" style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.1em', color: '#5F5A52', textTransform: 'uppercase' }}>
           {der != null ? (
             <>
-              <span className="min-w-0">{izq}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <ComoLlegarEstacion estacion={estacion} />
+                <span className="min-w-0">{izq}</span>
+              </span>
               <span className="sr-only"> → </span>
               <span className="min-w-0 text-right">{der}</span>
             </>

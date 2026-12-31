@@ -24,6 +24,8 @@ import { TARJETA_VERDE } from './PiezasDesignReservas'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { MasDatosPlegable } from './BilletesEnGrupo'
+import { ComoLlegarEstacion } from './ComoLlegarEstacion'
+import { estacionDeLaReserva } from '../../../lib/estacionDeSalida'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 
 /**
@@ -85,6 +87,9 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   // (V113n) Lo de arriba (horas y trayecto) y lo de abajo (datos y documento) van por separado: el billete de RESERVAS pone lo de arriba en el billete y lo de abajo tras «Datos de tu reserva».
   const lugarSalida = !esOtra ? (reserva.origen ?? '').trim() : ''
   const lugarLlegada = !esOtra ? (reserva.destinoDeViaje ?? '').trim() : ''
+  // (V132d §3) «Cómo llegar» a la estación (puerto) de salida.
+  // (V132c §2) En «Otra», «Cómo llegar» a su lugar.
+  const estacion = esOtra ? (trayectoDeLaReservaExtra(reserva) ? { lugar: trayectoDeLaReservaExtra(reserva), ciudad: route.destination } : null) : estacionDeLaReserva({ kind: tipo, origen: reserva.origen, destinoDeViaje: reserva.destinoDeViaje, destino: route.destination })
   const etiquetaDeLugar = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.6)', textTransform: 'uppercase' } as const
   const superior = (
     <>
@@ -111,12 +116,18 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
         )}
         {reserva.returnTime && !esOtra && (lugarSalida || lugarLlegada) ? (
           <div className="flex items-start justify-between gap-3" data-extra-lugares style={{ marginTop: -4 }}>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-extra-lugar-salida style={etiquetaDeLugar}>{lugarSalida}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <ComoLlegarEstacion estacion={estacion} />
+              <span className="min-w-0 [overflow-wrap:anywhere]" data-extra-lugar-salida style={etiquetaDeLugar}>{lugarSalida}</span>
+            </span>
             <span className="min-w-0 flex-1 text-right [overflow-wrap:anywhere]" data-extra-lugar-llegada style={etiquetaDeLugar}>{lugarLlegada}</span>
           </div>
         ) : trayecto && (
-          <span data-extra-trayecto className="[overflow-wrap:anywhere]" style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.7)', marginTop: -4 }}>
-            {trayecto}
+          <span className="flex items-center gap-2" style={{ marginTop: -4 }}>
+            <ComoLlegarEstacion estacion={estacion} />
+            <span data-extra-trayecto className="min-w-0 [overflow-wrap:anywhere]" style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.7)' }}>
+              {trayecto}
+            </span>
           </span>
         )}
     </>
