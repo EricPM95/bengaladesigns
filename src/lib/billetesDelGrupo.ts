@@ -18,7 +18,7 @@ export const tipoDeTransporte = (mode: string | null | undefined): TipoDeTranspo
 export const nombreDePila = (p: Pick<Persona, 'nombre'> | null | undefined): string => { const n = (p?.nombre ?? '').trim(); return /^(adulto|niño|persona)\s+\d+$/i.test(n) ? n : (n.split(/\s+/)[0] ?? '') }
 
 /** (V130j) «Va en brazos»: lo que se haya marcado; sin tocar, SÍ para menos de 2 años, salvo que ya tenga asiento o tarjeta. */
-export const vaEnBrazos = (doc: Pick<DocumentoGuardado, 'codigo' | 'datos'> | null | undefined, edad: number | null | undefined): boolean => doc?.datos?.enBrazos ?? (edad != null && edad < 2 && !doc?.datos?.asiento && !conCodigo(doc))
+export const vaEnBrazos = (doc: Pick<DocumentoGuardado, 'codigo' | 'datos'> | null | undefined, edad: number | null | undefined): boolean => doc?.datos?.enBrazos ?? (edad != null && edad < 2 && !doc?.datos?.asiento)
 
 /** ¿Es un billete de transporte con algo que enseñar (QR, asiento…)? */
 export const billeteConAlgoDelGrupo = (d: Pick<DocumentoGuardado, 'codigo' | 'localizador' | 'datos'> | null | undefined): boolean => {

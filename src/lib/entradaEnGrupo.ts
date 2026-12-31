@@ -75,7 +75,8 @@ export function textosDeLaEntradaEnGrupo(e: {
     rotuloDeBloque,
     rotuloDeFila,
     detalle: porPersona ? `${e.conCodigo} de ${n}` : null,
-    conCaras: unQr,
+    // (V132c §4) Toda fila cerrada de una reserva de grupo enseña las caras de quien va.
+    conCaras: unQr || porPersona,
     filaConCheck: e.hayDocumento || enGrupo,
     check: porPersona ? e.conCodigo >= n : e.hayDocumento || (e.tipo === 'free' && enGrupo),
   }

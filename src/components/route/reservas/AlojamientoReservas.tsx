@@ -445,7 +445,7 @@ function FichaDeAlojamiento({ a, ids, onSalir, docs, onCosto, route, pago, elegi
               <div className="bloques-del-billete">
               {(() => {
                 const filas: (FilaFina | null)[] = [
-                                    localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
+                                    localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: localizador, d: D_LOCALIZADOR } : null,
                   reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
                   zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
                   precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
@@ -481,7 +481,7 @@ function FichaPropia({ hotel, docs, datos, otros, persona, yoId }: { hotel: Hote
   const abrir = () => useAlojamientoUi.getState().abrirTuAlojamiento(REF_HOTEL_PROPIO)
   const filas: (FilaFina | null)[] = [
     hotel.direccion ? { clave: 'direccion', rotulo: 'Dirección', valor: hotel.direccion, d: D_FILAS.estacion } : null,
-    hotel.localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: hotel.localizador, d: D_LOCALIZADOR } : null,
+    hotel.localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: hotel.localizador, d: D_LOCALIZADOR } : null,
     datos?.precio ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(datos.precio), eur: true } : null,
   ]
   const yo = persona(yoId)

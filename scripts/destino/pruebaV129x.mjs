@@ -122,7 +122,7 @@ if (process.argv[2] === 'app') {
         debe(await hay('[data-blk="aloj"] [data-fila-fina="localizador"] [data-copiar]'), 'iconito de copiar junto al localizador del hotel')
         await clic('[data-blk="aloj"] [data-fila-fina="localizador"]')
         await a.esp(700)
-        debe(/Localizador copiado/.test(await avisos()), 'aviso «Localizador copiado»')
+        debe(/Nº de reserva copiado/.test(await avisos()), 'aviso «Localizador copiado»')
 
         // 1b. Viajando solo, la papelera también pregunta: Cancelar no borra, [Sí, eliminar] sí.
         await montar(aMano, sinPase, 'yo')

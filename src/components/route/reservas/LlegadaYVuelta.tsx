@@ -1,3 +1,7 @@
+import { HojaAbajo } from './HojaAbajo'
+import { DosBotonesHoja } from '../../ui/Hoja'
+import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
+import { quitarFilasDeLaReserva } from '../../../store/useDocumentosDeEntrada'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { yaEstanTodas } from '../../../lib/yaEstanTodas'
 import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
@@ -201,6 +205,7 @@ export function HojaVueloDelAdmin({
   const info = useArrivalInfo(route.destination, route.days[0]?.city ?? route.destination, route.origin)
   const [mediosDeAntes] = useState<Medios>(() => mediosDe(route))
   const [medios, setMedios] = useState<Medios>(mediosDeAntes)
+  const [cambioDeMedio, setCambioDeMedio] = useState<{ viejo: string; nuevo: string; vuelta: boolean; si: () => void } | null>(null)
   const [vueltaElegida, setVueltaElegida] = useState(() => Boolean(route.returnTransportOptionId) || Boolean(route.departureFlightTime))
   const elegirMedio = (kind: LegKind, m: Medio) => {
     if (kind === 'departure') {
@@ -373,6 +378,20 @@ export function HojaVueloDelAdmin({
   return (
     <>
     {dudosa && <HojaLoPagasteTu persona={gente.find((p) => p.id === dudosa)} precio={precioDe(dudosa)!} onSi={laPague} onNo={noLaPague} onClose={noLaPague} />}
+    {cambioDeMedio && (
+      <HojaAbajo titleId="hoja-cambio-de-medio" onClose={() => setCambioDeMedio(null)} capa={130}>
+        <h2 id="hoja-cambio-de-medio" data-titulo-de-hoja="1" data-cambio-de-medio className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[24px] leading-[1.1] text-text">
+          ¿Cambiar tu {cambioDeMedio.viejo} de {cambioDeMedio.vuelta ? 'vuelta' : 'ida'} por este {cambioDeMedio.nuevo}?
+        </h2>
+        <p className="mt-2 text-[14px] leading-snug text-text/65">Se quitarán el {cambioDeMedio.viejo} y sus {cambioDeMedio.viejo === 'vuelo' ? 'tarjetas de embarque' : 'billetes'}.</p>
+        <div className="mt-4">
+          <DosBotonesHoja>
+            <button type="button" onClick={() => setCambioDeMedio(null)} data-cambio-de-medio-no style={{ ...BOTON_CLARO, height: 52, borderRadius: 16 }}>No</button>
+            <button type="button" onClick={() => { const si = cambioDeMedio.si; setCambioDeMedio(null); si() }} data-cambio-de-medio-si style={{ ...BOTON_ORO, border: 'none', height: 52, borderRadius: 16 }}>Sí, cambiarlo</button>
+          </DosBotonesHoja>
+        </div>
+      </HojaAbajo>
+    )}
     <HojaDelVuelo
       titulo={leido ? 'Revisa los datos' : `Tu ${noun}`}
       textoGuardar={leido ? 'Guardar' : `Guardar el ${noun}`}
@@ -416,7 +435,17 @@ export function HojaVueloDelAdmin({
       }}
       extra={(l) => dinero.bloque('vuelo', tipoDeTransporte(principal.mode), propuesta?.nota ?? (leidoOtro ? 'Ida y vuelta' : undefined), { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` }, 'dinero')}
       onClose={onClose}
-      onGuardar={(gIda, gVuelta) => {
+      onGuardar={function guardarHoja(gIda, gVuelta, confirmado?: boolean) {
+        // (V132d §1) Cambiar un vuelo ya guardado por un tren (o al revés) se pregunta antes: se va lo del otro medio.
+        const deAntes = (['arrival', 'departure'] as const).filter((k) => medios[k] !== mediosDeAntes[k] && (k === 'arrival' ? gIda.puesto && route.arrivalFlightTime : gVuelta.puesto && route.departureFlightTime))
+        if (deAntes.length > 0 && confirmado !== true) {
+          const k = deAntes[0]
+          return setCambioDeMedio({ viejo: NOMBRE_DE_MEDIO[mediosDeAntes[k]], nuevo: NOMBRE_DE_MEDIO[medios[k]], vuelta: k === 'departure', si: () => guardarHoja(gIda, gVuelta, true) })
+        }
+        for (const k of deAntes) {
+          const tipoViejo = tipoDelTramo(k)
+          if (tipoViejo) quitarFilasDeLaReserva(tripId, tipoViejo, k)
+        }
         // (V127b §4) El bebé va en brazos en los tramos que se guardan.
         for (const id of bebeIds) for (const k of [...(gIda.puesto ? ['arrival' as const] : []), ...(gVuelta.puesto ? ['departure' as const] : [])]) guardarLoDePersona(k, id, { enBrazos: true })
         const cambios: Parameters<typeof onGuardar>[0] = { medio: noun }

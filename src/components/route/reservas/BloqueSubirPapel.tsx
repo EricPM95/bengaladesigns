@@ -122,7 +122,7 @@ function LineaDeLecturaConPase() {
   const { abrir } = useBotonDelPase(destino)
   if (pase !== 'sin' || !destino) return null
   return (
-    <p data-linea-lectura-pase className="px-1 text-center text-[12.5px] leading-snug text-text/55">
+    <p data-linea-lectura-pase className="px-1 text-left text-[12.5px] leading-snug text-text/55">
       Con el{' '}
       <button type="button" onClick={abrir} data-abrir-pase-lectura className="border-none bg-transparent p-0 font-bold" style={{ color: '#8E6820', font: 'inherit', fontWeight: 700 }}>
         {nombreDelPase(destino)}

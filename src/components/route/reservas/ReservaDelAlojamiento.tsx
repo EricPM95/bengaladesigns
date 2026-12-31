@@ -96,7 +96,7 @@ export function FilasDeLaReserva({ reserva, direccion, localizador }: { reserva:
       )}
       {localizador && (
         <Fila icono="localizador" datos="localizador">
-          Localizador {localizador}
+          Nº de reserva {localizador}
         </Fila>
       )}
     </div>

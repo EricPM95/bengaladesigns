@@ -201,8 +201,8 @@ if (process.env.APP_URL) {
           R.setState({ reservations: [res] })
           const docs = (await import('/src/store/useDocumentosDeEntrada.ts')).useDocumentosDeEntrada
           docs.setState({ docs: [{ tipo: 'entrada', refId: ${JSON.stringify(ref)}, clave: 'comun', subidoPor: 'yo', para: ['yo','ali','pepe'], nombre: null, localizador: null, personas: 3, codigo: { texto: 'COMUN', formato: 'qr', imagen: null, dibujo: null }, actualizado: new Date().toISOString() }] })
-          const React = await import('/node_modules/.vite/deps/react.js').then((m) => m.default ?? m)
-          const { createRoot } = await import('/node_modules/.vite/deps/react-dom_client.js').then((m) => m.default ?? m)
+          const React = await import('/@id/react').then((m) => m.default ?? m)
+          const { createRoot } = await import('/@id/react-dom/client').then((m) => m.default ?? m)
           const { useDocumentosDeLaEntrada } = await import('/src/hooks/useDocumentosDeLaEntrada.ts')
           const caja = document.createElement('div'); document.body.appendChild(caja); const raiz = createRoot(caja); let api = null
           raiz.render(React.createElement(() => { api = useDocumentosDeLaEntrada(res, 'entrada'); return null }))
@@ -271,8 +271,8 @@ if (process.env.APP_URL) {
         // La hoja «Subir todos a la vez» es la que abre [+ Añade tu billete] desde HOY: se monta esa misma pieza.
         const abrirBilletes = async () => {
           await ev(`(async () => {
-            const React = await import('/node_modules/.vite/deps/react.js').then((m) => m.default ?? m)
-            const { createRoot } = await import('/node_modules/.vite/deps/react-dom_client.js').then((m) => m.default ?? m)
+            const React = await import('/@id/react').then((m) => m.default ?? m)
+            const { createRoot } = await import('/@id/react-dom/client').then((m) => m.default ?? m)
             const { AnadirDocumentoDeHoy } = await import('/src/components/route/reservas/FlujoDelBillete.tsx')
             window.__raiz?.unmount(); window.__caja?.remove()
             window.__caja = document.createElement('div'); document.body.appendChild(window.__caja); window.__raiz = createRoot(window.__caja)
