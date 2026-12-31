@@ -95,7 +95,7 @@ for (const lanza of [false, true]) {
       debe(/^transporte:/.test(g) && /alojamiento:Hotel Prueba/.test(g) && /entradas:[^|]*Entrada grande/.test(g) && /entradas:[^|]*Excursión/.test(g) && /transporte:[^|]*Ferry/.test(g) && /extras:Consigna/.test(g) && /comida:/.test(g), `cada tipo en su categoría: ${g}`)
       debe(!/compras:/.test(g) && !/Regalo para mamá/.test(t), 'lo privado no sale en la común')
       debe(!/\bRuta\b|Extras de la ruta/.test(t) && (await cuenta('[data-grupo="ruta"]')) === 0, 'sin los bloques «Ruta» y «Extras»')
-      debe(/Gasto total del viaje/.test(t) && /Has pagado/.test(t) && /Te toca/.test(t) && !/Has adelantado|Tu parte del viaje/.test(t), `la tarjeta: ${await texto('[data-tarjeta-total]')}`)
+      debe(/Gasto total del viaje/.test(t) && !/Has pagado|Te toca|Has adelantado|Tu parte del viaje/.test(await texto('[data-tarjeta-total]')), `la tarjeta: ${await texto('[data-tarjeta-total]')}`)
       debe((await arriba()).includes('602'), `total 602 €: ${await arriba()}`)
       debe(/Pagaste tú/.test(t) && /Pagó ALI/.test(t) && !/Pagó ERIC/.test(t) && /Tu parte/.test(t) && (await cuenta(`${P} [data-linea-para="2"]`)) > 0, 'cada gasto: quién pagó, para quién y mi parte')
       debe((await cuenta('[data-leyenda]')) === 0 && /Por categorías · 5/.test(t), `«Por categorías» plegado: ${await texto('[data-por-categorias]')}`)

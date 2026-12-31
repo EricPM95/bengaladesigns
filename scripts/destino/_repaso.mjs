@@ -79,12 +79,12 @@ const PUNTOS = [
   ["R-E6", "Una para todos y menos QR que personas", [["V124b","con \\[Sí, para todos\\]"],["V124b","3 QR para 4"],["V129o","a quien le falta, «Aún sin entrada» con \\[Subir entrada\\]"]]],
   // (V130k) «Personas del viaje»: el bloque del dinero y «Va sin la app».
   ['G1', '«El dinero» en Personas del viaje: un bloque de tarjetas, el mismo dato que el Presupuesto', [['V130k', 'cambia ahí mismo, sin hoja'], ['V130k', 'y al revés']]],
-  ['G2', '«Va sin la app» a la derecha; debajo del nombre, solo la edad', [['V130k', 'la fila del niño'], ['V130k', 'la del bebé'], ['V130k', 'el adulto sin la app']]],
+  ['G2', '«Va sin la app» a la derecha; sin edades ni lápiz (V130m)', [['V130k', 'la fila del niño'], ['V130k', 'la del bebé'], ['V130k', 'el adulto sin la app'], ['V130k', 'ninguna edad en Personas']]],
   ['R-V1', 'Hojas de reserva: sin la etiqueta «Va a la cuenta común»', [['V131c', 'vuelo · junto · niño: precio sin etiqueta'], ['V131c', 'hotel · suyo · amigos: precio sin etiqueta']]],
   ['R-V2', 'Hojas de reserva: sin la línea del reparto bajo el precio', [['V131c', 'vuelo · suyo · niño: precio sin etiqueta ni reparto'], ['V131c', 'entrada · parejas · amigos: precio sin etiqueta ni reparto']]],
   // (V130l) El presupuesto por tipo y por día.
   ['P-1', 'Presupuesto: cada gasto en su categoría, sin «Ruta» ni «Extras»', [['V130l', 'cada tipo en su categor'], ['V130l', 'sin los bloques']]],
-  ['P-2', 'Presupuesto: «Has pagado / Te toca», filtros por día y la fila de deudas', [['V130l', 'la tarjeta:'], ['V130l', 'solo los de ese d'], ['V130l', 'variante 1'], ['V130l', 'variante 5']]],
+  ['P-2', 'Presupuesto: Cuenta común sin «Has pagado / Te toca», filtros por día y la fila de deudas', [['V130l', 'la tarjeta:'], ['V130l', 'solo los de ese d'], ['V130l', 'variante 1'], ['V130l', 'variante 5']]],
   ['P-3', 'Añadir un gasto: orden, seis categorías y «¿Cuándo?»', [['V130l', 'el orden de la hoja'], ['V130l', 'se guarda con categor']]],
 ]
 const SIN_APP = new Set(['V129c', 'V126b_mapa', 'V126b_tarjetas'])

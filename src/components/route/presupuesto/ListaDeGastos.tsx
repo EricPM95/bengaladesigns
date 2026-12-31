@@ -137,8 +137,7 @@ export function ListaDeGastos({ grupos }: { grupos: GrupoDeGastos[] }) {
                 <span style={{ font: "400 21px/1.1 'Instrument Serif',serif" }}>{c.nombre}</span>
                 <span data-bloque-cuantos className="text-[12px] text-text/45">{g.filas.length}</span>
               </span>
-              <span data-bloque-total style={{ font: `600 14px ${MONO}` }}>{g.total}</span>
-              {hueco && <span className="w-6 flex-none" />}
+              <span data-bloque-total className="flex-none text-right" style={{ font: `600 16.5px ${MONO}` }}>{g.total}</span>
             </span>
             {g.filas.map((f, i) => (
               <Fila key={f.id} f={f} hueco={hueco} raya={i > 0} />

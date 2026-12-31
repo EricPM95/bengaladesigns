@@ -70,7 +70,7 @@ for (const lanza of [false, true]) {
   const modo = async () => (await ruta()).modoDinero ?? null
   const marcada = (m) => ev(`document.querySelector('[data-tarjeta-dinero="${m}"]')?.getAttribute('aria-checked')`)
   const pastilla = () => ev(`(async () => { const u = (await import('/src/store/usePresupuestoUi.ts')).usePresupuestoUi.getState(); u.abrir(); u.ponerPestana('comun'); await new Promise((r) => setTimeout(r, 1500)); const t = document.querySelector('[aria-labelledby="titulo-presupuesto"]')?.innerText ?? ''; u.cerrar(); await new Promise((r) => setTimeout(r, 700)); return t })()`)
-  const fila = (id) => ev(`(() => { const f = document.querySelector('[data-persona-fila="${id}"]'); const p = f.querySelector('[data-papel-sin-app]'); const r = f.getBoundingClientRect(); return JSON.stringify({ t: f.innerText.replace(/\\s+/g, ' '), derecha: Boolean(p) && p.getBoundingClientRect().right > r.right - 80, edad: f.querySelector('[data-edad-de-persona]')?.textContent ?? '' }) })()`).then(JSON.parse)
+  const fila = (id) => ev(`(() => { const f = document.querySelector('[data-persona-fila="${id}"]'); const p = f.querySelector('[data-etiqueta-sin-app]'); const r = f.getBoundingClientRect(); return JSON.stringify({ t: f.innerText.replace(/\\s+/g, ' '), derecha: Boolean(p) && p.getBoundingClientRect().right > r.right - 80, linea: f.querySelector('[data-linea-de-persona]')?.textContent ?? '', lapiz: f.querySelectorAll('[data-renombrar-persona]').length }) })()`).then(JSON.parse)
   try {
     for (const aMano of [false, true]) {
       const F = aMano ? 'amano' : 'ruta'
@@ -94,8 +94,9 @@ for (const lanza of [false, true]) {
           debe(/Abuelo/i.test(ab) && /Va sin la app/.test(ab) && /Sus billetes los lleváis vosotros/.test(ab) && !/años|Niño|Bebé/.test(ab) && (await fila('abu')).derecha, `el adulto sin la app: ${ab}`)
         } else {
           const n = await fila('nino'), l = await fila('leo')
-          debe(n.derecha && /Va sin la app/.test(n.t) && /Sus billetes los lleváis vosotros/.test(n.t) && !/4 años.*4 años/.test(n.t), `la fila del niño: ${n.t}`)
-          debe(l.derecha && l.edad === 'Bebé', `la del bebé: ${l.t}`)
+          debe(n.derecha && /Va sin la app/.test(n.t) && n.linea === 'Niño · Sus billetes los lleváis vosotros' && !/\d+ años?/.test(n.t) && n.lapiz === 0, `la fila del niño: ${n.t}`)
+          debe(l.derecha && l.linea === 'Bebé · Sus billetes los lleváis vosotros', `la del bebé: ${l.t}`)
+          debe(!/\d+ años?/.test(await texto('[data-hoja="personas-del-viaje"], [data-fila-dinero]')) && !(await ev(`/\\d+ años?\\)/.test(document.body.innerText)`)), 'ninguna edad en Personas del viaje')
         }
         debe(await ev(`(() => { const b = document.querySelector('[data-invitar-a-alguien]'); return [b, ...b.querySelectorAll('*')].some((e) => getComputedStyle(e).borderTopStyle === 'dashed') })()`), '«Añadir a alguien», con borde discontinuo')
         debe(await ev(`Boolean(document.querySelector('[data-invitar-a-alguien]').compareDocumentPosition(document.querySelector('[data-fila-dinero]')) & 4)`), 'el bloque del dinero, al final')

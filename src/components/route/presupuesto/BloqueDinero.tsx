@@ -139,10 +139,6 @@ export function BloqueDinero({
   const junto = useRouteStore((st) => modoDelDinero(st.route)) === 'junto'
   // (V130i §5) «¿Quién lo ha pagado?», siempre a la vista, como en las entradas: también sin precio escrito.
   const preguntaQuienPago = !sinPrecio && !solo && !junto
-  // (V130l §5) En un gasto, lo que toca a cada uno (lo que decía la etiqueta) se queda como ayuda del precio.
-  const ninosMarcados = marcados.filter((id) => !ninos.has(id)).length
-  const repartidoEntre = ninosMarcados || marcados.length
-  const cadaUno = esGasto && !solo && !junto && precio.importe && marcados.length > 1 && repartidoEntre > 1 ? `${formatoImporte({ amount: Math.round((precio.importe.amount / repartidoEntre) * 100) / 100, currency: precio.importe.currency })} ${marcados.some((id) => ninos.has(id)) ? 'cada adulto' : 'cada uno'}` : undefined
   // Quién puede haber pagado: quien va; y, si la reserva es solo para otra persona (o solo para niños), cualquiera (quien la sube la paga).
   const unoSoloOtro = marcados.length === 1 && marcados[0] !== yoId
   const puedenPagar = esGasto || unoSoloOtro || marcados.every((id) => ninos.has(id)) ? personas : personas.filter((p) => marcados.includes(p.id) || pagadoPor.includes(p.id))
@@ -155,7 +151,7 @@ export function BloqueDinero({
           {personas.length > 1 && <AyudaQuienVa cosa={cosa ?? (tipo as CosaReservada)} />}
         </div>
       )}
-      {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : cadaUno ? cadaUno : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
+      {parte !== 'quien' && !sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={notaPrecio ? notaPrecio : cosa === 'seguro' ? 'Lo que costó el seguro entero.' : undefined} />}
       {parte !== 'quien' && trasElPrecio}
       {parte !== 'quien' && !solo && esGasto && !junto && (
         <div className="flex flex-col gap-2.5" data-para-quien-cuadrados>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { HojaAbajo } from '../reservas/HojaAbajo'
+import { ConHojaDeEliminar } from '../reservas/BotonesDeReserva'
 import { InterruptorMiCuenta } from './InterruptorMiCuenta'
 import { BloqueDinero, textoDelBoton, tituloAnadirGasto, type CuentaComun } from './BloqueDinero'
 import { estadoInicial, type AmbitoGasto, type GastoCompartido } from '../../../lib/gastosCompartidos'
@@ -74,7 +75,6 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
   const [entre, setEntre] = useState<string[]>(editar && editar.entre.length > 0 ? editar.entre : todosIds)
   const [enCurso, setEnCurso] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [confirmarQuitar, setConfirmarQuitar] = useState(false)
   // (V124g §1) La cuenta solo la cambia quien pagó el gasto (lo «solo mío» es de quien lo apuntó).
   const loPagueYo = !editar || editar.ambito === 'mio' || (editar.pagadoPor.length === 1 ? editar.pagadoPor[0] === gv.yoId : editar.pagadoPor.length === 0 && editar.autorId === gv.yoId)
   const precio = precioEstado.importe
@@ -183,20 +183,14 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
           {boton}
         </button>
         {editar && (
-          confirmarQuitar ? (
-            <div className="flex items-center justify-center gap-4" data-gasto-confirmar-quitar>
-              <button type="button" onClick={() => void quitarGasto()} disabled={enCurso} className="text-[14px] font-semibold text-accent-red">
-                Sí, quitar el gasto
+          // (V130m §2) La confirmación de toda la app, no una propia.
+          <ConHojaDeEliminar que={`el gasto «${editar.nombre}»`} datos="gasto" aviso="Se borrará de tus gastos y no se puede deshacer." onEliminar={() => void quitarGasto()}>
+            {(abrir) => (
+              <button type="button" onClick={abrir} disabled={enCurso} data-gasto-quitar className="text-center text-[14px] font-semibold text-accent-red">
+                Quitar este gasto
               </button>
-              <button type="button" onClick={() => setConfirmarQuitar(false)} className="text-[14px] font-medium text-text/60">
-                No
-              </button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirmarQuitar(true)} data-gasto-quitar className="text-center text-[14px] font-semibold text-accent-red">
-              Quitar este gasto
-            </button>
-          )
+            )}
+          </ConHojaDeEliminar>
         )}
       </div>
     </HojaAbajo>
