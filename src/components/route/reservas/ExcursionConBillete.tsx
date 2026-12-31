@@ -1,3 +1,5 @@
+import { conCapturas } from '../../../lib/billeteLeer'
+import { esNino } from '../../../lib/quienVa'
 import { LeyendoConQr } from './LeyendoConQr'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { textoBotonTarjetas } from '../../../lib/asignarTarjetas'
@@ -55,7 +57,7 @@ export function BotonAnadirExcursion({ onLeida, año, datos = 'excursion-anadir'
   return (
     <div className="flex flex-col gap-2.5">
       {leyendo && <LeyendoConQr que="entrada" />}
-      <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo={datos} onChange={(e) => void alElegir(e.target.files?.[0])} />
+      <input ref={ref} type="file" multiple accept="application/pdf,image/*" className="hidden" data-excursion-archivo={datos} onChange={(e) => void alElegir(conCapturas(e.target.files))} />
       <BotonAnadirDocumento estilo={borde ? 'fila' : 'dorado'} texto={leyendo ? 'Leyendo tu excursión…' : 'Sube tus entradas'} clave="documento_excursion" datos={datos} icono={<Trazo d="entrada" size={18} color="#4A3510" grosor={1.9} />} onAnadir={() => !leyendo && (alPulsar ? alPulsar() : ref.current?.click())} aMano={alPulsar ? undefined : onAMano} />
       {error && (
         <span role="status" data-excursion-error className="text-center text-[12.5px] leading-snug text-accent-red">
@@ -166,8 +168,10 @@ export function TarjetaExcursionDesign({
   // (V113x) En grupo: «Tu reserva · 4 personas» y las caras («EN ESTA EXCURSIÓN»), o «Los de cada uno» si hay un QR por persona; «Más datos» plegado; quien va a otra hora, su propio bloque.
   const textos = useTextosEnGrupo('excursion', uso, gente, conCodigo)
   // (V129a §1) En grupo y con un QR por persona, el botón de abajo dice lo que falta.
-  const sinSubir = uso.lista.filter((x) => !docConCodigo(x.doc))
-  const botonDeGrupo = textos.enGrupo && uso.modo === 'porPersona' && onSubirVarias && sinSubir.some((x) => uso.puedeSubir(x.personaId)) ? textoBotonTarjetas(uso.lista.length, sinSubir.map((x) => ({ nombre: nombreVisible(x.nombre) || 'alguien', yo: x.esMio })), 'entrada') : null
+  // (V132c §1) A un niño o un bebé nunca se le reclama la entrada.
+  const losNinos = new Set(gente.filter(esNino).map((p) => p.id))
+  const sinSubir = uso.lista.filter((x) => !docConCodigo(x.doc) && !losNinos.has(x.personaId))
+  const botonDeGrupo = textos.enGrupo && uso.modo === 'porPersona' && onSubirVarias && sinSubir.some((x) => uso.puedeSubir(x.personaId)) ? textoBotonTarjetas(uso.lista.filter((x) => !losNinos.has(x.personaId) || docConCodigo(x.doc)).length, sinSubir.map((x) => ({ nombre: nombreVisible(x.nombre) || 'alguien', yo: x.esMio })), 'entrada') : null
   const { soloRecomienda } = usePermisosDelViaje()
   // (V129b §1) QUITARSE = quitarse todo lo suyo. `onSalir` llega si voy. Quien puede con todo: «Solo la mía / Para todos»; quien solo recomienda (o no puede), solo la pregunta de lo suyo.
   const todos = puedeTodos ?? (!deOtro && !soloRecomienda)
@@ -204,7 +208,7 @@ export function TarjetaExcursionDesign({
       abiertaAlInicio={textos.enGrupo && !textos.voy}
       siempre={
         <>
-          <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
+          <input ref={otroArchivo} type="file" multiple accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(conCapturas(e.target.files))} />
           {extra && <LineaFueraDeRuta>{extra}</LineaFueraDeRuta>}
           {ampliado && <CodigoGrande faltan={faltanLista} onSubir={onSubirVarias} puedeSubir={uso.puedeSubir} docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Excursión" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
         </>

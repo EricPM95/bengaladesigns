@@ -171,7 +171,7 @@ if (process.env.APP_URL) {
           await clic('[data-vale-si]')
           await a.esp(1200)
           h = await enLaHoja()
-          debe(/Entradas · 4 de 4/.test(h.texto) && h.papeleras === 4, `«Sí»: el papel en los 4 recuadros, cada uno con su papelera: ${h.texto.match(/Entradas · \d de \d/)?.[0]} · ${h.papeleras}`)
+          debe(/4 plazas/i.test(h.texto) && h.papeleras === 0 && h.sin === 0, `«Sí» (V132c E2): una sola fila con las caras y «4 plazas», sin papelera: ${h.papeleras} · ${h.texto.slice(0, 160)}`)
           await ponerHora()
           await guardar()
           await trasGuardar()

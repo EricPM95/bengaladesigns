@@ -30,6 +30,7 @@ import { YaLaTienesDeLaFicha } from '../reservas/YaLaTienesDeLaFicha'
 import { FlechaVolverFlotante } from '../../ui/FlechaVolverFlotante'
 import { useStopEntradas } from '../reservas/useStopEntradas'
 import { ActividadesDelSitio } from '../reservas/ActividadesDelSitio'
+import { EsperandoCarga } from '../../ui/PantallaDeCarga'
 import { useActividadesCerca } from '../../../lib/actividadesDeLaApi'
 import { Icono } from '../../ui/Icono'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -424,7 +425,7 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
   }, [entradasDelSitio])
   // La API de consulta (parte 1, con el interruptor encendido): las actividades cerca del sitio, si no tiene entradas escritas a mano ni «No necesitas entrada». Nuestros sitios no traen el número de lugar de Google: se busca por coordenadas.
   const coordenadasDelSitio = dayStops.find((dayStop) => dayStop.id === stop?.id)?.coordinates
-  const actividadesDeCerca = useActividadesCerca(coordenadasDelSitio?.lat, coordenadasDelSitio?.lng, Boolean(stop) && !stop?.isFreeTour && !hasEntradas && sinEntrada == null)
+  const { lista: actividadesDeCerca, cargando: actividadesLlegando } = useActividadesCerca(coordenadasDelSitio?.lat, coordenadasDelSitio?.lng, Boolean(stop) && !stop?.isFreeTour && !hasEntradas && sinEntrada == null)
   // (V103h) El Free Tour que pasa por este sitio es una opción más de «Entradas» (la última). Si entre las actividades de cerca viene un free tour, sobra: ya está.
   const freeTour = freeTourDelSitio(infoDestino, stop)
   const actividadesCerca = freeTour ? actividadesDeCerca.filter((a) => !/free ?tour/i.test(a.nombre)) : actividadesDeCerca
@@ -733,6 +734,7 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
                   <div className="flex flex-col gap-3">
                     {/* Las entradas de los datos (Tanda 6n): una debajo de otra, con [Reservar] y «¿Ya la tienes? Añádela». Un sitio con tasa en vez de entrada lleva «No necesitas entrada» (Tanda 6y4). */}
                     {(hasEntradas || sinEntrada) && <StopEntradasTab stop={stop} sinEntrada={sinEntrada} fotoDelSitio={photo?.small ?? stop.photoUrl ?? null} fotoGrandeDelSitio={photo?.regular ?? photo?.small ?? stop.photoUrl ?? null} />}
+                    {actividadesLlegando && <EsperandoCarga />}
                     {actividadesCerca.length > 0 && <ActividadesDelSitio lista={actividadesCerca} sitio={stop.name} destino={city} fotoDelSitio={photo?.small ?? stop.photoUrl ?? null} fotoGrandeDelSitio={photo?.regular ?? photo?.small ?? stop.photoUrl ?? null} />}
                     {/* (V103h) El Free Tour, al final del todo (si no hay nada más, solo); reservado, «Tu entrada» arriba. */}
                     {freeTour && <FreeTourEnEntradas tour={freeTour} info={infoDestino} ciudad={city} />}

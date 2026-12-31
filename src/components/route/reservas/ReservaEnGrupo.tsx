@@ -1,3 +1,4 @@
+import { textoDePlazas } from '../../../lib/entradaEnGrupo'
 import { tonoDePersona } from '../../../lib/ninos'
 import { Avatar } from '../../ajustes/Avatar'
 import { HojaAbajo } from './HojaAbajo'
@@ -81,6 +82,32 @@ export function CarasPequenas({ gente, tam = 20 }: { gente: Persona[]; tam?: num
   )
 }
 
+/**
+ * (V132c §1; dibujo E2-E4) UNA sola fila para varias personas: las caras de quien va (niños incluidos; más de 4, en otra línea), «N plazas» y, si hay, el QR de todos. Sin papelera: se quita con la de «La reserva».
+ */
+export function FilaUnQr({ gente, onAbrirQr }: { gente: Persona[]; onAbrirQr?: () => void }) {
+  return (
+    <div data-fila-un-qr={gente.length} className="flex items-center gap-3 py-2">
+      <span className="flex min-w-0 flex-wrap gap-y-1.5 pl-1.5" style={{ maxWidth: 4 * 32 + 14 }} aria-label={gente.map((p) => (p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien')).join(', ')}>
+        {gente.map((p) => (
+          <span key={p.id} data-cara-de-la-fila={p.id} className="-ml-1.5 flex rounded-full" style={{ boxShadow: '0 0 0 1.5px #FFFDF8' }}>
+            <Avatar foto={p.foto ?? null} inicial={inicialDe(p) || '·'} tam={38} encuadre={p.encuadre ?? null} fondo={tonoDePersona(p).fondo} color={tonoDePersona(p).texto} />
+          </span>
+        ))}
+      </span>
+      <span data-plazas className="ml-auto flex flex-none flex-col items-center rounded-[10px] px-2.5 py-1" style={{ background: '#F6EBD0', color: '#6E4E14' }}>
+        <span style={{ font: "400 22px/1 'Instrument Serif',serif" }}>{gente.length}</span>
+        <span style={{ font: "700 8.5px 'Geist Mono',monospace", letterSpacing: '.14em' }}>{textoDePlazas(gente.length).split(' ')[1].toUpperCase()}</span>
+      </span>
+      {onAbrirQr && (
+        <button type="button" onClick={onAbrirQr} data-fila-un-qr-abrir aria-label="Ampliar el código" className="flex flex-none items-center border-none bg-transparent p-0">
+          <QrDeCadaUno />
+        </button>
+      )}
+    </div>
+  )
+}
+
 export interface FilaDeEntradaDeOtro {
   persona: Persona
   tiene: boolean
@@ -119,7 +146,7 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
               </button>
             ) : f.puedo ? (
               <button type="button" onClick={() => onAnadir(f.persona.id)} data-anadir-la-de={f.persona.id} aria-label={f.yo ? 'Subir tu entrada' : `Subir la de ${pila}`} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
-                ↥ Subir
+                {esNino(f.persona) && !f.yo ? '+ Añadir la suya' : '↥ Subir'}
               </button>
             ) : null}
           </div>

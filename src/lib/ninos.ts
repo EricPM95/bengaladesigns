@@ -60,6 +60,8 @@ export function turnosDeColor(gente: readonly (Alguien & { personaId?: string | 
 let guardadosDelViaje: Record<string, number> = {}
 let repartidos: Record<string, number> = {}
 let administradores = new Set<string>()
+/** (V132d §4) Cada persona de la lista, por su id: manda lo que se sabe de ella, no lo que traiga quien pinta su cara. */
+let conocidas = new Map<string, Alguien>()
 /** Los turnos ya guardados en el viaje abierto. */
 export function ponerTurnosGuardados(turnos: Record<string, number> | undefined): void {
   guardadosDelViaje = turnos ?? {}
@@ -67,15 +69,18 @@ export function ponerTurnosGuardados(turnos: Record<string, number> | undefined)
 /** La gente de AHORA (la llama el almacén del viaje cada vez que cambia): con ella `tonoDePersona` sabe el color de cada id. */
 export function repartirColores(gente: readonly (Alguien & { personaId?: string | null })[]): Record<string, number> {
   administradores = new Set(gente.filter((p) => p.esAdmin && p.id).map((p) => p.id!))
+  conocidas = new Map(gente.filter((p) => p.id).map((p) => [p.id!, p]))
   repartidos = turnosDeColor(gente, guardadosDelViaje)
   return repartidos
 }
 
 /** El color del círculo de una persona, el único de toda la app: niños, verde; quien administra, azul noche; los demás adultos, el de su turno. */
 export function tonoDePersona(p: Alguien): Tono {
-  const deNino = tonoDeNino(p)
+  // (V132d §4) Hay pantallas que pasan solo el id (o marcan «soy yo» como quien administra): con la persona en la lista, sus datos mandan; así el color es el mismo en todos los móviles.
+  const conocida = p.id ? conocidas.get(p.id) : undefined
+  const deNino = tonoDeNino(conocida ? { ...p, edad: conocida.edad ?? p.edad, nombre: conocida.nombre ?? p.nombre } : p)
   if (deNino) return deNino
-  if (p.esAdmin || (p.id && administradores.has(p.id))) return ADMIN
+  if (conocida && administradores.size > 0 ? administradores.has(p.id!) : p.esAdmin) return ADMIN
   const turno = p.id ? (repartidos[p.id] ?? guardadosDelViaje[p.id]) : undefined
   // Alguien que no está en la lista (salió hace tiempo): uno fijo sacado de su id.
   const suma = turno ?? Array.from(p.id ?? '').reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0)

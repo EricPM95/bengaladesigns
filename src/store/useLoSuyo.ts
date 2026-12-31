@@ -72,6 +72,8 @@ interface LoSuyoState {
   /** (V129p §2) Las «solo para mí» de otros, SOLO sitio, día, hora y quién: para «Va a otra hora». Vacío sin la migración 0118. */
   otrasHoras: EntradasDeUnInvitado[]
   cargar: (tripId: string | null) => Promise<void>
+  /** (V132d §4) Solo lo de LOS DEMÁS (quién tiene lo suyo, sus entradas y sus horas): para cuando llega un cambio por Realtime. */
+  refrescarGrupo: () => Promise<void>
   poner: (datos: Partial<LoSuyoDeCadaUno>) => void
   ponerVuelo: (vuelo: MiVuelo | null) => void
   ponerAlojamiento: (alojamiento: MiAlojamiento | null) => void
@@ -131,6 +133,29 @@ export const useLoSuyo = create<LoSuyoState>((set, get) => ({
       escribirLocal(tripId, mio)
     } catch {
       // Sin nube: lo de este móvil.
+    }
+  },
+  // CADA CUÁNTO: solo cuando llega por Realtime un cambio del viaje, un aviso o al volver la app a la vista (CompartidoHost, juntados en uno cada 1,5 s). CUÁNTO BAJA: 3 llamadas, pocas filas (< 5 KB).
+  refrescarGrupo: async () => {
+    const tripId = get().tripId
+    if (!supabase || !tripId) return
+    try {
+      const [quien, entradas, horas] = await Promise.all([
+        supabase.rpc('lo_suyo_del_grupo', { p_trip: tripId }),
+        supabase.rpc('entradas_del_grupo', { p_trip: tripId }),
+        supabase.rpc('otras_horas_del_grupo', { p_trip: tripId }),
+      ])
+      if (get().tripId !== tripId) return
+      const listas = (data: unknown): EntradasDeUnInvitado[] => (data as { user_id: string; reservas: Reservation[] }[]).map((x) => ({ userId: x.user_id, reservas: Array.isArray(x.reservas) ? x.reservas : [] }))
+      if (!quien.error && Array.isArray(quien.data)) {
+        const grupo: QuienTieneLoSuyo = {}
+        for (const x of quien.data as { user_id: string; vuelo: boolean; alojamiento: boolean }[]) grupo[x.user_id] = { vuelo: Boolean(x.vuelo), alojamiento: Boolean(x.alojamiento) }
+        set({ grupo })
+      }
+      if (!entradas.error && Array.isArray(entradas.data)) set({ entradas: listas(entradas.data) })
+      if (!horas.error && Array.isArray(horas.data)) set({ otrasHoras: listas(horas.data) })
+    } catch {
+      // Sin nube: se queda lo que había.
     }
   },
   poner: (datos) => {

@@ -659,6 +659,8 @@ export async function leerCodigosEnElMovil(archivo: File): Promise<{ codigos: Co
   try {
     if (archivo.size > MAX_ARCHIVO_LECTURA_BYTES) return null
     const paginas = await paginasDe(archivo, true)
+    // (V132d §5) Varias fotos o archivos elegidos a la vez: se buscan los códigos en todos.
+    for (const otro of acompanantesDe(archivo)) paginas.push(...(await paginasDe(otro, true).catch(() => [])))
     if (paginas.length === 0) return null
     const hallazgos = await buscarCodigos(paginas).catch(() => [] as Hallazgo[])
     const unicos: Hallazgo[] = []

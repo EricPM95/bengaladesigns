@@ -34,7 +34,7 @@ const PUNTOS = [
   ['A-mano', 'Volver a marcar a mano a alguien en «¿Quién va?»', [['V127a', 'A10: al marcarlo vuelve'], ['V120c', 'marcada ALI']]],
   ['C1', 'Hotel sin pase: la dirección pone la chincheta y «La reserva» se guarda sin candado', [['V125f', '«La reserva», sin candado'], ['V125f', 'se guarda sin candado'], ['V126b_mapa', 'hotel: lo escrito y lo leído se buscan'], ['V126b_mapa', 'gana el portal exacto']]],
   ['D1', 'Entradas: cada QR a su persona, sin preguntar', [['V124b', '4 QR para 4']]],
-  ['D2', 'Un solo QR para varios: «¿Es la misma para todos?»', [['V124b', 'con \\[Sí, para todos\\]'], ['V124b', 'el papel en los 4 recuadros'], ['V124b', 'solo mi fila']]],
+  ['D2', 'Un solo QR para varios: «¿Es la misma para todos?»', [['V124b', 'con \\[Sí, para todos\\]'], ['V124b', 'una sola fila con las caras'], ['V124b', 'solo mi fila']]],
   ['D3', 'Menos QR que personas: quedan «Aún sin entrada»', [['V124b', '3 QR para 4']]],
   ['E1', '/admin cuenta las lecturas; tope por viaje; la que falla no cuenta', [['V126a', 'el tope es 30'], ['V126a', '30 leídas entre cinco'], ['V129c', 'la que falla no cuenta'], ['V129c', 'Poner a 0']]],
   ['V129e', 'Coche y hotel: mapa en las dos, «Buscar en el mapa», «cómo llegar», y desde RESERVAS no se salta a DÍAS', [['V129e', 'recogida en el mapa'], ['V129e', 'en gris'], ['V129e', 'se queda en RESERVAS'], ['V129e', 'las dos con «cómo llegar»'], ['V129e', 'la dirección con «cómo llegar»']]],

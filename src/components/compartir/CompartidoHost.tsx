@@ -15,6 +15,7 @@ import { useSyncStore } from '../../store/useSyncStore'
 import { useViajeCompartido } from '../../store/useViajeCompartido'
 import { useCuenta } from '../cuenta/useCuenta'
 import { useLoSuyoDelViaje } from '../../hooks/useLoSuyoDelViaje'
+import { useLoSuyo } from '../../store/useLoSuyo'
 
 const PersonasDelViaje = lazy(() => import('./PersonasDelViaje').then((m) => ({ default: m.PersonasDelViaje })))
 
@@ -65,8 +66,17 @@ function Encendido() {
       decir,
       alQuitado: () => dejarDeVerElViaje(tripId),
     })
+    // (V132d §4) Las reservas de quien va invitado no van dentro del viaje: se vuelven a pedir cuando algo cambia (sin reloj propio; varios avisos seguidos, una sola petición).
+    let pendienteDeLoDelGrupo: number | undefined
+    const refrescarLoDelGrupo = () => {
+      window.clearTimeout(pendienteDeLoDelGrupo)
+      pendienteDeLoDelGrupo = window.setTimeout(() => {
+        if (vivo && document.visibilityState === 'visible' && useViajeCompartido.getState().gente.length >= 2) void useLoSuyo.getState().refrescarGrupo()
+      }, 1500)
+    }
     const desconectar = conectarViaje(supabase, tripId, uid, {
       alViaje: () => {
+        refrescarLoDelGrupo()
         anfitrion.alViaje()
         try {
           window.dispatchEvent(new Event('trazo:pase-posible-cambio'))
@@ -77,6 +87,7 @@ function Encendido() {
       alGente: () => void useViajeCompartido.getState().cargar(tripId),
       alDocumentos: () => void useDocumentosDeEntrada.getState().sincronizar(tripId),
       alAviso: (aviso) => {
+        refrescarLoDelGrupo()
         const que = accionPorAviso(aviso, tripId)
         if (que.accion === 'refrescar') anfitrion.alAvisoDeCambio()
         else {
@@ -99,12 +110,22 @@ function Encendido() {
       })
     }
     const reloj = window.setInterval(sondear, CADA_MS)
+    // Lo que cambió con la app en segundo plano no llegó por Realtime (lo de quien va invitado y los papeles borrados). CADA CUÁNTO: SOLO al volver a la vista, nunca con el reloj (V36), y como mucho una vez
+    // cada 5 min; BAJA 3 llamadas de pocas filas y los sellos de los papeles (< 8 KB en total).
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return
+      refrescarLoDelGrupo()
+      void unaSolaVez(`docs:${tripId}`, () => useDocumentosDeEntrada.getState().sincronizar(tripId), 300_000)
+    }
     document.addEventListener('visibilitychange', sondear)
+    document.addEventListener('visibilitychange', alVolver)
     return () => {
       vivo = false
+      window.clearTimeout(pendienteDeLoDelGrupo)
       anfitrion.parar()
       window.clearInterval(reloj)
       document.removeEventListener('visibilitychange', sondear)
+      document.removeEventListener('visibilitychange', alVolver)
       desconectar()
     }
   }, [real, tripId, uid, decir])

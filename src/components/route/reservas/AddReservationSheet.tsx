@@ -25,7 +25,7 @@ import { alDia, ElDia, elDia } from '../../../lib/nombreDeDia'
 import { reservasParaMotor } from '../../../lib/engineReservas'
 import { excursionTargetDays } from '../../../lib/excursionOffer'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { useAddFlowStore, withUndo, tambienAlDeshacer } from '../../../store/useAddFlowStore'
+import { useAddFlowStore, withUndo } from '../../../store/useAddFlowStore'
 import { fechaCorta, movimientoDeExcursion, type FilaDeCambio } from '../../../lib/excursionMove'
 import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { useNoticesStore } from '../../../store/useNoticesStore'
@@ -71,7 +71,6 @@ import { precioDeLosQueVan, recordadosDelViaje, textoDelPrecioPartido } from '..
 import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDelBillete } from './HojaNombresDelBillete'
 import { cuentaDelViaje } from '../../../lib/cuentaDelViaje'
 import { BloqueDinero, textoDelBoton } from '../presupuesto/BloqueDinero'
-import { esNino } from '../../../lib/quienVa'
 import { anadirComoPrimeraParada, esReservaLibre, type SugerenciaDeEntrada } from '../../../lib/otraReserva'
 import { llevarALaParada } from '../../../lib/cambiarParada'
 import { FREE_TOUR_REF } from '../../../lib/freeTourManual'
@@ -85,6 +84,9 @@ import { useBilletesDeEntradas } from '../../../hooks/useBilleteEntrada'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { CasillaDeDatos, MasDatosDeHoja, ROTULO_DE_CASILLA, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
+import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
+import { adultosQueNoSalen } from '../../../lib/entradaEnGrupo'
+import { esNino } from '../../../lib/quienVa'
 import { useDocsDelViaje } from './CompartidoAlojCoche'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { yaNoEstan } from '../../../lib/entradasDelGrupo'
@@ -781,6 +783,10 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const idsDeEntradas = paraQuienVisible && marcados.length > 0 ? [...marcados].sort((a, b) => ordenDeEntradas(a) - ordenDeEntradas(b)) : [yoDeEntradas]
   const nombreEnEntradas = (id: string) => nombreVisible(nombreDe(personasDelViaje.find((p) => p.id === id)) ?? '') || 'Alguien'
   const soyAdmin = Boolean(personasDelViaje.find((p) => p.id === yoDeEntradas)?.esAdmin)
+  const esNinoId = (id: string) => {
+    const p = personasDelViaje.find((x) => x.id === id)
+    return p ? esNino(p) : false
+  }
   const puedeQuitarEntrada = (id: string) => {
     if (id in puestas) return true
     if (comunAntes) return id === yoDeEntradas || comunAntes.subidoPor === yoDeEntradas || soyAdmin
@@ -814,19 +820,32 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const mio = billetesEx.de(target.refId)
     if (mio) useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: mio.personas, localizador: mio.localizador, codigo: null, dueno: mio.dueno })
   }
+  // (V132c §1) Con confirmación y SIN [Deshacer] (la papelera ya pregunta).
   const quitarEntradaDe = (id: string) => {
-    const [antesPuestas, antesComun, antesTocado] = [puestas, comunQuitado, billeteTocado]
-    tambienAlDeshacer(() => {
-      setPuestas(antesPuestas)
-      setComunQuitado(antesComun)
-      setBilleteTocado(antesTocado)
-    })
     borrarEntradaGuardada(id)
     setBilleteTocado(true)
     const copias = copiasDelComun()
     if (comunAntes) setComunQuitado(true)
     setPuestas((antes) => ({ ...copias, ...antes, [id]: null }))
   }
+  /** (V132c §1) La papelera de «La reserva»: con un solo QR para todos, se va de todos a la vez. */
+  const quitarLaReservaDeTodos = () => {
+    if (existing) {
+      const docs = useDocumentosDeEntrada.getState()
+      for (const d of docsDeEsta) docs.quitar(billetes.tripId, d)
+      if (!isExcursion) useBilleteStore.getState().quitarEntrada(billetes.tripId, target.refId)
+      else {
+        const mio = billetesEx.de(target.refId)
+        if (mio) useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: mio.personas, localizador: mio.localizador, codigo: null, dueno: mio.dueno })
+      }
+    }
+    respuestaQr.current = null
+    setComunQuitado(true)
+    setPuestas(Object.fromEntries(idsDeEntradas.map((id) => [id, null])))
+    setBilleteTocado(true)
+  }
+  /** (V132c §1, E5) Los adultos que no salen en el papel: se pregunta por cada uno. */
+  const [noSalen, setNoSalen] = useState<string[]>([])
   /** Lo subido desde la fila de una persona: un QR es el suyo; varios, uno por persona, sin preguntar (empezando por ella y siguiendo por quienes no tienen). */
   const repartirDesde = (fila: string, subidas: EntradaSubida[]) => {
     if (subidas.length === 0) return
@@ -843,6 +862,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     const van = s.flatMap((x, i) => (ids[i] ? [{ ...x, personaId: ids[i] }] : []))
     const quienes = van.map((x) => x.personaId!)
     ponerCodigos(Object.fromEntries(van.map((x) => [x.personaId!, x])))
+    setNoSalen(van.length < cuenta.delDocumento ? [] : adultosQueNoSalen({ ids: idsDeEntradas, enElPapel: quienes, nombresEnElPapel: cuenta.delDocumento, yoId: yoDeEntradas, esNino: esNinoId, tiene: (id) => Boolean(codigoDe(id)) }))
     if (quienes.length) setMarcados((antes) => [...new Set([...(van.length < cuenta.delDocumento ? quienes : [...antes, ...quienes])])])
     if (total && cuenta.van > 0 && cuenta.van < cuenta.delDocumento) {
       precio.setMoneda(total.currency)
@@ -935,7 +955,22 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       />,
       document.body,
     )}
+    {noSalen.length > 0 && (
+      <HojaNoSaleEnLaReserva
+        persona={personasDelViaje.find((p) => p.id === noSalen[0]) ?? null}
+        nombre={nombreEnEntradas(noSalen[0])}
+        onNo={() => {
+          const id = noSalen[0]
+          setMarcados((antes) => antes.filter((x) => x !== id))
+          setNoSalen((antes) => antes.slice(1))
+        }}
+        onSi={() => setNoSalen((antes) => antes.slice(1))}
+      />
+    )}
     <LasEntradas
+      personaDe={(id) => personasDelViaje.find((p) => p.id === id) ?? null}
+      esNino={esNinoId}
+      onQuitarLaReserva={quitarLaReservaDeTodos}
       titulo={target.name}
       ids={idsDeEntradas}
       yoId={yoDeEntradas}
@@ -1400,7 +1435,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               {/* (V129t §3) «Las entradas» va DESPUÉS de «Quién va»: sus filas dependen de quién va. */}
               {igual?.modo !== 'comprar' && (
                 <div className="mt-5 flex flex-col gap-3">
-                  <TituloDeSeccionDeHoja datos="las-entradas">Las entradas</TituloDeSeccionDeHoja>
                   {lasEntradas}
                 </div>
               )}

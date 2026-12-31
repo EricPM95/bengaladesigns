@@ -8,6 +8,9 @@ import { HojaValeParaTodos, leerLasEntradas, type EntradaSubida } from './LasEnt
 import { conCodigo, repartirDesdeUna, repartirPorNombre, type TipoDeDocumento } from '../../../lib/entradasPorPersona'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
+import { esNino } from '../../../lib/quienVa'
+import { adultosQueNoSalen } from '../../../lib/entradaEnGrupo'
+import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { HojaAbajo } from './HojaAbajo'
@@ -80,6 +83,23 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
     })
   }
   const [mensaje, setMensaje] = useState<string | null>(null)
+  /** (V132c §1, E5) Los adultos que no salen en el papel. */
+  const [noSalen, setNoSalen] = useState<string[]>([])
+  const esNinoId = (id: string) => {
+    const p = gente.find((x) => x.id === id)
+    return p ? esNino(p) : false
+  }
+  const preguntarPorLosQueNoSalen = (ids: (string | null)[], nombres: number) => {
+    if (!uso.yoId) return
+    const enElPapel = ids.filter((x): x is string => Boolean(x))
+    setNoSalen(adultosQueNoSalen({ ids: uso.lista.map((x) => x.personaId), enElPapel, nombresEnElPapel: nombres, yoId: uso.yoId, esNino: esNinoId, tiene: (id) => conCodigo(uso.lista.find((x) => x.personaId === id)?.doc ?? null) }))
+  }
+  /** [No]: va aparte, sale de esta reserva. */
+  const sacarDeLaReserva = (personaId: string) => {
+    const para = (useRouteStore.getState().reservations.find((r) => r.id === reserva.id)?.paraQuien ?? uso.lista.map((x) => x.personaId)).filter((x) => x !== personaId)
+    useRouteStore.setState((s) => ({ reservations: s.reservations.map((r) => (r.id === reserva.id ? { ...r, paraQuien: para } : r)) }))
+    useDocumentosDeEntrada.getState().cambiarPara(uso_tripId, tipo, reserva.refId, para)
+  }
   const clave = tipo === 'excursion' ? 'documento_excursion' : 'documento_entrada'
   // (V120e) Un solo QR y varias personas: se pregunta si vale para todos.
   const [unQr, setUnQr] = useState<{ subida: EntradaSubida; fila: string; guardada: boolean } | null>(null)
@@ -176,6 +196,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
         const dentro = new Set(uso.lista.map((x) => x.personaId))
         if (leidos.length > 1 || (ids[0] && !dentro.has(ids[0]))) {
           colocarConNombres(leidos, ids)
+          preguntarPorLosQueNoSalen(ids, leidos.length)
           return setMensaje('Cada entrada, en el móvil de su dueño.')
         }
       }
@@ -211,7 +232,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
         uso.guardar(personaId, { codigo: c.codigo, localizador: c.localizador ?? null, personas: 1, nombre: c.nombre ?? (nombreCompleto(personaId) || null) })
         colocadas++
       }
-      const faltan = uso.lista.filter((x) => !reparto.porPersona[x.personaId] && !conCodigo(x.doc)).map((x) => x.nombre)
+      const faltan = uso.lista.filter((x) => !reparto.porPersona[x.personaId] && !conCodigo(x.doc) && !esNinoId(x.personaId)).map((x) => x.nombre)
       setMensaje(
         colocadas === 0
           ? 'No hemos sabido colocar ninguna por el nombre. Súbelas una a una con [Subir].'
@@ -239,12 +260,12 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
-    if (!directo || !hecho || leyendo || unQr || porNombres || revisando) return
+    if (!directo || !hecho || leyendo || unQr || porNombres || revisando || noSalen.length > 0) return
     const nuevas = uso.lista.filter((x) => conCodigo(x.doc) && !antes.current!.includes(x.personaId)).map((x) => nombreVisible(x.nombre) || 'Alguien')
     const texto = nuevas.length > 1 ? `${nuevas.length} entradas guardadas: ${nuevas.slice(0, -1).join(', ')} y ${nuevas[nuevas.length - 1]}` : nuevas.length === 1 ? `Entrada guardada: ${nuevas[0]}` : mensaje
     if (texto) useAddFlowStore.setState({ toast: { message: texto, previous: null, id: Date.now(), arriba: true, z: 200 } })
     onClose()
-  }, [hecho, leyendo, unQr, porNombres, revisando, uso.lista, mensaje, directo, onClose])
+  }, [noSalen, hecho, leyendo, unQr, porNombres, revisando, uso.lista, mensaje, directo, onClose])
 
   return (
     <>
@@ -289,7 +310,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
                           <path d="M5 12.5l4.5 4.5L19 7.5" />
                         </svg>
                       )}
-                      {subida ? 'Subida' : 'Falta'}
+                      {subida ? 'Subida' : esNinoId(x.personaId) ? '' : 'Falta'}
                     </span>
                   </span>
                   {puede && (
@@ -304,7 +325,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
                       className="flex flex-none items-center"
                       style={{ ...BOTON_CLARO, height: 42, padding: '0 16px', borderRadius: 14, font: "700 14px 'Geist'" }}
                     >
-                      {leyendo === x.personaId ? 'Leyendo…' : subida ? 'Cambiar' : 'Subir'}
+                      {leyendo === x.personaId ? 'Leyendo…' : subida ? 'Cambiar' : esNinoId(x.personaId) ? '+ Añadir la suya' : 'Subir'}
                     </button>
                   )}
                 </div>
@@ -356,8 +377,20 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
           onClose={() => setPorNombres(null)}
           onGuardar={(ids) => {
             colocarConNombres(porNombres.leidos, ids)
+            preguntarPorLosQueNoSalen(ids, porNombres.leidos.length)
             setPorNombres(null)
           }}
+        />
+      )}
+      {noSalen.length > 0 && !porNombres && (
+        <HojaNoSaleEnLaReserva
+          persona={gente.find((p) => p.id === noSalen[0]) ?? null}
+          nombre={nombreVisible(nombreDe(noSalen[0])) || 'Alguien'}
+          onNo={() => {
+            sacarDeLaReserva(noSalen[0])
+            setNoSalen((antes) => antes.slice(1))
+          }}
+          onSi={() => setNoSalen((antes) => antes.slice(1))}
         />
       )}
       {revisando && <HojaRevisaLosDatos r={revisando} nombrePersona={nombreDe(revisando.personaId)} onChange={setRevisando} onGuardar={() => guardarRevision(revisando)} onClose={() => setRevisando(null)} />}

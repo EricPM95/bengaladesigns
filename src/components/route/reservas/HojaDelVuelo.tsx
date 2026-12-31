@@ -974,6 +974,9 @@ export function HojaDelVuelo({
   )
   const conPase = usePaseParaDocumentos() === 'con'
   const subirALaHoja = useRef<((archivo: File) => void) | null>(null)
+  // (V132b §1) Tren, autobús y ferry: la reserva subida aquí reparte sus billetes por persona.
+  const repartirReservaRef = useRef<((archivo: File) => void) | null>(null)
+  const [reservaSubida, setReservaSubida] = useState<{ ida?: boolean; vuelta?: boolean }>({})
   /** (V126a §2, V126b §1) Con pase: el papel rellena la hoja. Si trae tarjetas de embarque, cada una va a la fila de su persona; si es la reserva, sale el aviso de arriba. */
   const rellenarConReserva = async (f: File): Promise<string | HojaDelPapel | null> => {
     if (!leerReserva) return null
@@ -1165,7 +1168,14 @@ export function HojaDelVuelo({
           refId={tramoDe(lado)}
           leer={async () => ({ leida: false })}
           onLeida={() => undefined}
-          subirYa={(f) => (conPase && subirALaHoja.current ? subirALaHoja.current(f) : void guardarSinPase(tramoDe(lado), f))}
+          subirYa={(f) => {
+            if (!esVueloAqui) {
+              setReservaSubida((r) => ({ ...r, [lado]: true }))
+              repartirReservaRef.current?.(f)
+            }
+            if (conPase && subirALaHoja.current) subirALaHoja.current(f)
+            else void guardarSinPase(tramoDe(lado), f)
+          }}
         />
       )}
       {esTarjeta && <HojaPapelNoCuadra datos="tarjeta" titulo={TITULO_ES_UNA_TARJETA} gris={GRIS_ES_UNA_TARJETA} onClose={() => setEsTarjeta(false)} />}
@@ -1178,7 +1188,9 @@ export function HojaDelVuelo({
       {l.extras && (
         <TarjetasDeEmbarque
           key={lado}
-                    avion={esVuelo}
+          hayReserva={Boolean(reservaSubida[lado]) || docs.some((d) => d.tipo === 'vuelo' && d.refId === tramoDe(lado) && d.clave === 'comun' && d.datos?.archivo)}
+          repartirRef={repartirReservaRef}
+          avion={esVuelo}
           medio={nombre}
           conCoche={conCocheMas}
           marcados={marcadosEn(lado)}

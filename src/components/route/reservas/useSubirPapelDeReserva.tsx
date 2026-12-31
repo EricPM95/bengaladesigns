@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { leerExcursion } from '../../../lib/billeteLeer'
+import { conCapturas, leerExcursion } from '../../../lib/billeteLeer'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -34,7 +34,7 @@ export function useSubirPapelDeReserva(reserva: { id: string }) {
   const nodos = (
     <>
       {leyendo && <LeyendoConQr que="billete" />}
-      <input ref={archivo} type="file" accept="application/pdf,image/*" hidden data-papel-directo={reserva.id} onClick={(e) => e.stopPropagation()} onChange={(e) => void alElegir(e.target.files?.[0])} />
+      <input ref={archivo} type="file" multiple accept="application/pdf,image/*" hidden data-papel-directo={reserva.id} onClick={(e) => e.stopPropagation()} onChange={(e) => void alElegir(conCapturas(e.target.files))} />
     </>
   )
   return { pedir: () => archivo.current?.click(), nodos }
