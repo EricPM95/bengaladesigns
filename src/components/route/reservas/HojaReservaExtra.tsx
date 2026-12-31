@@ -134,6 +134,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const docs = useDocumentosDeEntrada((s) => s.docs)
   const [filas, setFilas] = useState<Record<string, Partial<DatosDeTarjeta>>>({})
   const repartirRef = useRef<((f: File) => void) | null>(null)
+  const sueltosRef = useRef<((refId: string) => void) | null>(null)
   const sueltaEn = tipo === 'otra' ? null : { tipo, refId: idNuevo }
   // (V132f §2) Varias reservas: cada archivo con su ojo y su papelera; cada uno reparte sus billetes.
   const archivos = useReservasSubidas(tipo === 'otra' ? 'excursion' : tipo, existente?.id ?? '')
@@ -240,6 +241,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
     }
     // (V132e) Lo de cada persona, a su fila de esta reserva.
     if (sueltaEn && dinero.yoId) archivos.guardar({ yoId: dinero.yoId, para: marcados, refDeLaReserva: reserva.id })
+    if (!existente) sueltosRef.current?.(reserva.id)
     if (sueltaEn) for (const [persona, cambios] of Object.entries(filas)) if (marcados.includes(persona)) guardarLoDePersona('arrival', persona, cambios as never, { tipo: sueltaEn.tipo, refId: reserva.id })
     onGuardada?.(reserva)
     useAnadirReservaStore.getState().guardada(reserva.id)
@@ -417,6 +419,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
                   grande={{ titulo: [b.origen, b.destino].filter(Boolean).join(' → ') || tituloDeLaHojaExtra(tipo), cuando: b.hora, vuelta: false, datos: [] }}
                   hayReserva={Boolean(codigoEnLaHoja)}
                   repartirRef={repartirRef}
+                  sueltosRef={sueltosRef}
                   guardadoEn={sueltaEn}
                 />
               )}

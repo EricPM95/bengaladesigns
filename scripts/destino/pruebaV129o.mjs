@@ -100,6 +100,9 @@ if (process.argv[2] === 'app') {
         await sinPapel('la hoja de la entrada')
         debe(await ev(`(() => { const f = document.querySelector('[data-entrada-fila="ali"]'); return Boolean(f?.querySelector('[data-las-entradas-ver]') && !f.querySelector('[data-documento-ojo]') && f.querySelector('[data-entrada-quitar-codigo="ali"]') && !f.querySelector('[data-entrada-flecha]')) })()`), 'fila: QR y papelera, sin ojito (V129u) ni flecha')
         await clic('[data-entrada-fila="ali"] [data-las-entradas-ver]')
+        // (V133a) Primero «¿De quién es?»; tocando ahí el QR, la tarjeta grande.
+        debe(await esperar('[data-de-quien-qr]'), '(V133a) al tocar el QR, «¿De quién es?»')
+        await clic('[data-de-quien-qr]')
         debe(await esperar('[data-codigo-varios="3"]'), 'la tarjeta grande con las 3 personas')
         const nombres = await ev(`[...document.querySelectorAll('[data-codigo-tarjeta]')].map((x) => x.innerText.replace(/\\s+/g, ' ')).join(' | ')`)
         debe(/Aún sin entrada/.test(nombres) && /Subir entrada/.test(nombres), `a quien le falta, «Aún sin entrada» con [Subir entrada]: ${nombres}`)

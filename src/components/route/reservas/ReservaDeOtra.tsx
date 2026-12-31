@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { planDePapeles } from '../../../lib/archivosDeReserva'
 import { adultosQueNoSalen } from '../../../lib/entradaEnGrupo'
-import { normalizarNombre, repartirDesdeUna } from '../../../lib/entradasPorPersona'
+import { normalizarNombre } from '../../../lib/entradasPorPersona'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { recordadosDelViaje } from '../../../lib/nombresDelBillete'
 import { esNino } from '../../../lib/quienVa'
@@ -16,6 +16,8 @@ import { HojaNombresDelBillete, decisionesDeSalida, todosSeguros, type NombreDel
 import { HojaNoSaleEnLaReserva } from './HojaNoSaleEnLaReserva'
 import { HojaValeParaTodos, LasEntradas, leerLasEntradas, type EntradaSubida } from './LasEntradas'
 import { useReservasSubidas } from './ReservasSubidas'
+import { useCodigosSueltos } from './CodigosSueltos'
+import { repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 
 export interface ApiDeOtra {
   /** Lo subido desde el botón de junto a la X (ya leído). */
@@ -62,6 +64,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
   const [porNombres, setPorNombres] = useState<{ subidas: EntradaSubida[]; filas: NombreDelBillete[]; recordados: Record<string, string> } | null>(null)
   const [noSalen, setNoSalen] = useState<string[]>([])
   const archivos = useReservasSubidas('excursion', refId)
+  const sueltos = useCodigosSueltos('excursion', refId)
   const comun = comunQuitado ? null : (deEsta.find((d) => d.clave === 'comun' && d.codigo) ?? null)
   const miCodigo = conCodigo(codigoLeido ?? (refId ? billetes.de(refId)?.codigo : null))
   const orden = [...(ids.length ? ids : [yo])].sort((a, b) => (a === yo ? -1 : b === yo ? 1 : 0))
@@ -111,7 +114,11 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
       if (s.length === 1) {
         poner({ [fila]: s[0] })
         preguntarSiEsDeTodos(fila, s[0])
-      } else poner(repartirDesdeUna(s, orden.map((id) => ({ id, nombre: nombreDe(persona(id) ?? undefined) || null })), fila, (id) => Boolean(codigoDe(id))))
+      } else {
+        const rep = repartirPorElPapel(s.map((x) => x.trozo ?? ''), orden.flatMap((id) => persona(id) ?? []), { primero: fila, yaTiene: (id) => Boolean(codigoDe(id)), nombres: s.map((x) => x.nombre) })
+        poner(Object.fromEntries(Object.entries(rep.puestos).map(([id, i]) => [id, s[i]])))
+        sueltos.anadir(rep.sueltos.map((x) => ({ codigo: s[x.indice].codigo, nombre: x.nombre })))
+      }
       return r.aviso
     }
     const recordados = await recordadosDelViaje(useSyncStore.getState().activeTripId ?? null)
@@ -170,6 +177,7 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
       for (const f of plan.poner) almacen.poner(tid, { tipo: 'excursion', refId: reservaId, clave: f.clave, subidoPor: yo, para: orden, nombre: null, localizador, personas: f.clave === 'comun' ? orden.length : 1, codigo: f.codigo })
       almacen.cambiarPara(tid, 'excursion', reservaId, orden)
       archivos.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
+      sueltos.guardar({ yoId: yo, para: orden, refDeLaReserva: reservaId })
     },
   }
   const mirado = useRef(false)
@@ -225,6 +233,10 @@ export function ReservaDeOtra({ api, refId, ids, yoId, gente, titulo, puedeEdita
       )}
       <LasEntradas
         reservas={archivos}
+        sueltos={sueltos}
+        gente={gente}
+        onColocar={poner}
+        onEntraEnElViaje={(id) => onQuienVa([...new Set([...orden, id])])}
         bloque="otra"
         freeTour={freeTour}
         personaDe={persona}

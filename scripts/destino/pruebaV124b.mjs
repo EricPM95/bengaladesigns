@@ -75,14 +75,16 @@ if (process.env.APP_URL) {
     const todo = () => ev(`([...document.querySelectorAll('[role=dialog]')].map((d) => d.innerText).join(' | ')).replace(/\\s+/g, ' ')`)
     const foto = async (n) => CAPTURAS && (await a.captura(`${CAPTURAS}/${NOM}_${n}.jpg`, 85))
     const cerrarTodo = () => ev(`(async () => { for (let i = 0; i < 6; i++) { const c = [...document.querySelectorAll('[role=dialog] [aria-label=Cerrar]')].pop(); if (!c) break; c.click(); await new Promise((x) => setTimeout(x, 500)) } return true })()`)
-    /** Sube UNA imagen con los códigos puestos en fila (un solo archivo con varios papeles). */
+    /** Sube UN PDF sin nombres con los códigos puestos en fila. (V133a: una foto ya no se reparte sola, va a «¿De quién es?».) */
+    const { jsPDF } = await import('jspdf')
     const subir = async (sel, pngs) => {
-      await ev(`(async () => { const i = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); if (!i) return false
-        const imgs = await Promise.all(${JSON.stringify(pngs)}.map((b64) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = 'data:image/png;base64,' + b64 })))
-        const c = document.createElement('canvas'); const w = Math.max(...imgs.map((x) => x.width)); c.width = w + 80; c.height = imgs.reduce((s, x) => s + x.height + 80, 80)
-        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); let y = 80; for (const im of imgs) { g.drawImage(im, 40, y); y += im.height + 80 }
-        const blob = await new Promise((r) => c.toBlob(r, 'image/png')); const dt = new DataTransfer(); dt.items.add(new File([blob], 'papel.png', { type: 'image/png' })); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
-      await a.esp(6000)
+      const pdf = new jsPDF()
+      pdf.text('Entrada general (inventada para pruebas)', 20, 15)
+      pngs.forEach((b64, k) => pdf.addImage(b64, 'PNG', 20 + (k % 2) * 90, 25 + Math.floor(k / 2) * 90, 60, 60))
+      const todo = Buffer.from(pdf.output('arraybuffer')).toString('base64')
+      await ev(`(() => { const i = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); if (!i) return false
+        const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob('${todo}'), (c) => c.charCodeAt(0))], 'papel.pdf', { type: 'application/pdf' })); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+      await a.esp(7000)
     }
     const montar = async (aMano, solo = false, extra = '') => {
       await cerrarTodo()
