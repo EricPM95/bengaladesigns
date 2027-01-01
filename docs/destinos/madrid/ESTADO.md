@@ -84,8 +84,8 @@ Los borradores de esta carpeta son del 22-23 de noviembre de 2026, copiados tal 
 | Fila | Estado | Dónde / qué falta |
 |---|---|---|
 | Archivo de logros y alta | ❌ | |
-| Imprescindibles y medalla (textos) | 🟡 | `MADRID_LOGROS.md`: 8 imprescindibles, 4 grados. **Eric tiene que aprobarlo** |
-| Colecciones | 🟡 | 10 propuestas |
+| Imprescindibles y medalla (textos) | 🟡 | `MADRID_LOGROS.md`: 8 imprescindibles, 4 grados. **Aprobado por Eric (1-ene-2027) para pedir dibujos** |
+| Colecciones | 🟡 | 10, aprobadas por Eric (1-ene-2027) |
 | Emblemas y secretos | 🟡 ⚠️ | 14 de sitio y 2 de momento, con fuente; revisar fuentes (varias son Wikipedia o blogs) |
 | Dorados | ❌ | |
 | Regalo, Primeras huellas, Patrimonio | 🟡 | Patrimonio descrito (comprobar si entra el Reina Sofía) |
@@ -123,7 +123,7 @@ Los borradores de esta carpeta son del 22-23 de noviembre de 2026, copiados tal 
 
 ## Cosas que decide Eric
 
-1. ¿Vale `MADRID_LOGROS.md` (8 imprescindibles, 10 colecciones, 16 emblemas) antes de pedir dibujos?
+1. ✅ `MADRID_LOGROS.md` (8 imprescindibles, 10 colecciones, 16 emblemas): **aprobado por Eric el 1-ene-2027 para pedir dibujos**. Con ello vale el nombre del borrador, «Batallas en el estanque» (Design lo llama «El lago del Retiro»).
 2. El texto de Cibeles y Neptuno nombra a dos clubes de fútbol, y EXPLORAR nombra marcas de estadios y parques. ¿Se quedan?
 3. El Valle: ¿la tarjeta dice solo «El Escorial»?
 4. `MADRID_SITIOS.md` y `LOGROS` usan «Civitatis»: eso es interno; en la app el nombre no sale fuera.
@@ -140,7 +140,7 @@ Ojo con dos cosas:
 
 ## El plan (tandas de 2-3 puntos)
 
-Las de datos van en orden. Las de Design pueden ir a la vez en cuanto Eric apruebe los logros (punto 1 de arriba).
+Las de datos van en orden. Las de Design pueden ir a la vez: los logros ya están aprobados (punto 1 de arriba).
 
 ### Datos (un Code solo)
 1. **Esconder y catálogo:** ocultar Madrid · `pipeline_v2/madrid.json` con sitios, coordenadas, niveles, ganchos y horarios comprobados de nuevo.
