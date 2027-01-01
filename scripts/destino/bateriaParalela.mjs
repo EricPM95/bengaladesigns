@@ -25,7 +25,7 @@ import path from 'node:path'
 
 const args = Object.fromEntries(process.argv.slice(2).map((x) => x.split(/=(.*)/s).slice(0, 2)))
 const conc = Number(args.conc ?? 3)
-const concNavegador = Math.min(Number(args.navegador ?? 2), 2)
+const concNavegador = Math.min(Number(args.navegador ?? 2), 3) // (1-ene, Eric) hasta 3 Chrome si se piden; por defecto, 2
 const DIR = 'scripts/destino'
 const API = process.env.API_URL ?? 'http://localhost:8787'
 const env0 = { ...process.env, API_URL: API, SERVIDOR: process.env.SERVIDOR ?? API, TRAZO_BATERIA: '1' }
