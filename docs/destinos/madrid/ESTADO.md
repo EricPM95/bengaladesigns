@@ -98,7 +98,7 @@ Los borradores de esta carpeta son del 22-23 de noviembre de 2026, copiados tal 
 | Insignias | 🟡 | `Madrid Logros` enseña 10 (usa `Insignia Lanza Codigo`) y hay además `Piezas/Insignia Madrid.dc.html`. Falta decidir cuál vale: las de Madrid van en metal como Roma, no pintadas |
 | Emblemas | 🟡 ⚠️ | `Piezas/Emblema Madrid.dc.html`, 16. **Sin cristal**. No coinciden del todo con los borradores: el dibujo del Retiro se llama «El lago del Retiro» y en `LOGROS` es «Batallas en el estanque» |
 | Dorados y símbolo | ❌ | |
-| Sello del pasaporte | ❌ | |
+| Sello del pasaporte | ✅ | ya está en `sello-pasaporte.js` (`MAPAS.espana.ciudades.madrid`: redondo, granate, Puerta de Alcalá) |
 | Primeras huellas | ❌ | |
 
 ### Sonidos y películas
@@ -155,7 +155,9 @@ Las de datos van en orden. Las de Design pueden ir a la vez: los logros ya está
 10. **Fechas y pruebas:** fechas especiales y clave · `DE_MADRID`, 365 fechas, Navidad, las dos formas de crear viaje.
 
 ### Con Design
-- **D1. Medalla y sello del pasaporte** · portada de la colección y silueta de Primeras huellas.
+El encargo para Design, con las reglas de hoy, está en `ENCARGO_DESIGN_MADRID.md` (sustituye a `PARA_DESIGN_MADRID.md`, que queda como borrador antiguo).
+
+- **D1. Medalla** · portada de la colección y silueta de Primeras huellas (el sello del pasaporte ya está).
 - **D2. Las 10 insignias.**
 - **D3. Los 16 emblemas en cristal.**
 - **D4. Películas, primera entrega (4)** con su sonido; las otras 12 en tres entregas más (D5-D7).
