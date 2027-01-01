@@ -1,3 +1,4 @@
+import { permitirLaApp } from './appNativa.js'
 import express from 'express'
 import { sinNotasDeTrabajo } from '../shared/viaje/sinNotasDeTrabajo.js'
 import { config } from 'dotenv'
@@ -153,6 +154,8 @@ for (const { nombre, sinElla } of VARIABLES_SERVIDOR) {
 
 const anthropic = new Anthropic()
 const app = express()
+// (V134a) Antes que nada: la app de las tiendas pide permiso (CORS) con una petición previa.
+app.use('/api', permitirLaApp)
 // (6 MB: la captura o el PDF de una confirmación de reserva viaja en base64, ver /api/read-booking.)
 // (El aviso de Stripe lleva firma: se comprueba con el cuerpo TAL CUAL llegó, por eso se guarda aparte en `req.rawBody` solo para esa ruta.)
 const jsonGeneral = express.json({ limit: '6mb', verify: (req, _res, buf) => { if (req.originalUrl?.startsWith('/api/pago/webhook')) req.rawBody = buf } })

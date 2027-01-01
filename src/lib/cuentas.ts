@@ -1,3 +1,4 @@
+import { origenPublico } from './direccionDeLaApp'
 import { createClient } from '@supabase/supabase-js'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase, fetchDeDesarrollo } from './supabaseClient'
@@ -205,7 +206,7 @@ function olvidarAnonima(): void {
 const SIN_NUBE = 'Las cuentas necesitan conexión con el servidor; ahora mismo no está disponible.'
 export type Resultado = { error: string | null; aviso?: string }
 
-const volverA = () => `${window.location.origin}/`
+const volverA = () => `${origenPublico()}/`
 const emailValido = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
 
 /** Entrar con el email: se manda un enlace mágico. Sin cuenta todavía, la sesión anónima pasa a ser la cuenta (mismo `uid`); con cuenta, se entra en ella. */

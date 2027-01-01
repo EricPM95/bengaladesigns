@@ -1,3 +1,4 @@
+import { origenPublico } from '../../../lib/direccionDeLaApp'
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { compartirEnlace } from '../../../lib/compartirEnlace'
@@ -98,7 +99,7 @@ export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantall
       return
     }
     const texto = entera ? `He dado la vuelta al mundo con mis viajes: ${textoKm(vuelta.km)} km.` : `He dado el ${porcentaje} % de la vuelta al mundo con mis viajes: ${textoKm(vuelta.km)} km.`
-    const r = await compartirEnlace({ titulo: 'La vuelta al mundo', texto, url: window.location.origin })
+    const r = await compartirEnlace({ titulo: 'La vuelta al mundo', texto, url: origenPublico() })
     if (r === 'copiado' || r === 'error') {
       setAviso(r === 'copiado' ? 'Enlace copiado' : 'No hemos podido compartirlo. Vuelve a probar.')
       window.clearTimeout(avisoTemporizador.current)

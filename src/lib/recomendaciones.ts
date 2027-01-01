@@ -1,3 +1,4 @@
+import { enAppNativa } from './direccionDeLaApp'
 /**
  * «Lo recomiendan» (Tanda 6z, rehecho en la 6y10). La cuenta de cada sitio es UNA, la misma en toda la app (`useMeGustaStore`): los «me gusta» de PARTIDA del sitio (las redes de Eric, aproximado por debajo
  * del real, de los datos del destino) más los de los viajeros. Ya no hay números de prueba inventados: los de partida son datos fijos y reales, y el Coliseo enseña lo mismo en su ficha, en EXPLORAR y en cualquier otro sitio.
@@ -11,6 +12,7 @@ export const MIN_RECOMENDACIONES = 20
 export function esEntornoDePrueba(): boolean {
   if (import.meta.env.VITE_VERCEL_ENV === 'production') return false
   if (import.meta.env.VITE_VERCEL_ENV === 'preview' || import.meta.env.DEV) return true
+  if (enAppNativa()) return false // (V134a) la app de las tiendas se llama «localhost» por dentro y no es una copia de pruebas
   const host = (typeof window === 'undefined' ? '' : window.location?.hostname) ?? ''
   if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.localhost')) return true
   // Las versiones de prueba de Vercel: `proyecto-git-rama-equipo.vercel.app` y `proyecto-<9 letras>-equipo.vercel.app`.

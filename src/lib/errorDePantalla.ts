@@ -1,3 +1,4 @@
+import { enAppNativa } from './direccionDeLaApp'
 import { useRouteStore } from '../store/useRouteStore'
 
 /**
@@ -60,7 +61,7 @@ export function avisarDeError(error: unknown, componentes?: string, pieza?: stri
     YA_AVISADOS.add(clave)
     const cuerpo = JSON.stringify(aviso)
     // sendBeacon sale aunque la página se recargue justo después («Volver al inicio»); si no existe, fetch con keepalive.
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    if (!enAppNativa() && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       if (navigator.sendBeacon('/api/error-pantalla', new Blob([cuerpo], { type: 'application/json' }))) return
     }
     void fetch('/api/error-pantalla', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo, keepalive: true }).catch(() => undefined)

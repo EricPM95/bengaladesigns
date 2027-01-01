@@ -1,4 +1,5 @@
 import { conLimite } from './cargaSegura'
+import { direccionDeApi, enAppNativa, ORIGEN_PUBLICADO } from './direccionDeLaApp'
 import { tokenDeLaCuenta } from './servidor'
 
 /**
@@ -13,14 +14,26 @@ export function crearFetchConCuenta(original: typeof fetch, obtenerToken: () => 
     try {
       const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url
       const absoluta = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
-      const mismoSitio = typeof window === 'undefined' || absoluta.origin === window.location.origin
+      const mismoSitio = typeof window === 'undefined' || absoluta.origin === window.location.origin || (enAppNativa() && absoluta.origin === ORIGEN_PUBLICADO)
       return mismoSitio ? absoluta.pathname : ''
     } catch {
       return ''
     }
   }
-  return async (entrada, init) => {
+  /** (V134a) En la app de las tiendas, `/api` es el de jutrip.app (también si llega ya resuelta contra la dirección de la página). */
+  const enSuSitio = (entrada: RequestInfo | URL): RequestInfo | URL => {
+    if (!enAppNativa()) return entrada
+    if (typeof entrada === 'string') return direccionDeApi(entrada)
+    const url = entrada instanceof URL ? entrada : new URL(entrada.url)
+    const aqui = typeof window !== 'undefined' && url.host === window.location.host && url.pathname.startsWith('/api/')
+    if (!aqui) return entrada
+    const fuera = ORIGEN_PUBLICADO + url.pathname + url.search
+    return entrada instanceof URL ? new URL(fuera) : new Request(fuera, entrada)
+  }
+  return async (pedida, init) => {
+    let entrada = pedida
     try {
+      entrada = enSuSitio(pedida)
       if (!rutaDe(entrada).startsWith('/api/')) return original(entrada, init)
       const cabeceras = new Headers(init?.headers ?? (entrada instanceof Request ? entrada.headers : undefined))
       if (cabeceras.has('Authorization')) return original(entrada, init)

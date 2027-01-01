@@ -1,3 +1,4 @@
+import { origenPublico } from '../../lib/direccionDeLaApp'
 import '../../../shared/textos/idiomas/es/perfil.mis_pases.js'
 import { t } from '../../../shared/textos/index.js'
 import { CORREO_SOPORTE, enlaceDeCorreo } from '../../lib/contacto'
@@ -47,7 +48,7 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
   }
   const enlace = async (p: PaseMio) => {
     if (!p.invitacion) return
-    const r = await compartirEnlace({ titulo: textoDeCompartirPase(p.destino), texto: textoDeCompartirPase(p.destino), url: enlaceDeInvitacion(window.location.origin, p.invitacion.codigo) })
+    const r = await compartirEnlace({ titulo: textoDeCompartirPase(p.destino), texto: textoDeCompartirPase(p.destino), url: enlaceDeInvitacion(origenPublico(), p.invitacion.codigo) })
     setAviso(r === 'copiado' ? t('perfil.mis_pases.enlace_copiado') : r === 'error' ? 'No se ha podido compartir.' : null)
   }
   const recibo = async (p: PaseMio) => setAviso(await verRecibo(p.id))

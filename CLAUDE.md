@@ -1056,3 +1056,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 
 ## V130q (Eric, 31-dic): los datos de los restaurantes
 - Cada restaurante lleva `tipos` (sus filtros salen de ahí; pueden ser varios) y sus coordenadas. Un filtro solo sale con 7 o más. En los campos que ve el viajero no va ninguna nota de trabajo («sin confirmar», de dónde sale un horario): eso va en `_nota`. Los de `solo_lista` salen en EXPLORAR y «Comer cerca de ti», nunca en la ruta. Reglas en `docs/REGLAS_RUTAS.md` y `docs/METODO_DESTINOS.md`.
+
+## V134a (Eric, 1-ene): la app de las tiendas (Capacitor)
+- Jutrip sale SOLO en App Store y Google Play; la misma app web va DENTRO (`capacitor.config.json`, `app.jutrip`, que no se cambia; `npm run app:android`).
+- La dirección sale de `src/lib/direccionDeLaApp.ts`: un enlace que salga de la app usa `origenPublico()`, nunca `window.location.origin`; `/api` se escribe como siempre. `sendBeacon` solo fuera de la app (`!enAppNativa()`). Una condición por «localhost» mira antes `enAppNativa()`.
+- El permiso del servidor para la app es `server/appNativa.js` (solo los dos orígenes de Capacitor). `pruebaV134a` lo vigila. Plan de lo que falta: `docs/dias/INFORME_V134a.md`.

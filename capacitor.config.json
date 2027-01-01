@@ -1,0 +1,8 @@
+{
+  "appId": "app.jutrip",
+  "appName": "Jutrip",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,3 +1,4 @@
+import { origenPublico } from '../../lib/direccionDeLaApp'
 import { useEffect, useState } from 'react'
 import { compartirEnlace } from '../../lib/compartirEnlace'
 import { enlaceDeInvitacion, PLAZAS_SIN_PASE, textoDeCompartirViaje } from '../../lib/invitaciones'
@@ -74,7 +75,7 @@ export function HojaInvitar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buscandoPase])
 
-  const enlace = codigo ? enlaceDeInvitacion(window.location.origin, codigo) : null
+  const enlace = codigo ? enlaceDeInvitacion(origenPublico(), codigo) : null
   const sub = conPase ? (modo === 'pase' ? `${pase.usos_usados} de ${pase.usos_max} usados` : `${pase.usos_usados} de ${pase.usos_max} plazas del pase usadas`) : `Invita hasta ${PLAZAS_SIN_PASE} personas con este código.`
   // (V119a §1) Compartir o copiar deja la hoja quieta con «Enviado ✓» o «Enlace copiado»; solo la cierran la cruz o deslizarla.
   const compartir = async () => {

@@ -1,3 +1,4 @@
+import { origenPublico } from '../../lib/direccionDeLaApp'
 import '../../../shared/textos/idiomas/es/perfil.ajustes_screen.js'
 import { t } from '../../../shared/textos/index.js'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
@@ -167,7 +168,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
       setMensaje(t('perfil.ajustes_screen.no_se_ha_podido_crear'))
       return
     }
-    const r = await compartirEnlace({ titulo: marca.nombre, texto: `Te invito a ${marca.nombre}`, url: enlaceDeAmigo(window.location.origin, c) })
+    const r = await compartirEnlace({ titulo: marca.nombre, texto: `Te invito a ${marca.nombre}`, url: enlaceDeAmigo(origenPublico(), c) })
     setMensaje(r === 'copiado' ? t('perfil.ajustes_screen.enlace_copiado') : r === 'error' ? 'No se ha podido compartir.' : null)
   }
   const borrar = async () => {

@@ -1,3 +1,4 @@
+import './lib/instalarFetchEnLaApp' // (V134a) lo primero: en la app de las tiendas, /api es el de jutrip.app
 import { StrictMode } from 'react'
 import { avisarVersionNueva } from './lib/cargaSegura.ts'
 import { createRoot } from 'react-dom/client'

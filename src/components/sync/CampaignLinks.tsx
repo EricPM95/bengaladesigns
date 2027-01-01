@@ -1,3 +1,4 @@
+import { enAppNativa } from '../../lib/direccionDeLaApp'
 import { useEffect } from 'react'
 import { apuntarToque, enlaceDelViaje } from '../../lib/enlaceDeReserva'
 import { useRouteStore } from '../../store/useRouteStore'
@@ -21,7 +22,7 @@ export function avisarDelClic(destino: string, tipo: 'actividad' | 'hotel', prov
     const cuerpo = JSON.stringify({ destino: String(destino).slice(0, 60), tipo, proveedor })
     const w = window as unknown as { __clicsAfiliados?: unknown[] }
     ;(w.__clicsAfiliados ??= []).push(JSON.parse(cuerpo))
-    if (navigator.sendBeacon?.('/api/afiliados/clic', new Blob([cuerpo], { type: 'application/json' }))) return
+    if (!enAppNativa() && navigator.sendBeacon?.('/api/afiliados/clic', new Blob([cuerpo], { type: 'application/json' }))) return
     void fetch('/api/afiliados/clic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo, keepalive: true, credentials: 'omit' }).catch(() => undefined)
   } catch {
     /* nunca estorba */

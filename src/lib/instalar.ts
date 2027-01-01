@@ -1,3 +1,4 @@
+import { enAppNativa } from './direccionDeLaApp'
 /**
  * QUE LA WEB SE PUEDA INSTALAR EN EL MÓVIL (Tanda 8A, apartado 7). Con su icono, su nombre y su pantalla de inicio, abierta a pantalla completa, sin la barra del
  * navegador. Todo detrás del interruptor de los logros: con él apagado no se añade nada a la página y la app es la de hoy.
@@ -34,6 +35,7 @@ export function pasosParaInstalar(plataforma: Plataforma, nombreApp: string, hay
 }
 
 export function yaEstaInstalada(): boolean {
+  if (enAppNativa()) return true // (V134a) la app de las tiendas ya está en la pantalla de inicio
   try {
     return window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true
   } catch {
@@ -77,7 +79,7 @@ export function prepararInstalacion(marca: { nombre: string; color_tema: string;
   }
   meta('theme-color', marca.color_tema)
   meta('apple-mobile-web-app-title', marca.nombre)
-  if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+  if (!enAppNativa() && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------- */
