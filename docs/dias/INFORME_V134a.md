@@ -10,7 +10,7 @@
 - ✅ HECHO · Una sola pieza para la dirección (`src/lib/direccionDeLaApp.ts`): `/api` e invitaciones y enlaces para compartir salen a jutrip.app dentro de la app. No ha hecho falta tocar las llamadas una a una.
 - ✅ HECHO · El servidor deja entrar a la app (y solo a ella). Sin esto, ninguna llamada habría funcionado. **Vale cuando esto esté publicado en jutrip.app.**
 - ✅ HECHO · Dentro de la app no salen las herramientas de pruebas (por dentro su dirección es «localhost», y la app se creía en pruebas).
-- PRUEBAS_AQUI
+- ✅ HECHO · La web sigue igual: tsc y build sin errores; pruebaDestinos 215/0; pruebaJutrip 130/0; pruebaRepaso 94 puntos, 0 fallan (136 min); pruebaV134a 18/0.
 
 ### 2. Android, gratis
 - ✅ HECHO · Carpeta `android/` añadida. `npm run app:android` compila la web y la mete dentro.
