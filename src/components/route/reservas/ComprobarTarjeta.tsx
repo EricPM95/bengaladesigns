@@ -64,7 +64,7 @@ export function guardarLoDePersona(kind: 'arrival' | 'departure', personaId: str
     const local = useBilleteStore.getState().datos[kind] ?? null
     useBilleteStore.getState().poner(tripId, kind, {
       horaRoma: local?.horaRoma ?? null, localizador: local?.localizador ?? b?.localizador ?? null, terminal: local?.terminal ?? null, asiento: marcas.asiento, coche: marcas.coche,
-      embarque: local?.embarque ?? null, puerta: local?.puerta ?? null, equipaje: marcas.equipaje, codigo, codigoFuera: local?.codigoFuera ?? null, dueno: yoId,
+      embarque: local?.embarque ?? null, puerta: local?.puerta ?? null, equipaje: marcas.equipaje, altura: local?.altura ?? null, codigo, codigoFuera: local?.codigoFuera ?? null, dueno: yoId,
     }, { sinEspejo: true })
   }
 }

@@ -32,6 +32,7 @@ async function papel(lineas, qr) {
 const PAPELES = {
   entradaRoma: await papel(['MUSEI VATICANI (inventado para pruebas)', 'Biglietto d\'ingresso - Entrada - Admission ticket', 'Museos Vaticanos · 2 entradas'], 'VATI-INVENTADA'),
   entradaLanza: await papel(['Jameos del Agua (inventado para pruebas)', 'Entradas - Admission - Museum', 'Jameos del Agua · 2 entradas'], 'JAME-INVENTADA'),
+  tren: await papel(['BIGLIETTO TRENO (inventado para pruebas)', 'Treno 9510 - Carrozza 3 Posto 14C']),
   vuelo: await papel(['TARJETA DE EMBARQUE (inventada para pruebas)', 'Boarding pass · Vuelo VY6105 · Aeropuerto']),
   hotel: await papel(['Reserva de hotel (inventada para pruebas)', 'Check-in 08/11 · Check-out 11/11 · 3 noches', 'Habitacion doble']),
 }
@@ -45,7 +46,8 @@ if (process.env.APP_URL) {
   if (CAPTURAS) fs.mkdirSync(CAPTURAS, { recursive: true })
   for (const lanza of [false, true]) {
     const NOM = lanza ? 'Lanzarote' : 'Roma'
-    const { a, ev, hay } = await abrirViaje(lanza)
+    const viaje = await abrirViaje(lanza)
+    const { a, ev, hay } = viaje
     const foto = async (x) => CAPTURAS && (await a.captura(`${CAPTURAS}/${NOM}_${x}.jpg`, 85))
     const clic = (sel) => a.evaluar(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true })()`)
     const cerrarTodo = () => ev(`(async () => { for (let i = 0; i < 8; i++) { const c = [...document.querySelectorAll('[role=dialog] [aria-label=Cerrar]')].pop(); if (!c) break; c.click(); await new Promise((x) => setTimeout(x, 400)) } (await import('/src/store/useAnadirReservaStore.ts')).useAnadirReservaStore.getState().cerrar?.(); (await import('/src/store/useSubirReservaStore.ts')).useSubirReservaStore.setState({ puertaPedida: null }); return true })()`)
@@ -154,6 +156,122 @@ if (process.env.APP_URL) {
           await a.esp(2500)
           debe(Boolean(deFicha) && (await queHoja()) === 'entrada', `ficha › Entradas › «${deFicha}» abre la hoja de siempre · ${await queHoja()}`)
         } else console.log('  (DÍAS: no hay botón rojo de entrada en este viaje)')
+
+        /* (§4, V133e) LAS PUERTAS QUE FALTABAN: el lápiz de cada tarjeta guardada («Otras reservas» incluidas), DÍAS (excursión y reserva suelta), HOY y EXPLORAR. */
+        const EXC = lanza ? 'la_graciosa' : 'pompeya_sorrento'
+        const NOMBRE_EXC = lanza ? 'La Graciosa' : 'Pompeya y Sorrento'
+        const HOTEL = lanza ? 'The Colors House' : 'Hotel Quirinale'
+        /** El viaje con un poco de todo guardado: tren y «otra» sueltos, hotel, coche y el día 2 de excursión (reservada o no). */
+        const guardado = (conExcursion) => ev(`(async () => {
+          const st = ${R}; const { construirReservaExtra } = await import('/src/lib/reservasExtra.ts')
+          const r = structuredClone(st.getState().route)
+          const d = r.days.find((x) => x.dayNumber === 2); d.dayType = 'excursion'; d.title = '${NOMBRE_EXC} (excursión)'; d.curatedTitle = d.title; d.selectedExcursionId = '${EXC}'; d.stops = []
+          const base = { compania: '', origen: '', destino: '', nombre: '', lugar: '', dateIso: '', hora: '10:00', llegada: '', localizador: 'ABC123', numero: '', coche: '', asiento: '' }
+          const tres = r.days.find((x) => x.dayNumber === 3)
+          const tren = construirReservaExtra({ ...base, tipo: 'tren', compania: 'Renfe', origen: 'Atocha', destino: 'Toledo', numero: '123', dayNumber: '3' }, { id: 'tren-v133d', precio: null }, false, tres.dayNumber)
+          const otra = construirReservaExtra({ ...base, tipo: 'otra', nombre: 'Cata de vinos', lugar: 'Bodega', hora: '19:00', dayNumber: '3' }, { id: 'otra-v133d', precio: null }, false, tres.dayNumber)
+          const exc = { id: 'exc-v133d', kind: 'excursion', refId: '${EXC}', excursionId: '${EXC}', name: '${NOMBRE_EXC}', time: '07:30', dateIso: null, dayNumber: 2, placeNames: [] }
+          st.setState({ route: { ...r, arrivalFlightTime: '10:00', arrivalCodigo: 'VY6105', arrivalCompania: 'Vueling' }, reservations: [tren, otra, ...(${conExcursion} ? [exc] : [])], rentalVehicleBooking: { company: 'Hertz', vehicleType: 'compacto', pickupLocation: 'Aeropuerto', pickupTime: '10:00', returnLocation: 'Aeropuerto', returnTime: '18:00', horaRecogida: '10:00', horaDevolucion: '18:00', lugarRecogida: 'Aeropuerto', lugarDevolucion: 'Aeropuerto' }, accommodationSelections: { [r.days[0].id]: { name: '${HOTEL}', precio: null } } })
+          return true })()`)
+        const lapices = () => ev(`[...document.querySelectorAll('[data-lapiz]')].map((e) => e.getAttribute('data-lapiz')).join()`)
+        const abrirBloques = async () => {
+          await ev(`(async () => { for (const c of [...document.querySelectorAll('[data-cabecera-bloque]')]) { const caja = c.closest('[data-blk]') ?? c.parentElement; if (!caja.querySelector('[data-lapiz]')) { c.click(); await new Promise((x) => setTimeout(x, 350)) } } return true })()`)
+          await a.esp(1200)
+        }
+        await montar(aMano)
+        await guardado(true)
+        await a.esp(1200)
+        await abrirBloques()
+        const hayLapices = (await lapices()).split(',').filter(Boolean)
+        console.log('  lápices en RESERVAS: ' + hayLapices.join(', '))
+        const ESPERADO = [[/^extra-tren$/, 'suelta:tren', 'Otras reservas › lápiz del tren'], [/^extra-otra$/, 'suelta:otra', 'Otras reservas › lápiz de «otra»'], [/^excursion-arriba$/, 'entrada', 'lápiz de la excursión guardada'], [/^aloj-arriba$/, 'alojamiento', 'lápiz del alojamiento'], [/^coche-1-arriba$/, 'coche', 'lápiz del coche'], [/^mitad-arrival$/, 'vuelo', 'lápiz del vuelo de ida']]
+        for (const [re, hoja, nombre] of ESPERADO) {
+          const l = hayLapices.find((x) => re.test(x))
+          if (!l) { debe(false, `${nombre}: la tarjeta guardada lleva su lápiz`); continue }
+          await clic(`[data-lapiz="${l}"]`)
+          await a.esp(2500)
+          debe((await queHoja()) === hoja, `${nombre} abre la hoja de siempre · ${await queHoja()}`)
+          if (hoja === 'suelta:tren') debe((await bloques()).includes('mas'), `el lápiz del tren enseña «Más datos» · ${await bloques()}`)
+          await cerrarTodo()
+          await abrirBloques()
+        }
+        // DÍAS: la reserva suelta (su lápiz) y la excursión (su confirmación).
+        const irADias = async (dia) => {
+          await ev(`(() => { [...document.querySelectorAll('nav[aria-label="Barra del viaje"] button')].find((x) => /Días/i.test(x.textContent))?.click(); return true })()`)
+          await a.esp(2000)
+          await ev(`(async () => { const st = ${R}; st.getState().setActiveDayId(st.getState().route.days.find((x) => x.dayNumber === ${dia}).id); return true })()`)
+          await a.esp(2500)
+        }
+        for (const [id, hoja] of [['tren-v133d', 'suelta:tren'], ['otra-v133d', 'suelta:otra']]) {
+          await montar(aMano)
+          await guardado(false)
+          await irADias(3)
+          const hayL = await clic(`[data-hoy-reserva-extra-id="${id}"] [data-lapiz]`)
+          await a.esp(2500)
+          debe(hayL && (await queHoja()) === hoja, `DÍAS › reserva suelta (${hoja.split(':')[1]}) › lápiz abre la hoja de siempre · ${await queHoja()}`)
+          await cerrarTodo()
+        }
+        await montar(aMano)
+        await guardado(false)
+        await irADias(2)
+        const conf = await clic('[data-anadir-confirmacion], [data-excursion-cambiar]')
+        await a.esp(2500)
+        debe(conf && (await queHoja()) === 'entrada', `DÍAS › excursión › «Añade tu confirmación» abre la hoja de siempre · ${conf} ${await queHoja()}`)
+        await cerrarTodo()
+
+        // HOY: la excursión organizada (su hoja) y «por tu cuenta» (el billete: se elige el archivo y sale la hoja de siempre del transporte).
+        {
+          const hoyMontar = () => viaje.montar({ iso: viaje.dia(2), min: 9 * 60, setup: `const d = r.days.find((x) => x.dayNumber === 2); d.dayType = 'excursion'; d.title = '${NOMBRE_EXC} (excursión)'; d.curatedTitle = d.title; d.selectedExcursionId = '${EXC}'; d.stops = []; st.setState({ route: { ...r, ${aMano ? "planMode: 'manual'," : ''} }, reservations: [] })` })
+          await cerrarTodo()
+          await hoyMontar()
+          const formas = await ev("[...document.querySelectorAll('[data-hoy-forma]')].map((b) => b.getAttribute('data-hoy-forma')).join()")
+          console.log('  HOY, formas de ir: ' + formas)
+          if (formas.includes('excursion')) { await clic('[data-hoy-forma="excursion"]'); await a.esp(1500) }
+          const org = await clic('[data-hoy-anadir-reserva]')
+          await a.esp(3000)
+          debe(org && (await queHoja()) === 'entrada', `HOY › excursión organizada › añadir la reserva abre la hoja de siempre · ${org} ${await queHoja()}`)
+          await cerrarTodo()
+          const medio = ['tren', 'barco', 'ferry', 'autobus'].find((m) => formas.includes(m))
+          if (medio) {
+            await clic(`[data-hoy-forma="${medio}"]`)
+            await a.esp(1500)
+            const puesto = await subirEn('[data-hoy-billete-archivo]', PAPELES.tren, 'billete.pdf')
+            const enHoy = await queHoja()
+            const tipo = medio === 'autobus' ? 'bus' : medio === 'barco' ? 'ferry' : medio
+            debe(puesto && enHoy === 'suelta:' + tipo, `HOY › «Añadir tu billete» (${tipo}) abre la hoja de siempre con el papel · ${puesto} ${enHoy}`)
+            debe(await hay('[data-hoja-reserva-extra] [data-mi-vuelo-campo-hora]'), 'es la misma hoja que «Llegada y vuelta»')
+          } else debe(false, `HOY › la excursión por tu cuenta ofrece su transporte · ${formas}`)
+          await cerrarTodo()
+          await ev(`(async () => { (await import('/src/store/useRouteStore.ts')).useRouteStore.getState().setDevSimulatedTodayIso(null); return true })()`)
+        }
+
+        // EXPLORAR: el «+» del Free Tour y la ficha de un sitio con entrada.
+        {
+          await montar(aMano)
+          await ev(`(() => { [...document.querySelectorAll('nav[aria-label="Barra del viaje"] button')].find((x) => /Explorar/i.test(x.textContent))?.click(); return true })()`)
+          await a.esp(3000)
+          await ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => /^(Entradas|César Manrique)/.test(x.textContent.trim())); b?.click(); return true })()`)
+          await a.esp(2000)
+          const mas = await ev(`(() => { const b = [...document.querySelectorAll('button[aria-label^="Añadir "]')].find((x) => /tour/i.test(x.getAttribute('aria-label'))); if (!b) return ''; b.scrollIntoView({ block: 'center' }); b.click(); return b.getAttribute('aria-label') })()`)
+          await a.esp(2500)
+          const q = mas ? await queHoja() : ''
+          if (!mas) console.log('  (EXPLORAR: este destino no tiene «+» de Free Tour)')
+          else if (aMano) debe(q === 'entrada', `EXPLORAR › «+» del Free Tour abre la hoja de siempre · ${q}`)
+          else debe(q !== 'ninguna', `EXPLORAR › «+» del Free Tour, con nuestra ruta, pregunta el día (no hay datos que escribir) · ${q}`)
+          await cerrarTodo()
+          const sitio = lanza ? 'Jameos del Agua' : 'Museos Vaticanos'
+          const abierta = await ev(`(() => { const t = [...document.querySelectorAll('h3, h4, p, span, div')].find((x) => x.children.length === 0 && x.textContent.trim().startsWith('${sitio}')); if (!t) return false; t.scrollIntoView({ block: 'center' }); t.click(); return true })()`)
+          await a.esp(2500)
+          await ev(`(() => { [...document.querySelectorAll('button')].filter((x) => /^Entradas\\s*\\d*$/.test(x.textContent.trim())).pop()?.click(); return true })()`)
+          await a.esp(3500)
+          const boton = await ev(`(() => { const b = [...document.querySelectorAll('[data-anadir-entrada-ficha]')].pop(); if (!b) return ''; b.scrollIntoView({ block: 'center' }); b.click(); return b.textContent.trim() })()`)
+          await a.esp(1500)
+          // Si hay entrada y Free Tour, antes pregunta cuál.
+          await clic('[data-opcion-hoja="cual-entrada"]')
+          await a.esp(2500)
+          debe(abierta && Boolean(boton) && (await queHoja()) === 'entrada', `EXPLORAR › ficha de ${sitio} › Entradas › «${boton}» abre la hoja de siempre · ${abierta} ${await queHoja()}`)
+          await cerrarTodo()
+        }
         // Cada papel a su sitio (con pase).
         await montar(aMano)
         await ev(`(async () => { (await import('/src/store/useReservasFocusStore.ts')).useReservasFocusStore.getState().pedir('llegada', 'arrival'); return true })()`)

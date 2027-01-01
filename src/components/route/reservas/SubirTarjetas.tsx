@@ -69,7 +69,7 @@ export function useSubirTarjetas(kind: 'arrival' | 'departure', alLeerTodo?: (da
     const local = useBilleteStore.getState().datos[kind] ?? null
     useBilleteStore.getState().poner(tripId, kind, {
       horaRoma: local?.horaRoma ?? null, localizador: local?.localizador ?? leerBCBP(x.codigo.texto ?? null)?.localizador ?? null, terminal: local?.terminal ?? null, asiento: x.asiento ?? local?.asiento ?? null, coche: local?.coche ?? null,
-      embarque: local?.embarque ?? null, puerta: local?.puerta ?? null, equipaje: local?.equipaje ?? null, codigo: x.codigo, codigoFuera: local?.codigoFuera ?? null, dueno: id,
+      embarque: local?.embarque ?? null, puerta: local?.puerta ?? null, equipaje: local?.equipaje ?? null, altura: local?.altura ?? null, codigo: x.codigo, codigoFuera: local?.codigoFuera ?? null, dueno: id,
     })
   }
   /** Lo que había en la fila de una persona, para devolverlo con [Deshacer]. */

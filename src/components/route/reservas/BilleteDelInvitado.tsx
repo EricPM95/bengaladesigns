@@ -9,7 +9,7 @@ import { ciudadDeSalida } from '../../../lib/billete'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useRef, useState } from 'react'
 import type { MiTramo } from '../../../lib/loSuyo'
-import { leerBillete } from '../../../lib/billeteLeer'
+import { conCapturas, leerBillete } from '../../../lib/billeteLeer'
 import { useBillete } from '../../../hooks/useBillete'
 import { useBilleteStore, type LegDelBillete } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -67,7 +67,8 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
           terminal: d.origen.terminal ?? billete?.terminal ?? null,
           asiento: d.asiento ?? billete?.asiento ?? null,
           coche: d.coche ?? billete?.coche ?? null,
-          codigo: d.codigo ? { texto: d.codigo.texto, formato: d.codigo.formato, imagen: d.codigo.imagen, dibujo: d.codigo.dibujo ?? null } : (billete?.codigo ?? null),
+          altura: d.altura ?? billete?.altura ?? null,
+          codigo: d.codigo ? { texto: d.codigo.texto, formato: d.codigo.formato, imagen: d.codigo.imagen, dibujo: d.codigo.dibujo ?? null, ...(d.codigo.paginas ? { paginas: d.codigo.paginas } : {}) } : (billete?.codigo ?? null),
           codigoFuera: (esIda ? d.origen.codigo : d.destino.codigo) ?? billete?.codigoFuera ?? null,
           dueno: yoId,
         })
@@ -100,7 +101,7 @@ function UnTramo({ kind, tramo, medio, yoId }: { kind: LegDelBillete; tramo: MiT
       {aviso && <span role="status" className="text-[12.5px] text-text/70" data-billete-aviso>{aviso}</span>}
       {tarjeta.nodos}
       {noDelViaje && <HojaPapelNoCuadra datos="viaje" titulo={TITULO_NO_ES_DE_TU_VIAJE} lineas={noDelViaje} onClose={() => setNoDelViaje(null)} />}
-      <input ref={archivo} type="file" accept="application/pdf,image/*" hidden data-billete-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
+      <input ref={archivo} type="file" accept="application/pdf,image/*" multiple hidden data-billete-archivo onChange={(e) => void alElegir(conCapturas(e.target.files))} />
       {ampliado && billete?.codigo && (
         <CodigoPantallaCompleta codigo={billete.codigo} titulo={esIda ? 'Tu ida' : 'Tu vuelta'} cuando={[diaEntero(tramo.fecha), tramo.hora].filter(Boolean).join(' · ')} pie={[billete.asiento ? `Asiento ${billete.asiento}` : null, tramo.codigo ? `${medio === 'avion' ? 'Vuelo' : 'Tren'} ${tramo.codigo.toUpperCase()}` : null].filter(Boolean).join(' · ')} onClose={() => setAmpliado(false)} />
       )}

@@ -21,6 +21,8 @@ export interface LadoLeido {
   terminal: string | null
   asiento: string | null
   coche: string | null
+  /** (V133e §1) Solo en tren. */
+  altura?: string | null
   /** El código IATA del lado de fuera, si el billete lo trae. */
   codigoFuera: string | null
 }
@@ -49,6 +51,7 @@ export function ladoDesdeBillete(leg: Pick<LegState, 'kind' | 'mode' | 'points'>
     terminal: datos.origen.terminal,
     asiento: datos.asiento,
     coche: datos.coche,
+    altura: datos.altura ?? null,
     codigoFuera: fuera.codigo,
   }
 }

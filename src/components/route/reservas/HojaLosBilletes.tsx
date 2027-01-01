@@ -2,7 +2,7 @@ import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { LeyendoConQr } from './LeyendoConQr'
 import { useRef, useState } from 'react'
 import type { Route } from '../../../lib/types'
-import { leerCodigosEnElMovil, leerEntradasVarias, type CodigoConNombre } from '../../../lib/billeteLeer'
+import { conCapturas, paginasDelOjo, leerCodigosEnElMovil, leerEntradasVarias, type CodigoConNombre } from '../../../lib/billeteLeer'
 import { esOtroVuelo, nombreDeBCBP } from '../../../lib/billetesDelGrupo'
 import { recordadosDelViaje, tramoDelCodigo } from '../../../lib/nombresDelBillete'
 import { normalizarNombre, repartirDesdeUna } from '../../../lib/entradasPorPersona'
@@ -81,7 +81,8 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
         setMensaje('No hemos encontrado ningún código en el archivo. Puedes rellenar los datos a mano.')
         return
       }
-      const c: CodigoConNombre = { nombre: null, localizador: null, codigo, origen: archivo.name }
+      const paginas = await paginasDelOjo(archivo)
+      const c: CodigoConNombre = { nombre: null, localizador: null, codigo: paginas ? { ...codigo, paginas } : codigo, origen: archivo.name }
       guardarLeido(c, null, uso.yoId, tramoDe(c))
       onClose()
     } finally {
@@ -244,7 +245,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
             {mensaje}
           </p>
         )}
-        <input ref={mioRef} type="file" accept="application/pdf,image/*" hidden data-billetes-archivo="mio" onChange={(e) => void alElegirElMio(e.target.files?.[0])} />
+        <input ref={mioRef} type="file" accept="application/pdf,image/*" multiple hidden data-billetes-archivo="mio" onChange={(e) => void alElegirElMio(conCapturas(e.target.files))} />
         <button type="button" onClick={() => { if (sinPase) { mioRef.current?.click(); return } onClose(); onSoloMio() }} data-billetes-solo-mio className="relative flex items-center justify-center gap-2.5" style={{ ...BOTON_CLARO, height: 56, borderRadius: 18, font: "700 16px 'Geist'" }}>
           Subir solo el mío
         </button>

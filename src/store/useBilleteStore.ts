@@ -26,6 +26,8 @@ export interface CodigoDelBillete {
   dibujo?: string | null
   /** (V120b §4) La tarjeta entera, en pequeño («data:image/jpeg»), para «Ver la tarjeta». */
   tarjeta?: string | null
+  /** (V133e §2) Varios archivos del billete de una persona, juntos (`data:jutrip/varias`): los enseña el ojo. */
+  paginas?: string
 }
 
 export interface BilleteGuardado {
@@ -44,6 +46,8 @@ export interface BilleteGuardado {
   puerta?: string | null
   /** (V113q) El equipaje («1 maleta · 23 kg»), solo avión; en tren, autobús y ferry `puerta` es el andén. */
   equipaje?: string | null
+  /** (V133e §1) Solo en tren: «Altura / Piso». */
+  altura?: string | null
   /** Quién lo guardó (su id en el viaje), si se sabía: en el mismo móvil con otra persona no se enseña. */
   dueno: string | null
   actualizado: string

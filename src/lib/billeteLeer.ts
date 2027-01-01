@@ -53,6 +53,8 @@ export interface CodigoBillete {
   dibujo: string | null
   /** El recorte del código tal como estaba en el billete (data URL png). */
   imagen: string | null
+  /** (V133e §2) Varios archivos del billete de una persona, juntos: los enseña el ojo. */
+  paginas?: string
   /** (V132b) La página del archivo donde salía (1, 2…). */
   pagina?: number
   /** (V133a) Dónde está en la página (0..1): para leer el texto que tiene al lado. */
@@ -82,6 +84,8 @@ export interface DatosBilleteLeido {
   asiento: string | null
   /** Solo tren: «003». */
   coche: string | null
+  /** (V133e §1) En tren, la planta del vagón. */
+  altura?: string | null
   /** (V125e §5) La hora de embarque y el equipaje, si salen impresos. */
   horaEmbarque?: string | null
   equipaje?: string | null
@@ -179,8 +183,8 @@ export function fechaDeDiaJuliano(dia: number, anio?: number): string {
   if (anio) return calcula(anio)
   const y = ref.getUTCFullYear()
   const limite = Date.UTC(y, ref.getUTCMonth(), ref.getUTCDate()) - 60 * 86400_000
-  const candidato = calcula(y)
-  return Date.parse(candidato) < limite ? calcula(y + 1) : candidato
+  // El primero de los tres años que no quede más de 60 días atrás: también el anterior (una tarjeta de diciembre leída en enero).
+  return [y - 1, y, y + 1].map(calcula).find((f) => Date.parse(f) >= limite) ?? calcula(y + 1)
 }
 
 // ── 2. Imágenes y código ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -413,6 +417,7 @@ interface LecturaServidor {
   destino: PuntoBillete
   asiento: string | null
   coche: string | null
+  altura?: string | null
   codigo_caja: { pagina: number; x0: number; y0: number; x1: number; y1: number } | null
   parece?: string | null
   hora_embarque?: string | null
@@ -584,8 +589,10 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
     } catch {
       paginas = []
     }
+    // (V133e §2) Con varios archivos, el código y el recorte se buscan en todos (al servidor se manda como siempre).
+    const deTodos = acompanantesDe(archivo).length > 0 ? [...paginas, ...(await paginasDeLosDemas(archivo))] : paginas
     // (10S8) PRIMERO el código, gratis y en el móvil. Solo si no basta se llama al servidor (que cuesta dinero y pide sesión, pase y límite).
-    const hallazgos = await buscarCodigos(paginas).catch(() => [] as Hallazgo[])
+    const hallazgos = await buscarCodigos(deTodos).catch(() => [] as Hallazgo[])
 
     // El código que cuenta: el BCBP si lo hay; si no, el más grande.
     const area = (h: Hallazgo) => (h.caja.x1 - h.caja.x0) * (h.caja.y1 - h.caja.y0)
@@ -614,6 +621,7 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
       datos.destino = { ...servidor.destino }
       datos.asiento = servidor.asiento
       datos.coche = servidor.coche
+      datos.altura = servidor.altura ?? null
       datos.horaEmbarque = servidor.hora_embarque ?? null
       datos.equipaje = servidor.equipaje ?? null
       datos.pasajeros = servidor.pasajeros ?? null
@@ -651,13 +659,15 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
     let recorte: string | null = null
     let caja = elegido ? { pagina: elegido.pagina, ...elegido.caja } : null
     if (!caja && servidor?.codigo_caja) caja = servidor.codigo_caja
-    if (caja && paginas[caja.pagina - 1]) recorte = recortar(paginas[caja.pagina - 1], caja)
+    if (caja && deTodos[caja.pagina - 1]) recorte = recortar(deTodos[caja.pagina - 1], caja)
     if (elegido || recorte) {
+      const juntas = deTodos.length > 1 && acompanantesDe(archivo).length > 0 ? await juntarParaElOjo(deTodos) : undefined
       datos.codigo = {
         formato: elegido?.formato ?? 'otro',
         texto: elegido?.texto ?? null,
         dibujo: elegido ? await aSvgDataUrl(elegido.texto, elegido.formato) : null,
         imagen: recorte,
+        ...(juntas ? { paginas: juntas } : {}),
       }
     }
   } catch {
@@ -670,14 +680,37 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
  * (V120b §5) EL QR DE UNA TARJETA, GRATIS: todo en el móvil, sin IA y sin llamar al servidor. Devuelve el código (redibujado y recortado), la tarjeta entera en pequeño para «Ver la tarjeta»
  * y, si el código es de avión, el asiento que trae. Si no hay código que se entienda, la propia tarjeta hace de imagen. Nunca lanza; `null` si el archivo no se puede abrir.
  */
+/** (V133e §2) Varios archivos de UN billete: todas sus páginas juntas, para abrirlas con el ojo. Con un solo archivo, nada. Se quedan en el móvil y en la fila del billete (tope ≈ 400 KB). */
+async function juntarParaElOjo(paginas: HTMLCanvasElement[]): Promise<string | undefined> {
+  const { juntarPaginas } = await import('./variosArchivos')
+  return juntarPaginas(paginas.slice(0, MAX_ARCHIVOS_A_LA_VEZ), 400_000) ?? undefined
+}
+async function paginasDeLosDemas(archivo: File): Promise<HTMLCanvasElement[]> {
+  const paginas: HTMLCanvasElement[] = []
+  for (const otro of acompanantesDe(archivo)) paginas.push(...(await paginasDe(otro, true).catch(() => [])))
+  return paginas
+}
+export async function paginasDelOjo(archivo: File): Promise<string | undefined> {
+  if (acompanantesDe(archivo).length === 0) return undefined
+  try {
+    return await juntarParaElOjo([...(await paginasDe(archivo, true)), ...(await paginasDeLosDemas(archivo))])
+  } catch {
+    return undefined
+  }
+}
+
 export async function leerTarjetaEnElMovil(archivo: File): Promise<{ codigo: NonNullable<DatosBilleteLeido['codigo']> & { tarjeta: string | null }; conCodigo: boolean; asiento: string | null } | null> {
   try {
     if (archivo.size > MAX_ARCHIVO_LECTURA_BYTES) return null
     const paginas = await paginasDe(archivo)
+    // (V133e §2) Varios archivos del billete de una persona: el código se busca en todos y el ojo los enseña todos.
+    const demas = acompanantesDe(archivo).length > 0
+    if (demas) paginas.push(...(await paginasDeLosDemas(archivo)))
     if (paginas.length === 0) return null
     const hallazgos = await buscarCodigos(paginas).catch(() => [] as Hallazgo[])
     const area = (h: Hallazgo) => (h.caja.x1 - h.caja.x0) * (h.caja.y1 - h.caja.y0)
     const elegido = [...hallazgos].sort((a, b) => Number(Boolean(leerBCBP(b.texto))) - Number(Boolean(leerBCBP(a.texto))) || area(b) - area(a))[0] ?? null
+    const juntas = demas && paginas.length > 1 ? await juntarParaElOjo(paginas) : undefined
     const pagina = paginas[elegido ? elegido.pagina - 1 : 0] ?? paginas[0]
     const e = Math.min(1, 900 / Math.max(pagina.width, pagina.height))
     const chica = lienzo(pagina.width * e, pagina.height * e)
@@ -685,7 +718,7 @@ export async function leerTarjetaEnElMovil(archivo: File): Promise<{ codigo: Non
     const tarjeta = chica.toDataURL('image/jpeg', 0.6)
     const recorte = elegido ? recortar(pagina, elegido.caja) : null
     return {
-      codigo: { formato: elegido?.formato ?? 'otro', texto: elegido?.texto ?? null, dibujo: elegido ? await aSvgDataUrl(elegido.texto, elegido.formato) : null, imagen: elegido ? recorte : tarjeta, tarjeta },
+      codigo: { formato: elegido?.formato ?? 'otro', texto: elegido?.texto ?? null, dibujo: elegido ? await aSvgDataUrl(elegido.texto, elegido.formato) : null, imagen: elegido ? recorte : tarjeta, tarjeta, ...(juntas ? { paginas: juntas } : {}) },
       conCodigo: Boolean(elegido),
       asiento: elegido ? (leerBCBP(elegido.texto)?.asiento ?? null) : null,
     }

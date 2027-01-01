@@ -6,6 +6,8 @@ import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { LeyendoConQr } from './LeyendoConQr'
+import { guardarArchivosDeReserva } from './ReservasSubidas'
+import { paginasDelOjo } from '../../../lib/billeteLeer'
 
 /**
  * (V132a §2) El icono gris con «+» de HOY y DÍAS abre DIRECTAMENTE el selector del móvil para el papel de ESA reserva (sin pasar por RESERVAS): se guarda igual que desde su tarjeta de RESERVAS.
@@ -26,7 +28,17 @@ export function useSubirPapelDeReserva(reserva: { id: string; kind?: string }) {
       const leida = await leerExcursion(fichero, { anioPorDefecto: inicio ? Number(inicio.slice(0, 4)) : undefined })
       if (leida.aviso) avisarFallo(leida.aviso)
       else if (leida.fuentes.length === 0 && !leida.codigo) avisarFallo(noLeido)
-      else useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo, dueno: billetes.de(reserva.id)?.dueno ?? billetes.yoId })
+      else {
+        const paginas = await paginasDelOjo(fichero)
+        useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo && paginas ? { ...leida.codigo, paginas } : leida.codigo, dueno: billetes.de(reserva.id)?.dueno ?? billetes.yoId })
+        // (V133e §2) El archivo se guarda con la reserva, no solo su código.
+        const r = useRouteStore.getState().reservations.find((x) => x.id === reserva.id)
+        if (r) {
+          const tipo = r.kind === 'tren' || r.kind === 'bus' || r.kind === 'ferry' ? r.kind : 'excursion'
+          const yoId = billetes.yoId ?? 'yo'
+          await guardarArchivosDeReserva(tipo, r.kind === 'excursion' ? r.refId : r.id, [fichero], { yoId, para: r.paraQuien?.length ? r.paraQuien : [yoId] })
+        }
+      }
     } catch {
       avisarFallo(noLeido)
     } finally {

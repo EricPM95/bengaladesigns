@@ -20,6 +20,7 @@ import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDel
 import { useCodigosSueltos } from './CodigosSueltos'
 import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
+import { guardarArchivosDeReserva } from './ReservasSubidas'
 
 /**
  * (V129a §4) [↥ Subir] y el botón de abajo de una entrada o excursión en grupo: directo a elegir los archivos (uno o varios), sin hoja en medio; solo salen las preguntas que hagan falta.
@@ -187,6 +188,7 @@ function PreguntasDeLaSubida({ reserva, tipo, onClose, directo }: { reserva: Res
 
   // (V129a) Directo: se lee nada más abrir; al acabar (sin preguntas pendientes), un aviso arriba con lo guardado y se cierra.
   const antes = useRef<string[] | null>(null)
+  const guardado = useRef(false)
   const [hecho, setHecho] = useState(false)
   useEffect(() => {
     if (antes.current) return
@@ -205,6 +207,12 @@ function PreguntasDeLaSubida({ reserva, tipo, onClose, directo }: { reserva: Res
     const nuevas = uso.lista.filter((x) => conCodigo(x.doc) && !antes.current!.includes(x.personaId)).map((x) => nombreVisible(x.nombre) || 'Alguien')
     const texto = nuevas.length > 1 ? `${nuevas.length} entradas guardadas: ${nuevas.slice(0, -1).join(', ')} y ${nuevas[nuevas.length - 1]}` : nuevas.length === 1 ? `Entrada guardada: ${nuevas[0]}` : mensaje
     if (texto) useAddFlowStore.setState({ toast: { message: texto, previous: null, id: Date.now(), arriba: true, z: 200 } })
+    // (V133e §2) El archivo se guarda con la reserva, como al subirlo desde su hoja.
+    if (!guardado.current) {
+      guardado.current = true
+      const para = useRouteStore.getState().reservations.find((r) => r.id === reserva.id)?.paraQuien ?? uso.lista.map((x) => x.personaId)
+      void guardarArchivosDeReserva(tipo, reserva.refId, directo.files, { yoId: uso.yoId ?? 'yo', para })
+    }
     onClose()
   }, [noSalen, hecho, leyendo, unQr, porNombres, uso.lista, mensaje, onClose])
 

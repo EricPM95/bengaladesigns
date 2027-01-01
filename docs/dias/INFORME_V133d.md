@@ -9,7 +9,7 @@
 ## 1. La misma hoja en todas las puertas
 - ✅ HECHO — **Es obligatorio: la misma hoja.** Tren, autobús y ferry sueltos pintan la hoja de «Llegada y vuelta» (`HojaDelVuelo`), sin «Ida | Vuelta» y con su día. Las demás cosas ya tenían una sola hoja (ver la tabla).
   - ❓ DUDA: la hoja suelta no tiene «+ Añadir escala» ni las chapitas «Avión · Tren · Bus · Otro», porque una reserva suelta no guarda escalas y su medio ya está elegido. ¿Quieres escalas también en las sueltas?
-- 👀 HECHO SIN VER EN PANTALLA — **Puertas revisadas una por una.** Revisadas en el código todas. Abiertas en el móvil de prueba: «Llegada y vuelta», las 9 opciones de «+ Añadir una reserva», el botón de la entrada en DÍAS y la ficha › Entradas. **Sin abrir en pantalla:** «Otras reservas», lápiz de una tarjeta guardada, excursión y reserva suelta en DÍAS, HOY y EXPLORAR.
+- ✅ HECHO — **Puertas revisadas una por una.** Todas abiertas en el navegador de pruebas. Las cinco que faltaban («Otras reservas», el lápiz de cada tarjeta guardada, excursión y reserva suelta en DÍAS, HOY y EXPLORAR) se abrieron después, en la tanda V133e: **todas abren la hoja de siempre y no ha hecho falta arreglar nada en la app**. Dos correcciones a la tabla de abajo, hechas al verlo en pantalla (EXPLORAR y HOY).
 - ✅ HECHO — **La vieja se borra.** Borrada `HojaEntradasDeCadaUno.tsx` y la hoja propia del tren suelto (`HojaReservaExtra` ya solo pinta «Otra reserva»). Detalle en `DECISIONES_V133d.md`.
 - ✅ HECHO — **La tabla**, aquí:
 
@@ -31,8 +31,8 @@
 | DÍAS: excursión | `AddReservationSheet` |
 | DÍAS: reserva suelta | La misma que en «+ Añadir» |
 | Ficha del sitio › Entradas | `AddReservationSheet` |
-| HOY | La de su tipo (en el transporte de una excursión, `HojaDelVuelo` suelta) |
-| EXPLORAR (entrada o Free Tour) | `AddReservationSheet` |
+| HOY | Excursión organizada: añadir la reserva → `AddReservationSheet`. Excursión por tu cuenta: «Añadir tu billete» → se elige el archivo y sale `HojaDelVuelo` suelta. Los demás «+ Añade…» van directos al archivo. En HOY no hay lápiz |
+| EXPLORAR | Ficha del sitio › Entradas › «Añádela» → `AddReservationSheet`. El «+» del Free Tour: en «la hago yo», `AddReservationSheet`; con nuestra ruta pregunta solo «¿A qué día lo añadimos?» (no hay datos que escribir) |
 
 ## 2. Cada papel a su sitio (fallo E8 del repaso del 30-dic)
 - ✅ HECHO — **El caso E8.** Un PDF de entradas subido por la puerta del vuelo ya no se guarda como vuelo: va a Entradas y abre esa entrada (o pregunta «¿De qué entrada es?»). También probado: un vuelo por la puerta de entradas va a Llegada y vuelta, y un hotel por la puerta del coche va a Alojamiento.
@@ -43,8 +43,9 @@
   - «Otra reserva» acepta cualquier papel, a propósito.
 
 ## 3. Pruebas
-- ❌ NO HECHO (en parte) — **Abrir cada puerta de la tabla.** `pruebaV133d` abre «Llegada y vuelta», las 9 opciones de «+ Añadir», DÍAS (botón de la entrada) y la ficha › Entradas, y compara bloques y orden entre «Llegada y vuelta» y el tren suelto. Faltan «Otras reservas», el lápiz de una tarjeta guardada, excursión y reserva suelta en DÍAS, HOY y EXPLORAR.
-- ✅ HECHO — Los tres papeles cambiados de puerta, en Roma y Lanzarote, con nuestra ruta y «la hago yo». `pruebaV133d`: 86 comprobaciones, 0 fallos.
+- ✅ HECHO — **Abrir cada puerta de la tabla.** `pruebaV133d` abre ahora también «Otras reservas», el lápiz de cada tarjeta guardada (vuelo, tren, «otra», excursión, alojamiento, coche), DÍAS (reserva suelta y excursión), HOY y EXPLORAR, en Roma y Lanzarote, con nuestra ruta y «la hago yo» (estas puertas, con pase).
+  - En Lanzarote no hay «+» de Free Tour ni botón rojo de entrada en DÍAS en el viaje de prueba: esas dos no se abren allí.
+- ✅ HECHO — Los tres papeles cambiados de puerta, en Roma y Lanzarote, con nuestra ruta y «la hago yo». `pruebaV133d`: 140 comprobaciones, 0 fallos.
   - La hoja igual, con y sin pase. Los tres papeles solo con pase (sin pase no existe el botón de subir de la hoja).
 - ✅ HECHO — Añadida a `pruebaRepaso`.
 

@@ -292,7 +292,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
     const codigo = billete.codigo as CodigoDelBillete | null
     if (codigo) setPapel(codigo)
     const ida = Object.fromEntries(
-      Object.entries({ fecha: x.dateIso, otroPunto: x.origen, punto: x.destino, otraHora: x.hora, hora: x.llegada, compania: x.compania, codigo: x.numero, localizador: x.localizador, coche: x.coche, asiento: x.asiento }).filter((v) => v[1]),
+      Object.entries({ fecha: x.dateIso, otroPunto: x.origen, punto: x.destino, otraHora: x.hora, hora: x.llegada, compania: x.compania, codigo: x.numero, localizador: x.localizador, coche: x.coche, asiento: x.asiento, altura: x.altura }).filter((v) => v[1]),
     ) as Record<string, string>
     if (Object.keys(ida).length === 0 && !codigo) return { aviso: 'No hemos podido leer ese archivo. Prueba con una captura.' }
     return { ida }
@@ -494,7 +494,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
                 compania: b.compania,
                 otroPunto: b.origen,
                 otraHora: b.hora || null,
-                privados: { localizador: b.localizador, terminal: '', asiento: b.asiento, coche: b.coche, puerta: b.anden ?? '' },
+                privados: { localizador: b.localizador, terminal: '', asiento: b.asiento, coche: b.coche, puerta: b.anden ?? '', altura: b.altura ?? '' },
                 nombre: medio,
                 etiquetaCompania: tipo === 'ferry' ? 'Naviera' : 'Compañía',
                 conCoche: tipo === 'tren',
@@ -515,6 +515,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
               llegada: lado.hora,
               localizador: lado.localizador,
               anden: lado.puerta,
+              altura: lado.altura,
               coche: lado.coche || b.coche,
               asiento: lado.asiento || b.asiento,
               matricula: lado.matricula,

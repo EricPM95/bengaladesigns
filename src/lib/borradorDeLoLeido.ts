@@ -21,7 +21,7 @@ export function borradorDeLoLeido(tipo: TipoExtra, leido: LeidoExtra, route: Rou
   }
   if ('billete' in leido) {
     const b = leido.billete
-    return { ...dia(b.fecha), compania: b.compania ?? '', origen: sitio(b.origen), destino: sitio(b.destino), hora: b.horaSalida ?? '', llegada: b.horaLlegada ?? '', localizador: b.localizador ?? '', coche: tipo === 'tren' ? (b.coche ?? '') : '', asiento: tipo === 'tren' ? (b.asiento ?? '') : '' }
+    return { ...dia(b.fecha), compania: b.compania ?? '', origen: sitio(b.origen), destino: sitio(b.destino), hora: b.horaSalida ?? '', llegada: b.horaLlegada ?? '', localizador: b.localizador ?? '', coche: tipo === 'tren' ? (b.coche ?? '') : '', altura: tipo === 'tren' ? (b.altura ?? '') : '', asiento: tipo === 'tren' ? (b.asiento ?? '') : '' }
   }
   const e = leido.excursion
   return { ...dia(e.fecha), nombre: e.nombre ?? '', lugar: e.puntoEncuentro ?? '', hora: e.hora ?? '', localizador: e.localizador ?? '' }

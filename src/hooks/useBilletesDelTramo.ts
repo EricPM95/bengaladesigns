@@ -95,6 +95,7 @@ export function useBilletesDelTramo(route: Route, kind: LegDelBillete): Billetes
           embarque: m.embarque ?? local?.embarque ?? null,
           puerta: m.puerta ?? local?.puerta ?? null,
           equipaje: m.equipaje ?? local?.equipaje ?? null,
+          altura: local?.altura ?? null,
           // Mi móvil guarda la tarjeta entera: la copia compartida (sin imágenes grandes) no la pisa.
           codigo: (d.codigo !== undefined ? d.codigo : (local?.codigo ?? previo?.codigo)) ?? null,
           codigoFuera: local?.codigoFuera ?? null,

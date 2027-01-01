@@ -186,7 +186,7 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
         otroPunto: l?.otroPunto ?? v?.otroPunto ?? '',
         otroPuntoPorDefecto: ciudadFuera,
         otraHora: l?.otraHora ?? v?.otraHora ?? null,
-        privados: { codigo: l && aparte.leido?.codigo ? aparte.leido.codigo : (fila?.codigo ?? null), localizador: l?.localizador ?? fila?.localizador ?? '', terminal: l?.terminal ?? d?.terminal ?? '', asiento: l?.asiento ?? d?.asiento ?? '', coche: l?.coche ?? d?.coche ?? '', embarque: d?.embarque ?? null, puerta: d?.puerta ?? '', equipaje: d?.equipaje ?? '' },
+        privados: { codigo: l && aparte.leido?.codigo ? aparte.leido.codigo : (fila?.codigo ?? null), localizador: l?.localizador ?? fila?.localizador ?? '', terminal: l?.terminal ?? d?.terminal ?? '', asiento: l?.asiento ?? d?.asiento ?? '', coche: l?.coche ?? d?.coche ?? '', embarque: d?.embarque ?? null, puerta: d?.puerta ?? '', equipaje: d?.equipaje ?? '', altura: l?.altura ?? d?.altura ?? '' },
         conCoche: leg.mode === 'tren' || leg.mode === 'bus',
         icono: iconoDeMedio(leg.mode),
       },
@@ -229,7 +229,7 @@ function HojaVueloAparte({ route, info, aparte, onClose }: { route: Route; info:
           creadoPor: yoId,
           numero: codigo,
           hora: g.hora,
-          ...(titular ? { asiento: limpio(g.asiento), terminal: limpio(g.terminal), coche: limpio(g.coche), embarque: limpio(g.embarque), puerta: limpio(g.puerta), equipaje: limpio(g.equipaje), precio: nuevoPrecio, pagadoPor: nuevoPrecio ? dinero.pagadoIds : null, para: nuevoPrecio ? marcados : null, sumado: null } : {}),
+          ...(titular ? { asiento: limpio(g.asiento), terminal: limpio(g.terminal), coche: limpio(g.coche), embarque: limpio(g.embarque), puerta: limpio(g.puerta), equipaje: limpio(g.equipaje), altura: limpio(g.altura), precio: nuevoPrecio, pagadoPor: nuevoPrecio ? dinero.pagadoIds : null, para: nuevoPrecio ? marcados : null, sumado: null } : {}),
         }
         deshacer.push(cambiarFila(tripId, leg, id, dePersona, titular ? { localizador: limpio(g.localizador), ...(g.codigoTarjeta !== undefined ? { codigo: g.codigoTarjeta } : aparte.leido?.codigo && aparte.leg === leg.kind ? { codigo: aparte.leido.codigo } : {}) } : {}))
       }
@@ -286,7 +286,7 @@ function BloqueAparte({ route, leg, uso, grupo, ciudad, onEditar }: { route: Rou
   const sinteticoLeg: LegState = { ...leg, time: v.hora ?? null, codigo: v.codigo ?? null, compania: v.compania ?? null, point: punto, otroPunto: v.otroPunto ?? null, otraHora: v.otraHora ?? null, done: true }
   const sub = useSubirBilleteDeOtro({ route, leg: sinteticoLeg, uso: usoAqui })
   const d: DatosDeUnBillete = fila?.datos ?? {}
-  const billete: BilleteGuardado | null = fila ? { horaRoma: v.hora ?? null, localizador: fila.localizador, terminal: d.terminal ?? null, asiento: d.asiento ?? null, coche: d.coche ?? null, embarque: d.embarque ?? null, puerta: d.puerta ?? null, equipaje: d.equipaje ?? null, codigo: fila.codigo ?? null, codigoFuera: null, dueno: titular, actualizado: fila.actualizado } : null
+  const billete: BilleteGuardado | null = fila ? { horaRoma: v.hora ?? null, localizador: fila.localizador, terminal: d.terminal ?? null, asiento: d.asiento ?? null, coche: d.coche ?? null, embarque: d.embarque ?? null, puerta: d.puerta ?? null, equipaje: d.equipaje ?? null, altura: d.altura ?? null, codigo: fila.codigo ?? null, codigoFuera: null, dueno: titular, actualizado: fila.actualizado } : null
   const esIda = leg.kind === 'arrival'
   const ciudadFuera = ciudadDeSalida(route)
   const fecha = leg.dateIso ? fechaLarga(leg.dateIso).replace(/^./, (c) => c.toUpperCase()) : `Día ${leg.dayNumber}`

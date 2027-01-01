@@ -23,6 +23,7 @@ export const LEER_BILLETE_SISTEMA = `Lees billetes (tarjetas de embarque, billet
  "precio_total": lo que se pagó por TODO el documento, como número, o null si no se ve claro,
  "moneda": código de 3 letras de ese precio, o null,
  "coche": en tren, el coche o vagón ("003") o null,
+ "altura": en tren, la planta o el piso del asiento si sale impreso ("Piso de arriba", "Upper deck", "Piano inferiore"), tal cual, o null,
  "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean al embarcar: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null,
  "tramos": SOLO si el documento trae MÁS de un viaje (la ida y la vuelta de una confirmación de compra, o un viaje con escala): la lista, en el orden del documento, de TODOS los tramos (el primero también), cada uno {"numero":..., "compania":..., "fecha":..., "fecha_llegada":..., "hora_salida":..., "hora_llegada":..., "origen": {"ciudad","codigo","nombre","terminal","puerta"}, "destino": {...}, "asiento":...} con las mismas reglas de arriba, máximo 8; si trae un solo viaje, null}
 Los campos de arriba (sin "tramos") son los del PRIMER tramo. No inventes nada. Del pasajero SOLO el nombre: nunca su documento de identidad, su fecha de nacimiento ni datos de pago.`
@@ -122,6 +123,7 @@ export function limpiarLecturaBillete(crudo) {
     destino: punto(c.destino),
     asiento: texto(c.asiento, 8)?.toUpperCase() ?? null,
     coche: texto(c.coche, 8),
+    altura: texto(c.altura, 30),
     hora_embarque: hora(c.hora_embarque),
     equipaje: texto(c.equipaje, 40),
     // (V127b) Solo el nombre (y si es un bebé): para saber quién va.

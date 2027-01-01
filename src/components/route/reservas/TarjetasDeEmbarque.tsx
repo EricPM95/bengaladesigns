@@ -375,6 +375,10 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
     // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
     if (await desviarSiNoEsDeAqui(files[0], avion ? 'vuelo' : bloqueDeMedio(medio === 'autobús' ? 'bus' : medio))) return
     if (files.length === 1) return leer(files[0])
+    const { conCapturas, leerCodigosEnElMovil: codigosDe } = await import('../../../lib/billeteLeer')
+    /** (V133e §2) Varios archivos del billete de UNA persona (con un solo código o ninguno) son un solo billete: una miniatura y el ojo abre todos. */
+    const juntos = conCapturas(files as unknown as FileList)!
+    if (filas.length <= 1 && ((await codigosDe(juntos))?.codigos.length ?? 0) <= 1) return leer(juntos)
     const fila = desde.current
     setVariasALaVez(true)
     setLeyendo(fila)
@@ -404,7 +408,7 @@ export function TarjetasDeEmbarque({ puntoDestino = null, localizadorReserva, av
     if (codigos.length === 0) setAviso('No hemos encontrado ningún código en esos archivos. Súbelas una a una.')
     else if (codigos.length === 1) {
       setLeyendo(null)
-      return leer(files[0])
+      return leer(juntos)
     } else if (avion) await repartirTarjetas(fila, codigos)
     else await repartirVarios(fila, codigos, trozos)
     setLeyendo(null)

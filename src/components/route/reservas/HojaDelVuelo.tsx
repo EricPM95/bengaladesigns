@@ -41,7 +41,8 @@ import { tipoDelTramo } from '../../../lib/espejoDeBilletes'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { diaEntero } from '../../../lib/billete'
 import { useBilleteStore } from '../../../store/useBilleteStore'
-import { leerBCBP } from '../../../lib/billeteLeer'
+import { conCapturas, leerBCBP } from '../../../lib/billeteLeer'
+import { VisorDeDocumento } from './DocumentoDeReserva'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { useEsLaReserva } from './EsLaReserva'
 import { apuntarActualizado } from '../../../lib/actualizadoConPapel'
@@ -88,7 +89,7 @@ export interface LadoDeHoja {
   /** (V133d §1) Este lado es un tren, autobús o ferry SUELTO (ver `SueltoDeHoja`). */
   suelto?: boolean
   /** (10N10, 10S3) Las casillas de Design: el otro lado (casilla en blanco para escribir y su hora, opcionales), referencia y aerolínea. Solo el administrador las lleva. */
-  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ /** (V129a §5) El equipaje de toda la reserva (sin él, no sale la casilla). */ equipajeReserva?: string; privados?: { codigo?: CodigoDelBillete | null; localizador: string; terminal: string; asiento: string; coche: string; /** (V113q) «Más datos». */ embarque?: string | null; puerta?: string; equipaje?: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
+  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ /** (V129a §5) El equipaje de toda la reserva (sin él, no sale la casilla). */ equipajeReserva?: string; privados?: { codigo?: CodigoDelBillete | null; localizador: string; terminal: string; asiento: string; coche: string; /** (V113q) «Más datos». */ embarque?: string | null; puerta?: string; equipaje?: string; altura?: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
 }
 export interface LadoGuardado {
   hora: string
@@ -110,6 +111,8 @@ export interface LadoGuardado {
   embarque: string | null
   puerta: string
   equipaje: string
+  /** (V133e §1) Solo en tren: «Altura / Piso» del vagón. */
+  altura?: string
   /** (V129a §5) El de toda la reserva. */
   equipajeReserva?: string
   /** (V120b §4) La tarjeta puesta, cambiada o quitada en «Tu billete» (`undefined`: no se ha tocado). */
@@ -235,7 +238,9 @@ export interface GrupoDeHoja {
   quien: (lado: 'ida' | 'vuelta') => ReactNode
   marcados: (lado: 'ida' | 'vuelta') => string[]
   ocupadas: (lado: 'ida' | 'vuelta') => readonly string[]
-  marcar: (id: string) => void
+  marcar: (id: string, lado?: 'ida' | 'vuelta') => void
+  /** (V133e §1) «¿Va en este tren?» → No: sale SOLO de ese trayecto. */
+  desmarcar?: (id: string, lado: 'ida' | 'vuelta') => void
   /** (V133c §2) Deja «¿Quién va?» tal cual estos. */
   fijar?: (ids: string[]) => void
 }
@@ -282,6 +287,7 @@ export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, a
         <BloqueSubirPapel
           titulo={`Tu billete de ${medio}`}
           datos="tu-billete"
+          varios
           leyendo={leyendo}
           textoLeyendo="Leyendo el código…"
           onArchivo={(f) => void leer(f)}
@@ -299,7 +305,7 @@ export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, a
         />
       )}
       {avion && <>
-      <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" data-tarjeta-archivo onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
+      <input ref={archivo} type="file" accept="image/*,application/pdf" multiple className="hidden" data-tarjeta-archivo onChange={(e) => { const f = conCapturas(e.target.files); e.target.value = ''; if (f) void leer(f) }} />
       {foto ? (
         <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-tarjeta-puesta style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' }}>
           <img src={foto} alt={rotulo} className="h-14 w-12 flex-none rounded-lg bg-white object-cover object-top" style={{ border: '1px solid rgba(28,34,48,.12)' }} />
@@ -329,7 +335,8 @@ export function BloqueTuBillete({ avion, sinAsiento = false, conCoche = false, a
         </ConHojaDeEliminar>
       )}
       {aviso && <p role="status" className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
-      {viendo && foto &&
+      {viendo && codigo?.paginas && <VisorDeDocumento url={codigo.paginas} titulo={rotulo} onClose={() => setViendo(false)} />}
+      {viendo && foto && !codigo?.paginas &&
         createPortal(
           <div role="dialog" aria-modal="true" aria-label="Tu tarjeta" data-tarjeta-grande className="fixed inset-0 flex items-center justify-center p-5" style={{ zIndex: 320, background: 'var(--azul-noche-degradado)' }}>
             <CruzDeHoja onCerrar={() => setViendo(false)} oscura estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
@@ -401,11 +408,11 @@ export function HojaDelVuelo({
     // (V105a) Con escala guardada, el «sale de» y la otra hora guardados son de la escala: lo del «Directo» arranca con la ciudad de casa y sin hora.
     const conGuardada = (k: 'ida' | 'vuelta') => (escalas?.[k].length ?? 0) > 0
     // (10S9) Una hora que pone la app es un ejemplo en gris hasta que el viajero la elige: sin hora guardada, el borrador va VACÍO (`null`); el ejemplo (HORA_DE_SERIE) solo se pinta en gris.
-    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '', embarque: lados[k].extras?.privados?.embarque ?? null, puerta: lados[k].extras?.privados?.puerta ?? '', equipaje: lados[k].extras?.privados?.equipaje ?? '', equipajeReserva: lados[k].extras?.equipajeReserva ?? '', matricula: k === 'ida' ? (suelto?.matricula ?? '') : '' })
+    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '', embarque: lados[k].extras?.privados?.embarque ?? null, puerta: lados[k].extras?.privados?.puerta ?? '', equipaje: lados[k].extras?.privados?.equipaje ?? '', altura: lados[k].extras?.privados?.altura ?? '', equipajeReserva: lados[k].extras?.equipajeReserva ?? '', matricula: k === 'ida' ? (suelto?.matricula ?? '') : '' })
     return { ida: parte('ida'), vuelta: parte('vuelta') }
   }
   const [borrador, setBorrador] = useState(inicialDe)
-  const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string; embarque: string | null; puerta: string; equipaje: string; equipajeReserva: string; matricula: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
+  const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string; embarque: string | null; puerta: string; equipaje: string; equipajeReserva: string; matricula: string; altura: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
 
   const conDeInicio = (): { ida: LadoCon; vuelta: LadoCon } => {
     const de = (k: 'ida' | 'vuelta') => ladoConInicial(k === 'vuelta', escalas?.[k] ?? [], escalas?.casa ?? '', lados[k].extras?.otroPunto ?? '', lados[k].extras?.otraHora ?? null)
@@ -602,7 +609,7 @@ export function HojaDelVuelo({
     if (!puedeGuardar) return
     // Antes de guardar: a quién hay que escribirle lo suyo (solo a los marcados).
     const deLosDemas = (['ida', 'vuelta'] as const).flatMap((k) => (puesto(k) ? Object.entries(otros[k]).filter(([id]) => marcadosEn(k).includes(id)).map(([id, cambios]) => ({ k, id, cambios })) : []))
-    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: nombre === 'vuelo' ? borrador[k].codigo.toUpperCase() : borrador[k].codigo, compania: nombre === 'vuelo' ? aerolineaDe(borrador[k].compania, borrador[k].codigo) : borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje || (equipajeLeido?.[titularId] ?? ''), equipajeReserva: lados[k].extras?.equipajeReserva === undefined ? undefined : borrador[k].equipajeReserva, codigoTarjeta: tarjetas[k], matricula: borrador[k].matricula })
+    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: nombre === 'vuelo' ? borrador[k].codigo.toUpperCase() : borrador[k].codigo, compania: nombre === 'vuelo' ? aerolineaDe(borrador[k].compania, borrador[k].codigo) : borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje || (equipajeLeido?.[titularId] ?? ''), equipajeReserva: lados[k].extras?.equipajeReserva === undefined ? undefined : borrador[k].equipajeReserva, codigoTarjeta: tarjetas[k], matricula: borrador[k].matricula, altura: borrador[k].altura })
     // (V129y §2) Y el equipaje que la reserva dice de cada uno, a su fila.
     for (const k of ['ida', 'vuelta'] as const) {
       if (!puesto(k)) continue
@@ -999,7 +1006,7 @@ export function HojaDelVuelo({
           )}
           <span className="flex min-w-0 flex-1 flex-col">
             <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos</span>
-            {!masAbierto && <span style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Aerolínea, terminal, localizador, embarque y puerta' : 'Andén y nº de reserva'}</span>}
+            {!masAbierto && <span style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Aerolínea, terminal, localizador, embarque y puerta' : nombre === 'tren' ? 'Andén, nº de reserva y altura' : 'Andén y nº de reserva'}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
@@ -1033,6 +1040,11 @@ export function HojaDelVuelo({
               <Casilla mayusculas rotulo={esVuelo ? 'Puerta' : 'Andén'} valor={b.puerta} onChange={(v) => cambia(lado, { puerta: v })} ejemplo={esVuelo ? 'Ej. B12' : 'Ej. 5'} max={20} dato={{ 'data-mas-datos-campo': 'puerta' }} />
               <Casilla rotulo={esVuelo ? 'Localizador' : 'Nº de reserva'} valor={b.localizador} onChange={(v) => cambia(lado, { localizador: v })} ejemplo="Ej. K7Q2XM" max={20} dato={{ 'data-mas-datos-campo': 'localizador', ...(suelto ? { 'data-extra-campo': 'localizador' } : {}) }} />
             </div>
+            {nombre === 'tren' && (
+              <div className="flex">
+                <Casilla rotulo="Altura / Piso" valor={b.altura} onChange={(v) => cambia(lado, { altura: v })} ejemplo="Ej. Piso de arriba" max={30} dato={{ 'data-mas-datos-campo': 'altura', ...(suelto ? { 'data-extra-campo': 'altura' } : {}) }} />
+              </div>
+            )}
             {/* (V133d) Lo que solo tiene un transporte suelto: el vehículo del ferry y, sin cuenta todavía (sin filas), el coche y el asiento. */}
             {suelto?.tipo === 'ferry' && (
               <div className="flex">
@@ -1323,7 +1335,7 @@ export function HojaDelVuelo({
           repartirRef={suelto?.filas?.repartirRef ?? repartirReservaRef}
           sueltosRef={suelto?.filas?.sueltosRef}
           guardadoEn={suelto?.filas?.guardadoEn}
-          desmarcar={suelto?.filas?.desmarcar}
+          desmarcar={suelto?.filas?.desmarcar ?? (grupo && !grupo.solo && grupo.desmarcar ? (id) => grupo.desmarcar!(id, lado) : undefined)}
           avion={esVuelo}
           medio={nombre}
           conCoche={conCocheMas}
@@ -1344,6 +1356,7 @@ export function HojaDelVuelo({
               ...(hay(d.origen.terminal) ? { terminal: hay(d.origen.terminal) } : {}),
               ...(hay(d.origen.puerta) ? { puerta: hay(d.origen.puerta) } : {}),
               ...(hay(d.horaEmbarque) ? { embarque: hay(d.horaEmbarque) } : {}),
+              ...(nombre === 'tren' && hay(d.altura) ? { altura: hay(d.altura) } : {}),
               // (V131b §2) Un localizador distinto del escrito se pregunta (arriba).
               ...(hay(d.localizador) && !hay(borrador[lado].localizador) ? { localizador: hay(d.localizador) } : {}),
               // El mismo número escrito de otra forma («VY6100» y «VY 6100») se queda como está.
@@ -1363,7 +1376,7 @@ export function HojaDelVuelo({
             if (loc) setBorrador((p) => (p[lado].localizador.trim() ? p : { ...p, [lado]: { ...p[lado], localizador: loc } }))
           }}
           contexto={suelto ? { kind: 'arrival', fecha: /^\d{4}-/.test(b.fecha ?? '') ? b.fecha : null, numeros: [], otroPunto: b.otroPunto } : { kind: tramoDe(lado), fecha: b.fecha ?? l.fecha, numeros: [b.codigo, ...(conEscala ? c.otros.map((o) => o.codigo) : [])], otroPunto: b.otroPunto, conEscalas: conEscala, personaId: titular, ponerNumero: (n) => { apuntarActualizado(`vuelo:${tramoDe(lado)}`, [{ rotulo: 'vuelo', antes: b.codigo, despues: n }]); cambia(lado, { codigo: n }) } }}
-          marcar={grupo && !grupo.solo ? grupo.marcar : undefined}
+          marcar={grupo && !grupo.solo ? (id) => grupo.marcar(id, lado) : undefined}
           fijarQuienVa={grupo && !grupo.solo ? grupo.fijar : undefined}
           ocupadas={grupo?.ocupadas(lado)}
         />

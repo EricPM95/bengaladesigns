@@ -76,7 +76,7 @@ const codigoCompartible = (c: CodigoDelBillete | null): CodigoDelBillete | null 
   if (!c) return null
   const imagen = c.imagen && (!c.dibujo || c.imagen.length <= MAX_IMAGEN_COMPARTIDA) && c.imagen.length <= 900_000 ? c.imagen : null
   // (V120b) La tarjeta entera («Ver la tarjeta») se comparte solo si es pequeña (≈ 80 KB; tope 200 KB). Se baja solo cuando cambia la fila.
-  return { ...c, imagen: c.dibujo ? null : imagen, ...(c.tarjeta && c.tarjeta.length > MAX_IMAGEN_COMPARTIDA ? { tarjeta: null } : {}) }
+  return { ...c, imagen: c.dibujo ? null : imagen, ...(c.tarjeta && c.tarjeta.length > MAX_IMAGEN_COMPARTIDA ? { tarjeta: null } : {}), ...(c.paginas && c.paginas.length > 420_000 ? { paginas: undefined } : {}) }
 }
 
 interface Estado {

@@ -1,4 +1,5 @@
 import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
+import { conCapturas } from '../../../lib/billeteLeer'
 import { LeyendoConQr } from './LeyendoConQr'
 import { useRef, useState } from 'react'
 import { CajasGrandes, ListaFinaDeDatos, cajasDelBilleteGrandes } from './FilasDeDatos'
@@ -187,7 +188,7 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta }: { route: Route
   return (
     <div className="flex flex-col gap-2 rounded-[20px] p-3.5" style={{ background: '#F8F3E8' }} data-tramo={etiquetaDeTramo(leg.kind, v.n, v.de)} data-tramo-clave={clave ?? 'principal'}>
       {leyendo && <LeyendoConQr que="billete" />}
-      {clave && <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" data-escala-archivo={clave} onChange={(e) => void alElegir(e.target.files?.[0])} />}
+      {clave && <input ref={archivo} type="file" accept="application/pdf,image/*" multiple className="hidden" data-escala-archivo={clave} onChange={(e) => void alElegir(conCapturas(e.target.files))} />}
       <div className="flex items-baseline justify-between gap-2">
         <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#8E6820' }}>{ultimo ? `ÚLTIMO ${palabra.toUpperCase()}` : numero}</span>
         <span className="min-w-0 text-right" style={{ font: "500 12px 'Geist'", color: '#6B6F78' }} data-tramo-compania>

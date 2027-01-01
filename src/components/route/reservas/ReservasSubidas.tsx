@@ -25,6 +25,32 @@ export interface ReservaSubida {
  * se quita al momento (la papelera pregunta antes y no hay [Deshacer]).
  * CONSULTAS A SUPABASE: las de `documentos_de_entrada` de siempre (al abrir, como mucho cada 5 minutos); cada archivo guardado, 1 `upsert` (hasta el tope de `archivoParaGuardar`) y cada quitado, 1 `delete`.
  */
+/** Cada archivo, el suyo: si venía «con acompañantes» (elegidos a la vez), se copia suelto para que no salga además junto con los otros. */
+async function deUnoEnUno(archivos: readonly File[]): Promise<File[]> {
+  const { acompanantesDe } = await import('../../../lib/billeteLeer')
+  return archivos.flatMap((x) => {
+    const demas = acompanantesDe(x)
+    return demas.length > 0 ? [new File([x], x.name, { type: x.type }), ...demas] : [x]
+  })
+}
+
+/**
+ * (V133e §2) SUBIDA DESDE LA TARJETA GUARDADA (sin abrir su hoja): el ARCHIVO también se guarda, no solo el código. Una fila por archivo, las mismas que en «La reserva» de la hoja.
+ * Sin consultas propias: las filas de documentos del viaje, las de siempre.
+ */
+export async function guardarArchivosDeReserva(tipo: TipoDeDocumento, refId: string, archivos: readonly File[], { yoId, para }: { yoId: string; para: string[] }): Promise<void> {
+  const tripId = useSyncStore.getState().activeTripId
+  const ref = refDeArchivos(refId)
+  for (const f of await deUnoEnUno(archivos)) {
+    const a = await archivoParaGuardar(f)
+    if (!a) continue
+    const almacen = useDocumentosDeEntrada.getState()
+    const ya = almacen.docs.flatMap((d) => (d.tipo === tipo && d.refId === ref && d.datos?.archivo ? [d.datos.archivo] : []))
+    if (yaEstaElArchivo(ya, a.url)) continue
+    almacen.poner(tripId, { tipo, refId: ref, clave: nuevaClaveDeArchivo(), subidoPor: yoId, para, nombre: null, localizador: null, personas: null, codigo: null, datos: { archivo: { nombre: a.nombre, url: a.url } } })
+  }
+}
+
 export function useReservasSubidas(tipo: TipoDeDocumento, refId: string) {
   const docs = useDocsDelViaje()
   const yo = useViajeCompartido((s) => s.gente.find((p) => p.esYo))
@@ -41,8 +67,7 @@ export function useReservasSubidas(tipo: TipoDeDocumento, refId: string) {
   const anadir = async (archivos: readonly File[]) => {
     setAviso(null)
     // Lo elegido de golpe llega a veces como «el primero y sus acompañantes» (conCapturas).
-    const { acompanantesDe } = await import('../../../lib/billeteLeer')
-    for (const f of archivos.flatMap((x) => [x, ...acompanantesDe(x)])) {
+    for (const f of await deUnoEnUno(archivos)) {
       const a = await archivoParaGuardar(f)
       if (!a) setAviso('Ese archivo pesa demasiado y no se guarda. Prueba con una captura.')
       else setPendientes((antes) => (yaEstaElArchivo(antes, a.url) ? antes : [...antes, { id: nuevaClaveDeArchivo(), ...a }]))

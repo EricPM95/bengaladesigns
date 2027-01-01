@@ -76,6 +76,7 @@ function usePaginas(url: string, ancho: number, hasta: number): string[] | null 
 export function VisorDeDocumento({ url, titulo, onClose }: { url: string; titulo: string; onClose: () => void }) {
   const paginas = usePaginas(url, 1200, 20)
   const [zoom, setZoom] = useState(1)
+  const [en, setEn] = useState(0)
   const caja = useRef<HTMLDivElement>(null)
   const zoomRef = useRef(1)
   zoomRef.current = zoom
@@ -110,14 +111,30 @@ export function VisorDeDocumento({ url, titulo, onClose }: { url: string; titulo
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={titulo} data-visor-de-documento className="fixed inset-0 flex flex-col" style={{ zIndex: 320, background: 'var(--azul-noche-degradado)', paddingTop: 'calc(max(10px, env(safe-area-inset-top)) + 52px)', paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
       <CruzDeHoja onCerrar={onClose} oscura datos={{ 'data-visor-cerrar': '' }} estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
+      {esVarias(url) && paginas && paginas.length > 1 && (
+        <p data-visor-cual className="m-0 pb-2 text-center text-[13px]" style={{ color: 'rgba(255,253,248,.75)' }}>
+          {Math.min(en + 1, paginas.length)} de {paginas.length} · desliza
+        </p>
+      )}
       <div ref={caja} data-visor-zoom={zoom.toFixed(2)} className="min-h-0 flex-1 overflow-auto px-3" style={{ touchAction: 'pan-x pan-y' }} onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2.5))}>
         {paginas === null && <p className="m-0 pt-10 text-center text-[14px]" style={{ color: 'rgba(255,253,248,.75)' }}>Abriendo…</p>}
         {paginas?.length === 0 && <p className="m-0 pt-10 text-center text-[14px]" style={{ color: 'rgba(255,253,248,.75)' }}>No hemos podido abrir ese archivo.</p>}
-        <div className="mx-auto flex flex-col gap-3" style={{ width: `${zoom * 100}%`, maxWidth: zoom > 1 ? 'none' : 640 }}>
-          {paginas?.map((p, i) => (
-            <img key={i} src={p} alt={`${titulo}, página ${i + 1}`} data-visor-pagina={i} className="block w-full rounded-[10px] bg-white" />
-          ))}
-        </div>
+        {esVarias(url) && zoom <= 1 ? (
+          /* (V133e §2) Varios archivos: se pasan de lado, uno por pantalla. */
+          <div data-visor-de-lado className="mx-auto flex h-full snap-x snap-mandatory items-start gap-3 overflow-x-auto" style={{ maxWidth: 640, scrollbarWidth: 'none' }} onScroll={(e) => setEn(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth + 12)))}>
+            {paginas?.map((p, i) => (
+              <div key={i} className="h-full w-full flex-none snap-center overflow-y-auto">
+                <img src={p} alt={`${titulo}, página ${i + 1}`} data-visor-pagina={i} className="block w-full rounded-[10px] bg-white" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mx-auto flex flex-col gap-3" style={{ width: `${zoom * 100}%`, maxWidth: zoom > 1 ? 'none' : 640 }}>
+            {paginas?.map((p, i) => (
+              <img key={i} src={p} alt={`${titulo}, página ${i + 1}`} data-visor-pagina={i} className="block w-full rounded-[10px] bg-white" />
+            ))}
+          </div>
+        )}
       </div>
     </div>,
     document.body,

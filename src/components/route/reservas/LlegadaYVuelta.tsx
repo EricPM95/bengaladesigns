@@ -117,7 +117,7 @@ export async function leerReservaParaLaHoja({ route, ida, vuelta, ciudadFuera }:
     const fallo = revisarBilleteDelViaje(datos, { kind: leg.kind, destino: { ciudad: route.destination, puntos: leg.points.map((x) => ({ nombre: puntoCorto(x), codigo: x.codigo ?? null })) }, ciudadFuera: ciudadDeSalida(route) || null, inicio: rango?.start ?? null, fin: rango?.end ?? null })
     if (fallo) return { res: { hoja: { titulo: TITULO_NO_ES_DE_TU_VIAJE, lineas: fallo.lineas } as HojaDelPapel } }
     const l = ladoDesdeBillete(leg, datos, ciudadFuera)
-    const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipajeReserva: datos.equipaje ?? null }
+    const lado = { hora: l.hora, punto: l.punto, otraHora: l.otraHora, otroPunto: l.otroPunto, codigo: l.codigo, compania: l.compania, localizador: l.localizador, terminal: l.terminal, asiento: l.asiento, coche: l.coche, fecha: fechaDeDocumento(leg, datos), embarque: datos.horaEmbarque ?? null, puerta: datos.origen.puerta, equipajeReserva: datos.equipaje ?? null, altura: datos.altura ?? null }
     res[leg.kind === 'arrival' ? 'ida' : 'vuelta'] = Object.fromEntries(Object.entries(lado).filter((x): x is [string, string] => Boolean(x[1])))
   }
   return { res: { ...res, escalas: escalasDelPapel }, d }
@@ -258,6 +258,14 @@ export function HojaVueloDelAdmin({
       dinero.precio.setTexto(textoDeImporte({ currency: suyo.currency, amount: (puesto?.amount ?? 0) + suyo.amount }))
     }
   }
+  /** (V133e §1) «¿Va en este tren?» → No. «¿Quién va?» es uno para ida y vuelta: quien dice que no sale solo de ESE trayecto. */
+  const [noVa, setNoVa] = useState<Record<LegKind, string[]>>({ arrival: [], departure: [] })
+  const kindDe = (l: 'ida' | 'vuelta'): LegKind => (l === 'ida' ? 'arrival' : 'departure')
+  /** Los de un trayecto: la mitad que no es la de la hoja y ya estaba guardada conserva su propia lista. */
+  const marcadosDe = (kind: LegKind) => {
+    const propia = kind !== legBase && (kind === 'arrival' ? ida : vuelta).done && marcadasEnLaHoja(route, kind, ids, datosDe(kind)).join() !== antes.join()
+    return (propia ? marcadasEnLaHoja(route, kind, ids, datosDe(kind)) : dinero.paraIds).filter((id) => !ocupadas(kind).includes(id) && !noVa[kind].includes(id))
+  }
   const leidoDe = (k: LegKind) => (leido?.kind === k ? leido : leidoOtro?.kind === k ? leidoOtro : null)
   const escalasLeidasDe = (k: LegKind) => (leido?.kind === k ? escalasLeidas : leidoOtro?.kind === k ? escalasOtro : null)
   const lado = (leg: LegState): LadoDeHoja => {
@@ -303,7 +311,7 @@ export function HojaVueloDelAdmin({
       otroPuntoEjemplo,
       otroPuntoPorDefecto: otroPuntoEjemplo ? '' : leg.mode === 'avion' ? etiquetaDeCiudadConPunto(ciudadFuera) : leg.mode === 'tren' ? etiquetaDeCiudadConEstacion(ciudadFuera) : ciudadFuera,
       otraHora: l?.otraHora ?? leg.otraHora,
-      privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: (l?.localizador ?? b?.localizador) || (docs.filter((d) => d.tipo === tipoDelTramo(leg.kind) && d.refId === leg.kind).map((d) => localizadorDeLaTarjeta(d)).find(Boolean) ?? ''), terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: (l ? leidoAqui?.datos.horaEmbarque : null) ?? b?.embarque ?? null, puerta: (l ? leidoAqui?.datos.origen.puerta : null) ?? b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
+      privados: { codigo: (l && leidoAqui?.datos.codigo ? leidoAqui.datos.codigo : b?.codigo) ?? null, localizador: (l?.localizador ?? b?.localizador) || (docs.filter((d) => d.tipo === tipoDelTramo(leg.kind) && d.refId === leg.kind).map((d) => localizadorDeLaTarjeta(d)).find(Boolean) ?? ''), terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: (l ? leidoAqui?.datos.horaEmbarque : null) ?? b?.embarque ?? null, puerta: (l ? leidoAqui?.datos.origen.puerta : null) ?? b?.puerta ?? '', equipaje: b?.equipaje ?? '', altura: (l ? leidoAqui?.datos.altura : null) ?? b?.altura ?? '' },
       // (V129a §5) El de toda la reserva: lo que dice el papel manda.
       equipajeReserva: (l ? leidoAqui?.datos.equipaje : null) ?? (leg.kind === 'arrival' ? route.arrivalEquipaje : route.departureEquipaje) ?? '',
       conCoche: leg.mode === 'tren' || leg.mode === 'bus',
@@ -429,9 +437,13 @@ export function HojaVueloDelAdmin({
       grupo={{
         solo: dinero.solo,
         quien: (l) => <>{dinero.bloque('vuelo', tipoDeTransporte(principal.mode), undefined, { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` }, 'quien')}{bloqueBebe}</>,
-        marcados: (l) => dinero.paraIds.filter((id) => !ocupadas(l === 'ida' ? 'arrival' : 'departure').includes(id)),
+        marcados: (l) => marcadosDe(kindDe(l)),
+        desmarcar: (id, l) => setNoVa((n) => ({ ...n, [kindDe(l)]: [...n[kindDe(l)], id] })),
         ocupadas: (l) => ocupadas(l === 'ida' ? 'arrival' : 'departure'),
-        marcar: (id) => { if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id]) },
+        marcar: (id, l) => {
+          if (l) setNoVa((n) => ({ ...n, [kindDe(l)]: n[kindDe(l)].filter((x) => x !== id) }))
+          if (!dinero.paraIds.includes(id)) dinero.setPara([...dinero.paraIds, id])
+        },
         fijar: (ids) => dinero.setPara(ids),
       }}
       extra={(l) => dinero.bloque('vuelo', tipoDeTransporte(principal.mode), propuesta?.nota ?? (leidoOtro ? 'Ida y vuelta' : undefined), { ids: ocupadas(l === 'ida' ? 'arrival' : 'departure'), nota: `Ya tiene su ${noun}` }, 'dinero')}
@@ -493,7 +505,7 @@ export function HojaVueloDelAdmin({
           // (10S5) Lo privado del billete (localizador, terminal, asiento, coche y el código): solo en el móvil de esta persona.
           const nuevo = leidoDe(leg.kind)?.datos ?? null
           const previo = billeteDeLa(leg)
-          const codigo = g.codigoTarjeta !== undefined ? g.codigoTarjeta : nuevo?.codigo ? { texto: nuevo.codigo.texto, formato: nuevo.codigo.formato, imagen: nuevo.codigo.imagen, dibujo: nuevo.codigo.dibujo ?? null } : (previo?.codigo ?? null)
+          const codigo = g.codigoTarjeta !== undefined ? g.codigoTarjeta : nuevo?.codigo ? { texto: nuevo.codigo.texto, formato: nuevo.codigo.formato, imagen: nuevo.codigo.imagen, dibujo: nuevo.codigo.dibujo ?? null, ...(nuevo.codigo.paginas ? { paginas: nuevo.codigo.paginas } : {}) } : (previo?.codigo ?? null)
           const limpio = (t: string) => t.trim() || null
           // (V123e §5) Sobre un vuelo que ya estaba, qué ha cambiado el papel (solo lo que se ha leído de él).
           if (leg.done && (nuevo || g.codigoTarjeta)) {
@@ -513,7 +525,7 @@ export function HojaVueloDelAdmin({
               { rotulo: 'localizador', antes: previo?.localizador, despues: si(leidoAqui?.localizador, g.localizador) },
             ], g.codigoTarjeta || nuevo?.codigo ? 'la tarjeta de embarque' : 'la reserva')
           }
-          if (limpio(g.localizador) || limpio(g.terminal) || limpio(g.asiento) || limpio(g.coche) || limpio(g.embarque ?? '') || limpio(g.puerta) || limpio(g.equipaje) || codigo) {
+          if (limpio(g.localizador) || limpio(g.terminal) || limpio(g.asiento) || limpio(g.coche) || limpio(g.embarque ?? '') || limpio(g.puerta) || limpio(g.equipaje) || limpio(g.altura ?? '') || codigo) {
             ponerBillete(tripId, leg.kind, {
               horaRoma: g.hora,
               localizador: limpio(g.localizador),
@@ -523,6 +535,7 @@ export function HojaVueloDelAdmin({
               embarque: limpio(g.embarque ?? ''),
               puerta: limpio(g.puerta),
               equipaje: limpio(g.equipaje),
+              altura: limpio(g.altura ?? ''),
               codigo,
               codigoFuera: nuevo ? ladoDesdeBillete(leg, nuevo, ciudadFuera).codigoFuera : (previo?.codigoFuera ?? null),
               dueno: yoId,
@@ -548,10 +561,10 @@ export function HojaVueloDelAdmin({
           const paga = puesto && (dinero.paraIds.length > 1 || dinero.pagadoIds.some((id) => id !== yoId)) ? dinero.pagadoIds : null
           const legs = ([[ida, gIda], [vuelta, gVuelta]] as const).filter(([leg, g]) => leg.mode !== 'coche' && (g.puesto || leg.done))
           // Se cambia la mitad de la pestaña, las nuevas y la otra si hasta ahora iban los mismos.
-          const toca = legs.filter(([leg]) => !leg.done || leg.kind === legBase || marcadasEnLaHoja(route, leg.kind, ids, datosDe(leg.kind)).join() === antes.join())
+          const toca = legs.filter(([leg]) => !leg.done || leg.kind === legBase || noVa[leg.kind].length > 0 || marcadasEnLaHoja(route, leg.kind, ids, datosDe(leg.kind)).join() === antes.join())
           const dudas = toca.flatMap(([leg]) => {
             const fuera = ocupadas(leg.kind)
-            return guardarQuienVa({ route, tripId, legs: [{ kind: leg.kind, nuevo: !leg.done }], ids: ids.filter((id) => !fuera.includes(id)), antes, marcadas: dinero.paraIds.filter((id) => !fuera.includes(id)) })
+            return guardarQuienVa({ route, tripId, legs: [{ kind: leg.kind, nuevo: !leg.done }], ids: ids.filter((id) => !fuera.includes(id)), antes, marcadas: dinero.paraIds.filter((id) => !fuera.includes(id) && !noVa[leg.kind].includes(id)) })
           })
           for (const clave of ['llegada', 'vuelta']) setPagadoPorDe(clave, paga)
           for (const d of dudas) if (tripId && pagadas.includes(d.id)) pagarSuBillete(tripId, d.kind === 'arrival' ? ida : vuelta, d.id)

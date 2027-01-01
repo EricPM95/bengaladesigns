@@ -1,3 +1,4 @@
+import { OjoDeDocumento, VisorDeDocumento } from './DocumentoDeReserva'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { CarasPequenas } from './ReservaEnGrupo'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -129,6 +130,7 @@ export function cajasDelBillete(leg: Pick<LegState, 'kind' | 'mode' | 'codigo' |
   // (V113q) Lo de «Más datos»: embarque, puerta (andén) y equipaje, solo los que se hayan escrito.
   pon('embarque', 'EMBARQUE', billete?.embarque, D_CAJAS.duracion)
   pon('puerta', avion ? 'PUERTA' : 'ANDÉN', billete?.puerta, D_CAJAS.estacion)
+  if (leg.mode === 'tren') pon('altura', 'ALTURA / PISO', billete?.altura, D_CAJAS.asiento)
   if (avion) pon('equipaje', 'EQUIPAJE', billete?.equipaje, D_CAJAS.compania)
   return cajas
 }
@@ -442,6 +444,8 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
   const fotos = useFotosDePerfil(gente.map((x) => x.foto))
   const paginas: PaginaDeCodigo[] = [{ nombre: nombreDelPrimero, codigo, pie, personaId: quienId, asiento }, ...(otros ?? [])]
   const [pagina, setPagina] = useState(inicial)
+  /** (V133e §2) Varios archivos de un billete: el ojo los abre todos. */
+  const [todos, setTodos] = useState<string | null>(null)
   const [enBlanco, setEnBlanco] = useState<CodigoDelBillete | null>(null)
   const [ancho, setAncho] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const [alto, setAlto] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight))
@@ -552,6 +556,11 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
           </div>
         )}
       </div>
+      {x.codigo?.paginas && (
+        <span className="absolute bottom-3 left-3" data-codigo-todos-los-archivos>
+          <OjoDeDocumento onVer={() => setTodos(x.codigo!.paginas!)} />
+        </span>
+      )}
       {x.codigo && (
         <button type="button" data-codigo-ampliar aria-label="Ver el código más grande" onClick={() => setEnBlanco(x.codigo)} className="zona-toque absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white" style={{ border: '1.5px solid rgba(181,138,46,.6)', color: '#8E6820' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
@@ -566,6 +575,7 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Tu código" data-billete-pantalla-completa className="fixed inset-0 flex flex-col" style={{ zIndex: 300, background: 'var(--azul-noche-degradado)', color: '#FFFDF8', paddingTop: 'max(18px, env(safe-area-inset-top))', paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
       <CruzDeHoja onCerrar={onClose} oscura datos={{ 'data-billete-cerrar': '' }} estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
+      {todos && <VisorDeDocumento url={todos} titulo={titulo} onClose={() => setTodos(null)} />}
       <div className="flex flex-col gap-1.5 px-5 pr-[68px]">
         <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#E7C97F' }} data-billete-grande-cuando>
           {etiqueta}

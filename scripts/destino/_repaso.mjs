@@ -9,7 +9,8 @@ import net from 'node:net'
 
 // [prueba, comprobación] — la comprobación es una expresión que tiene que salir en una línea «bien» de esa prueba.
 const PUNTOS = [
-  ['V133d', 'Una hoja por tipo y cada papel a su sitio', [['V133d', 'tren suelto'], ['V133d', 'vuelo'], ['V133d', 'HOTEL'], ['V133d', 'hoja vieja']]],
+  ['V133e', 'Altura del tren, «¿Va en este tren?» y varios archivos', [['V133e', 'Altura'], ['V133e', 'Va en este tren'], ['V133e', 'de la vuelta'], ['V133e', 'dos archivos'], ['V133e', 'de lado'], ['V133e', 'guarda el archivo']]],
+  ['V133d', 'Una hoja por tipo y cada papel a su sitio', [['V133d', 'tren suelto'], ['V133d', 'vuelo'], ['V133d', 'HOTEL'], ['V133d', 'hoja vieja'], ['V133d', 'Otras reservas'], ['V133d', 'DÍAS ›'], ['V133d', 'HOY ›'], ['V133d', 'EXPLORAR ›']]],
   ['V133c', 'Un QR para todos, «no cuadra» y «Seguir con 3»', [['V133c', 'más marcadas'], ['V133c', 'menos marcadas'], ['V133c', 'Seguir con 3'], ['V133c', 'La reserva'], ['V133c', 'ferry']]],
   ['V133b', 'Niños y bebés sin entrada, «Ya las tienes» y la excursión directa', [['V133b', 'bebé'], ['V133b', '3 de 3'], ['V133b', 'Ya las tienes'], ['V133b', 'Añadir tu reserva']]],
   ['V133a', 'Cada QR a su persona, sin dueño y «¿De quién es?»', [['V133a', 'cada QR a su persona'], ['V133a', 'una foto'], ['V133a', '«Otra persona»']]],
@@ -142,7 +143,7 @@ const mal = new Map()
 const t0 = Date.now()
 for (const t of pruebas) {
   const s = Date.now()
-  const r = spawnSync(process.execPath, [`scripts/destino/prueba${t}.mjs`, ...(SIN_APP.has(t) ? [] : ['app'])], { env: { ...process.env, APP_URL: url }, encoding: 'utf8', timeout: 900_000, maxBuffer: 64 * 1024 * 1024 })
+  const r = spawnSync(process.execPath, [`scripts/destino/prueba${t}.mjs`, ...(SIN_APP.has(t) ? [] : ['app'])], { env: { ...process.env, APP_URL: url }, encoding: 'utf8', timeout: 1_800_000, maxBuffer: 64 * 1024 * 1024 })
   const lineas = `${r.stdout ?? ''}`.split('\n')
   bien.set(t, lineas.filter((l) => /^\s*(bien|ok) /.test(l)))
   const fallos = lineas.filter((l) => /^\s*(MAL|FALLO) /.test(l))

@@ -7,7 +7,7 @@ import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
-import { leerExcursion } from '../../../lib/billeteLeer'
+import { conCapturas, leerExcursion, paginasDelOjo } from '../../../lib/billeteLeer'
 import { horaSinCero, indiceDeLaVuelta, palabraDelMedio } from '../../../lib/reservasUnidas'
 import { queEliminarReservaExtra, trayectoDeLaReservaExtra, type ReservaExtra } from '../../../lib/reservasExtra'
 import { fechaCorta } from '../../../lib/nombreDeDia'
@@ -48,7 +48,11 @@ export function FilaDeBilleteUnido({ reserva, esVuelta, conAcciones }: { reserva
       const leida = await leerExcursion(fichero, { anioPorDefecto: año })
       if (leida.aviso) setError(leida.aviso)
       else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
-      else useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo, dueno: billete?.dueno ?? billetes.yoId })
+      else {
+        // (V133e §2) Varios archivos del billete: el ojo los enseña todos.
+        const paginas = await paginasDelOjo(fichero)
+        useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo && paginas ? { ...leida.codigo, paginas } : leida.codigo, dueno: billete?.dueno ?? billetes.yoId })
+      }
     } catch {
       setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
     } finally {
@@ -75,7 +79,7 @@ export function FilaDeBilleteUnido({ reserva, esVuelta, conAcciones }: { reserva
         )}
         {error && <span role="status" className="text-[11.5px] text-accent-red">{error}</span>}
       </span>
-      <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => void alElegir(e.target.files?.[0])} />
+      <input ref={archivo} type="file" accept="application/pdf,image/*" multiple className="hidden" onChange={(e) => void alElegir(conCapturas(e.target.files))} />
       <span className="flex flex-none items-center">
         <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={subir} datos={`unido-${reserva.kind}`} />
         {conAcciones && hay && <LapizDeReserva onClick={() => abrirFormulario(reserva.kind, reserva.id)} etiqueta={`Cambiar ${palabra}`} datos={`unido-${reserva.kind}`} />}

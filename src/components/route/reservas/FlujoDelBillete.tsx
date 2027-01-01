@@ -7,7 +7,7 @@ import type { Route } from '../../../lib/types'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, useArrivalInfo, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { legOf, type LegKind } from '../../../lib/reservasLegs'
-import { leerBillete, leerBCBP, leerCodigosEnElMovil, leerEntradasVarias, billeteVacio, type CodigoConNombre, type DatosBilleteLeido, type TramoLeido } from '../../../lib/billeteLeer'
+import { conCapturas, leerBillete, leerBCBP, leerCodigosEnElMovil, leerEntradasVarias, billeteVacio, type CodigoConNombre, type DatosBilleteLeido, type TramoLeido } from '../../../lib/billeteLeer'
 import type { TramoDeEscala } from '../../../lib/escalasYUnion'
 import { avisoDeBloqueEquivocado, buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
@@ -323,7 +323,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
     <>
       {tarjetasIda.nodos}
       {tarjetasVuelta.nodos}
-      <input ref={archivoRef} type="file" accept="application/pdf,image/*" hidden data-billete-archivo onChange={(e) => void alElegirArchivo(e.target.files?.[0])} />
+      <input ref={archivoRef} type="file" accept="application/pdf,image/*" multiple hidden data-billete-archivo onChange={(e) => void alElegirArchivo(conCapturas(e.target.files))} />
       {leyendo && (
         <div role="status" data-billete-leyendo className="fixed inset-x-0 bottom-24 z-[120] mx-auto w-fit max-w-[88vw] rounded-full px-5 py-3 text-[14px] font-semibold" style={{ background: '#1C2230', color: '#F3D88F' }}>
           Leyendo tu {palabra(leyendo)}…
@@ -371,8 +371,8 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRev
               localizador: datos.localizador,
               terminal: datos.origen?.terminal ?? null,
               asiento: datos.asiento,
-              coche: datos.coche,
-              codigo: datos.codigo ? { texto: datos.codigo.texto, formato: datos.codigo.formato, imagen: datos.codigo.imagen, dibujo: datos.codigo.dibujo ?? null } : null,
+              coche: datos.coche, altura: datos.altura ?? null,
+              codigo: datos.codigo ? { texto: datos.codigo.texto, formato: datos.codigo.formato, imagen: datos.codigo.imagen, dibujo: datos.codigo.dibujo ?? null, ...(datos.codigo.paginas ? { paginas: datos.codigo.paginas } : {}) } : null,
               dueno: yoId,
             })
             marcarMiFila(tripId, kind, { otroVuelo: true, respuesta: { va: false, en: new Date().toISOString() }, numero: (datos.numero ?? '').replace(/\s+/g, '').toUpperCase() || null, hora: datos.horaSalida ?? null })
