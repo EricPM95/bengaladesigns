@@ -9,6 +9,7 @@ import net from 'node:net'
 
 // [prueba, comprobación] — la comprobación es una expresión que tiene que salir en una línea «bien» de esa prueba.
 const PUNTOS = [
+  ['V133f', 'Con el pase se relee solo y lo dudoso va a la campana', [['V133f', 'sin pase no se relee'], ['V133f', 'ninguna pantalla'], ['V133f', 'se lee una vez'], ['V133f', 'punto rojo'], ['V133f', 'cosa por revisar'], ['V133f', 'pregunta S4'], ['V133f', 'no se vuelve a leer']]],
   ['V133e', 'Altura del tren, «¿Va en este tren?» y varios archivos', [['V133e', 'Altura'], ['V133e', 'Va en este tren'], ['V133e', 'de la vuelta'], ['V133e', 'dos archivos'], ['V133e', 'de lado'], ['V133e', 'guarda el archivo']]],
   ['V133d', 'Una hoja por tipo y cada papel a su sitio', [['V133d', 'tren suelto'], ['V133d', 'vuelo'], ['V133d', 'HOTEL'], ['V133d', 'hoja vieja'], ['V133d', 'Otras reservas'], ['V133d', 'DÍAS ›'], ['V133d', 'HOY ›'], ['V133d', 'EXPLORAR ›']]],
   ['V133c', 'Un QR para todos, «no cuadra» y «Seguir con 3»', [['V133c', 'más marcadas'], ['V133c', 'menos marcadas'], ['V133c', 'Seguir con 3'], ['V133c', 'La reserva'], ['V133c', 'ferry']]],

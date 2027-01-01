@@ -5,6 +5,7 @@ import { HuecoDeExcursionDirecta } from './reservas/HuecoDeExcursionDirecta'
 import { RouteView } from './RouteView'
 import { AvisoSolape } from './reservas/AvisoSolape'
 import { AlojamientoHost } from './alojamiento/AlojamientoHost'
+import { RelecturaConElPase } from './reservas/RelecturaConElPase'
 import { BotonFlotanteLogros } from '../logros/momentos/BotonFlotanteLogros'
 import { CamaraDeViajeGlobal } from './CamaraDeViajeGlobal'
 import { VentanaDeUbicacion } from './ubicacion/VentanaDeUbicacion'
@@ -25,6 +26,9 @@ export default function RouteScreen() {
       <RouteView />
       <AvisoSolape />
       <AlojamientoHost />
+      <PiezaSegura nombre="RelecturaConElPase">
+        <RelecturaConElPase />
+      </PiezaSegura>
       <HuecoDeExcursionDirecta />
       <PreguntaMismaCompra />
       <AdaptarDiasDeCoche />

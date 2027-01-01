@@ -176,6 +176,11 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
       onClose()
       return
     }
+    if (item.abreAlTocar) {
+      item.onOpen?.()
+      onClose()
+      return
+    }
     if (item.canMarkRead && !item.read) leerDeLaApp(item)
   }
 
@@ -210,7 +215,7 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
         leido={item.read}
         seleccion={seleccion}
         seleccionable={seleccionable(item)}
-        tocable={seleccionable(item)}
+        tocable={item.abreAlTocar || seleccionable(item)}
         onTocar={() => tocarDeLaApp(item)}
         icono={icono}
         iconoRedondo={Boolean(item.regalo)}
@@ -220,6 +225,8 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
               <span style={{ font: "500 11px 'Geist'", color: '#9A8F7A' }}>Ahora</span>
               <span aria-label="Sin leer" data-punto-aviso style={{ width: 8, height: 8, borderRadius: '50%', background: '#C2325A' }} />
             </span>
+          ) : item.abreAlTocar ? (
+            <span aria-label="Sin leer" data-punto-aviso="rojo" style={{ width: 10, height: 10, borderRadius: '50%', background: '#C2325A', flex: 'none', marginTop: 6 }} />
           ) : undefined
         }
         etiqueta={item.regalo ? undefined : etiqueta}

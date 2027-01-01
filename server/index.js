@@ -1153,6 +1153,7 @@ const cobroParaLeer = async (uid) => cobroListo() && (!cobroSoloAdmins() || Bool
 registrarLeerBillete(app, { sinTope: (usuario) => modoPruebasDe(usuario, process.env), anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, express, admin: salesAdmin, quienEs: quienEsCuenta, tokenDe: tokenDeCuenta,
   // (V103k) Con el cobro apagado para esta cuenta se lee sin pase. La MISMA regla que el estado del pase (cobro listo y, si es «solo administradores», serlo). Solo pregunta por la cuenta con el cobro encendido y solo-admins.
   cobroPara: cobroParaLeer,
+  diaDePrueba: async (uid, hoy) => (await salesAdmin?.from('hoy_prueba').select('fecha').eq('user_id', uid).maybeSingle())?.data?.fecha === hoy,
   sinPaseDePrueba: async (uid) => Boolean((await salesAdmin?.from('admin_sin_pase').select('activo').eq('user_id', uid).maybeSingle())?.data?.activo) })
 // (V128a) Las reservas que se reenvían por correo (webhook de Resend, firmado): server/correoEntrante.js.
 registrarRutaCorreoEntrante(app, { express, admin: salesAdmin, anthropic, logCallCost, extractJsonText, correo: crearCorreo({ apiKey: process.env.RESEND_API_KEY }), cobroPara: cobroParaLeer })

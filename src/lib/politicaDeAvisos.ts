@@ -8,6 +8,9 @@
 import { nombreVisible } from '../../shared/nombres/nombreVisible.js'
 import type { AvisoDeCuenta } from './avisos'
 
+/** (V133f §1) «Hemos leído tus reservas con el pase · N cosas por revisar»: lo calcula el móvil (no es de la base). Solo en la campana, con punto rojo hasta contestarlo: sin franja arriba y sin sonido. */
+export const AVISO_DE_RELECTURA = { id: 'por-revisar', franjaArriba: false, suena: false, seQuedaHastaResolverlo: true } as const
+
 export const ESPERA_DE_GRUPO_MS = 5 * 60_000
 export const SONIDO_POR_PERSONA_MS = 30 * 60_000
 

@@ -37,6 +37,9 @@ import { useEstadoDelPaseGuardado } from '../lib/paseEstado'
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { esTransporte } from '../lib/entradasPorPersona'
 import { BILLETE } from '../../shared/avisos/textosDeNotificaciones.js'
+import { usePorRevisar, usePorRevisarVivas } from '../store/usePorRevisar'
+import { tituloDePorRevisar, type CosaPorRevisar } from '../lib/releerConElPase'
+import { AVISO_DE_RELECTURA } from '../lib/politicaDeAvisos'
 import { lineaDelRegalo, regaloDeHoy, tituloDelRegalo } from '../lib/regaloDeHoy'
 
 export interface AppNotice {
@@ -60,6 +63,8 @@ export interface AppNotice {
   onOpen?: () => void
   /** (V113j) El regalo del día de prueba (Design R3): sale ARRIBA DEL TODO, con el icono del regalo y el punto de nuevo; al tocarlo, abre HOY. */
   regalo?: boolean
+  /** (V133f §1) Punto ROJO y, al tocarlo, abre lo suyo (`onOpen`) sin darlo por leído: se queda hasta resolverlo. */
+  abreAlTocar?: boolean
   /** Lo que hace «marcar como leído» además de guardarlo (p. ej. el aviso de contexto se cierra en el viaje). */
   onRead?: () => void
 }
@@ -76,6 +81,21 @@ export interface AppNotice {
  *  3. El aviso de contexto de la ruta (por qué es como es: invierno, pocos días…): se marca como leído (antes se cerraba con la ×).
  *  4. Los que empujen otras partes (`useNoticesStore.push`), p. ej. los de amigos.
  */
+/** (V133f) Abre la reserva y, encima, su pregunta (`RelecturaConElPase`). */
+function abrirPorRevisar(c: CosaPorRevisar) {
+  useRouteStore.getState().setMode('bookings')
+  const focus = useReservasFocusStore.getState()
+  const transporte = ['vuelo', 'tren', 'bus', 'ferry'].includes(c.tipo)
+  if (transporte && (c.refId === 'arrival' || c.refId === 'departure')) focus.pedir('llegada', c.refId, true)
+  else if (c.tipo === 'alojamiento') focus.pedir('aloj')
+  else if (c.tipo === 'coche') focus.pedir('coche')
+  else {
+    const r = useRouteStore.getState().reservations.find((x) => x.refId === c.refId || x.id === c.refId)
+    focus.pedir(r?.kind === 'excursion' ? 'excursiones' : r && r.kind !== 'entrada' ? `extra-${r.kind}` : 'entradas')
+  }
+  usePorRevisar.getState().abrir(c.id)
+}
+
 export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
   const route = useRouteStore((state) => state.route)
   const reservations = useRouteStore((state) => state.reservations)
@@ -139,8 +159,13 @@ export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
   const regalo = useMemo(() => regaloDeHoy({ route, hoyIso, pase: paseGuardado, tripId: idDelRegalo }), [route, hoyIso, paseGuardado, idDelRegalo])
   // (V113t, Design N) «Luis ha subido tu billete · Revísalo»: un billete a MI nombre que subió otra persona. Lo último guardado en el móvil: 0 consultas.
   const docsDelViaje = useDocumentosDeEntrada((e) => e.docs)
+  // (V133f §1) Lo que quedó por preguntar al releer con el pase. Del móvil: 0 consultas.
+  const porRevisar = usePorRevisarVivas()
   return useMemo(() => {
     const items: AppNotice[] = []
+    if (porRevisar.length > 0) {
+      items.push({ id: AVISO_DE_RELECTURA.id, kind: 'warning', title: tituloDePorRevisar(porRevisar.length), text: '', onOpen: () => abrirPorRevisar(porRevisar[0]), abreAlTocar: true, read: false, canMarkRead: false })
+    }
     for (const d of docsDelViaje) {
       if (!esTransporte(d.tipo) || !grupo.yoId || d.clave !== grupo.yoId || d.subidoPor === grupo.yoId) continue
       const id = `billete-subido:${d.tipo}:${d.refId}:${d.actualizado}`
@@ -337,5 +362,5 @@ export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
     const order: Record<NoticeKind, number> = { error: 0, warning: 1, friend: 2, info: 3 }
     aMostrar.sort((a, b) => Number(a.read) - Number(b.read) || Number(Boolean(b.regalo)) - Number(Boolean(a.regalo)) || order[a.kind] - order[b.kind])
     return { items: aMostrar, unreadCount: aMostrar.filter((item) => !item.read).length }
-  }, [docsDelViaje, regalo, idDelRegalo, companeros, hiddenIds, unreadIds, route, reservations, grupo.esInvitado, grupo.compartido, grupo.mias, grupo.gente, grupo.yoId, grupo.nombreAdmin, rol, avisosDelServidor, nombresCortos, datosDeHorario, syncStatus, readIds, pushed, dismissContextBanner, aMirar, lluvias, avisosVuelo])
+  }, [porRevisar, docsDelViaje, regalo, idDelRegalo, companeros, hiddenIds, unreadIds, route, reservations, grupo.esInvitado, grupo.compartido, grupo.mias, grupo.gente, grupo.yoId, grupo.nombreAdmin, rol, avisosDelServidor, nombresCortos, datosDeHorario, syncStatus, readIds, pushed, dismissContextBanner, aMirar, lluvias, avisosVuelo])
 }

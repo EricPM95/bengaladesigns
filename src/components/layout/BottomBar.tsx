@@ -1,6 +1,7 @@
 import { useRouteStore } from '../../store/useRouteStore'
 import { useTripReadiness } from '../../hooks/useTripReadiness'
 import { hasUnresolvedYellowItems } from '../../lib/readiness'
+import { usePorRevisarVivas } from '../../store/usePorRevisar'
 import type { RouteMode } from '../../lib/types'
 import { hayPestanaHoy, modoVisible } from '../../lib/barra'
 import type { NombreIcono } from '../../lib/iconos'
@@ -26,7 +27,9 @@ export function BottomBar({ sinActiva = false, alElegir, enFlujo = false }: { /*
   const setMode = useRouteStore((state) => state.setMode)
   const setActiveDayId = useRouteStore((state) => state.setActiveDayId)
   const readiness = useTripReadiness()
-  const reservasAlert = readiness ? hasUnresolvedYellowItems(readiness.items) : false
+  // (V133f §1) También mientras quede algo por revisar de lo leído con el pase.
+  const porRevisar = usePorRevisarVivas()
+  const reservasAlert = porRevisar.length > 0 || (readiness ? hasUnresolvedYellowItems(readiness.items) : false)
 
   return (
     <nav

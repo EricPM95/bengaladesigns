@@ -134,6 +134,10 @@ export interface OpcionesLeerBillete {
   anioPorDefecto?: number
   /** Si ya se sabe (la ida de avión), ayuda a leer. */
   modo?: ModoBillete
+  /** (V133f §1) Lectura por detrás al conseguir el pase: nunca enseña avisos y vale el día de prueba (el servidor lo comprueba). */
+  relectura?: boolean
+  /** (V133f) Se llama cuando el servidor ha contestado: el archivo ya cuenta como leído. */
+  alResponder?: () => void
   /** Cuánto esperar al servidor antes de rendirse y devolver solo lo del código (por defecto 40 s). */
   esperaServidorMs?: number
 }
@@ -538,7 +542,7 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
   const adjunto = todasLasPaginas ? null : await paraElServidor(archivo, paginas)
   if (!adjunto && !todasLasPaginas?.length) return { datos: null, aviso: null }
   // (V129f) Sin pase no se lee con la IA (leer es del pase): el papel se guarda igual, sin avisos.
-  if ((await import('./pago').then((m) => m.estadoDelPaseParaDocumentos()).catch(() => null)) === 'sin') return { datos: null, aviso: null }
+  if (!opciones.relectura && (await import('./pago').then((m) => m.estadoDelPaseParaDocumentos()).catch(() => null)) === 'sin') return { datos: null, aviso: null }
   const control = new AbortController()
   const reloj = setTimeout(() => control.abort(), opciones.esperaServidorMs ?? 40_000)
   try {
@@ -546,16 +550,19 @@ async function leerEnServidor<T = LecturaServidor>(archivo: File, paginas: HTMLC
     const viaje = await import('../store/useSyncStore').then((m) => m.useSyncStore.getState().activeTripId).catch(() => null)
     const r = await fetch('/api/read-ticket', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(sesion?.access_token ? { Authorization: `Bearer ${sesion.access_token}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(sesion?.access_token ? { Authorization: `Bearer ${sesion.access_token}` } : {}), ...(opciones.relectura ? { 'X-Relectura': '1' } : {}) },
       signal: control.signal,
       body: JSON.stringify({ ...(todasLasPaginas ? { files: todasLasPaginas } : { file: adjunto }), mode: opciones.modo, year_hint: opciones.anioPorDefecto, ...(tipo ? { tipo } : {}), ...(viaje ? { trip_id: viaje } : {}) }),
     })
     if (r.ok) {
       const datos = (await r.json()) as T
       apuntarEntradaLeida(archivo, datos)
+      opciones.alResponder?.()
       return { datos, aviso: null }
     }
     // 401 sin sesión · 403 sin pase · 429 límite del día · 413 demasiado grande: el servidor trae su texto; si no, el de siempre.
+    // (V133f) Un archivo que el servidor no sabe leer cuenta como leído; sin sesión, sin pase, sin lecturas o con el servidor caído, no.
+    if (opciones.relectura) { if ([400, 413, 415, 422].includes(r.status)) opciones.alResponder?.(); return { datos: null, aviso: null } }
     if ([401, 403, 413, 429].includes(r.status)) {
       const cuerpo = (await r.json().catch(() => null)) as { error?: string; codigo?: string } | null
       // (V126a §3) Tope del viaje: se dice arriba y se sigue como sin lectura (el archivo se guarda igual, con su QR).
