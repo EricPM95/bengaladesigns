@@ -270,10 +270,11 @@ async function parteNavegador(lanza) {
     await a.evaluar("(() => { const c = document.querySelector('[data-hoy-excursion-transporte]'); if (c) c.scrollIntoView({ block: 'start' }); return true })()")
     await a.esp(900)
     await a.captura(path.resolve(`docs/dias/V76_capturas/${lanza ? 'L_' : ''}R9_app.jpg`))
-    // Al tocar el QR gris: RESERVAS a subirlo (regla V62).
+    // (V132a §2) El «+» gris abre el selector de archivos allí mismo, sin pasar por RESERVAS.
+    await a.evaluar("window.__archivos = 0; window.__clickDeAntes = window.__clickDeAntes || HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__archivos = (window.__archivos || 0) + 1; return } return window.__clickDeAntes.call(this) }; true")
     await a.evaluar("(() => { const b = document.querySelector('[data-hoy-paso=\"vuelta\"] [data-icono-documento]'); if (b) b.click(); return true })()")
     await a.esp(1500)
-    debe((await ev(`${R}.getState().mode`)) === 'bookings', `${NOM}·R9-gris-a-reservas`, 'tocar el QR gris lleva a RESERVAS')
+    debe((await ev('window.__archivos')) > 0 && (await ev(`${R}.getState().mode`)) !== 'bookings', `${NOM}·R9-gris-a-reservas`, 'tocar el QR gris abre los archivos allí mismo (V132a)')
     // Mismos datos: el QR dorado abre el código.
     await montar({ hoyDia: info.exDia, minutos: 8 * 60 })
     await a.evaluar(`(async () => { const st = ${R}; st.setState({ reservations: [{ id: 'f-ida', kind: 'ferry', refId: 'f-ida', name: 'Ferry a X', placeNames: [], dateIso: new Date(new Date('${IDA}T12:00:00Z').getTime() + (${info.exDia} - 1) * 86400000).toISOString().slice(0, 10), dayNumber: null, time: '10:00', origen: 'P', destinoDeViaje: 'X', noMueve: true, unidaA: ${JSON.stringify(info.exId)} }] }); return true })()`)
@@ -329,7 +330,7 @@ async function parteNavegador(lanza) {
     await clic('[data-enlace-hoja="guardarla-igualmente"]')
     await a.esp(1200)
     const rs = await ev(`${R}.getState().reservations.map((r) => ({ kind: r.kind, time: r.time, returnTime: r.returnTime ?? null, unidaA: r.unidaA ?? null, noMueve: r.noMueve === true }))`)
-    debe(rs.length === 1 && rs[0].kind === 'ferry' && rs[0].unidaA === null && rs[0].noMueve && rs[0].time === '10:00', `${NOM}·R10-guardada-igualmente`, `«Guardarla igualmente» la guarda, suelta y sin mover nada (${JSON.stringify(rs)})`)
+    debe(rs.length === 1 && rs[0].kind === 'ferry' && rs[0].unidaA === null && rs[0].noMueve && rs[0].time === '08:30', `${NOM}·R10-guardada-igualmente`, `«Guardarla igualmente» la guarda, suelta y sin mover nada (${JSON.stringify(rs)})`)
     const diaDespues = await ev(`JSON.stringify(${R}.getState().route.days.find((d) => d.dayNumber === ${info.otroDia}).stops.map((s) => [s.id, s.time, s.name]))`)
     debe(diaAntes === diaDespues, `${NOM}·R10-dia-no-se-mueve`, 'la app NO reorganiza el día sola: las paradas siguen igual')
     // Una reserva que no choca (a las 15:00) se guarda directamente, sin hoja.

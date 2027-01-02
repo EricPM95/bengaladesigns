@@ -40,7 +40,7 @@ console.log('B. El código')
   debe(/editar: 'Puede cambiar la ruta',/.test(leer('src/lib/personasViaje.ts')) && /recomendar: 'Propone cambios',/.test(leer('src/lib/personasViaje.ts')), '2: las líneas de los permisos, sin punto')
   const vuelo = leer('src/components/route/reservas/HojaDelVuelo.tsx')
   const ruedas = vuelo.split('\n').filter((l) => /<CampoDeHora /.test(l))
-  debe(ruedas.length >= 8 && ruedas.every((l) => /quitable=\{false\}/.test(l) || /Embarque|embarque/.test(l)), `3: en «Tu vuelo» solo el embarque (opcional) lleva papelera (${ruedas.filter((l) => !/quitable=\{false\}/.test(l)).length} sin quitable)`)
+  debe(ruedas.length >= 8 && ruedas.every((l) => /quitable=\{false\}/.test(l) || /Embarque|embarque|Hora de llegada/.test(l)), `3: en «Tu vuelo» solo lo que no es obligatorio (embarque y, desde la V133d, la llegada de tren o ferry) lleva papelera (${ruedas.filter((l) => !/quitable=\{false\}/.test(l)).length} sin quitable)`)
   const hoja = leer('src/components/route/reservas/AddReservationSheet.tsx')
   debe(/const sinPrecio = isFreeTour \|\| esTourGratis\(/.test(hoja) && /precio: sinPrecio \? null : precio\.importe/.test(hoja) && /!esTourGratis\(reserva\)/.test(leer('src/lib/presupuesto.ts')), '5: el free tour y los tours gratis, sin precio en la hoja ni en el presupuesto')
 }

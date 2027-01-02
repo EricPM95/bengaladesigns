@@ -213,7 +213,7 @@ console.log('3. Lo que hay en el código')
 {
   const pres = sinComentarios(leer('src/components/route/presupuesto/PantallaPresupuesto.tsx'))
   const caja = sinComentarios(leer('src/components/route/presupuesto/ListaDeGastos.tsx'))
-  debe(/Aquí se irán añadiendo todos los gastos de tu ruta\./.test(caja) && /data-bloque-vacio/.test(caja) && /<CajaDeBloque grupo="ruta" vacio=\{deLaRuta\.length === 0 \? VACIO_DE_RUTA : null\}>/.test(pres), '1j', 'sin gastos: el bloque «Ruta» vacío con su línea')
+  debe(/Aquí se irán añadiendo los gastos de tu ruta y lo que apuntes tú\./.test(pres) && !/grupo="ruta"/.test(pres) && /data-bloque-total/.test(caja), '1j', '(V130l) sin gastos, una sola línea; ya no hay bloques «Ruta» ni «Extras»')
   debe(!/Todavía no hay gastos/.test(pres) && !/border-dashed border-text\/\[\.18\]/.test(pres), '1j', 'fuera el recuadro de rayas y «Todavía no hay gastos»')
   debe(!/nombre="candado"/.test(pres) && /enMia \? \[\.\.\.comunesMias, \.\.\.enMiCuentaMias, \.\.\.loMio\]/ /* V129n */.test(pres), '1k', '(10N10) lo personal ya no sale con «Solo tú» dentro del presupuesto: va a la pestaña «Mi cuenta»')
   const hook = sinComentarios(leer('src/hooks/useCuentasDelGrupo.ts'))
@@ -273,9 +273,9 @@ else {
     await ponerGente('eric')
     await abrirPresupuesto()
     const vacio = await textoPresu()
-    debe(/Ruta/.test(vacio) && /Aquí se irán añadiendo todos los gastos de tu ruta\./.test(vacio) && /Añadir gasto/.test(vacio) && !/Todavía no hay gastos(?! del grupo)/.test(vacio), '1j', `el bloque «Ruta» vacío con su línea y debajo [Añadir gasto] (V120g: sin gastos no hay bloque «Extras» vacío) (${vacio.slice(0, 160)})`)
-    const orden = await ev("(() => { const r = document.querySelector('[data-blk=\"ruta\"]'); const e = [...document.querySelectorAll('button')].find((b) => /Añadir gasto/.test(b.textContent)); return r && e ? [r.getBoundingClientRect().top, e.getBoundingClientRect().top, e.getBoundingClientRect().top - r.getBoundingClientRect().bottom] : null })()")
-    debe(orden && orden[0] && orden[1] && orden[1] > orden[0] && orden[2] >= 8, '1j', `«Ruta» arriba, [Añadir gasto] debajo, sin rayas y con aire entre bloques (${JSON.stringify(orden)})`)
+    debe(/Aquí se irán añadiendo los gastos de tu ruta y lo que apuntes tú\./.test(vacio) && /Añadir gasto/.test(vacio) && !/Todavía no hay gastos(?! del grupo)/.test(vacio), '1j', `(V130l) sin gastos: su línea y [Añadir gasto] (${vacio.slice(0, 160)})`)
+    const sinBloques = await ev("!document.querySelector('[data-blk=\"ruta\"], [data-blk=\"extras\"]')")
+    debe(sinBloques, '1j', '(V130l) sin bloques «Ruta» ni «Extras»')
     await a.captura(foto('presupuesto_vacio'))
 
     /* 1k · reserva solo para quien la paga */

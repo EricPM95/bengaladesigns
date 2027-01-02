@@ -129,7 +129,7 @@ try {
   debe(m.botonEnPie && m.botonFueraDelScroll && m.pegadoAbajo, '3a', `el botón va fijo, pegado al pie de la hoja y fuera del scroll (${JSON.stringify({ e: m.botonEnPie, f: m.botonFueraDelScroll, p: m.pegadoAbajo })})`)
   debe(m.resumenes.length === 0, '3a', 'sin resumen en las pestañas mientras no se haya tocado nada')
   debe((await rutaDe()).ida === null, '2', 'abrir la hoja no guarda nada')
-  const puntos = await ev("Array.from(document.querySelectorAll('[role=\"dialog\"] [data-mi-vuelo-punto-opcion]')).map((x) => x.textContent.trim())")
+  const puntos = await ev("Array.from(document.querySelectorAll('[role=\"dialog\"] [data-mi-vuelo-punto-opcion]')).map((x) => x.getAttribute('data-mi-vuelo-punto-opcion'))")
   debe(puntos.length >= 2, '2', `salen los aeropuertos para elegir (${JSON.stringify(puntos)})`)
   const antesDelBoton = await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled")
   debe(antesDelBoton === true, '2', 'sin tocar nada, el botón está apagado (no hay nada que guardar)')

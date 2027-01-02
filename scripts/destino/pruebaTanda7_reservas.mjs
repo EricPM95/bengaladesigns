@@ -419,10 +419,10 @@ console.log('7. El billete')
     const t1 = plano(aTexto(dia1))
     // (10S) Antes: el billete «LLEGADA · VUELO IB3214 · Reservado · BCN · FCO». Ahora, la tarjeta de la llegada de DÍAS: «LLEGADA · … Aterrizas a las 11:20 · Fiumicino · Cómo llegar desde el aeropuerto». Tanda 10N11, Eric 29-oct-2026.
     // (V114c, punto 4) En DÍAS el vuelo es EL MISMO billete de RESERVAS (antes la tarjeta «LLEGADA · VUELO IB3214»): talón «IDA», las horas y el trayecto; el número de vuelo va en «Datos del vuelo», cerrado (V111k).
-    debe(/data-vuelo-de-reservas-en-dias="arrival"/.test(dia1) && /data-billete-marmol="vuelo-arrival"/.test(dia1) && /\bIDA\b/.test(t1) && t1.includes('11:20') && t1.includes('Roma · FCO') && t1.includes('Datos del vuelo'), '7 DÍAS llegada', `el día de llegada no trae el billete de la ida: ${t1.slice(0, 300)}`)
+    debe(/data-vuelo-de-reservas-en-dias="arrival"/.test(dia1) && /data-billete-marmol="vuelo-arrival"/.test(dia1) && /\bIDA\b/.test(t1) && t1.includes('11:20') && t1.includes('BCN → FCO') && t1.includes('Datos del vuelo'), '7 DÍAS llegada', `el día de llegada no trae el billete de la ida: ${t1.slice(0, 300)}`)
     const dv = panelDe(ruta.days.at(-1))
     const tv = plano(aTexto(dv))
-    debe(/data-vuelo-de-reservas-en-dias="departure"/.test(dv) && /data-billete-marmol="vuelo-departure"/.test(dv) && /\bVUELTA\b/.test(tv) && tv.includes('18:05') && tv.includes('Roma · FCO → Barcelona') && /data-icono-documento="falta"/.test(dv), '7 DÍAS vuelta', `el día de vuelta no trae el billete de la vuelta (con el documento por añadir): ${tv.slice(0, 300)}`)
+    debe(/data-vuelo-de-reservas-en-dias="departure"/.test(dv) && /data-billete-marmol="vuelo-departure"/.test(dv) && /\bVUELTA\b/.test(tv) && tv.includes('18:05') && tv.includes('FCO → BCN') && /data-icono-documento="falta"/.test(dv), '7 DÍAS vuelta', `el día de vuelta no trae el billete de la vuelta (con el documento por añadir): ${tv.slice(0, 300)}`)
     // Sin hora: la barra de siempre (con «+ Vuelo»), no el billete.
     poner(viaje())
     const sin = panelDe(tomaRuta().days[0])

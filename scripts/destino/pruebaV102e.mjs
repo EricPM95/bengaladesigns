@@ -59,7 +59,8 @@ const malos = marcados.filter(([, , x]) => SERIF.test(x) || !/tituloDeHoja\(|tit
 debe(malos.length === 0, 'ningun-titulo-marcado-con-serif', malos.map(([f, n]) => `${f}:${n}`).join(' '))
 for (const f of [...archivos].filter((x) => !x.endsWith('/tituloDeHoja.ts'))) {
   const t = leer(f)
-  if (/tituloDeHoja\(/.test(t)) debe(/import \{[^}]*tituloDeHoja[^}]*\} from/.test(t), `importa-${path.basename(f)}`, f)
+  // (V133a) Una hoja puede tener su propia función `tituloDeHoja` (usa la clase `titulo-de-hoja`): no tiene que importar la común.
+  if (/tituloDeHoja\(/.test(t) && !/const tituloDeHoja = /.test(t)) debe(/import \{[^}]*tituloDeHoja[^}]*\} from/.test(t), `importa-${path.basename(f)}`, f)
 }
 
 console.log('4. Las hojas que más se ven (Eric, V102e)')

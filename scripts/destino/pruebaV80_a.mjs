@@ -190,9 +190,11 @@ async function parteLanzarote() {
     debe((await pasos()) === '1H 2A 3- 4- 5-', 'lz-ya-he-llegado', `[Ya he llegado]: paso 1 hecho y toca el ferry (${await pasos()})`)
     debe(/Falta tu billete/.test(await texto('[data-hoy-paso="ida"]')) && (await hay('[data-hoy-paso="ida"] [data-icono-documento="falta"]')), 'lz-ex5-sin-billete', '(V89, EX11) el paso del ferry en UNA línea: «Falta tu billete» y el icono gris «+» a la derecha')
     debe(await hay('[data-hoy-he-embarcado]'), 'lz-he-embarcado', 'el ferry de ahora lleva [He embarcado]')
+    // (V132a §2) El «+» gris abre el selector de archivos allí mismo, sin pasar por RESERVAS.
+    await a.evaluar("window.__archivos = 0; window.__clickDeAntes = window.__clickDeAntes || HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__archivos = (window.__archivos || 0) + 1; return } return window.__clickDeAntes.call(this) }; true")
     await clic('[data-hoy-paso="ida"] [data-icono-documento="falta"]')
     await a.esp(1500)
-    debe((await modo()) === 'bookings', 'lz-anadir-a-reservas', 'el icono gris «+» del billete lleva a RESERVAS')
+    debe((await ev('window.__archivos')) > 0 && (await modo()) !== 'bookings', 'lz-anadir-a-reservas', 'el icono gris «+» del billete abre los archivos allí mismo (V132a)')
     await m({ min: 9 * 60, estado: { llegado: true } })
     await clic('[data-hoy-he-embarcado]')
     await a.esp(600)

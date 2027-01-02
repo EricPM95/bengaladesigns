@@ -135,7 +135,7 @@ try {
   debe(/Nº de vuelo/i.test(m.texto) && /Aerolínea/i.test(m.texto), '7b', '(V105a) la hoja pide aerolínea y nº de vuelo, opcionales')
   await a.captura(foto('02_vuelo_hoja'))
   // Ida: aeropuerto y hora (la rueda se abre al tocar el campo).
-  const puntos = await ev("Array.from(document.querySelectorAll('[role=\"dialog\"] [data-mi-vuelo-punto-opcion]')).map((x) => x.textContent.trim())")
+  const puntos = await ev("Array.from(document.querySelectorAll('[role=\"dialog\"] [data-mi-vuelo-punto-opcion]')).map((x) => x.getAttribute('data-mi-vuelo-punto-opcion'))")
   await clic(`[data-mi-vuelo-punto-opcion="${puntos[0]}"]`)
   await clic('[data-campo-de-hora="roma"]')
   await a.esp(500)
@@ -385,7 +385,7 @@ try {
   await ev(`(() => { const b = document.querySelector('[data-blk="entradas"]'); const cab = b?.querySelector('[data-cabecera-clara]') ?? b?.firstElementChild; if (cab && !/Por reservar/i.test(b.innerText)) cab.click(); return true })()`)
   await a.esp(1500)
   const yaEntran = await ev("(document.querySelector('[data-blk=\"entradas\"]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-  debe(/Ya entran? a las \d{1,2}:\d{2}/.test(yaEntran), '8', `(V120e) en «Por reservar», Ana ve «Ya entra a las HH:MM» (${yaEntran.slice(0, 200)})`)
+  debe(/(Ya entran?|Tienen? entrada) a las \d{1,2}:\d{2}/.test(yaEntran), '8', `(V120e) en «Por reservar», Ana ve «Ya entra a las HH:MM» (${yaEntran.slice(0, 200)})`)
   await ev(`(() => { const s = window.__ruta.getState(); const d = s.route.days.find((q) => !q.isReturnLeg && q.stops?.some((p) => /Coliseo/.test(p.name) && !/noche/i.test(p.name))); s.setActiveDayId(d.id); s.setMode('days'); return true })()`)
   await a.esp(2500)
   await ev("(() => { Array.from(document.querySelectorAll('span.font-display')).find((x) => /^Coliseo/.test(x.textContent || ''))?.click(); return true })()")

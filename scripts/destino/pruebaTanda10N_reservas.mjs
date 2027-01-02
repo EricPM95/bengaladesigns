@@ -309,7 +309,7 @@ try {
   await abrirBloque(a, 'entradas')
   await a.esp(1000)
   const filaLuis = await a.evaluar(`(() => { const e = document.querySelector('[data-blk="entradas"] [data-ya-entran]'); return e ? { hora: e.getAttribute('data-ya-entran'), texto: e.textContent.trim(), boton: /Reservar la mía/.test(document.querySelector('[data-blk="entradas"]').textContent) } : null })()`)
-  debe(filaLuis && filaLuis.hora === horaOwner && new RegExp(`Ya entran a las ${horaOwner}`).test(filaLuis.texto) && !filaLuis.boton, 'misma_hora', `en RESERVAS, el Coliseo de Luis dice «Ya entran a las ${horaOwner}», sin botón que persiga (${JSON.stringify(filaLuis)})`)
+  debe(filaLuis && filaLuis.hora === horaOwner && new RegExp(`Tienen entrada a las ${horaOwner}`).test(filaLuis.texto) && !filaLuis.boton, 'misma_hora', `en RESERVAS, el Coliseo de Luis dice «Tienen entrada a las ${horaOwner}», sin botón que persiga (${JSON.stringify(filaLuis)})`)
   await a.captura(path.join(SALIDA, '10n_reservas_invitado_misma_hora_tarjeta.jpg'))
   await leerCampana(a)
   await a.evaluar(botonConTexto('/Reservar la mía a la misma hora/'))
@@ -339,9 +339,10 @@ try {
   debe(trasAbrir === 'guardar', 'misma_hora', '(10N8) al volver de abrir la compra sale «¿Has comprado la entrada…?»')
   await a.evaluar(`document.querySelector('[data-compra-si]').click(); true`)
   await a.esp(1200)
-  const propias = await a.evaluar(`(async () => { const { useMisReservas } = await import('/src/store/useMisReservas.ts'); return { mias: useMisReservas.getState().lista.map((r) => ({ refId: r.refId, dateIso: r.dateIso, time: r.time, paraQuien: r.paraQuien })), dueno: window.__ruta.getState().reservations.length } })()`)
-  debe(propias.mias.length === 1 && /Coliseo/.test(propias.mias[0].refId) && propias.mias[0].time === ownerRes.time && propias.mias[0].dateIso === ownerRes.dateIso, 'misma_hora', `la entrada de Luis queda en SU lista con el mismo día y hora (${JSON.stringify(propias.mias)})`)
-  debe(propias.dueno === nReservasDueno, 'misma_hora', 'y NO entra en las reservas del dueño (el viaje sigue con las mismas)')
+  // (V129q §1) Es la MISMA entrada que ya está en el viaje: nunca dos. Sin precio no hay nada que preguntar: vuelve a su plaza (su fila dice que va); no se crea otra reserva suya ni del dueño.
+  const propias = await a.evaluar(`(async () => { const { useMisReservas } = await import('/src/store/useMisReservas.ts'); const { useDocumentosDeEntrada } = await import('/src/store/useDocumentosDeEntrada.ts'); return { mias: useMisReservas.getState().lista.length, fila: useDocumentosDeEntrada.getState().docs.filter((d) => d.tipo === 'entrada' && /Coliseo/.test(d.refId) && d.clave === 'p-luis').map((d) => d.datos?.respuesta?.va ?? null), dueno: window.__ruta.getState().reservations.length } })()`)
+  debe(propias.mias === 0 && propias.fila.length === 1 && propias.fila[0] !== false, 'misma_hora', `(V129q) la entrada de Luis es la MISMA reserva: va en ella, sin una segunda (${JSON.stringify(propias)})`)
+  debe(propias.dueno === nReservasDueno, 'misma_hora', 'y las reservas del viaje siguen siendo las mismas')
   await abrirColiseo()
   const lineaLuis = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
   debe(lineaLuis && /Tu reserva\s*[A-Z]*L/.test(lineaLuis), 'misma_hora', `Luis ve ahora SU entrada del Coliseo como reservada, con su cara (${lineaLuis})`)
@@ -353,7 +354,7 @@ try {
   await a.evaluar(`(async () => {
     const { useMisReservas } = await import('/src/store/useMisReservas.ts')
     const r = window.__ruta.getState().route
-    const orig = useMisReservas.getState().lista[0]
+    const orig = { ...window.__ruta.getState().reservations.find((x) => /Coliseo/.test(x.refId)), paraQuien: ['p-luis'], pagadoPor: null }
     const otroDia = r.days.filter((d) => !d.isReturnLeg).find((d) => d.dayNumber !== window.__ruta.getState().reservations.find((x) => /Coliseo/.test(x.refId)) && true)
     const { addDaysToIso } = await import('/src/lib/dateRange.ts')
     const fecha = addDaysToIso(orig.dateIso, 1)

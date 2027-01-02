@@ -99,7 +99,7 @@ try {
   await cerrarFicha()
   await volverADias()
   let r = await reservasTexto()
-  debe(/Ya entran a las 11:00/i.test(r) && !/La compró/i.test(r), '1l', `(V120e) en RESERVAS de Eric, dentro de «Por reservar»: «(caras) Ya entran a las 11:00» (${r.slice(0, 200)})`)
+  debe(/Tienen entrada a las 11:00/i.test(r) && !/La compró/i.test(r), '1l', `(V120e) en RESERVAS de Eric, dentro de «Por reservar»: «(caras) Tienen entrada a las 11:00» (V132c) (${r.slice(0, 200)})`)
 
   /* B · mira Luis (marcado) */
   console.log('B. Mira Luis (marcado por Ana)')

@@ -231,7 +231,9 @@ async function parteNavegador(lanza) {
     const qrDeHoy = async (min) => {
       await montar({ modo: 'today', dia: 'ida', min, ruta: { ...RUTA_ESC, arrivalEscalas: [ESC_IDA] }, billetes: [{ clave: 'escala:arrival:0', qr: QR_AZUL }, { clave: 'arrival', qr: QR_ROJO }] })
       const hecho = await texto('[data-hoy-llegada-tarjeta]')
-      await clicSel('[data-hoy-llegada-tarjeta] [data-icono-documento]')
+      // (V132a §2) El «+» gris abre el selector de archivos allí mismo, sin pasar por RESERVAS.
+    await a.evaluar("window.__archivos = 0; window.__clickDeAntes = window.__clickDeAntes || HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__archivos = (window.__archivos || 0) + 1; return } return window.__clickDeAntes.call(this) }; true")
+    await clicSel('[data-hoy-llegada-tarjeta] [data-icono-documento]')
       await a.esp(800)
       const src = await ev("document.querySelector('[data-codigo-imagen=\"grande\"]')?.getAttribute('src') ?? ''")
       await clicSel('[data-billete-cerrar]')
@@ -249,7 +251,7 @@ async function parteNavegador(lanza) {
     debe((await ev("document.querySelector('[data-hoy-llegada-tarjeta] [data-icono-documento]')?.getAttribute('data-icono-documento')")) === 'falta', `${NOM}·hoy-qr-gris`, 'si falta el billete del tramo que toca, el QR de HOY está gris con «+» (aunque el último sí lo tenga)')
     await clicSel('[data-hoy-llegada-tarjeta] [data-icono-documento]')
     await a.esp(1200)
-    debe((await ev(`${R}.getState().mode`)) === 'bookings', `${NOM}·hoy-qr-gris-reservas`, 'al tocar el QR gris de HOY, abre RESERVAS')
+    debe((await ev('window.__archivos')) > 0 && (await ev(`${R}.getState().mode`)) !== 'bookings', `${NOM}·hoy-qr-gris-reservas`, 'al tocar el QR gris de HOY, abre los archivos allí mismo (V132a)')
 
     if (!lanza) await parteTren({ a, ev, clic, clicSel, poner, hora, montar, abrirLlegadaYVuelta, IDA, VUELTA, NOM, texto, existe, izq, top, route })
   } finally {
@@ -348,9 +350,11 @@ async function parteTren({ a, ev, clic, clicSel, poner, hora, montar, abrirLlega
   debe((await texto(fila)).replace(/[ +]+$/, '') ==='Leonardo Express · 14:35 · Fiumicino → Roma Termini', `${NOM}·g-hoy-fila`, `HOY, la llegada: «${await texto(fila)}»`)
   debe((await ev("document.querySelector('[data-hoy-union=\"arrival\"] [data-icono-documento]')?.getAttribute('data-icono-documento')")) === 'falta', `${NOM}·g-hoy-qr-gris`, 'sin billete, el QR de la fila está gris con «+»')
   debe((await existe('[data-hoy-llegada-tarjeta]')) && (await existe('[data-hoy-cajas]')) && (await existe('[data-hoy-he-aterrizado]')), `${NOM}·g-hoy-tarjeta-intacta`, 'la tarjeta de llegada (V62) sigue igual: sus cajas y [He aterrizado]')
+  // (V132a §2) El «+» gris abre el selector de archivos allí mismo, sin pasar por RESERVAS.
+  await a.evaluar("window.__archivos = 0; window.__clickDeAntes = window.__clickDeAntes || HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__archivos = (window.__archivos || 0) + 1; return } return window.__clickDeAntes.call(this) }; true")
   await clicSel(`${fila} [data-icono-documento]`)
   await a.esp(1200)
-  debe((await ev(`${R}.getState().mode`)) === 'bookings', `${NOM}·g-hoy-qr-gris-reservas`, 'el QR gris de la fila abre RESERVAS (regla V62)')
+  debe((await ev('window.__archivos')) > 0 && (await ev(`${R}.getState().mode`)) !== 'bookings', `${NOM}·g-hoy-qr-gris-reservas`, 'el QR gris de la fila abre los archivos allí mismo (V132a)')
   await montar({ modo: 'today', dia: 'ida', min: 12 * 60, reservas: [LE_IDA], billetes: [{ clave: 'res-tren-ida', qr: QR_AZUL }] })
   debe((await ev("document.querySelector('[data-hoy-union=\"arrival\"] [data-icono-documento]')?.getAttribute('data-icono-documento')")) === 'si', `${NOM}·g-hoy-qr-dorado`, 'con billete guardado en RESERVAS, el QR de la fila de HOY está dorado (el mismo dato)')
   await clicSel(`${fila} [data-icono-documento]`)

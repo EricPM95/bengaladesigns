@@ -113,18 +113,14 @@ if (toca('3')) {
     await clic(a, "document.querySelector('button[aria-label=\"Volver\"]')")
     await esp(1000)
 
-    // El ⇄ cambia la parada, con aviso y [Deshacer].
+    // El ⇄ cambia la parada, (V130n §4) el menú «···» ya no lleva [Deshacer].
     await clic(a, `document.querySelector('[data-cambiar-por=${JSON.stringify(nombreFila)}]')`)
     await esp(3500)
     const despues = await a.evaluar(`${store}.then((s) => s.useRouteStore.getState().route.days[0].stops.map((x) => x.name))`)
     debe(despues.includes(nombreFila) && !despues.includes(paradaCambiada) || despues.some((n) => n.includes(nombreFila.split(' ')[0])), '1e', `el ⇄ cambia la parada por ${nombreFila} (antes ${JSON.stringify(nombresAntes.slice(0, 4))}, ahora ${JSON.stringify(despues.slice(0, 4))})`)
-    const aviso = await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^Deshacer$/.test((x.innerText || '').trim())); return { hay: Boolean(b), pantalla: Boolean(document.querySelector('[data-pregunta-cambiar-parada]')) } })()")
-    debe(aviso.hay && !aviso.pantalla, '1e', `tras el ⇄ vuelve a DÍAS con el aviso y [Deshacer] (${JSON.stringify(aviso)})`)
+    const aviso = await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^Deshacer$/.test((x.innerText || '').trim())); return { hay: Boolean(b), pantalla: Boolean(document.querySelector('[data-pregunta-cambiar-parada]')), explorar: Boolean(document.querySelector('[data-titulo-explorador]')) } })()")
+    debe(!aviso.hay && !aviso.pantalla && !aviso.explorar, '1e', `(V130n) tras el ⇄ vuelve a DÍAS, sin [Deshacer] (${JSON.stringify(aviso)})`)
     await a.captura(foto('cambiar_parada_aviso'))
-    await clic(a, "Array.from(document.querySelectorAll('button')).find((x) => /^Deshacer$/.test((x.innerText || '').trim()))")
-    await esp(1500)
-    const vuelta = await a.evaluar(`${store}.then((s) => s.useRouteStore.getState().route.days[0].stops.map((x) => x.name))`)
-    debe(JSON.stringify(vuelta) === JSON.stringify(nombresAntes), '1e', `[Deshacer] devuelve la parada (${JSON.stringify(vuelta.slice(0, 4))})`)
 
     // La ✕ cancela sin tocar nada.
     for (let i = 0; i < 6; i++) {
@@ -140,7 +136,7 @@ if (toca('3')) {
     await esp(1200)
     const cerrada = await a.evaluar("!document.querySelector('[data-pregunta-cambiar-parada]')")
     const igual = await a.evaluar(`${store}.then((s) => s.useRouteStore.getState().route.days[0].stops.map((x) => x.name))`)
-    debe(cerrada && JSON.stringify(igual) === JSON.stringify(nombresAntes), '1e', 'la ✕ cierra EXPLORAR sin cambiar nada')
+    debe(cerrada && JSON.stringify(igual) === JSON.stringify(despues), '1e', 'la ✕ cierra EXPLORAR sin cambiar nada')
   } finally {
     a.cerrar()
   }

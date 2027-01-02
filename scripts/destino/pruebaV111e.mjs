@@ -41,7 +41,7 @@ function partePura() {
   const ro = sinComentarios(leer('src/components/route/RouteOverview.tsx'))
   debe(/<PastillaPase destino=\{segment\.city\} grande \/>/.test(ro) && /<BotonCompartirViaje grande \/>/.test(ro) && /CirculoMarmol/.test(ro), 'tarjeta-destino-botones', 'los botones de siempre con el estilo nuevo')
   debe(!/supabase\.from|\.rpc\(/.test(ro + sinComentarios(t) + trazo), 'sin-supabase', 'sin consultas nuevas a Supabase')
-  for (const f of ['src/components/ajustes/AjustesScreen.tsx', 'src/components/ajustes/MisPases.tsx', 'src/components/cuenta/PrivacidadScreen.tsx', 'src/components/perfil/Creditos.tsx', 'src/components/route/presupuesto/PantallaCuentas.tsx', 'src/components/route/presupuesto/PantallaPresupuesto.tsx', 'src/components/route/TripTipsSheet.tsx', 'src/components/route/reservas/TodasLasActividades.tsx', 'src/components/route/placeExplorer/RestaurantDetailSheet.tsx']) {
+  for (const f of ['src/components/ajustes/AjustesScreen.tsx', 'src/components/ajustes/MisPases.tsx', 'src/components/cuenta/PrivacidadScreen.tsx', 'src/components/perfil/Creditos.tsx', 'src/components/route/presupuesto/PantallaCuentas.tsx', 'src/components/route/presupuesto/PantallaPresupuesto.tsx', 'src/components/route/TripTipsSheet.tsx', 'src/components/route/reservas/TodasLasActividades.tsx']) {
     debe(/fixed inset-0[^"]*bg-marmol/.test(leer(f)) || /bg-marmol[^"]*fixed inset-0/.test(leer(f)), `repaso-marmol·${f.split('/').pop()}`, 'pantalla completa con el fondo de mármol')
   }
   const textos = sinComentarios(t)

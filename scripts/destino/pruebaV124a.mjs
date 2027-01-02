@@ -26,7 +26,8 @@ const orden = (t, marcas, que) => {
   debe(p.every((x) => x >= 0) && p.every((x, i) => i === 0 || p[i - 1] < x), `§3 ${que}: el orden (${p.join(' < ')})`)
 }
 orden(entrada, ['datos="dia-y-hora"', 'datos="anadir"', 'datos="quien-va"', 'data-excursion-mas-datos', 'datos="precio"', 'data-guardar-reserva'], 'entrada, excursión y free tour')
-orden(extra, ['datos="dia-y-hora"', 'datos="quien-va"', '<PapelDeLaReserva', '<MasDatosDeHoja', 'datos="precio"'], 'tren, bus, ferry y otra')
+// (V133d) Tren, autobús y ferry pasaron a la hoja de «Llegada y vuelta» (HojaDelVuelo); aquí queda «Otra», con su papel en ReservaDeOtra.
+orden(extra, ['datos="dia-y-hora"', 'datos="quien-va"', '<ReservaDeOtra', '<MasDatosDeHoja', 'datos="precio"'], 'otra')
 orden(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx'), ['<LaReservaEnHoja', 'datos="quien-va"', '<MasDatosDeHoja', 'datos="precio"'], 'alojamiento')
 orden(R_('ReservaDelCoche'), ['<LaReservaEnHoja', 'datos="quien-va"', '<MasDatosDeHoja', 'datos="precio"'], 'coche')
 orden(R_('HojaSeguro'), ['<BloqueSubirPapel', 'datos="quien-va"', '<MasDatosDeHoja', 'datos="precio"'], 'seguro')

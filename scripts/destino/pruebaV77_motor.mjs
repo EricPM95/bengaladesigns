@@ -214,7 +214,10 @@ const porCierre = (stop) => ({ ...stop, time: '', spareReason: 'No cabe hoy: aca
 }
 {
   // (4) Los viajes ya creados: sus `spareStops` salen todos en «Lugares pendientes», una sola vez y sin perder ninguno (la lista de pendientes ES esa lista: no hay nada que mover ni duplicar).
-  const sobra = (id, name) => parada(id, name, '', 45, { spareReason: 'Para otro momento' })
+  // (V130n) A la lista solo va lo que puso la persona: las sobrantes puestas por ella llevan `puestaPorTi`.
+  const sobra = (id, name) => parada(id, name, '', 45, { spareReason: 'Para otro momento', puestaPorTi: true })
+  const deLaApp = parada('s9', 'Sobrante del motor', '', 45, { spareReason: 'Para otro momento' })
+  debe(L.pendientesDelViaje({ route: ruta([dia(1, [parada('a9', 'Timanfaya', '09:00', 90)], { spareStops: [deLaApp] })]), hoy: null, semana: () => 'lunes' }).length === 0, 'lista-unica', '(V130n) lo que el motor no coloca NO va a Lugares pendientes')
   const d1 = dia(1, [parada('a1', 'Timanfaya', '09:00', 90)], { spareStops: [sobra('s1', 'Jardín de Cactus'), sobra('s2', 'Mirador del Río')] })
   const d2 = dia(2, [parada('b1', 'Jameos del Agua', '09:30', 90)], { spareStops: [sobra('s3', 'Fundación César Manrique')] })
   const d3 = dia(3, [parada('c1', 'Playa Blanca', '10:00', 90)])

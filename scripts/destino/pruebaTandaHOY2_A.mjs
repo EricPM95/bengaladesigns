@@ -335,7 +335,7 @@ await sec(async () => {
   await ir(a, {
     dia: idxMartes,
     min: 9 * 60 + 30,
-    mut: `const dd = r.days[${idxMartes}]; const ps = numberedStopsOf(dd); ps[1].saltada = true; const q = structuredClone(ps[ps.length - 1]); q.id = 'sobra-x'; q.name = 'Mirador de prueba'; q.spareReason = 'No cabía en tu tarde'; dd.spareStops = [q]`,
+    mut: `const dd = r.days[${idxMartes}]; const ps = numberedStopsOf(dd); ps[1].saltada = true; const q = structuredClone(ps[ps.length - 1]); q.id = 'sobra-x'; q.name = 'Mirador de prueba'; q.spareReason = 'No cabía en tu tarde'; q.puestaPorTi = true /* (V130n) solo va lo que puso la persona */; dd.spareStops = [q]`,
   })
   debe(!(await hay(a, '[data-hoy-sobra-tiempo]')) && (await hay(a, '[data-hoy-pendientes]')), 'sobra', 'con algo quitado y algo saltado sale UNA sola lista, «Lugares pendientes», y ya no «Si te sobra tiempo»')
   const ordS = await ordenDeBloques(a)

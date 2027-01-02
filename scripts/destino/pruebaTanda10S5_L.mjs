@@ -24,9 +24,9 @@ const PNG = path.resolve('scripts/destino/_ejemplos_billete/captura_tren_ejemplo
 
 // (El servidor que lee con Claude se sustituye por la respuesta guardada del avión y del tren: la prueba no gasta llamadas a Claude. Las mismas lecturas que la prueba de M.)
 const LECTURAS = {
-  avion: { modo: 'avion', numero: 'VY 6102', compania: 'Vueling', localizador: 'ABC123', fecha: '2026-12-05', fecha_llegada: null, hora_salida: '08:30', hora_llegada: '10:25', origen: { ciudad: 'Barcelona', codigo: 'BCN', nombre: 'Barcelona-El Prat', terminal: '1', puerta: 'B34' }, destino: { ciudad: 'Roma', codigo: 'FCO', nombre: 'Roma-Fiumicino', terminal: '1', puerta: null }, asiento: '14C', coche: null, codigo_caja: null },
+  avion: { modo: 'avion', numero: 'VY 6102', compania: 'Vueling', localizador: 'ABC123', fecha: '2027-12-05', fecha_llegada: null, hora_salida: '08:30', hora_llegada: '10:25', origen: { ciudad: 'Barcelona', codigo: 'BCN', nombre: 'Barcelona-El Prat', terminal: '1', puerta: 'B34' }, destino: { ciudad: 'Roma', codigo: 'FCO', nombre: 'Roma-Fiumicino', terminal: '1', puerta: null }, asiento: '14C', coche: null, codigo_caja: null },
   // (V123e) La captura tiene que ser del viaje (Barcelona → Roma): a Madrid la app avisa y no rellena.
-  tren: { modo: 'tren', numero: '03180', compania: 'Renfe', localizador: 'XYZ789', fecha: '2026-12-12', fecha_llegada: null, hora_salida: '08:10', hora_llegada: '11:12', origen: { ciudad: 'Barcelona', codigo: null, nombre: 'Barcelona-Sants', terminal: null, puerta: null }, destino: { ciudad: 'Roma', codigo: null, nombre: 'Roma Termini', terminal: null, puerta: null }, asiento: '01D', coche: '003', codigo_caja: { pagina: 1, x0: 0.24, y0: 0.62, x1: 0.76, y1: 0.89 } },
+  tren: { modo: 'tren', numero: '03180', compania: 'Renfe', localizador: 'XYZ789', fecha: '2027-12-06', fecha_llegada: null, hora_salida: '08:10', hora_llegada: '11:12', origen: { ciudad: 'Barcelona', codigo: null, nombre: 'Barcelona-Sants', terminal: null, puerta: null }, destino: { ciudad: 'Roma', codigo: null, nombre: 'Roma Termini', terminal: null, puerta: null }, asiento: '01D', coche: '003', codigo_caja: { pagina: 1, x0: 0.24, y0: 0.62, x1: 0.76, y1: 0.89 } },
 }
 
 async function pasada(version) {
@@ -171,7 +171,7 @@ async function pasada(version) {
     }
 
     /* ── 1. El trayecto con paréntesis y la B1 (avión, sin billete) ── */
-    await ruta("const r = st.route; window.__ruta.setState({ route: { ...r, answers: { ...r.answers, dateRange: { start: '2027-03-04', end: '2027-03-08' } } } })") // (10S8, 31-oct) fechas futuras: la Ida de un día pasado se pliega en una línea (B2c)
+    await ruta("const r = st.route; window.__ruta.setState({ route: { ...r, answers: { ...r.answers, dateRange: { start: '2027-12-05', end: '2027-12-09' } } } })") // (10S8, 31-oct) fechas futuras: la Ida de un día pasado se pliega en una línea (B2c)
     const fecha0 = await ev("window.__ruta.getState().route.answers.dateRange?.start ?? null")
     await ruta(`const r = st.route; window.__ruta.setState({ route: { ...r, origin: 'Barcelona', originPlace: undefined, answers: { ...r.answers, origin: 'Barcelona', originPlace: undefined }, arrivalFlightTime: '11:25', departureFlightTime: '18:05', arrivalPointId: 'fco', departurePointId: 'cia', arrivalOtroPunto: null, departureOtroPunto: null, arrivalOtraHora: null, departureOtraHora: null, arrivalCodigo: null, departureCodigo: null } })`)
     await vaAReservas()
@@ -180,7 +180,7 @@ async function pasada(version) {
     let vuelta = await mitad('departure')
     debe(ida && vuelta, 'base', `la ida y la vuelta existen (${et})`)
     debe(ida.trayecto === 'BCN → FCO', 'trayecto', `(V111k) Ida: «BCN → FCO» (${ida.trayecto})`)
-    debe(vuelta.trayecto === 'Roma · CIA → Barcelona', 'trayecto', `(V111k) Vuelta: «Roma · CIA → Barcelona» (${vuelta.trayecto})`)
+    debe(vuelta.trayecto === 'CIA → BCN', 'trayecto', `(V136b) Vuelta: «CIA → BCN» (${vuelta.trayecto})`)
     debe(!/Fiumicino · Roma/.test(ida.texto), 'trayecto', 'fuera «Fiumicino · Roma»')
     debe(ida.horaSola === '11:25' && /Llegas a las/.test(ida.texto) && ida.horaIzq === null, 'b1', `B1 (sin hora de salida): «Llegas a las» 11:25 como la B1, no las dos horas (${ida.horaSola})`)
     debe(vuelta.horaSola === '18:05' && /Sales a las/.test(vuelta.texto), 'b1', `Vuelta sin hora de fuera: «Sales a las» 18:05 (${vuelta.horaSola})`)
@@ -200,7 +200,7 @@ async function pasada(version) {
     ida = await mitad('arrival')
     vuelta = await mitad('departure')
     debe(ida.trayecto === 'BCN → FCO', 'trayecto', `(V111k) con su aeropuerto, (V136b) solo los códigos, en una línea (${ida.trayecto})`)
-    debe(/^Roma · CIA → Barcelona(-El Prat)?$/.test(vuelta.trayecto ?? ''), 'trayecto', `(V111k) y en la vuelta, sin paréntesis: «${vuelta.trayecto}»`)
+    debe(vuelta.trayecto === 'CIA → BCN', 'trayecto', `(V111k) y en la vuelta, sin paréntesis: «${vuelta.trayecto}»`)
     await ruta("st.setLegOtroPunto('arrival', ''); st.setLegOtroPunto('departure', '')")
 
     /* ── 2. «Sales de» y «Llegas a» rellenos de partida ── */
@@ -233,17 +233,20 @@ async function pasada(version) {
     // (10S8, 31-oct) Sin pase añadir un documento es del pase (candado + aviso): esta parte solo con pase. Antes la lectura abría la hoja del vuelo para revisar los datos; ahora la tarjeta se guarda sola y,
     // si la hora que dice no es la del vuelo, la pregunta «¿Actualizamos la hora de tu vuelo?» (la prueba contesta «Sí, actualizar») → decisión de Eric (10S8, 31-oct).
     if (sin) {
+      await ev("window.__archivos = 0; window.__clickDeAntes = window.__clickDeAntes || HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__archivos += 1; return } return window.__clickDeAntes.call(this) }; true") // (V120b) subir la tarjeta es gratis: se cuenta el selector de archivos
       await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-anadir-doc]')?.click(); true")
       await a.esp(600)
       await ev("document.querySelector('[data-anadir-doc-subir]')?.click(); true")
       await a.esp(900)
       const aviso = await ev("document.querySelector('[role=dialog]')?.innerText ?? null")
       // (V103h) Ya no hay aviso pequeño: el candado abre directamente la página del pase.
-      debe((await ev("Boolean(document.querySelector('[data-lista-del-pase]')) && !document.querySelector('[data-hoja-anadir-documento]')")) && /LO QUE INCLUYE/i.test(aviso ?? ''), 'pdf', `sin pase el botón abre la página del pase (el libro), no el selector de archivos (${aviso?.slice(0, 120)})`)
+      debe((await ev('window.__archivos')) > 0 && !(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))")), 'pdf', `(V120b) sin pase se sube gratis: abre los archivos y no la página del pase (${await ev('window.__archivos')})`)
       await cerrarHojas()
       return
     }
     await ev(`window.__lecturas.avion.fecha = ${JSON.stringify(fecha0)}; true`)
+    // (V123e) El papel tiene que ser de TU vuelo: la tarjeta de ejemplo es del VY6102.
+    await ruta("window.__ruta.setState({ route: { ...st.route, arrivalCodigo: 'VY6102' } })")
     const leyo = await subirArchivo('arrival', PDF)
     debe(leyo, 'pdf', 'se lee el PDF y la tarjeta se guarda sola')
     await a.esp(800)
@@ -335,7 +338,7 @@ async function pasada(version) {
     await a.captura(foto(version, '07_b3'))
 
     /* ── 7. HOY: solo con pase y solo el día del viaje ── */
-    await ruta(`const r = st.route; window.__ruta.setState({ route: { ...r, transportContext: { ...r.transportContext, transport_option: { ...(r.transportContext.transport_option ?? {}), id: 'plane' } }, arrivalFlightTime: '10:25', arrivalPointId: 'fco', arrivalOtraHora: '08:30' } })`)
+    await ruta(`const r = st.route; window.__ruta.setState({ route: { ...r, transportContext: { ...r.transportContext, transport_option: { ...(r.transportContext.transport_option ?? {}), id: 'plane' } }, arrivalFlightTime: '10:25', arrivalPointId: 'fco', arrivalOtraHora: '08:30', arrivalCodigo: 'VY6102' } })`)
     // La tarjeta de embarque de la ida (avión) vuelve a ponerse con el PDF para esta parte.
     await vaAReservas()
     await abrirLlegada()

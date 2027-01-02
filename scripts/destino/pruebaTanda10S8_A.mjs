@@ -195,7 +195,7 @@ debe(!/model: MODEL, max_tokens: 700/.test(lecturaJs) && /model: modeloLectura/.
 debe(/Authorization: `Bearer \$\{sesion\.access_token\}`/.test(cliente) && /supabase\?\.auth\.getSession\(\)/.test(cliente), '2d', 'el cliente manda la sesión al servidor')
 debe(/archivo\.size > MAX_ARCHIVO_LECTURA_BYTES/.test(cliente) && cliente.includes("'El archivo es demasiado grande. Prueba con una captura.'") && cliente.includes("'Has leído muchos documentos hoy. Puedes añadir los datos a mano.'"), '2d', 'el cliente tiene los textos del tamaño y del límite y mira el tamaño antes de enviar')
 debe(/\[401, 403, 413, 429\]\.includes\(r\.status\)/.test(cliente), '2d', 'el cliente enseña el texto de 401, 403, 413 y 429')
-const iBuscar = cliente.indexOf('const hallazgos = await buscarCodigos(paginas)')
+const iBuscar = cliente.indexOf('const hallazgos = await buscarCodigos(deTodos)') /* (V133e) varios archivos */
 const iServidor = cliente.indexOf("leerEnServidor<LecturaServidor>(archivo, paginas, opciones)")
 debe(iBuscar > 0 && iServidor > iBuscar && /bastaElCodigo = Boolean\(bcbp && bcbp\.localizador && bcbp\.asiento && bcbp\.diaJuliano\)/.test(cliente) && /if \(!bastaElCodigo \|\| opciones\.todo\)/.test(cliente), '2e', 'billeteLeer busca el código PRIMERO y no llama al servidor si trae vuelo, día, asiento y localizador')
 debe(!/Promise\.all\(\[\s*buscarCodigos/.test(cliente), '2e', 'ya no se lanzan el código y el servidor a la vez (cada lectura que se ahorra es dinero)')

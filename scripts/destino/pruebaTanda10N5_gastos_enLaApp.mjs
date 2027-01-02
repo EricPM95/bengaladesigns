@@ -43,14 +43,14 @@ try {
   const t = await ev("(document.querySelector('[aria-labelledby=\"hoja-anadir-gasto\"]')?.innerText ?? 'SIN HOJA; botones: ' + document.querySelectorAll('[data-anadir-gasto]').length).replace(/\\s+/g, ' ')")
   // (V120g) La cuenta la decide «¿Con quién viajas?»: amigos = cuenta del grupo; pareja y familia = cuenta conjunta.
   const companion = await ev("import('/src/store/useRouteStore.ts').then((m) => m.useRouteStore.getState().route?.answers?.companion ?? null)")
-  const comun = companion === 'friends' || companion === 'couple' || companion === 'family' ? (companion === 'friends' ? 'del grupo' : 'conjunta') : '(del grupo|conjunta)'
-  debe(new RegExp('Añadir a la cuenta ' + comun).test(t) && /¿Quién lo ha pagado?/.test(t) && !/¿Para quién es?|¿Quién va/.test(t), '6', `(V120g, con «${companion}») la hoja dice «Añadir a la cuenta ${comun}» y «¿Quién lo ha pagado?» (${t.slice(0, 120)})`)
+  const comun = 'común' // (V130i) una sola «Cuenta común» para todos
+  debe(/Añadir a la cuenta común/.test(t) && /¿Para quién es\?/.test(t) && /¿Quién lo ha pagado\?/.test(t), '6', '(V130i) con «cada uno lo suyo»: «Añadir a la cuenta común», «¿Para quién es?» y «¿Quién lo ha pagado?» (' + t.slice(0, 120) + ')')
   const pagan = await ev("Array.from(document.querySelectorAll('[data-personas-cuadradas=\"pagado\"] [data-persona-cuadrada]')).map((p) => p.getAttribute('data-persona-cuadrada') + ':' + p.getAttribute('data-elegida')).join()")
   debe(/^ana:1/.test(pagan) && (pagan.match(/:1/g) ?? []).length === 1, '6d-2', `en cuadrados, quien añade va primero y es el único marcado (${pagan})`)
-  debe(/Se lo enviamos a ERIC/.test(t) && /Enviar a ERIC/.test(t), '6', '(V120b) quien solo recomienda: «Se lo enviamos a ERIC» y el botón «Enviar a ERIC» (' + t.slice(0, 400) + ')')
+  debe(/Enviar a ERIC/.test(t), '6', '(V120b) quien solo recomienda: el botón «Enviar a ERIC» (la línea de debajo se quitó, V130l)')
   await a.captura(path.join(SALIDA, '10n5_gastos_hoja_ana.jpg'))
-  const sep = await ev("(() => { const q = document.querySelector('[data-quien-lo-ha-pagado]'); const e = document.querySelector('[data-linea-destino]'); return Math.round(e.getBoundingClientRect().top - q.getBoundingClientRect().bottom) })()")
-  debe(sep >= 18, '6d-4', `entre «¿Quién lo ha pagado?» y la línea de abajo hay ${sep} px de aire`)
+  // (V130l / V131c) La etiqueta «Va a la cuenta común» de debajo ya no existe.
+  debe(!(await ev("Boolean(document.querySelector('[data-linea-destino]'))")), '6d-4', 'la hoja no lleva la etiqueta «Va a…» (V130l)')
 } finally {
   a.cerrar()
 }

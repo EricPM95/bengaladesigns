@@ -176,7 +176,7 @@ async function parteNavegador(lanza) {
     const ferry = lista.find((r) => r.kind === 'ferry')
     const tren = lista.find((r) => r.kind === 'tren')
     const otra = lista.find((r) => r.kind === 'otra')
-    debe(ferry && ferry.time === '10:00' && ferry.returnTime === '10:45' && ferry.locator === 'K7M2QX' && ferry.precio?.amount === 50 && /^Ferry a /.test(ferry.name), `${NOM}·ferry-datos`, `ferry: salida 10:00, llegada 10:45, localizador y 50 € (${JSON.stringify({ t: ferry?.time, r: ferry?.returnTime, l: ferry?.locator, p: ferry?.precio?.amount })})`)
+    debe(ferry && ferry.time === '08:30' && ferry.returnTime === '11:15' && ferry.locator === 'K7M2QX' && ferry.precio?.amount === 50 && /^Ferry a /.test(ferry.name), `${NOM}·ferry-datos`, `ferry: salida 08:30, llegada 11:15 (las de ejemplo que se ven, V133d), localizador y 50 € (${JSON.stringify({ t: ferry?.time, r: ferry?.returnTime, l: ferry?.locator, p: ferry?.precio?.amount })})`)
     debe(tren?.asiento === '12A' /* (V114d) el asiento se escribe en mayúsculas */ && tren?.coche === '5' && tren?.origen === 'Roma Termini' && tren?.destinoDeViaje === 'Florencia', `${NOM}·tren-datos`, 'tren: de, a, coche y asiento')
     debe(otra?.name === 'Tour en kayak' && otra?.lugar === 'Playa de Famara', `${NOM}·otra-datos`, 'otra: nombre y lugar')
     // En su día: la fecha guardada es la del día que se tocó.

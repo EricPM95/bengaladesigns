@@ -1067,3 +1067,7 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Qué hace cada parte:** el Chrome de prueba corta `*.mapbox.com` (`_enLaApp.mjs`); el servidor y los scripts de datos miran `mapboxBloqueado()` (`shared/dev/sinMapboxReal.js`); el cliente pide con `TOKEN_DE_PETICIONES` (`src/lib/mapbox.ts`, nunca `VITE_MAPBOX_TOKEN` a pelo); los mapas son un recuadro «Mapa (desarrollo)» (`src/dev/mapboxDeMentira.ts`, alias de `mapbox-gl`: un método nuevo del mapa se añade ahí); el buscador de ciudades contesta con `src/dev/lugaresDeDesarrollo.ts`. Contador en consola cada minuto.
 - **Un tramo que ya sabemos no se pregunta:** `getRoutedDistance` mira la matriz del destino (`lib/tramoSabido.ts`), después lo guardado en el móvil (30 días) y solo entonces Mapbox. **Toda llamada nueva a Mapbox lleva un comentario con cada cuánto se hace y cuánto cuesta.**
 - `pruebaV136a` falla si sale una sola petición. Las pruebas que de verdad necesiten Mapbox van en `docs/dias/MAPBOX_REAL_NECESARIO.md`.
+
+## V136b (Eric, 2-ene-2027): billete con códigos y archivo que nunca se pierde
+- El billete de avión dice solo «BCN → FCO» (`ladoCortoDeBillete`); sin código, la ciudad corta.
+- Si la lectura de un papel falla al subirlo desde una tarjeta guardada, el archivo se guarda igual en «La reserva» (`guardarSinLeer`), con «Guardado. No hemos podido leer los datos». `pruebaV136b` lo vigila.

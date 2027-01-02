@@ -189,7 +189,7 @@ async function parteDestino(lanza, aMano, pases) {
       debe((await hay('[data-anadir-entrada]')) && (await hay('[data-billete-anadir="subir-entrada-tengo"]')), `${NOM}-${P}-E-botones`, '[Añadir entrada] y [Subir entrada]')
       debe(!/Ya la tienes ✓|✓ Ya la tienes/.test(await texto('[data-tarjeta-por-reservar="tengo"]')), `${NOM}-${P}-E-sin-marca`, 'sin la etiqueta «✓ Ya la tienes»')
       const cand = await ev("document.querySelector('[data-billete-anadir=\"subir-entrada-tengo\"]')?.getAttribute('data-con-candado')")
-      debe(cand === '0' /* V126a: sin candados al subir */, `${NOM}-${P}-E-candado`, `candado de [Subir entrada]: ${cand}`)
+      debe(cand === (`${P}`.startsWith('sin') ? '1' : '0') /* (Eric, 2-ene) [Subir entrada]: sin pase CON candado; con pase, sin */, `${NOM}-${P}-E-candado`, `candado de [Subir entrada]: ${cand}`)
       const cab = await texto('[data-cabecera-entradas]')
       debe(!/Por reservar/.test('') && true, `${NOM}-${P}-E-cabecera`, cab)
       await foto(`${P}_E_ya_las_tienes`)

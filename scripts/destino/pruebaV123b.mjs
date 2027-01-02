@@ -126,7 +126,7 @@ if (process.env.APP_URL) {
         await ev(`(async () => { (await import("/src/store/usePersonasStore.ts")).usePersonasStore.setState({ abierta: true }); return true })()`)
         await a.esp(1200)
         const t = await ev("document.body.innerText")
-        debe(/Añade a quien viene contigo/.test(t), "«Añadir a alguien» con «Añade a quien viene contigo»")
+        debe((await ev("document.querySelector('[data-invitar-a-alguien]')?.textContent.trim()")) === 'Añadir a alguien' && !/Añade a quien viene contigo/.test(t), "(V131e §3) «Añadir a alguien» es el botón dorado, sin línea gris")
         await ev(`(async () => { [...document.querySelectorAll("button")].find((b) => /Añadir a alguien/.test(b.textContent))?.click(); return true })()`)
         await a.esp(900)
         const h = await ev("document.body.innerText")

@@ -154,13 +154,13 @@ if (args.sinNavegador !== '1') {
     await a.esp(500)
     debe(await ev(`Boolean(document.querySelector('[data-anadir-confirmacion]'))`), 'el botón «Añade tu confirmación» está')
     await ev(`document.querySelector('[data-anadir-confirmacion]')?.click(); true`)
-    const hoja = await esperar(`Boolean(document.querySelector('[role=dialog]')) && /Excursión · elige día y hora/i.test(document.body.innerText)`, 30)
-    debe(hoja, 'se abre la hoja de la excursión (elige día y hora) en RESERVAS')
+    // (V133b §3) «Añade tu confirmación» abre la hoja allí mismo, sin pasar por RESERVAS.
+    const hoja = await esperar(`Boolean(document.querySelector('[role=dialog]')) && /Excursi[oó]n/i.test([...document.querySelectorAll('[role=dialog]')].pop().innerText)`, 30)
+    debe(hoja, 'se abre la hoja de la excursión allí mismo (V133b)')
     const modo = await ev(`window.__ruta.getState().mode`)
-    debe(modo === 'bookings', `la pantalla pasa a RESERVAS (modo ${modo})`)
+    debe(modo !== 'bookings', `la pantalla no cambia a RESERVAS (modo ${modo})`)
     const hojaTexto = await ev(`document.body.innerText`)
     debe(/Excursi[oó]n/.test(hojaTexto) && !/Código de reserva/.test(hojaTexto), 'la hoja es la de la excursión, no un código suelto')
-    debe(await ev(`Boolean(document.querySelector('[data-blk="excursiones"]'))`), 'el bloque Excursiones está en RESERVAS')
     if (args.capturas === '1') await a.captura(path.join(SALIDA, '10s10_excursion_confirmacion_hoja.jpg'))
     // El día va puesto: la hoja trae el día de la excursión elegido (sin pedirlo de nuevo).
     const diaPuesto = await ev(`(() => { const st = window.__ruta.getState(); const dia = st.route.days.find((d) => d.id === ${JSON.stringify(dia)}); return Array.from(document.querySelectorAll('[role=dialog] [aria-pressed=true], [role=dialog] [aria-checked=true], [role=dialog] [data-selected=true]')).map((x) => x.textContent).join('|') + '#' + (dia?.dayNumber ?? '') })()`)
@@ -173,7 +173,12 @@ if (args.sinNavegador !== '1') {
       await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`)
       await a.esp(800)
     }
-    // 3c. El bloque, abierto por la petición: cabecera, la excursión de la ruta, «Ver más excursiones» abajo y dentro.
+    // (V133b §3) La hoja ya no lleva a RESERVAS: se entra a mano y se abre el bloque.
+    await ev(`(() => { [...document.querySelectorAll('nav[aria-label="Barra del viaje"] button')].find((x) => /Reservas/i.test(x.textContent))?.click(); return true })()`)
+    await a.esp(1500)
+    await ev(`(() => { const b = document.querySelector('[data-blk="excursiones"]'); if (b && !b.querySelector('[data-ver-mas-excursiones]')) b.querySelector('[data-cabecera-bloque]')?.click(); return true })()`)
+    await a.esp(900)
+    // 3c. El bloque, abierto a mano: cabecera, la excursión de la ruta, «Ver más excursiones» abajo y dentro.
     const bloque = await ev(`(() => {
       const b = document.querySelector('[data-blk="excursiones"]')
       if (!b) return null

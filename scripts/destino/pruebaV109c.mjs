@@ -138,7 +138,7 @@ async function parteBuscando(lanza, aMano) {
       texto = await ev("(() => document.querySelector('[data-ficha-panel] [data-buscando-entradas]')?.textContent?.trim() ?? null)()")
       if (!texto) await a.esp(300)
     }
-    debe(texto === 'Buscando entradas…', `${NOM}·buscando`, `la pestaña Entradas dice «${texto}» mientras llegan (nunca vacía)`)
+    debe(/CARGANDO/.test(texto ?? ''), `${NOM}·buscando`, `(V132c §5) la pestaña Entradas enseña la pantalla de carga mientras llegan (nunca vacía)`)
     const tienePestana = await ev("Boolean([...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.startsWith('Entradas')))")
     debe(tienePestana, `${NOM}·pestana`, 'la pestaña «Entradas» existe aunque las actividades aún no hayan llegado')
     const dorados = await ev("document.querySelectorAll('[data-ficha-panel] [data-ver-horas-y-reservar]').length")

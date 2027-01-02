@@ -225,8 +225,8 @@ const LEER_HOJA = (datos) => `(() => {
     debe(per && /PERSONAS/.test(per.etiqueta) && per.titulo === 'Personas del viaje', '03', `arriba «ROMA · … · 2 PERSONAS» y «Personas del viaje» (${per?.etiqueta})`)
     debe(/Administrador/.test(tex) && /\bEditar\b/.test(tex) && !/Puede editar|Solo recomendar/.test(tex), '03', 'las etiquetas con los nombres cortos (Administrador, Editar) y ninguno de los viejos')
     debe(/· T[UÚ]/i.test(tex), '03', '«· Tú» en la fila propia')
-    const anadir = per?.tarjetas.find((t) => /Añadir a alguien/.test(t.titulo))
-    debe(anadir && anadir.linea === 'Añade a quien viene contigo' /* (V123b) */, '03', `abajo «Añadir a alguien · Añade a quien viene contigo» (${anadir?.titulo} · ${anadir?.linea})`)
+    const anadir = await ev("document.querySelector('[data-invitar-a-alguien]')?.textContent.trim()")
+    debe(anadir === 'Añadir a alguien' && !/Añade a quien viene contigo/.test(tex), '03', `(V131e §3) abajo el botón dorado «Añadir a alguien», sin línea gris (${anadir})`)
     debe(await ev("(() => { const b = document.querySelector('[data-persona-fila=\"v\"]'); const p = document.querySelector('[data-persona-fila=\"e\"]'); return Boolean(b && !b.disabled && p && p.disabled && b.querySelector('svg:last-child')) })()"), '03', 'solo se puede tocar a los demás (con «›»), no a uno mismo')
     await cap('03_personas')
 

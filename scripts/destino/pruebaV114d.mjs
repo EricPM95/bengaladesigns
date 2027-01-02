@@ -40,7 +40,7 @@ try {
   const sheet = leer('src/components/route/reservas/AddReservationSheet.tsx')
   debe(/data-excursion-mas-datos/.test(sheet) && /Punto de encuentro/.test(sheet) && /Hora de vuelta/.test(sheet) && /Qué incluye/.test(sheet) && /Personas/.test(sheet), 'excursión: punto de encuentro, hora de vuelta, personas, nº de reserva y qué incluye')
   const extra = leer('src/components/route/reservas/HojaReservaExtra.tsx')
-  debe(/MasDatosDeHoja/.test(extra) && /Notas/.test(extra) && /tipo === 'otra' && <CasillaDeDatos/.test(extra), 'otra: notas y nº de reserva en «Más datos»')
+  debe(/MasDatosDeHoja/.test(extra) && /Notas/.test(extra) && /rotulo="Notas"/.test(extra), 'otra: notas y nº de reserva en «Más datos»')
   const ex = leer('src/components/route/reservas/ExcursionConBillete.tsx')
   debe(!/excursion-datos/.test(ex), 'excursión: un solo lápiz (el de arriba)')
   const lista = leer('src/components/route/reservas/DatosDeLaEntrada.tsx')
