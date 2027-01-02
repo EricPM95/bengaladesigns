@@ -1,3 +1,4 @@
+import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { LeyendoConQr } from './LeyendoConQr'
 import { nombreVisible } from '../../../lib/nombrePersona'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
@@ -20,7 +21,7 @@ import { decisionesDeSalida, HojaNombresDelBillete, todosSeguros, type NombreDel
 import { useCodigosSueltos } from './CodigosSueltos'
 import { personaDelTrozo, repartirPorElPapel } from '../../../lib/duenosDeCodigos'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
-import { guardarArchivosDeReserva } from './ReservasSubidas'
+import { guardarArchivosDeReserva, guardarSinLeer } from './ReservasSubidas'
 
 /**
  * (V129a §4) [↥ Subir] y el botón de abajo de una entrada o excursión en grupo: directo a elegir los archivos (uno o varios), sin hoja en medio; solo salen las preguntas que hagan falta.
@@ -94,6 +95,8 @@ function PreguntasDeLaSubida({ reserva, tipo, onClose, directo }: { reserva: Res
   const nombreDe = (id: string) => uso.lista.find((x) => x.personaId === id)?.nombre ?? ''
   const nombreCompleto = (id: string) => (gente.find((p) => p.id === id)?.nombre ?? '').trim()
 
+  // (V136b §2) No se ha podido leer nada: el archivo se guarda igual y arriba se dice eso, no otro texto.
+  const sinLectura = useRef(false)
   const alElegirVarios = async (archivos: File[], fila: string | null) => {
     setLeyendo(true)
     setMensaje(null)
@@ -106,6 +109,7 @@ function PreguntasDeLaSubida({ reserva, tipo, onClose, directo }: { reserva: Res
         aviso = aviso ?? r?.aviso ?? null
       }
       if (leidos.length === 0) {
+        sinLectura.current = true
         setMensaje(aviso ?? 'No hemos encontrado ningún código en los archivos. Súbelas una a una o escribe los datos.')
         return
       }
@@ -196,7 +200,11 @@ function PreguntasDeLaSubida({ reserva, tipo, onClose, directo }: { reserva: Res
     void (async () => {
       // (V133d §2) El papel que es de otra cosa (un billete, un hotel) va a su sitio y aquí no se guarda nada.
       if (await desviarSiNoEsDeAqui(directo.files[0], tipo === 'excursion' ? 'excursion' : 'entrada')) return onClose()
-      await alElegirVarios(directo.files, directo.fila ?? uso.yoId)
+      try {
+        await alElegirVarios(directo.files, directo.fila ?? uso.yoId)
+      } catch {
+        sinLectura.current = true
+      }
       setHecho(true)
     })()
     // Una vez, con los archivos elegidos.
@@ -206,12 +214,13 @@ function PreguntasDeLaSubida({ reserva, tipo, onClose, directo }: { reserva: Res
     if (!hecho || leyendo || unQr || porNombres || noSalen.length > 0) return
     const nuevas = uso.lista.filter((x) => conCodigo(x.doc) && !antes.current!.includes(x.personaId)).map((x) => nombreVisible(x.nombre) || 'Alguien')
     const texto = nuevas.length > 1 ? `${nuevas.length} entradas guardadas: ${nuevas.slice(0, -1).join(', ')} y ${nuevas[nuevas.length - 1]}` : nuevas.length === 1 ? `Entrada guardada: ${nuevas[0]}` : mensaje
-    if (texto) useAddFlowStore.setState({ toast: { message: texto, previous: null, id: Date.now(), arriba: true, z: 200 } })
+    if (texto && !sinLectura.current) useAddFlowStore.setState({ toast: { message: texto, previous: null, id: Date.now(), arriba: true, z: 200 } })
     // (V133e §2) El archivo se guarda con la reserva, como al subirlo desde su hoja.
     if (!guardado.current) {
       guardado.current = true
       const para = useRouteStore.getState().reservations.find((r) => r.id === reserva.id)?.paraQuien ?? uso.lista.map((x) => x.personaId)
-      void guardarArchivosDeReserva(tipo, reserva.refId, directo.files, { yoId: uso.yoId ?? 'yo', para })
+      if (sinLectura.current) void guardarSinLeer(tipo, reserva.refId, directo.files, para).then((bien) => { if (!bien) avisarFallo(mensaje ?? undefined) })
+      else void guardarArchivosDeReserva(tipo, reserva.refId, directo.files, { yoId: uso.yoId ?? 'yo', para })
     }
     onClose()
   }, [noSalen, hecho, leyendo, unQr, porNombres, uso.lista, mensaje, onClose])

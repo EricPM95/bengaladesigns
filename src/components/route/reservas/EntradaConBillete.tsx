@@ -1,3 +1,4 @@
+import { guardarSinLeer } from './ReservasSubidas'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { conCapturas } from '../../../lib/billeteLeer'
 import { esNino } from '../../../lib/quienVa'
@@ -57,7 +58,7 @@ export function BotonCodigoDeEntrada({ onClick }: { onClick: () => void }) {
  * E1: [Añadir tu entrada]. Abre el selector de archivos, lee la entrada y devuelve los datos (`onLeida`). Si no se puede leer nada, lo dice y deja añadirla a mano.
  * (10S8 §2) SIN pase lleva el candado dorado y, al tocarlo, abre el aviso pequeño del pase en vez del selector; con pase, nunca candado. Sin la línea «Desde el PDF, una foto o una captura.» (Design no la lleva).
  */
-export function BotonAnadirEntrada({ onLeida, año, datos = 'entrada-anadir', onAMano, borde = false, alPulsar }: { onLeida: (datos: DatosEntradaLeida) => void; /** (V65) Una entrada de más de una persona: en vez de la hoja pequeña y el selector, abre «Las entradas de cada uno». */ alPulsar?: () => void; año?: number; datos?: string; /** (V45 §1) El botón de borde «+ Sube tu entrada» de la tarjeta guardada. */ borde?: boolean; /** (10S9b §1) «o escribe los datos a mano» (solo con pase): abre «Datos de la entrada» vacía. */ onAMano?: () => void }) {
+export function BotonAnadirEntrada({ onSinLeer, onLeida, año, datos = 'entrada-anadir', onAMano, borde = false, alPulsar }: { /** (V136b §2) Sin lectura: guarda el archivo. true = guardado (no hace falta el error). */ onSinLeer?: (archivo: File) => Promise<boolean>; onLeida: (datos: DatosEntradaLeida) => void; /** (V65) Una entrada de más de una persona: en vez de la hoja pequeña y el selector, abre «Las entradas de cada uno». */ alPulsar?: () => void; año?: number; datos?: string; /** (V45 §1) El botón de borde «+ Sube tu entrada» de la tarjeta guardada. */ borde?: boolean; /** (10S9b §1) «o escribe los datos a mano» (solo con pase): abre «Datos de la entrada» vacía. */ onAMano?: () => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,14 +68,18 @@ export function BotonAnadirEntrada({ onLeida, año, datos = 'entrada-anadir', on
     if (await desviarSiNoEsDeAqui(archivo, 'entrada')) return
     setLeyendo(true)
     setError(null)
+    // (V136b §2) Sin lectura, el archivo se guarda igual.
+    const sinLeer = async (aviso: string) => {
+      if (!(await onSinLeer?.(archivo))) setError(aviso)
+    }
     try {
       const leida = await leerEntrada(archivo, { anioPorDefecto: año })
       // (10S8 §1) Si el servidor no pudo leer (límite del día, archivo grande, sin sesión), se enseña su texto exacto.
-      if (leida.aviso) setError(leida.aviso)
-      else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
+      if (leida.aviso) await sinLeer(leida.aviso)
+      else if (leida.fuentes.length === 0 && !leida.codigo) await sinLeer('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
       else onLeida(leida)
     } catch {
-      setError('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
+      await sinLeer('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
     } finally {
       setLeyendo(false)
       if (ref.current) ref.current.value = ''
@@ -194,7 +199,9 @@ export function TarjetaEntradaDesign({
     try {
       const leida = await leerEntrada(archivo, { anioPorDefecto: año })
       if (!leida.aviso && (leida.fuentes.length > 0 || leida.codigo)) onLeida(leida)
+      else if (reserva) await guardarSinLeer('entrada', reserva.refId, [archivo], reserva.paraQuien)
     } catch {
+      if (reserva) await guardarSinLeer('entrada', reserva.refId, [archivo], reserva.paraQuien)
       // Sin lectura no cambia nada: la entrada se queda como estaba.
     } finally {
       if (otroArchivo.current) otroArchivo.current.value = ''
@@ -274,7 +281,7 @@ export function TarjetaEntradaDesign({
         {/* (V113p) Un solo documento: solo el QR de arriba lo abre en grande (nada de [Ampliar] abajo). Con varias personas, el bloque que se desliza se queda. */}
         {!textos.enGrupo && conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="entrada" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
         {botonDeGrupo && <BotonTarjetas {...botonDeGrupo} datos="entrada-grupo" onClick={() => onSubirVarias?.()} />}
-        {!botonDeGrupo && !conCodigo && ((!soloVer && onLeida) || onSubirVarias) && <BotonAnadirEntrada borde onLeida={onLeida} año={año} datos="entrada-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias ? () => onSubirVarias() : undefined} />}
+        {!botonDeGrupo && !conCodigo && ((!soloVer && onLeida) || onSubirVarias) && <BotonAnadirEntrada borde onSinLeer={reserva ? (a) => guardarSinLeer('entrada', reserva.refId, [a], reserva.paraQuien) : undefined} onLeida={onLeida} año={año} datos="entrada-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias ? () => onSubirVarias() : undefined} />}
         {extra}
       </div>
     </ReservaPlegable>

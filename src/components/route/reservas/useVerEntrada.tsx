@@ -1,3 +1,4 @@
+import { guardarSinLeer } from './ReservasSubidas'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Reservation } from '../../../lib/bookings'
@@ -72,13 +73,17 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
     // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
     if (await desviarSiNoEsDeAqui(f, 'entrada')) return
     setError(null)
+    // (V136b §2) Sin lectura, el archivo se guarda igual.
+    const sinLeer = async (aviso: string) => {
+      if (!(await guardarSinLeer('entrada', reservation.refId, [f], reservation.paraQuien))) setError(aviso)
+    }
     try {
       const leida: DatosEntradaLeida = await leerEntrada(f, { anioPorDefecto: anio })
-      if (leida.aviso) setError(leida.aviso)
-      else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
+      if (leida.aviso) await sinLeer(leida.aviso)
+      else if (leida.fuentes.length === 0 && !leida.codigo) await sinLeer('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
       else preguntarDia(reservation, { fecha: leida.fecha, hora: leida.hora }, 'entrada', null, (existing, usar) => setSheet({ ...target, existing, lectura: usar ? leida : { ...leida, fecha: null, hora: null } }))
     } catch {
-      setError('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
+      await sinLeer('No hemos podido leer la entrada. Puedes añadir los datos a mano.')
     } finally {
       if (archivo.current) archivo.current.value = ''
     }

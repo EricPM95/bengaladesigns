@@ -17,7 +17,7 @@ debe((await codigoDeLado('Roma')) === null && (await codigoDeLado('Lanzarote')) 
 const roma = await aeropuertosDeCiudad('Roma')
 debe(nombreDeAeropuerto(roma.find((a) => a.iata === 'CIA'), true) === 'Aeropuerto de Ciampino', 'nombre pequeño: «Aeropuerto de Ciampino»')
 debe(nombreDeAeropuerto((await aeropuertosDeCiudad('Lanzarote'))[0], false) === 'Aeropuerto César Manrique-Lanzarote', 'Lanzarote: su nombre oficial')
-debe(ladoCortoDeBillete('Lanzarote', true) === 'Lanzarote · ACE' && ladoCortoDeBillete('Lanzarote') === 'Lanzarote', 'con un solo aeropuerto el código se pone solo (solo en avión)')
+debe(ladoCortoDeBillete('Lanzarote', true) === 'ACE' && ladoCortoDeBillete('Lanzarote') === 'Lanzarote', 'con un solo aeropuerto el código se pone solo (solo en avión)')
 await v.close()
 
 if (process.argv[2] === 'app') {

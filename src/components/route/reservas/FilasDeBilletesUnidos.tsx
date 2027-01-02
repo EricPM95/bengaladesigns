@@ -1,3 +1,4 @@
+import { guardarSinLeer } from './ReservasSubidas'
 import { desviarSiNoEsDeAqui, bloqueDeMedio } from '../../../lib/queEsElPapel'
 import { useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -44,17 +45,21 @@ export function FilaDeBilleteUnido({ reserva, esVuelta, conAcciones }: { reserva
     // (V133d §2) Si el papel es claramente de otra cosa, va a su sitio y aquí no se guarda.
     if (await desviarSiNoEsDeAqui(fichero, bloqueDeMedio(reserva.kind))) return
     setError(null)
+    // (V136b §2) Sin lectura, el archivo se guarda igual.
+    const sinLeer = async (aviso: string) => {
+      if (!(await guardarSinLeer(reserva.kind as 'tren' | 'bus' | 'ferry', reserva.id, [fichero], reserva.paraQuien))) setError(aviso)
+    }
     try {
       const leida = await leerExcursion(fichero, { anioPorDefecto: año })
-      if (leida.aviso) setError(leida.aviso)
-      else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
+      if (leida.aviso) await sinLeer(leida.aviso)
+      else if (leida.fuentes.length === 0 && !leida.codigo) await sinLeer('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
       else {
         // (V133e §2) Varios archivos del billete: el ojo los enseña todos.
         const paginas = await paginasDelOjo(fichero)
         useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo && paginas ? { ...leida.codigo, paginas } : leida.codigo, dueno: billete?.dueno ?? billetes.yoId })
       }
     } catch {
-      setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
+      await sinLeer('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
     } finally {
       if (archivo.current) archivo.current.value = ''
     }

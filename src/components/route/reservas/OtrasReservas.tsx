@@ -1,3 +1,4 @@
+import { guardarSinLeer } from './ReservasSubidas'
 import { nuevaClaveDeArchivo, refDeArchivos, yaEstaElArchivo } from '../../../lib/archivosDeReserva'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { archivoParaGuardar } from './CompartidoAlojCoche'
@@ -80,15 +81,24 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
     if (!fichero) return
     setLeyendo(true)
     setError(null)
+    // (V136b §2) Sin lectura, el archivo se guarda igual.
+    let leidoBien = false
+    const sinLeer = async (aviso: string) => {
+      const tipoDeArchivo = reserva.kind === 'otra' ? 'excursion' : (reserva.kind as 'tren' | 'bus' | 'ferry')
+      if (!(await guardarSinLeer(tipoDeArchivo, reserva.id, [fichero], reserva.paraQuien))) setError(aviso)
+    }
     try {
       const leida: DatosExcursionLeida = await leerExcursion(fichero, { anioPorDefecto: año })
-      if (leida.aviso) setError(leida.aviso)
-      else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
-      else useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo, dueno: billete?.dueno ?? billetes.yoId })
+      if (leida.aviso) await sinLeer(leida.aviso)
+      else if (leida.fuentes.length === 0 && !leida.codigo) await sinLeer('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
+      else {
+        leidoBien = true
+        useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo, dueno: billete?.dueno ?? billetes.yoId })
+      }
       // (V132g §2) En «Otra», el archivo subido desde la tarjeta también queda en «La reserva».
-      if (reserva.kind === 'otra') await guardarArchivoDeLaReserva(billetes.tripId, reserva, billetes.yoId, fichero)
+      if (leidoBien && reserva.kind === 'otra') await guardarArchivoDeLaReserva(billetes.tripId, reserva, billetes.yoId, fichero)
     } catch {
-      setError('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
+      await sinLeer('No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.')
     } finally {
       setLeyendo(false)
       if (archivo.current) archivo.current.value = ''

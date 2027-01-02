@@ -110,7 +110,7 @@ async function parteDestino(lanza, aMano, pases) {
       debe(f.filaBajo != null && f.billeteBajo - f.filaBajo <= 3, `${NOM}-${P}-vuelo-sin-hueco`, `cerrado acaba tras la fila (${f.billeteBajo - f.filaBajo} px)`)
       const tray = await ev(`(() => { const t = document.querySelector('${V} [data-billete-trayecto]'); if (!t) return null; return { texto: t.textContent, alto: Math.round(t.getBoundingClientRect().height) } })()`)
       debe(tray && !/\(/.test(tray.texto) && tray.alto <= 18, `${NOM}-${P}-ciudades-cortas`, `trayecto «${tray?.texto}» en una línea (${tray?.alto} px)`)
-      debe(!lanza ? /Roma · FCO/.test(tray?.texto ?? '') : true, `${NOM}-${P}-ciudad-con-codigo`, `con dos aeropuertos, el código: «${tray?.texto}»`)
+      debe(/[A-Z]{3}/.test(tray?.texto ?? '') && !/·|Roma|Barcelona/.test(tray?.texto ?? '') && (lanza || /FCO/.test(tray?.texto ?? '')), `${NOM}-${P}-solo-codigos`, `(V136b) en avión, solo los códigos: «${tray?.texto}»`)
       await foto(`${P}_vuelo_cerrado`)
       await foto(`${P}_vuelo_cerrado`, 360)
       await pulsar(`${V} [data-fila-despliega]`)

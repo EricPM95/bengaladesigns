@@ -432,7 +432,7 @@ console.log('7. El billete')
     ponerVersion('gratis')
     const gr = panelDe(ruta.days[0])
     // (10S) Antes: en la gratis no había billete. Ahora la tarjeta de la llegada sale también sin pase (guardar el vuelo es gratis). Tanda 10G, Eric 24-oct-2026.
-    debe(/data-billete-marmol="vuelo-arrival"/.test(gr) && plano(aTexto(gr)).includes('11:20') && plano(aTexto(gr)).includes('Roma · FCO'), '7 DÍAS gratis', 'en la gratis debe salir el billete de la llegada (guardar el vuelo es gratis)')
+    debe(/data-billete-marmol="vuelo-arrival"/.test(gr) && plano(aTexto(gr)).includes('11:20') && plano(aTexto(gr)).includes('FCO'), '7 DÍAS gratis', 'en la gratis debe salir el billete de la llegada (guardar el vuelo es gratis)')
     ponerVersion('completa')
     // En coche: sin billete.
     poner(viaje({ ida: 'car', extra: { arrivalFlightTime: '11:20' } }))

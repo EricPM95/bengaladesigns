@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { avisarArriba } from '../../../lib/avisoDeFallo'
 import type { TipoDeDocumento } from '../../../lib/entradasPorPersona'
 import { nuevaClaveDeArchivo, refDeArchivos, yaEstaElArchivo } from '../../../lib/archivosDeReserva'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
@@ -38,7 +39,8 @@ async function deUnoEnUno(archivos: readonly File[]): Promise<File[]> {
  * (V133e §2) SUBIDA DESDE LA TARJETA GUARDADA (sin abrir su hoja): el ARCHIVO también se guarda, no solo el código. Una fila por archivo, las mismas que en «La reserva» de la hoja.
  * Sin consultas propias: las filas de documentos del viaje, las de siempre.
  */
-export async function guardarArchivosDeReserva(tipo: TipoDeDocumento, refId: string, archivos: readonly File[], { yoId, para }: { yoId: string; para: string[] }): Promise<void> {
+export async function guardarArchivosDeReserva(tipo: TipoDeDocumento, refId: string, archivos: readonly File[], { yoId, para }: { yoId: string; para: string[] }): Promise<number> {
+  let guardados = 0
   const tripId = useSyncStore.getState().activeTripId
   const ref = refDeArchivos(refId)
   for (const f of await deUnoEnUno(archivos)) {
@@ -46,10 +48,28 @@ export async function guardarArchivosDeReserva(tipo: TipoDeDocumento, refId: str
     if (!a) continue
     const almacen = useDocumentosDeEntrada.getState()
     const ya = almacen.docs.flatMap((d) => (d.tipo === tipo && d.refId === ref && d.datos?.archivo ? [d.datos.archivo] : []))
-    if (yaEstaElArchivo(ya, a.url)) continue
+    if (yaEstaElArchivo(ya, a.url)) {
+      guardados += 1
+      continue
+    }
+    guardados += 1
     almacen.poner(tripId, { tipo, refId: ref, clave: nuevaClaveDeArchivo(), subidoPor: yoId, para, nombre: null, localizador: null, personas: null, codigo: null, datos: { archivo: { nombre: a.nombre, url: a.url } } })
   }
+  return guardados
 }
+
+/**
+ * (V136b §2, Eric) LA LECTURA HA FALLADO al subir un papel desde una tarjeta guardada (sin cuenta, el servidor no contesta o avisa): el ARCHIVO se guarda igualmente en «La reserva», con su ojo.
+ * No rellena ni borra nada (V123e); arriba, «Guardado. No hemos podido leer los datos». La comprobación de «es de este viaje» va antes, como siempre. false = no se ha podido guardar (pesa demasiado).
+ * Sin consultas propias: las filas de documentos del viaje, las de siempre.
+ */
+export async function guardarSinLeer(tipo: TipoDeDocumento, refId: string, archivos: readonly File[], paraQuien?: readonly string[] | null): Promise<boolean> {
+  const yoId = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id ?? 'yo'
+  const guardados = await guardarArchivosDeReserva(tipo, refId, archivos, { yoId, para: paraQuien?.length ? [...paraQuien] : [yoId] })
+  if (guardados > 0) avisarArriba(GUARDADO_SIN_LEER)
+  return guardados > 0
+}
+export const GUARDADO_SIN_LEER = 'Guardado. No hemos podido leer los datos'
 
 export function useReservasSubidas(tipo: TipoDeDocumento, refId: string) {
   const docs = useDocsDelViaje()

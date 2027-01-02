@@ -6,7 +6,7 @@ import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { LeyendoConQr } from './LeyendoConQr'
-import { guardarArchivosDeReserva } from './ReservasSubidas'
+import { guardarArchivosDeReserva, guardarSinLeer } from './ReservasSubidas'
 import { paginasDelOjo } from '../../../lib/billeteLeer'
 
 /**
@@ -24,10 +24,16 @@ export function useSubirPapelDeReserva(reserva: { id: string; kind?: string }) {
     if ((reserva.kind === 'tren' || reserva.kind === 'bus' || reserva.kind === 'ferry') && (await desviarSiNoEsDeAqui(fichero, reserva.kind))) return
     setLeyendo(true)
     const noLeido = 'No hemos podido leer tu billete. Puedes escribir los datos a mano con el lápiz.'
+    // (V136b §2) Sin lectura, el archivo se guarda igual.
+    const sinLeer = async (aviso: string) => {
+      const r = useRouteStore.getState().reservations.find((x) => x.id === reserva.id)
+      const tipo = r?.kind === 'tren' || r?.kind === 'bus' || r?.kind === 'ferry' ? r.kind : 'excursion'
+      if (!r || !(await guardarSinLeer(tipo, r.kind === 'excursion' ? r.refId : r.id, [fichero], r.paraQuien))) avisarFallo(aviso)
+    }
     try {
       const leida = await leerExcursion(fichero, { anioPorDefecto: inicio ? Number(inicio.slice(0, 4)) : undefined })
-      if (leida.aviso) avisarFallo(leida.aviso)
-      else if (leida.fuentes.length === 0 && !leida.codigo) avisarFallo(noLeido)
+      if (leida.aviso) await sinLeer(leida.aviso)
+      else if (leida.fuentes.length === 0 && !leida.codigo) await sinLeer(noLeido)
       else {
         const paginas = await paginasDelOjo(fichero)
         useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.id, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo && paginas ? { ...leida.codigo, paginas } : leida.codigo, dueno: billetes.de(reserva.id)?.dueno ?? billetes.yoId })
@@ -40,7 +46,7 @@ export function useSubirPapelDeReserva(reserva: { id: string; kind?: string }) {
         }
       }
     } catch {
-      avisarFallo(noLeido)
+      await sinLeer(noLeido)
     } finally {
       setLeyendo(false)
       if (archivo.current) archivo.current.value = ''

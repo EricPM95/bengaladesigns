@@ -48,7 +48,7 @@ export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar
     const i = t.lastIndexOf(' · ')
     return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, '']
   })()
-  const [izq, der] = [vuelo.desde, vuelo.hasta].map((x) => ladoCortoDeBillete(x ?? ''))
+  const [izq, der] = [vuelo.desde, vuelo.hasta].map((x) => ladoCortoDeBillete(x ?? '', leg.mode === 'avion'))
   return (
     <div data-mitad={leg.kind} data-mitad-hecha="1" data-vuelo-escalas={vuelo.escalas.length} className="mx-3.5 mb-3" style={{ color: INK }}>
       {/* (V111b, Design A y A2) El vuelo con escala como BILLETE: la misma pieza que el vuelo directo. Cerrado: debajo de la línea de puntos, «Escala en Florencia · 10 min» con su flecha; abierto, cada vuelo con SU tarjeta de embarque, en el mismo bloque. */}

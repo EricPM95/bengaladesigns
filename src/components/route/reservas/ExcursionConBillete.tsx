@@ -1,3 +1,4 @@
+import { guardarSinLeer } from './ReservasSubidas'
 import { desviarSiNoEsDeAqui } from '../../../lib/queEsElPapel'
 import { conCapturas } from '../../../lib/billeteLeer'
 import { esNino } from '../../../lib/quienVa'
@@ -35,7 +36,7 @@ import { rotuloDeTalon } from '../../../lib/entradaEnGrupo'
  */
 
 /** [Añadir tu excursión]: abre el selector, lee el billete (`read-ticket`, tipo excursión) y devuelve lo leído. Sin pase, candado y aviso pequeño (clave `documento_excursion`). */
-export function BotonAnadirExcursion({ onLeida, año, datos = 'excursion-anadir', onAMano, borde = false, alPulsar }: { onLeida: (datos: DatosExcursionLeida) => void; /** (V65) Una excursión de más de una persona: abre «Las entradas de cada uno» (igual que las entradas). */ alPulsar?: () => void; año?: number; datos?: string; /** (V45 §1) El botón de borde «+ Sube tu reserva» de la tarjeta guardada. */ borde?: boolean; /** (10S9b §1) «o escribe los datos a mano» (solo con pase): abre «Datos de la excursión» vacía. */ onAMano?: () => void }) {
+export function BotonAnadirExcursion({ onSinLeer, onLeida, año, datos = 'excursion-anadir', onAMano, borde = false, alPulsar }: { /** (V136b §2) Sin lectura: guarda el archivo. true = guardado (no hace falta el error). */ onSinLeer?: (archivo: File) => Promise<boolean>; onLeida: (datos: DatosExcursionLeida) => void; /** (V65) Una excursión de más de una persona: abre «Las entradas de cada uno» (igual que las entradas). */ alPulsar?: () => void; año?: number; datos?: string; /** (V45 §1) El botón de borde «+ Sube tu reserva» de la tarjeta guardada. */ borde?: boolean; /** (10S9b §1) «o escribe los datos a mano» (solo con pase): abre «Datos de la excursión» vacía. */ onAMano?: () => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,13 +46,17 @@ export function BotonAnadirExcursion({ onLeida, año, datos = 'excursion-anadir'
     if (await desviarSiNoEsDeAqui(archivo, 'excursion')) return
     setLeyendo(true)
     setError(null)
+    // (V136b §2) Sin lectura, el archivo se guarda igual.
+    const sinLeer = async (aviso: string) => {
+      if (!(await onSinLeer?.(archivo))) setError(aviso)
+    }
     try {
       const leida = await leerExcursion(archivo, { anioPorDefecto: año })
-      if (leida.aviso) setError(leida.aviso)
-      else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer el billete de la excursión. Puedes añadir los datos a mano.')
+      if (leida.aviso) await sinLeer(leida.aviso)
+      else if (leida.fuentes.length === 0 && !leida.codigo) await sinLeer('No hemos podido leer el billete de la excursión. Puedes añadir los datos a mano.')
       else onLeida(leida)
     } catch {
-      setError('No hemos podido leer el billete de la excursión. Puedes añadir los datos a mano.')
+      await sinLeer('No hemos podido leer el billete de la excursión. Puedes añadir los datos a mano.')
     } finally {
       setLeyendo(false)
       if (ref.current) ref.current.value = ''
@@ -155,7 +160,9 @@ export function TarjetaExcursionDesign({
     try {
       const leida = await leerExcursion(archivo, { anioPorDefecto: año })
       if (!leida.aviso && (leida.fuentes.length > 0 || leida.codigo)) onLeida(leida)
+      else if (reserva) await guardarSinLeer('excursion', reserva.refId, [archivo], reserva.paraQuien)
     } catch {
+      if (reserva) await guardarSinLeer('excursion', reserva.refId, [archivo], reserva.paraQuien)
       // Sin lectura no cambia nada: la reserva se queda como estaba.
     } finally {
       if (otroArchivo.current) otroArchivo.current.value = ''
@@ -237,7 +244,7 @@ export function TarjetaExcursionDesign({
       <div data-excursion-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
         {!textos.enGrupo && conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="excursion" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
         {botonDeGrupo && <BotonTarjetas {...botonDeGrupo} datos="excursion-grupo" onClick={() => onSubirVarias?.()} />}
-        {!botonDeGrupo && !conCodigo && <BotonAnadirExcursion borde onLeida={onLeida} año={año} datos="excursion-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias ? () => onSubirVarias() : undefined} />}
+        {!botonDeGrupo && !conCodigo && <BotonAnadirExcursion borde onSinLeer={reserva ? (a) => guardarSinLeer('excursion', reserva.refId, [a], reserva.paraQuien) : undefined} onLeida={onLeida} año={año} datos="excursion-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias ? () => onSubirVarias() : undefined} />}
       </div>
     </ReservaPlegable>
   )
