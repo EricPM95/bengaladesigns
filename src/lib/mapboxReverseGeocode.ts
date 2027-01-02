@@ -1,6 +1,7 @@
 import type { Coordinates } from './types'
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
+// (V136a) Mapbox: una petición por búsqueda de la persona (se paga pasado el tramo gratis). En desarrollo, ninguna.
+import { TOKEN_DE_PETICIONES as MAPBOX_TOKEN } from './mapbox'
 
 interface MapboxGeocodingFeature {
   text: string

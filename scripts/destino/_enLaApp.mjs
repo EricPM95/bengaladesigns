@@ -127,7 +127,9 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
   await cdp('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: path.resolve(perfil, 'descargas') })
   await cdp('Network.enable')
   // (15-nov, limpieza de cuentas de prueba) Red de seguridad: este Chrome NO habla con Supabase de verdad (se crearían cuentas y viajes en producción). Con PERMITIR_SUPABASE_REAL=1 (a mano) sí.
-  if (process.env.PERMITIR_SUPABASE_REAL !== '1') await cdp('Network.setBlockedURLs', { urls: ['*://*.supabase.co/*'] })
+  // (V136a) Lo mismo con Mapbox (cada petición se paga): solo con PERMITIR_MAPBOX_REAL=1.
+  const bloqueadas = [...(process.env.PERMITIR_SUPABASE_REAL === '1' ? [] : ['*://*.supabase.co/*']), ...(process.env.PERMITIR_MAPBOX_REAL === '1' ? [] : ['*://*.mapbox.com/*', '*://*.tiles.mapbox.com/*'])]
+  if (bloqueadas.length) await cdp('Network.setBlockedURLs', { urls: bloqueadas })
   await cdp('Emulation.setFocusEmulationEnabled', { enabled: true })
   await cdp('Runtime.enable')
   await cdp('Emulation.setDeviceMetricsOverride', { width: opciones.ancho ?? 390, height: opciones.alto ?? 844, deviceScaleFactor: opciones.escala ?? 1, mobile: (opciones.ancho ?? 390) < 700 })

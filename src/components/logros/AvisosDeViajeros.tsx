@@ -1,3 +1,4 @@
+import { TOKEN_DE_IMAGENES } from '../../lib/mapbox'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { llamar } from '../../lib/logros'
 import { TIPOS, metaDe, type TipoAviso } from '../../lib/cuentanos/tipos'
@@ -7,7 +8,7 @@ import { TIPOS, metaDe, type TipoAviso } from '../../lib/cuentanos/tipos'
  * y el punto en un mapa pequeño; [Visto], [Hecho] (manda el aviso de la campana, con el texto editable) y [Descartar]. Más abajo, «Destinos más pedidos» con [Ya está] y «Fotos de viajeros» con [Usar en la app].
  * Todo va por /api/admin/avisos-viajeros (server/avisosViajeros.js), solo para administradores.
  */
-const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined
+const TOKEN = TOKEN_DE_IMAGENES // (V136a) imagen fija: una por aviso que se enseña
 
 interface Aviso {
   id: string

@@ -1,3 +1,4 @@
+import { TOKEN_DE_IMAGENES } from '../../../lib/mapbox'
 import { geo } from '../../../lib/ubicacionDelMovil'
 import { lugarCon } from '../../../lib/articulos'
 import { BOTON_ORO } from '../../ui/botonesOro'
@@ -49,7 +50,7 @@ function LineaDeHorario({ horario, oscuro = false, cerradoEsteDia = false }: { h
   )
 }
 
-const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined
+const TOKEN = TOKEN_DE_IMAGENES // (V136a) imagen fija: una por pantalla que la enseña
 /** Lo que se anda en un minuto, a paso normal (80 m): de ahí sale «8 min andando». Es una duración, nunca una hora del día. */
 const METROS_POR_MINUTO = 80
 

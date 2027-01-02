@@ -1,3 +1,4 @@
+import { TOKEN_DE_IMAGENES } from '../../../lib/mapbox'
 import { bloquearScroll } from '../../../lib/capasSeguras'
 import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -289,7 +290,7 @@ export function MapaSinPunto({ texto }: { texto: string }): ReactNode {
  * M3: el mapa pequeño con el pin, la dirección debajo y [Cambiar]. El mapa es una imagen (Mapbox Static Images): sin lienzo, sin segundo mapa vivo. Una petición al dibujarse (la guarda el navegador), ~15-25 KB.
  */
 export function MapaPequenoDelAlojamiento({ punto, onCambiar, puedeCambiar = true }: { punto: PuntoAlojamiento; onCambiar?: () => void; puedeCambiar?: boolean }): ReactNode {
-  const url = TOKEN ? `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-s+1c2230(${punto.lng},${punto.lat})/${punto.lng},${punto.lat},15.5,0/640x240@2x?access_token=${TOKEN}` : null
+  const url = TOKEN_DE_IMAGENES ? `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-s+1c2230(${punto.lng},${punto.lat})/${punto.lng},${punto.lat},15.5,0/640x240@2x?access_token=${TOKEN}` : null
   const [calle, resto] = partirDireccion(punto.direccion)
   return (
     <div data-mapa-pequeno-alojamiento className="overflow-hidden rounded-[18px]" style={{ border: '1px solid rgba(181,138,46,.45)', background: '#FFFDF8' }}>

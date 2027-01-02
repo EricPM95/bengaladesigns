@@ -1,3 +1,4 @@
+import { mapboxBloqueado } from '../shared/dev/sinMapboxReal.js'
 import { permitirLaApp } from './appNativa.js'
 import express from 'express'
 import { sinNotasDeTrabajo } from '../shared/viaje/sinNotasDeTrabajo.js'
@@ -1763,7 +1764,8 @@ function feasibilityFromTable(entry) {
 
 /** Horas de conducción de Mapbox (perfil driving), o null. */
 async function drivingHours(origin, destination) {
-  if (!MAPBOX_TOKEN) return null
+  if (!MAPBOX_TOKEN || mapboxBloqueado()) return null // (V136a)
+  // Mapbox Directions: una petición por viaje nuevo entre dos ciudades que no estén en la tabla.
   try {
     const a = origin.coordinates
     const b = destination.coordinates

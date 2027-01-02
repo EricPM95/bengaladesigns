@@ -87,7 +87,7 @@ console.log('4. El código: cliente, vite y pruebas, sin duplicar el bloqueo de 
   debe(/PERMITIR_SUPABASE_REAL === '1'\) process\.env\.VITE_PERMITIR_SUPABASE_REAL = '1'/.test(leer('vite.config.ts')), 'vite', 'vite.config.ts abre el interruptor del cliente cuando está el del servidor')
   const modulo = leer('shared/dev/sinSupabaseReal.js')
   debe(!/readFile|dotenv|loadEnv/.test(modulo), 'env', 'el módulo no lee ningún archivo .env')
-  debe(!/setBlockedURLs/.test(modulo) && /setBlockedURLs/.test(leer('scripts/destino/_enLaApp.mjs')) && /PERMITIR_SUPABASE_REAL !== '1'/.test(leer('scripts/destino/_enLaApp.mjs')), 'unico', 'el bloqueo del Chrome de pruebas (_enLaApp.mjs) sigue siendo el de siempre: no se duplica')
+  debe(!/setBlockedURLs/.test(modulo) && /setBlockedURLs/.test(leer('scripts/destino/_enLaApp.mjs')) && /PERMITIR_SUPABASE_REAL === '1' \? \[\] : \['\*:\/\/\*\.supabase\.co\/\*'\]/.test(leer('scripts/destino/_enLaApp.mjs')), 'unico', 'el bloqueo del Chrome de pruebas (_enLaApp.mjs) sigue siendo el de siempre: no se duplica')
   debe(/PERMITIR_SUPABASE_REAL/.test(leer('scripts/destino/_vite_estable.config.mjs')), 'estable', 'el Vite estable de pruebas sigue con su Supabase de mentira salvo con el interruptor')
   debe(/V97g2/.test(leer('CLAUDE.md')) && /interruptor/i.test(leer('CLAUDE.md')), 'claude', 'CLAUDE.md pide que el informe diga si se usó el interruptor')
   debe(fs.existsSync('docs/dias/SUPABASE_REAL_NECESARIO.md'), 'inventario', 'existe el inventario docs/dias/SUPABASE_REAL_NECESARIO.md')

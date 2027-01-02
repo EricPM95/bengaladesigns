@@ -12,6 +12,7 @@
 // devuelvan `null` y el llamador (server/index.js) cae al camino que ya existía antes de este
 // cambio, sin ninguna diferencia de comportamiento.
 
+import { mapboxBloqueado } from '../shared/dev/sinMapboxReal.js'
 import { readFileSync, readdirSync } from 'node:fs'
 import { nextOpenMinutes, parseClosingMinutes, parseHoursSessions } from '../shared/routeEngine/openingHours.js'
 import { attachSpecialHours } from '../shared/routeEngine/specialDates.js'
@@ -236,6 +237,7 @@ export async function fetchWalkingMinutes(coordA, coordB, mapboxToken) {
   if (!mapboxToken || !Array.isArray(coordA) || !Array.isArray(coordB)) return DEFAULT_WALK_MINUTES
   const cacheKey = `${coordA[0]},${coordA[1]}>${coordB[0]},${coordB[1]}`
   if (walkingMinutesCache.has(cacheKey)) return walkingMinutesCache.get(cacheKey)
+  if (mapboxBloqueado()) return DEFAULT_WALK_MINUTES // (V136a)
   try {
     const url = `https://api.mapbox.com/directions/v5/mapbox/walking/${coordA[1]},${coordA[0]};${coordB[1]},${coordB[0]}?overview=false&access_token=${mapboxToken}`
     const response = await fetch(url)

@@ -41,6 +41,7 @@
  * Los puntos solo se AÑADEN al final, nunca se reordenan: el índice de un punto es estable.
  */
 
+import { mapboxBloqueado } from '../shared/dev/sinMapboxReal.js' // (V136a) Mapbox solo con PERMITIR_MAPBOX_REAL=1, a mano
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dinnerZones } from '../shared/routeEngine/dinnerZones.js'
 import { dirname, join } from 'node:path'
@@ -157,6 +158,7 @@ function calibrateEstimate(points, seconds, meters) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function fetchLeg(profile, from, to, token) {
+  if (mapboxBloqueado({ ...process.env, NODE_ENV: undefined })) throw new Error('Mapbox bloqueado: pon PERMITIR_MAPBOX_REAL=1')
   const url = `https://api.mapbox.com/directions/v5/mapbox/${profile}/${from[1]},${from[0]};${to[1]},${to[0]}?overview=false&access_token=${token}`
   for (let attempt = 1; attempt <= 5; attempt++) {
     const response = await fetch(url)

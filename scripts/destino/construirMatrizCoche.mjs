@@ -11,6 +11,7 @@
  * sentidos de cada par. Es INCREMENTAL: solo pide las celdas vacías (se puede cortar y relanzar).
  * Los puntos solo se añaden al final.
  */
+import { mapboxBloqueado } from '../../shared/dev/sinMapboxReal.js' // (V136a) Mapbox solo con PERMITIR_MAPBOX_REAL=1, a mano
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,6 +64,7 @@ let sent = 0, windowStart = Date.now(), done = 0, fail = 0
 async function one([i, j]) {
   if (++sent > MAX_PER_MIN) { const w = 60000 - (Date.now() - windowStart); if (w > 0) await sleep(w); sent = 1; windowStart = Date.now() }
   const a = pts[i], b = pts[j]
+  if (mapboxBloqueado({ ...process.env, NODE_ENV: undefined })) throw new Error('Mapbox bloqueado: pon PERMITIR_MAPBOX_REAL=1')
   const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false&access_token=${token}`
   for (let k = 0; k < 4; k++) {
     try {

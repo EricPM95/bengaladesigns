@@ -41,11 +41,24 @@ function paginaUnete(): Plugin {
 // (V97g2) El interruptor del servidor (PERMITIR_SUPABASE_REAL=1) también abre el del cliente.
 if (process.env.PERMITIR_SUPABASE_REAL === '1') process.env.VITE_PERMITIR_SUPABASE_REAL = '1'
 
+// (V136a) Igual con Mapbox: sin el interruptor, en desarrollo los mapas son un recuadro gris (`src/dev/mapboxDeMentira.ts`). Solo al servir: el paquete de producción no cambia.
+if (process.env.PERMITIR_MAPBOX_REAL === '1') process.env.VITE_PERMITIR_MAPBOX_REAL = '1'
+function sinMapboxEnDesarrollo() {
+  return {
+    name: 'sin-mapbox-en-desarrollo',
+    apply: 'serve' as const,
+    config() {
+      if (process.env.VITE_PERMITIR_MAPBOX_REAL === '1') return undefined
+      return { resolve: { alias: [{ find: /^mapbox-gl$/, replacement: '/src/dev/mapboxDeMentira.ts' }] } }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // (V20) La versión de la app (el commit) para «Cuéntanos»: en Vercel, el commit del despliegue; en local, «local».
   define: { __COMMIT_APP__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 8)) },
-  plugins: [react(), marcaEnElHtml(), paginaUnete()],
+  plugins: [react(), marcaEnElHtml(), paginaUnete(), sinMapboxEnDesarrollo()],
   build: {
     rollupOptions: {
       output: {

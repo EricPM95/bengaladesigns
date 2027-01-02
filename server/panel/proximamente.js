@@ -6,6 +6,7 @@
  * SIN la 0091 (la tabla no existe): la lista pública sale del JSON (data/primera_vez/destinos.json) con `origen: 'archivo'` y el panel dice «Pronto» (no se puede cambiar). Un destino que YA está en la app (lanzado) no se puede
  * poner en Próximamente: nunca sale en los dos sitios.
  */
+import { mapboxBloqueado } from '../../shared/dev/sinMapboxReal.js'
 import fs from 'node:fs'
 import { limpiar } from '../avisosDestino.js'
 
@@ -36,7 +37,7 @@ export const claveDe = (nombre) =>
 /** Pone coordenadas y país a un destino nuevo con el buscador de Mapbox (si hay clave). Sin clave o sin resultado: null (el destino se guarda igual, solo sin pin en el mapa). */
 export function crearGeocodificador({ token = process.env.VITE_MAPBOX_TOKEN, fetchFn = fetch } = {}) {
   return async (nombre, pais) => {
-    if (!token) return null
+    if (!token || (fetchFn === fetch && mapboxBloqueado())) return null // (V136a) una petición por destino nuevo
     try {
       const q = encodeURIComponent([nombre, pais].filter(Boolean).join(', '))
       const r = await fetchFn(`https://api.mapbox.com/geocoding/v5/mapbox.places/${q}.json?access_token=${encodeURIComponent(token)}&limit=1&language=es&types=place,region,locality`)

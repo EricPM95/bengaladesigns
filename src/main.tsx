@@ -1,3 +1,4 @@
+import './dev/fetchAlArrancar' // (V136a) antes que nada: ve si una prueba ha cambiado `fetch`
 import './lib/instalarFetchEnLaApp' // (V134a) lo primero: en la app de las tiendas, /api es el de jutrip.app
 import { StrictMode } from 'react'
 import { avisarVersionNueva } from './lib/cargaSegura.ts'
@@ -21,9 +22,12 @@ import { iniciarLimpiezaDeTramos } from './lib/borrarTramo.ts'
 import { iniciarLimpiezaDeHoteles } from './lib/limpiarHotelBorrado'
 import { iniciarUbicacionEnLaCuenta } from './lib/ubicacionEnLaCuenta.ts'
 import { iniciarCierreDeDias } from './lib/iniciarCierreDeDias.ts'
+import { instalarContadorDeMapbox } from './dev/contadorDeMapbox.ts'
 
 // (Arreglo, 5-nov) Toda llamada a /api lleva la sesión del viajero: sin ella, el administrador no podía crear un viaje a un destino oculto (Lanzarote).
 instalarFetchConCuenta()
+// (V136a) En desarrollo, nada sale a Mapbox y se cuenta lo que saldría.
+if (import.meta.env.DEV) instalarContadorDeMapbox()
 // (V81) Las hojas con un campo de texto se colocan encima del teclado del iPhone (una sola pieza para todas).
 instalarTecladoDeHojas()
 // (P2b) Cuando se cierra la última hoja, la pantalla queda como estaba (nada de restos del teclado ni del bloqueo): una sola red de seguridad para todas las hojas.

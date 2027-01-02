@@ -4,6 +4,7 @@
  * La imagen de calles es de Mapbox: se guarda solo en el aparato y 30 días como mucho (sus condiciones no dejan guardarla en nuestro servidor). Sin ella, calles dibujadas (y no se guarda).
  * CADA CUÁNTO y CUÁNTO BAJA: una vez por destino y móvil cada 30 días; una imagen de Mapbox (~60 KB), el catálogo del destino y 11 miniaturas nuestras. Ninguna consulta a Supabase.
  */
+import { TOKEN_DE_IMAGENES } from './mapbox'
 import { dayColor } from './dayColors'
 import { fetchDestinationPlaces } from './destinationPlacesApi'
 
@@ -11,7 +12,7 @@ export const ANCHO_PORTADA = 660
 export const ALTO_PORTADA = 450
 const CLAVE = 'jutrip:portada-mapa:1:'
 const CADUCA_MS = 30 * 24 * 60 * 60 * 1000
-const TOKEN = import.meta.env?.VITE_MAPBOX_TOKEN as string | undefined
+const TOKEN = TOKEN_DE_IMAGENES // (V136a) imagen fija: una por portada sin guardar
 /** Lo de abajo lo tapa el fundido en blanco: las fotos van por arriba. */
 const MARGEN = { arriba: 44, abajo: 170, lados: 56 }
 const SITIOS = 11

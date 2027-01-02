@@ -1,6 +1,6 @@
 import type { Coordinates } from './types'
-
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
+import { MAPBOX_BLOQUEADO, TOKEN_DE_PETICIONES as MAPBOX_TOKEN } from './mapbox'
+import { tramoSabido } from './tramoSabido'
 
 export type RoutingProfile = 'walking' | 'driving'
 
@@ -18,7 +18,45 @@ function cacheKey(profile: RoutingProfile, a: Coordinates, b: Coordinates): stri
   return `${profile}:${round(a.lat)},${round(a.lng)}:${round(b.lat)},${round(b.lng)}`
 }
 
+// (V136a) Lo preguntado se guarda en el móvil 30 días (clave: modo y par de puntos a 5 decimales), como mucho 500 tramos: abrir el día otra vez no vuelve a preguntar.
+const GUARDADOS = 'jutrip:tramos'
+const DIAS_30 = 30 * 24 * 3600 * 1000
+type Guardado = Record<string, [number, number, number]>
+
+function leerGuardados(): Guardado {
+  try {
+    return JSON.parse(localStorage.getItem(GUARDADOS) ?? '{}') as Guardado
+  } catch {
+    return {}
+  }
+}
+
+function guardar(clave: string, d: RoutedDistance): void {
+  try {
+    const todo = leerGuardados()
+    todo[clave] = [d.meters, d.minutes, Date.now()]
+    const vivos = Object.entries(todo).filter(([, v]) => Date.now() - v[2] < DIAS_30).sort((x, y) => y[1][2] - x[1][2]).slice(0, 500)
+    localStorage.setItem(GUARDADOS, JSON.stringify(Object.fromEntries(vivos)))
+  } catch {
+    // Sin sitio en el móvil: se preguntará otra vez.
+  }
+}
+
+async function buscarTramo(profile: RoutingProfile, a: Coordinates, b: Coordinates, signal?: AbortSignal): Promise<RoutedDistance | null> {
+  const sabido = await tramoSabido(profile, a, b)
+  if (sabido) return sabido
+  const clave = cacheKey(profile, a, b)
+  const g = leerGuardados()[clave]
+  if (g && Date.now() - g[2] < DIAS_30) return { meters: g[0], minutes: g[1] }
+  const preguntado = await fetchRoute(profile, a, b, signal)
+  if (preguntado) guardar(clave, preguntado)
+  return preguntado
+}
+
+// Mapbox Directions: UNA petición por tramo que no esté en la matriz ni guardado (~1 KB). Gratis 100.000 al mes; después, unos 2 $ cada 1.000.
 async function fetchRoute(profile: RoutingProfile, a: Coordinates, b: Coordinates, signal?: AbortSignal): Promise<RoutedDistance | null> {
+  // (Solo en desarrollo, bloqueado) lo que se le habría preguntado a Mapbox, para poder medirlo sin gastar (pruebaV136a medir).
+  if (MAPBOX_BLOQUEADO) ((window as unknown as { __tramosAMapbox?: Set<string> }).__tramosAMapbox ??= new Set()).add(cacheKey(profile, a, b))
   if (!MAPBOX_TOKEN) return null
   try {
     const url = new URL(`https://api.mapbox.com/directions/v5/mapbox/${profile}/${a.lng},${a.lat};${b.lng},${b.lat}`)
@@ -49,7 +87,7 @@ export function getRoutedDistance(profile: RoutingProfile, a: Coordinates, b: Co
   const cached = cache.get(key)
   if (cached) return cached
 
-  const pending = fetchRoute(profile, a, b, signal)
+  const pending = buscarTramo(profile, a, b, signal)
   cache.set(key, pending)
   // Si falla, no dejamos el fallo cacheado para siempre — un reintento posterior (otro conector,
   // otro render) puede volver a intentarlo en vez de quedarse con `null` cacheado indefinidamente.

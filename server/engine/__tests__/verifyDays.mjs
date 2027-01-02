@@ -20,6 +20,7 @@ import { findPipelineV2Data, nextOpenMinutes, parseClosingMinutes } from '../../
 const PROJ = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const token = (() => {
   try {
+    if (process.env.PERMITIR_MAPBOX_REAL !== '1') return null // (V136a)
     return readFileSync(PROJ + '.env.local', 'utf8').match(/MAPBOX_TOKEN\s*=\s*(\S+)/)?.[1] ?? null
   } catch {
     return null

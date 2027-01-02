@@ -33,6 +33,7 @@
  *      con `"coordinates_checked": true` y no vuelve a salir.
  */
 
+import { mapboxBloqueado } from '../../shared/dev/sinMapboxReal.js' // (V136a) Mapbox solo con PERMITIR_MAPBOX_REAL=1, a mano
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -540,7 +541,7 @@ if (!SIN_RED) {
   const s = section(`Coordenadas (Wikipedia y Mapbox, más de ${COORD_MAX_METROS} m)`)
   const cachePath = join(ROOT, `data/pipeline_v2/kit/${destino}/coordenadas.json`)
   const cache = existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, 'utf8')) : {}
-  const token = readEnv('VITE_MAPBOX_TOKEN')
+  const token = mapboxBloqueado({ ...process.env, NODE_ENV: undefined }) ? null : readEnv('VITE_MAPBOX_TOKEN')
   const center = Object.values(D.zones ?? {})[0]?.center ?? places[0]?.coordinates
   // Mapbox, solo dentro del destino: sin caja devolvía un "Elefantino" en Camerún.
   const lats = places.map((p) => p.coordinates[0])

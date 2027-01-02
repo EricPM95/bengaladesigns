@@ -1,3 +1,4 @@
+import { TOKEN_DE_PETICIONES } from '../../lib/mapbox'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouteStore } from '../../store/useRouteStore'
@@ -12,7 +13,7 @@ const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined
 
 /** La dirección de un punto (Mapbox, en español). null si no se puede. */
 export async function direccionDe(lat: number, lng: number): Promise<string | null> {
-  if (!TOKEN) return null
+  if (!TOKEN_DE_PETICIONES) return null
   try {
     const r = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?language=es&limit=1&access_token=${TOKEN}`)
     const j = (await r.json()) as { features?: { place_name?: string }[] }
@@ -23,7 +24,7 @@ export async function direccionDe(lat: number, lng: number): Promise<string | nu
 }
 
 async function buscarDirecciones(q: string, cerca: [number, number] | null): Promise<{ nombre: string; lng: number; lat: number }[]> {
-  if (!TOKEN || q.trim().length < 2) return []
+  if (!TOKEN_DE_PETICIONES || q.trim().length < 2) return []
   try {
     const prox = cerca ? `&proximity=${cerca[0]},${cerca[1]}` : ''
     const r = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(q)}.json?language=es&limit=5${prox}&access_token=${TOKEN}`)

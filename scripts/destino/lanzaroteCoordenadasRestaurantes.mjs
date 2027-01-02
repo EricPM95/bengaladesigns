@@ -11,6 +11,7 @@
 //
 // La comprobación («que caiga en su calle»), hecha a mano mirando lo que devuelve Mapbox: cada restaurante lleva en ACEPTADOS el nombre y la dirección que tiene que traer el candidato de Mapbox (su calle) y la distancia
 // máxima al centro de su pueblo. Si Mapbox ya no lo devuelve así, NO se escribe nada. Los que no están en ACEPTADOS se APUNTAN como «sin coordenada» (nada inventado).
+import { mapboxBloqueado } from '../../shared/dev/sinMapboxReal.js' // (V136a) Mapbox solo con PERMITIR_MAPBOX_REAL=1, a mano
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -83,6 +84,7 @@ const calleDe = (dir) => {
 }
 
 async function buscar(q, centro) {
+  if (mapboxBloqueado({ ...process.env, NODE_ENV: undefined })) throw new Error('Mapbox bloqueado: pon PERMITIR_MAPBOX_REAL=1')
   const url = `https://api.mapbox.com/search/searchbox/v1/forward?q=${encodeURIComponent(q)}&limit=5&language=es&country=es&types=poi,address,street&bbox=${ISLA.join(',')}&proximity=${centro.lng},${centro.lat}&access_token=${TOKEN}`
   try {
     const r = await fetch(url)
